@@ -1,0 +1,37 @@
+// Builders for tests that need hedgehogs or a finished night without running the simulation.
+import { vi } from 'vitest';
+import { mulberry32 } from '../scripts/season';
+import type { Actor, Night } from '../src/night';
+import type { HedgehogRecord } from '../src/types';
+
+let nextId = 100;
+
+/** A hedgehog record with sensible defaults; override what the test is about. */
+export function hog(over: Partial<HedgehogRecord> = {}): HedgehogRecord {
+  return {
+    id: nextId++, name: 'Test', sex: 'm', weight: 500, visits: 0, nest: null,
+    hoglet: false, mother: null, hadLitter: false, firstSeen: 0, last: null,
+    ...over,
+  };
+}
+
+/** What endNight reads from an actor. */
+export type ActorResult = Pick<Actor, 'ate' | 'bowls' | 'drank' | 'hunger' | 'newResident'>;
+
+/** A finished night in which the given hedgehogs appeared. endNight only reads night.actors. */
+export function fakeNight(visits: [HedgehogRecord, Partial<ActorResult>][]): Night {
+  const actors = visits.map(([rec, r]) => ({
+    rec, appeared: true, ate: 0, bowls: 0, drank: false, hunger: 0.6, newResident: false, ...r,
+  }));
+  return { actors } as unknown as Night;
+}
+
+/** Replaces Math.random with a seeded generator until vi.restoreAllMocks(). */
+export function seedRandom(seed: number): void {
+  vi.spyOn(Math, 'random').mockImplementation(mulberry32(seed));
+}
+
+/** Makes Math.random always return value, e.g. 0 to force every random check to pass. */
+export function fixRandom(value: number): void {
+  vi.spyOn(Math, 'random').mockReturnValue(value);
+}

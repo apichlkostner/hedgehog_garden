@@ -1,0 +1,211 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearSave, endNight, loadGame, newGame, saveGame } from '../src/game';
+import { placeItem } from '../src/garden';
+import type { GameState } from '../src/types';
+import { fakeNight, fixRandom, hog } from './helpers';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('endNight: weight', () => {
+  it('adds 5 g per bug and 12 g per bowl, minus 12 g for the night', () => {
+    const game = newGame();
+    const h = hog({ weight: 500 });
+    game.hedgehogs.push(h);
+    endNight(game, fakeNight([[h, { ate: 3, bowls: 1 }]]));
+    expect(h.weight).toBe(515);
+    expect(h.last).toEqual({ ate: 3, bowls: 1, drank: false, delta: 15 });
+    expect(h.visits).toBe(1);
+  });
+
+  it('gives hoglets 1.8 times the gain', () => {
+    const game = newGame();
+    const h = hog({ weight: 200, hoglet: true });
+    game.hedgehogs.push(h);
+    endNight(game, fakeNight([[h, { ate: 4 }]]));
+    expect(h.weight).toBe(200 + Math.round(20 * 1.8 - 12));
+  });
+
+  it('keeps weight between 150 g and 1200 g', () => {
+    const game = newGame();
+    const fat = hog({ weight: 1195 }), thin = hog({ weight: 155 });
+    game.hedgehogs.push(fat, thin);
+    endNight(game, fakeNight([[fat, { ate: 10 }], [thin, {}]]));
+    expect(fat.weight).toBe(1200);
+    expect(thin.weight).toBe(150);
+  });
+
+  it('changes the weight of absent hedgehogs by -5 to +7 g and clears their last visit', () => {
+    for (const [r, delta] of [[0, -5], [0.999, 7]] as const) {
+      fixRandom(r);
+      const game = newGame();
+      const h = hog({ weight: 500, last: { ate: 1, bowls: 0, drank: false, delta: -7 } });
+      game.hedgehogs.push(h);
+      endNight(game, fakeNight([]));
+      expect(h.weight).toBe(500 + delta);
+      expect(h.last).toBeNull();
+    }
+  });
+
+  it('lets a hoglet that reaches 450 g grow up and leave the nest', () => {
+    const game = newGame();
+    const h = hog({ weight: 440, hoglet: true, nest: '8,14' });
+    game.hedgehogs.push(h);
+    const report = endNight(game, fakeNight([[h, { ate: 3 }]]));
+    expect(h).toMatchObject({ weight: 455, hoglet: false, nest: null });
+    expect(report.lines).toContainEqual({ key: 'grownUp', params: { name: h.name, weight: 455 } });
+  });
+});
+
+describe('endNight: coins', () => {
+  it('pays 2 per visit, 2 more for a full hedgehog and 1 for a drink', () => {
+    const game = newGame();
+    const hungry = hog(), full = hog();
+    game.hedgehogs.push(hungry, full);
+    const report = endNight(game, fakeNight([[hungry, { hunger: 0.6 }], [full, { hunger: 0.3, drank: true }]]));
+    expect(report.coins).toBe(2 + 5);
+    expect(game.coins).toBe(60 + 7);
+  });
+
+  it('pays 8 when a hedgehog moves in and reports it', () => {
+    const game = newGame();
+    placeItem(game.garden, 8, 14, 'house');
+    const h = hog({ nest: '8,14' });
+    game.hedgehogs.push(h);
+    const report = endNight(game, fakeNight([[h, { newResident: true }]]));
+    expect(report.coins).toBe(2 + 8);
+    expect(report.lines).toContainEqual({ key: 'movedIn', params: { name: h.name, item: 'house' } });
+  });
+
+  it('counts the night', () => {
+    const game = newGame();
+    const report = endNight(game, fakeNight([]));
+    expect(game.night).toBe(1);
+    expect(report.night).toBe(1);
+    expect(report.seasonEnd).toBeNull();
+  });
+});
+
+describe('endNight: litters', () => {
+  /** A game in June (night 6) with a well-fed mother in a hedgehog house at 8,14. */
+  function june(over: Parameters<typeof hog>[0] = {}): { game: GameState; mum: ReturnType<typeof hog> } {
+    const game = newGame();
+    game.night = 6;
+    placeItem(game.garden, 8, 14, 'house');
+    const mum = hog({ sex: 'f', weight: 700, nest: '8,14', ...over });
+    game.hedgehogs.push(mum);
+    return { game, mum };
+  }
+
+  it('gives a well-fed mother in a house a litter in June', () => {
+    fixRandom(0); // absent: -5 g; litter check passes; 2 hoglets of 180 g
+    const { game, mum } = june();
+    const report = endNight(game, fakeNight([]));
+    expect(mum).toMatchObject({ hadLitter: true, weight: 700 - 5 - 80 });
+    const hoglets = game.hedgehogs.filter((h) => h.mother === mum.id);
+    expect(hoglets).toHaveLength(2);
+    for (const h of hoglets) expect(h).toMatchObject({ hoglet: true, nest: '8,14', weight: 180 });
+    expect(report.coins).toBe(10);
+    expect(report.lines).toContainEqual({ key: 'litter', params: { mother: mum.name, names: hoglets.map((h) => h.name) } });
+  });
+
+  it.each([
+    ['outside June and July', () => { const s = june(); s.game.night = 0; return s; }],
+    ['for a male', () => june({ sex: 'm' })],
+    ['under 650 g', () => june({ weight: 640 })],
+    ['for a second time', () => june({ hadLitter: true })],
+    ['for a hoglet', () => june({ hoglet: true })],
+    ['without a nest', () => june({ nest: null })],
+    ['in a nest that is not a house', () => {
+      const s = june({ nest: '9,14' });
+      placeItem(s.game.garden, 9, 14, 'leaves');
+      return s;
+    }],
+  ])('gives no litter %s', (_, setup) => {
+    fixRandom(0);
+    const { game } = setup();
+    endNight(game, fakeNight([]));
+    expect(game.hedgehogs).toHaveLength(1);
+  });
+
+  it('gives no litter when the 35 % chance fails', () => {
+    fixRandom(0.5);
+    const { game } = june();
+    endNight(game, fakeNight([]));
+    expect(game.hedgehogs).toHaveLength(1);
+  });
+});
+
+describe('endNight: end of season', () => {
+  it('keeps hedgehogs of 600 g and more, sends the rest to a rescue centre and starts a new year', () => {
+    fixRandom(0); // absent hedgehogs lose 5 g
+    const game = newGame();
+    game.night = 23;
+    const ready = hog({ weight: 700, hadLitter: true });
+    const light = hog({ weight: 590 });
+    const child = hog({ weight: 650, mother: light.id });
+    game.hedgehogs.push(ready, light, child);
+
+    const report = endNight(game, fakeNight([]));
+
+    expect(report.seasonEnd).toEqual({
+      ready: [{ name: ready.name, weight: 695 }, { name: child.name, weight: 645 }],
+      rescued: [{ name: light.name, weight: 585 }],
+      bonus: 20,
+    });
+    expect(game.hedgehogs).toEqual([ready, child]);
+    expect(ready.hadLitter).toBe(false);
+    expect(child.mother).toBeNull(); // the mother did not stay
+    expect(game).toMatchObject({ night: 0, year: 2, coins: 60 + 20 });
+  });
+});
+
+describe('save and load', () => {
+  let store: Map<string, string>;
+
+  beforeEach(() => {
+    store = new Map();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+      removeItem: (k: string) => { store.delete(k); },
+    });
+  });
+
+  it('returns null when there is no save', () => {
+    expect(loadGame()).toBeNull();
+  });
+
+  it('loads what was saved', () => {
+    const game = newGame();
+    game.coins = 123;
+    game.hedgehogs.push(hog({ nest: '8,14' }));
+    saveGame(game);
+    expect(loadGame()).toEqual(game);
+  });
+
+  it('ignores a save with another version', () => {
+    store.set('hedgehog-garden-save-v1', JSON.stringify({ ...newGame(), version: 2 }));
+    expect(loadGame()).toBeNull();
+  });
+
+  it('ignores a broken save', () => {
+    store.set('hedgehog-garden-save-v1', '{not json');
+    expect(loadGame()).toBeNull();
+    store.set('hedgehog-garden-save-v1', 'null');
+    expect(loadGame()).toBeNull();
+  });
+
+  it('clears the save', () => {
+    saveGame(newGame());
+    clearSave();
+    expect(loadGame()).toBeNull();
+  });
+
+  it('does not throw when storage is full', () => {
+    vi.stubGlobal('localStorage', { setItem: () => { throw new Error('QuotaExceededError'); } });
+    expect(() => saveGame(newGame())).not.toThrow();
+  });
+});
