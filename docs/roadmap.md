@@ -54,6 +54,24 @@ Undecided. No order, no promise.
 - **An art style.** A chosen look (for example watercolour or pixel art) with sprites drawn
   in code at startup. Collect reference pictures first.
 
+### Tooling and cloud agents
+
+- **Demo mode.** A development-only URL mode, guarded by `import.meta.env.DEV` so the
+  production build drops it: `?demo` places every item, `?demo&night=0.4` steps the night
+  to that point and draws once. Replaces the temporary debug code in `main.ts` used for
+  every graphics check so far.
+- **Screenshot script.** `npm run shot` finds an installed Chrome (`$CHROME_PATH`,
+  `google-chrome` or `chromium`) and saves the standard views (day, dusk, night) at 2× to a
+  folder, on this PC and in the cloud. `CLAUDE.md` then says: run it and look at the images.
+  No automatic image comparison: hand-drawn graphics change on purpose too often.
+- **Cloud sessions.** Claude Code cloud sessions run while the PC is off
+  and are steered from the Claude mobile app. They clone from GitHub, so push first, and
+  connect GitHub once (claude.ai/code or `/web-setup`). The cloud VM has Node 22 and Chrome
+  for Testing at `/usr/bin/google-chrome`; ImageMagick needs `apt install imagemagick` in
+  the environment's setup script. Good first tasks are small and clearly defined: CI, a
+  step of an agreed design, a graphics step once demo mode and the screenshot script exist.
+  They count toward the same usage limits as local sessions.
+
 ### Game and project
 
 - **Starter shrubs refund coins.** Removing the 9 shrubs that `createGarden()` places pays
