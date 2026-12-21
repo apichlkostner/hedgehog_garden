@@ -2,7 +2,7 @@
 // layer for food, insects, hedgehogs, the night overlay and the cursor.
 import { DAWN, type Actor, type Insect, type Night, type PreyKind } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, parseKey, tileAt } from './garden';
-import type { GameState, Garden, Tile } from './types';
+import type { GameState, Garden, ItemType, Tile } from './types';
 import { tr } from './i18n';
 
 type Ctx = CanvasRenderingContext2D;
@@ -46,8 +46,13 @@ export class Renderer {
     ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
     ctx.clearRect(0, 0, W * T, H * T);
     ctx.imageSmoothingEnabled = true;
+    // Three passes, so a shadow falls on the ground but never on another object.
     ctx.drawImage(lawnTexture(), 0, 0, W * T, H * T);
-    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawTile(ctx, g, x, y);
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawGround(ctx, g, x, y);
+    ctx.globalAlpha = SHADOW_ALPHA;
+    ctx.drawImage(shadowLayer(g), 0, 0, W * T, H * T);
+    ctx.globalAlpha = 1;
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawObject(ctx, g, x, y);
     this.dirty = false;
   }
 
@@ -168,9 +173,54 @@ function lawnTexture(): HTMLCanvasElement {
   return lawn;
 }
 
+// ---------------------------------------------------------------- shadows
+
+const SHADOW_RES = 0.5;     // shadow layer pixels per garden pixel; lower is softer
+const SHADOW_ALPHA = 0.32;
+const LIGHT = [0.6, 0.8];   // shadow offset per pixel of height: light from the top left
+
+/**
+ * The ground an object covers and how high it is, in pixels within its tile. An ellipse
+ * has centre (x, y) and radii (w, h); a rect has corner (x, y) and size (w, h).
+ */
+interface Footprint { kind: 'ellipse' | 'rect'; x: number; y: number; w: number; h: number; height: number }
+
+const SHADOWS: Partial<Record<ItemType, Footprint>> = {
+  shrub:   { kind: 'ellipse', x: 12, y: 12, w: 10, h: 9, height: 5 },
+  logs:    { kind: 'ellipse', x: 12, y: 12, w: 10, h: 8, height: 3 },
+  leaves:  { kind: 'ellipse', x: 12, y: 12.5, w: 10, h: 8, height: 1.5 },
+  compost: { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 2.5 },
+  house:   { kind: 'rect', x: 2, y: 3, w: 20, h: 19, height: 5 },
+  water:   { kind: 'ellipse', x: 12, y: 12, w: 7, h: 7, height: 1.5 },
+  food:    { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 1.5 },
+};
+
+let shadows: HTMLCanvasElement | null = null;
+
+/**
+ * All object shadows in one opaque, low-resolution layer. Drawn with one alpha, overlapping
+ * shadows don't get darker, and scaling the layer up smoothly softens the edges.
+ */
+function shadowLayer(g: Garden): HTMLCanvasElement {
+  shadows ??= document.createElement('canvas');
+  shadows.width = W * T * SHADOW_RES;
+  shadows.height = H * T * SHADOW_RES;
+  const sctx = shadows.getContext('2d')!;
+  sctx.setTransform(SHADOW_RES, 0, 0, SHADOW_RES, 0, 0);
+  sctx.fillStyle = 'rgb(12,30,8)';
+  for (const { x, y, t } of findTiles(g, (t) => t.type in SHADOWS)) {
+    const f = SHADOWS[t.type as ItemType]!;
+    const sx = x * T + f.x + f.height * LIGHT[0], sy = y * T + f.y + f.height * LIGHT[1];
+    if (f.kind === 'ellipse') ellipse(sctx, sx, sy, f.w, f.h);
+    else { sctx.beginPath(); sctx.roundRect(sx, sy, f.w, f.h, 2); sctx.fill(); }
+  }
+  return shadows;
+}
+
 // ---------------------------------------------------------------- tiles
 
-function drawTile(ctx: Ctx, g: Garden, x: number, y: number): void {
+/** Flat things, drawn first: grass blades, fences and holes, flower beds, ponds. */
+function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
   const t = tileAt(g, x, y)!;
   const px = x * T, py = y * T;
   const r = rng(t.seed);
@@ -180,13 +230,20 @@ function drawTile(ctx: Ctx, g: Garden, x: number, y: number): void {
     return;
   }
   drawGrass(ctx, px, py, r);
+  if (t.type === 'flowers') drawFlowers(ctx, px, py, r);
+  else if (t.type === 'pond') drawPond(ctx, g, x, y, r);
+}
+
+/** Things that stand on the ground and cast a shadow, drawn after the shadows. */
+function drawObject(ctx: Ctx, g: Garden, x: number, y: number): void {
+  const t = tileAt(g, x, y)!;
+  const px = x * T, py = y * T;
+  const r = rng((t.seed + 0.5) % 1); // its own sequence, independent of the ground's
   switch (t.type) {
-    case 'flowers': return drawFlowers(ctx, px, py, r);
     case 'shrub': return drawShrub(ctx, px, py, r);
     case 'logs': return drawLogs(ctx, px, py, r);
     case 'leaves': return drawLeaves(ctx, px, py, r);
     case 'compost': return drawCompost(ctx, px, py, r);
-    case 'pond': return drawPond(ctx, g, x, y, r);
     case 'water': return drawDish(ctx, px, py);
     case 'food': return drawBowl(ctx, px, py);
     case 'house': return drawHouse(ctx, px, py);
@@ -230,8 +287,6 @@ function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number): void {
 }
 
 function drawShrub(ctx: Ctx, px: number, py: number, r: () => number): void {
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ellipse(ctx, px + 13, py + 14, 11, 9);
   const greens: [number, number, number][] = [[38, 92, 40], [48, 110, 46], [60, 128, 52]];
   for (let i = 0; i < 7; i++) {
     ctx.fillStyle = shade(greens[i % 3], 0.9 + r() * 0.2);
@@ -270,8 +325,6 @@ function drawLogs(ctx: Ctx, px: number, py: number, r: () => number): void {
 
 function drawLeaves(ctx: Ctx, px: number, py: number, r: () => number): void {
   const colors = ['#b5652a', '#d48a34', '#8c4a22', '#c9a040', '#a23f22'];
-  ctx.fillStyle = 'rgba(60,30,10,0.35)';
-  ellipse(ctx, px + 12, py + 13, 10, 8);
   for (let i = 0; i < 22; i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 8;
     ctx.fillStyle = colors[Math.floor(r() * colors.length)];
@@ -327,7 +380,6 @@ function drawPond(ctx: Ctx, g: Garden, x: number, y: number, r: () => number): v
 
 function drawDish(ctx: Ctx, px: number, py: number): void {
   const cx = px + 12, cy = py + 12;
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; circle(ctx, cx + 1, cy + 1.5, 7);
   ctx.fillStyle = '#b8bcc2'; circle(ctx, cx, cy, 7);
   ctx.fillStyle = '#4a90d0'; circle(ctx, cx, cy, 5);
   ctx.fillStyle = 'rgba(255,255,255,0.6)'; ellipse(ctx, cx - 1.8, cy - 1.8, 1.8, 1);
@@ -355,8 +407,6 @@ function drawPellets(ctx: Ctx, x: number, y: number, n: number, seed: number): v
 }
 
 function drawHouse(ctx: Ctx, px: number, py: number): void {
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.fillRect(px + 4, py + 5, T - 5, T - 5);
   ctx.fillStyle = '#9c6b3c';
   ctx.fillRect(px + 2, py + 3, T - 4, T - 5);
   ctx.fillStyle = '#6e4423';
