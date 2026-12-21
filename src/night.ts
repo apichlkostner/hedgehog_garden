@@ -6,7 +6,7 @@ import {
 } from './garden';
 import { newHedgehog } from './hedgehog';
 import { findPath } from './pathfinding';
-import { en } from './lang/en'; // TODO(i18n step 3): remove
+import { type Msg, msg } from './messages';
 import type { GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType } from './types';
 
 export const NIGHT_LENGTH = 120; // simulated seconds
@@ -89,7 +89,7 @@ export class Night {
 
   constructor(
     private game: GameState,
-    private onEvent: (msg: string) => void = () => {},
+    private onEvent: (m: Msg) => void = () => {},
     private insectMult = 1,
   ) {
     this.g = game.garden;
@@ -219,11 +219,10 @@ export class Night {
     a.state = 'idle';
     a.appeared = true;
     const r = a.rec;
-    if (a.kind === 'new') this.onEvent(`🦔 A new hedgehog squeezed through the fence. Let's call ${r.sex === 'f' ? 'her' : 'him'} ${r.name}.`);
-    else if (a.kind === 'visitor') this.onEvent(`🦔 ${r.name} is back for a visit.`);
-    else if (r.hoglet) this.onEvent(`🍼 Hoglet ${r.name} toddles out of the nest.`);
-    // TODO(i18n step 3): becomes a structured event; English for now.
-    else this.onEvent(`🌙 ${r.name} wakes up in the ${en.tiles[tileAt(this.g, ...parseKey(r.nest!))!.type].name.toLowerCase()}.`);
+    if (a.kind === 'new') this.onEvent(msg('newHog', { name: r.name, sex: r.sex }));
+    else if (a.kind === 'visitor') this.onEvent(msg('visitor', { name: r.name }));
+    else if (r.hoglet) this.onEvent(msg('hogletOut', { name: r.name }));
+    else this.onEvent(msg('wakesUp', { name: r.name, item: tileAt(this.g, ...parseKey(r.nest!))!.type }));
   }
 
   // ------------------------------------------------------------------ AI

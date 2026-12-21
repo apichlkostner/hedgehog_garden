@@ -2,6 +2,7 @@
 // Messages, so a missing or misspelt key is a type error.
 // Messages that need grammar (plurals, gender, articles) are functions of their parameters.
 import type { PlaceReason } from '../garden';
+import type { GameDate, LogMessages } from '../messages';
 import type { ActorState } from '../night';
 import type { TileType } from '../types';
 
@@ -22,6 +23,13 @@ const TILES: Record<TileType, { name: string; desc: string }> = {
 
 /** "log pile": an item name inside a sentence. */
 const lower = (t: TileType): string => TILES[t].name.toLowerCase();
+
+const MONTHS = ['April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'];
+const date = (d: GameDate): string => `Year ${d.year} · ${MONTHS[d.month]} · night ${d.night} of ${d.nights}`;
+
+/** "Bramble and Hazel", "Bramble, Hazel and Pip". */
+const list = (names: string[]): string =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
 export const en = {
   langName: 'English',
@@ -48,10 +56,7 @@ export const en = {
     sleeping: 'asleep', gone: 'left the garden',
   } satisfies Record<ActorState, string>,
 
-  /** The season runs April to November. */
-  months: ['April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'],
-  date: (p: { year: number; month: string; night: number; nights: number }) =>
-    `Year ${p.year} · ${p.month} · night ${p.night} of ${p.nights}`,
+  date,
 
   place: {
     notOnFence: 'Fence holes go on the fence.',
@@ -91,7 +96,26 @@ export const en = {
       `Tonight: ${p.bugs} bugs, ${p.meals} meals${p.drank ? ', had a drink' : ''}`,
   },
 
+  /** Log and morning-report messages, one per key in LogMessages (src/messages.ts). */
+  log: {
+    newHog: (p) => `🦔 A new hedgehog squeezed through the fence. Let's call ${p.sex === 'f' ? 'her' : 'him'} ${p.name}.`,
+    visitor: (p) => `🦔 ${p.name} is back for a visit.`,
+    hogletOut: (p) => `🍼 Hoglet ${p.name} toddles out of the nest.`,
+    wakesUp: (p) => `🌙 ${p.name} wakes up in the ${lower(p.item)}.`,
+    movedIn: (p) => `🏡 ${p.name} moved into your ${lower(p.item)}!`,
+    grownUp: (p) => `🎓 ${p.name} is all grown up (${p.weight} g) and has left the nest.`,
+    litter: (p) => `🍼 ${p.mother} had ${p.names.length} hoglets: ${list(p.names)}!`,
+    evicted: (p) => `😟 ${p.name} lost their home when you removed the ${lower(p.item)}.`,
+    dusk: (p) => `🌙 Dusk falls. ${date(p.date)}.`,
+    quiet: () => '…the garden is quiet. Without a fence hole no hedgehog can get in.',
+    morning: (p) => `☀️ Morning: you earned 🪙 ${p.coins}.`,
+    freshGarden: () => '🌱 A fresh garden. Add habitat, then start the night to meet your first hedgehogs.',
+    welcome: () => '🌱 Welcome! By day, add habitat to your garden. By night, watch who visits.',
+    tip: () => '💡 Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.',
+  } satisfies LogTexts,
+
   report: {
+    title: (p: { night: number }) => `Morning after night ${p.night}`,
     hedgehog: 'Hedgehog', bugs: 'Bugs', meals: 'Meals', water: 'Water', weight: 'Weight',
     noVisitors: 'No hedgehogs visited last night. Try more habitat, food, water, or another fence hole.',
     earned: (p: { coins: number }) => `You earned <b>🪙 ${p.coins}</b> for looking after your visitors.`,
@@ -105,3 +129,6 @@ export const en = {
 };
 
 export type Messages = typeof en;
+
+/** The `log` section's type: one text function per message key. */
+export type LogTexts = { [K in keyof LogMessages]: (p: LogMessages[K]) => string };

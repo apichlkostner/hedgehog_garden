@@ -1,3 +1,5 @@
+import type { Msg } from './messages';
+
 export type ItemType =
   | 'flowers' | 'shrub' | 'logs' | 'leaves' | 'compost'
   | 'pond' | 'water' | 'food' | 'house' | 'hole';
@@ -53,7 +55,14 @@ export interface HedgehogRecord {
   last: { ate: number; bowls: number; drank: boolean; delta: number } | null;
 }
 
-export interface LogEntry { night: number; year: number; msg: string }
+export interface LogEntry {
+  night: number;
+  year: number;
+  /** Translated when shown, so the log follows the selected language. */
+  message?: Msg;
+  /** Saves from before translations: the finished English text. */
+  msg?: string;
+}
 
 export interface GameState {
   version: 1;

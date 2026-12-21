@@ -2,11 +2,12 @@
 import './style.css';
 import { ITEMS, canPlace, isItem, parseKey, placeItem, removeItem, tileAt } from './garden';
 import {
-  type NightReport, SEASON_NIGHTS, clearSave, endNight, evictResidents, insectMultiplier,
-  loadGame, monthIndex, newGame, saveGame,
+  type HogWeight, type NightReport, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
+  loadGame, newGame, saveGame,
 } from './game';
 import { HIBERNATION_WEIGHT } from './hedgehog';
-import { tr, translatePage } from './i18n';
+import { formatMsg, tr, translatePage } from './i18n';
+import { type Msg, msg } from './messages';
 import { type Actor, Night } from './night';
 import { type Hover, Renderer, describeTile } from './render';
 import type { GameState, ItemType } from './types';
@@ -30,15 +31,15 @@ const renderer = new Renderer(canvas);
 
 // ---------------------------------------------------------------- log
 
-function log(msg: string): void {
-  game.log.push({ night: game.night, year: game.year, msg });
+function log(message: Msg): void {
+  game.log.push({ night: game.night, year: game.year, message });
   if (game.log.length > 150) game.log.splice(0, game.log.length - 150);
   renderLog();
 }
 
 function renderLog(): void {
   const el = $('log');
-  el.innerHTML = game.log.slice(-60).map((e) => `<div>${e.msg}</div>`).join('');
+  el.innerHTML = game.log.slice(-60).map((e) => `<div>${e.message ? formatMsg(e.message) : e.msg ?? ''}</div>`).join('');
   el.scrollTop = el.scrollHeight;
 }
 
@@ -50,10 +51,7 @@ function toolInfo(t: Tool): { name: string; icon: string; desc: string } {
   return isTool(t) ? { ...tr().tools[t], icon: TOOL_ICON[t] } : { ...tr().tiles[t], icon: ITEMS[t].icon };
 }
 
-function dateLabel(g: GameState): string {
-  const m = tr();
-  return m.date({ year: g.year, month: m.months[monthIndex(g)], night: g.night + 1, nights: SEASON_NIGHTS });
-}
+const dateLabel = (g: GameState): string => tr().date(gameDate(g));
 
 const stateLabel = (a: Actor): string => tr().states[a.state];
 
@@ -95,7 +93,7 @@ function applyTool(x: number, y: number): void {
     const evicted = evictResidents(game, x, y);
     const res = removeItem(g, x, y)!;
     game.coins += res.refund;
-    for (const r of evicted) log(`😟 ${r.name} lost their home when you removed the ${tr().tiles[res.old].name.toLowerCase()}.`);
+    for (const r of evicted) log(msg('evicted', { name: r.name, item: res.old }));
   } else {
     const item = ITEMS[tool];
     if (game.coins < item.cost || !canPlace(g, x, y, tool).ok) return;
@@ -176,8 +174,8 @@ function startNight(): void {
   if (night) return;
   night = new Night(game, log, insectMultiplier(game));
   selected = null;
-  log(`🌙 Dusk falls. ${dateLabel(game)}.`);
-  if (!night.actors.length) log('…the garden is quiet. Without a fence hole no hedgehog can get in.');
+  log(msg('dusk', { date: gameDate(game) }));
+  if (!night.actors.length) log(msg('quiet', {}));
   buildSpeedButtons();
   refreshAll();
 }
@@ -189,15 +187,17 @@ function finishNight(): void {
   speed = 1;
   const report = endNight(game, n);
   for (const l of report.lines) log(l);
-  log(`☀️ Morning: you earned 🪙 ${report.coins}.`);
+  log(msg('morning', { coins: report.coins }));
   saveGame(game);
   refreshAll();
   showReport(report);
 }
 
+const weights = (hogs: HogWeight[]): string => hogs.map((h) => `${h.name} (${h.weight} g)`).join(', ');
+
 function showReport(rep: NightReport): void {
   const m = tr().report;
-  let html = `<h2>${rep.title}</h2>`;
+  let html = `<h2>${m.title({ night: rep.night })}</h2>`;
   if (rep.visitors.length) {
     html += `<table><tr><th>${m.hedgehog}</th><th>${m.bugs}</th><th>${m.meals}</th><th>${m.water}</th><th>${m.weight}</th></tr>`;
     for (const v of rep.visitors) {
@@ -208,15 +208,15 @@ function showReport(rep: NightReport): void {
   } else {
     html += `<p>${m.noVisitors}</p>`;
   }
-  for (const l of rep.lines) html += `<p>${l}</p>`;
+  for (const l of rep.lines) html += `<p>${formatMsg(l)}</p>`;
   html += `<p>${m.earned({ coins: rep.coins })}</p>`;
   if (rep.seasonEnd) {
     const s = rep.seasonEnd;
     html += `<h2>${m.winter}</h2>`;
     html += `<p>${s.ready.length
-      ? m.ready({ min: HIBERNATION_WEIGHT, names: s.ready.join(', '), bonus: s.bonus })
+      ? m.ready({ min: HIBERNATION_WEIGHT, names: weights(s.ready), bonus: s.bonus })
       : m.noneReady}</p>`;
-    if (s.rescued.length) html += `<p>${m.rescued({ names: s.rescued.join(', ') })}</p>`;
+    if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;
     html += `<p>${m.newYear({ year: game.year })}</p>`;
   }
   $('modalBody').innerHTML = html;
@@ -295,7 +295,7 @@ $('newGameBtn').addEventListener('click', () => {
   night = null;
   renderer.dirty = true;
   renderLog();
-  log('🌱 A fresh garden. Add habitat, then start the night to meet your first hedgehogs.');
+  log(msg('freshGarden', {}));
   refreshAll();
 });
 window.addEventListener('keydown', (e) => {
@@ -339,8 +339,8 @@ translatePage();
 buildTools();
 renderLog();
 if (!game.log.length) {
-  log('🌱 Welcome! By day, add habitat to your garden. By night, watch who visits.');
-  log('💡 Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.');
+  log(msg('welcome', {}));
+  log(msg('tip', {}));
 }
 refreshAll();
 requestAnimationFrame(frame);

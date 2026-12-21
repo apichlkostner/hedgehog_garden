@@ -1,0 +1,33 @@
+// Language-free messages for the log and the morning report.
+// The simulation and game logic produce a Msg (a key plus parameters); each dictionary
+// has a function per key in its `log` section that turns the parameters into text.
+// Parameters are ids and numbers (item: 'leaves'), never translated words, so a saved
+// log can be shown in whatever language is selected later.
+import type { TileType } from './types';
+
+export interface LogMessages {
+  newHog: { name: string; sex: 'f' | 'm' };
+  visitor: { name: string };
+  hogletOut: { name: string };
+  wakesUp: { name: string; item: TileType };
+  movedIn: { name: string; item: TileType };
+  grownUp: { name: string; weight: number };
+  litter: { mother: string; names: string[] };
+  evicted: { name: string; item: TileType };
+  dusk: { date: GameDate };
+  quiet: Record<string, never>;
+  morning: { coins: number };
+  freshGarden: Record<string, never>;
+  welcome: Record<string, never>;
+  tip: Record<string, never>;
+}
+
+export type MsgKey = keyof LogMessages;
+
+/** One message: a key and the parameters that key needs. */
+export type Msg = { [K in MsgKey]: { key: K; params: LogMessages[K] } }[MsgKey];
+
+export const msg = <K extends MsgKey>(key: K, params: LogMessages[K]): Msg => ({ key, params }) as Msg;
+
+/** A point in the season. `month` is an index (0 = April); `night` counts from 1. */
+export interface GameDate { year: number; month: number; night: number; nights: number }

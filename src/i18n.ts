@@ -1,6 +1,7 @@
 // Language selection and access to the current dictionary.
 // Only UI code (main.ts, render.ts) uses this: the simulation and game logic stay language-free.
 import { en, type Messages } from './lang/en';
+import type { Msg } from './messages';
 
 /** All available languages. To add one, create src/lang/xx.ts typed as Messages and list it here. */
 const DICTS = { en } satisfies Record<string, Messages>;
@@ -32,6 +33,12 @@ export const getLang = (): Lang => lang;
 
 /** The messages of the current language. */
 export const tr = (): Messages => DICTS[lang];
+
+/** Turn a language-free message into text in the current language. */
+export function formatMsg(m: Msg): string {
+  // TypeScript cannot pair the key with its params type through a union; Msg guarantees they match.
+  return (tr().log[m.key] as (p: Msg['params']) => string)(m.params);
+}
 
 /** A language's own name ("Deutsch"), for the switcher. */
 export const langName = (l: Lang): string => DICTS[l].langName;

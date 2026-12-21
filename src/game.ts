@@ -1,6 +1,7 @@
 // Game state, season calendar, end-of-night bookkeeping and save/load.
 import { createGarden, key, parseKey, tileAt } from './garden';
 import { ADULT_WEIGHT, HIBERNATION_WEIGHT, newHedgehog } from './hedgehog';
+import { type GameDate, type Msg, msg } from './messages';
 import type { Night } from './night';
 import type { GameState, HedgehogRecord } from './types';
 
@@ -16,12 +17,14 @@ export interface VisitorSummary {
   weight: number; delta: number; hoglet: boolean;
 }
 
-export interface SeasonSummary { ready: string[]; rescued: string[]; bonus: number }
+export interface HogWeight { name: string; weight: number }
+export interface SeasonSummary { ready: HogWeight[]; rescued: HogWeight[]; bonus: number }
 
 export interface NightReport {
-  title: string;
+  /** The night that just ended, counted from 1. */
+  night: number;
   visitors: VisitorSummary[];
-  lines: string[];
+  lines: Msg[];
   coins: number;
   seasonEnd: SeasonSummary | null;
 }
@@ -42,6 +45,10 @@ export function newGame(): GameState {
 export const monthIndex = (game: GameState): number =>
   Math.min(SEASON_MONTHS - 1, Math.floor(game.night / NIGHTS_PER_MONTH));
 export const insectMultiplier = (game: GameState): number => INSECT_SEASON[monthIndex(game)];
+
+export const gameDate = (game: GameState): GameDate => ({
+  year: game.year, month: monthIndex(game), night: game.night + 1, nights: SEASON_NIGHTS,
+});
 
 export function saveGame(game: GameState): void {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(game)); } catch { /* storage full or disabled */ }
@@ -70,7 +77,7 @@ export function evictResidents(game: GameState, x: number, y: number): HedgehogR
 
 /** Apply the results of a night and return the morning report. */
 export function endNight(game: GameState, night: Night): NightReport {
-  const lines: string[] = [];
+  const lines: Msg[] = [];
   let coins = 0;
   const present = night.actors.filter((a) => a.appeared);
   const presentIds = new Set(present.map((a) => a.rec.id));
@@ -88,8 +95,7 @@ export function endNight(game: GameState, night: Night): NightReport {
     if (a.drank) coins += 1;
     if (a.newResident && r.nest) {
       coins += 8;
-      const t = tileAt(game.garden, ...parseKey(r.nest));
-      lines.push(`🏡 ${r.name} moved into your ${t?.type === 'house' ? 'hedgehog house' : 'leaf pile'}!`);
+      lines.push(msg('movedIn', { name: r.name, item: tileAt(game.garden, ...parseKey(r.nest))!.type }));
     }
   }
 
@@ -105,7 +111,7 @@ export function endNight(game: GameState, night: Night): NightReport {
     if (r.hoglet && r.weight >= ADULT_WEIGHT) {
       r.hoglet = false;
       r.nest = null;
-      lines.push(`🎓 ${r.name} is all grown up (${r.weight} g) and has left the nest.`);
+      lines.push(msg('grownUp', { name: r.name, weight: r.weight }));
     }
   }
 
@@ -128,7 +134,7 @@ export function endNight(game: GameState, night: Night): NightReport {
         names.push(h.name);
       }
       coins += 5 * n;
-      lines.push(`🍼 ${mum.name} had ${n} hoglets: ${names.join(', ')}!`);
+      lines.push(msg('litter', { mother: mum.name, names }));
     }
   }
 
@@ -136,7 +142,7 @@ export function endNight(game: GameState, night: Night): NightReport {
   game.night++;
 
   const report: NightReport = {
-    title: `Morning after night ${game.night}`,
+    night: game.night,
     visitors: present.map((a) => ({
       name: a.rec.name, ate: a.ate, bowls: a.bowls, drank: a.drank,
       weight: a.rec.weight, delta: a.rec.last!.delta, hoglet: a.rec.hoglet,
@@ -165,8 +171,8 @@ function endSeason(game: GameState): SeasonSummary {
   game.night = 0;
   game.year++;
   return {
-    ready: ready.map((r) => `${r.name} (${r.weight} g)`),
-    rescued: light.map((r) => `${r.name} (${r.weight} g)`),
+    ready: ready.map((r) => ({ name: r.name, weight: r.weight })),
+    rescued: light.map((r) => ({ name: r.name, weight: r.weight })),
     bonus,
   };
 }
