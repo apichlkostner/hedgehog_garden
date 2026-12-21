@@ -549,7 +549,8 @@ function fliersNear(g: Garden, types: TileType[], perTile: number, max: number):
   for (const { x, y, t } of findTiles(g, (t) => types.includes(t.type))) {
     if (rng((t.seed + 0.75) % 1)() < perTile) out.push({ x, y, seed: (t.seed + 0.6) % 1 });
   }
-  return out.slice(0, max);
+  // Keep a random but stable subset: in row order the first `max` would all sit in the top rows.
+  return out.sort((a, b) => a.seed - b.seed).slice(0, max);
 }
 
 /** Fireflies come out after dusk and are gone before dawn ends. */
