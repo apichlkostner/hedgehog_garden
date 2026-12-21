@@ -1,7 +1,7 @@
 // German texts. Typed as Messages, so every key of en.ts must be here.
 import type { GameDate } from '../messages';
 import type { TileType } from '../types';
-import type { LogTexts, Messages } from './en';
+import type { InsectLevel, LogTexts, Messages } from './en';
 
 /** Grammatical gender, needed for articles: m/f/n, or pl for plural nouns. */
 type Gender = 'm' | 'f' | 'n' | 'pl';
@@ -35,6 +35,8 @@ const inThe = (t: TileType): string => `${ARTICLES[TILES[t].g].inDat} ${TILES[t]
 const theAcc = (t: TileType): string => `${ARTICLES[TILES[t].g].acc} ${TILES[t].name}`;
 /** "deinen Laubhaufen", "dein Igelhaus". */
 const yourAcc = (t: TileType): string => `${ARTICLES[TILES[t].g].yourAcc} ${TILES[t].name}`;
+
+const INSECT_LEVELS: Record<InsectLevel, string> = { scarce: 'kaum welche', recovering: 'erholen sich', plenty: 'reichlich' };
 
 const MONTHS = ['April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November'];
 const date = (d: GameDate): string => `Jahr ${d.year} · ${MONTHS[d.month]} · Nacht ${d.night} von ${d.nights}`;
@@ -98,6 +100,7 @@ export const de: Messages = {
     emptyNest: 'Leer: wartet auf Bewohner',
     hoglet: '(Igelbaby)',
     portions: (p) => `${p.left} von ${p.total} Portionen übrig`,
+    insects: (p) => `Insekten: ${INSECT_LEVELS[p.level]} (${p.left} von ${p.total})`,
   },
 
   tools: {

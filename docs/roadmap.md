@@ -19,7 +19,7 @@ not react to it yet.
 2. Eating and surfacing in `night.ts`. *(built)*
 3. Growth each morning and the winter refill in `endNight()`. *(built)*
 4. Population figures in `npm run sim`, then balancing. *(built)*
-5. Tooltip line: a word and a number.
+5. Tooltip line: a word and a number. *(built)*
 6. Docs.
 
 ## Next
