@@ -2,7 +2,7 @@
 // layer for food, insects, hedgehogs, the night overlay and the cursor.
 import { DAWN, type Actor, type Insect, type Night, type PreyKind } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, parseKey, tileAt } from './garden';
-import type { GameState, Garden, ItemType, Tile } from './types';
+import type { GameState, Garden, ItemType, Tile, TileType } from './types';
 import { tr } from './i18n';
 
 type Ctx = CanvasRenderingContext2D;
@@ -13,6 +13,8 @@ export class Renderer {
   private ctx: Ctx;
   private layer = document.createElement('canvas');
   private pxScale = 1;
+  /** Where the decorative fireflies live; follows the garden, so set with the static layer. */
+  private fireflies: Flier[] = [];
   dirty = true;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -55,6 +57,7 @@ export class Renderer {
     ctx.drawImage(shadowLayer(g), 0, 0, W * T, H * T);
     ctx.globalAlpha = 1;
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawObject(ctx, g, x, y);
+    this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, MAX_FIREFLIES);
     this.dirty = false;
   }
 
@@ -77,6 +80,7 @@ export class Renderer {
         if (a.state === 'sleeping') drawZzz(ctx, a.x, a.y, time + a.rec.id);
         else if (a.state !== 'waiting' && a.state !== 'gone') drawHedgehog(ctx, a, time, a === selected);
       }
+      drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase));
     } else {
       const occupied = new Set(game.hedgehogs.filter((r) => r.nest).map((r) => r.nest!));
       for (const k of occupied) {
@@ -525,17 +529,77 @@ function drawHole(ctx: Ctx, px: number, py: number, x: number, y: number, g: Gar
 
 // ---------------------------------------------------------------- night
 
+// ---------------------------------------------------------------- ambient life
+// Pure decoration, not part of the simulation: hedgehogs don't see these animals and
+// nothing is saved. Each one is anchored to a tile and its position is a function of
+// the time, so no state is kept between frames.
+
+/** An animal's home tile and its own random seed. */
+interface Flier { x: number; y: number; seed: number }
+
+const FIREFLY_HOMES: TileType[] = ['shrub', 'flowers', 'pond', 'leaves', 'logs'];
+const MAX_FIREFLIES = 30;
+
+/** Anchors on tiles of the given types: on average `perTile` each, at most `max`. */
+function fliersNear(g: Garden, types: TileType[], perTile: number, max: number): Flier[] {
+  const out: Flier[] = [];
+  for (const { x, y, t } of findTiles(g, (t) => types.includes(t.type))) {
+    if (rng((t.seed + 0.75) % 1)() < perTile) out.push({ x, y, seed: (t.seed + 0.6) % 1 });
+  }
+  return out.slice(0, max);
+}
+
+/** Fireflies come out after dusk and are gone before dawn ends. */
+function fireflyAlpha(phase: number): number {
+  const rise = (phase - DUSK) / 0.08, fall = (DAWN + 0.06 - phase) / 0.06;
+  return Math.max(0, Math.min(1, rise, fall));
+}
+
+function drawFireflies(ctx: Ctx, flies: Flier[], time: number, alpha: number): void {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter'; // light adds up, it doesn't cover
+  for (const f of flies) {
+    const r = rng(f.seed);
+    const speed = 0.15 + r() * 0.2, ph = r() * 100, rate = 0.8 + r() * 0.6;
+    // Mostly dark, with a short glow now and then.
+    const glow = Math.max(0, Math.sin(time * rate + ph)) ** 6 * alpha;
+    if (glow < 0.02) continue;
+    const x = (f.x + 0.5 + Math.sin(time * speed + ph) * 1.2 + Math.sin(time * speed * 2.3 + ph * 2) * 0.4) * T;
+    const y = (f.y + 0.5 + Math.cos(time * speed * 0.8 + ph) * 0.9) * T - 4;
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, 7);
+    halo.addColorStop(0, `rgba(210,255,120,${0.5 * glow})`);
+    halo.addColorStop(1, 'rgba(210,255,120,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - 7, y - 7, 14, 14);
+    ctx.fillStyle = `rgba(250,255,200,${glow})`;
+    circle(ctx, x, y, 0.9);
+  }
+  ctx.restore();
+}
+
+const DUSK = 0.08;                                    // fraction of the night that is dusk
+const DUSK_TINT: [number, number, number] = [170, 95, 45];
+const NIGHT_TINT: [number, number, number] = [10, 18, 48];
+const DAWN_TINT: [number, number, number] = [80, 48, 68];
+
+const mix = (a: [number, number, number], b: [number, number, number], f: number): [number, number, number] =>
+  [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * f) as [number, number, number];
+
 function drawNightOverlay(ctx: Ctx, phase: number): void {
+  // Dusk fades from a rosy sunset into night blue; dawn warms up again.
   let a = 0.62;
-  let warm = 0;
-  if (phase < 0.08) a = 0.25 + (phase / 0.08) * 0.37;
-  else if (phase > DAWN) {
+  let tint = NIGHT_TINT;
+  if (phase < DUSK) {
+    const f = phase / DUSK;
+    a = 0.25 + f * 0.37;
+    tint = mix(DUSK_TINT, NIGHT_TINT, f);
+  } else if (phase > DAWN) {
     const f = (phase - DAWN) / (1 - DAWN);
     a = 0.62 - f * 0.4;
-    warm = f;
+    tint = mix(NIGHT_TINT, DAWN_TINT, f);
   }
-  const rC = Math.round(10 + warm * 70), gC = Math.round(18 + warm * 30), bC = Math.round(48 + warm * 20);
-  ctx.fillStyle = `rgba(${rC},${gC},${bC},${a})`;
+  ctx.fillStyle = `rgba(${tint.map(Math.round).join(',')},${a})`;
   ctx.fillRect(0, 0, W * T, H * T);
   const grad = ctx.createRadialGradient(W * T * 0.5, H * T * 0.45, 40, W * T * 0.5, H * T * 0.5, W * T * 0.65);
   grad.addColorStop(0, 'rgba(0,0,0,0)');
