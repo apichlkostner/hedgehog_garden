@@ -16,7 +16,8 @@ After a change, run `npm run typecheck` and `npm test`. For a change to the simu
 
 - **Records vs actors.** A `HedgehogRecord` (in `types.ts`, kept in `GameState`) is persistent and saved. An `Actor` (in `night.ts`) holds per-night state and wraps a record. Only `GameState` is serialized. Never put actors or insects into it: they hold circular references (`insect.claimed`).
 - **The garden is frozen during the night.** `Night` caches food tiles, water spots, holes and habitat in its constructor. Placing and removing items is only allowed by day (`applyTool` returns early while a night is running).
-- **Render cache.** `Renderer` draws the tiles once to an offscreen layer. After any change to the garden, set `renderer.dirty = true`. Food pellets are drawn every frame, because portions change during the night.
+- **Render cache.** `Renderer` draws the garden once to an offscreen layer: lawn texture, ground, shadows, objects. After any change to the garden, set `renderer.dirty = true`. Food pellets are drawn every frame, because portions change during the night.
+- **Ambient life is decoration.** Fireflies and butterflies exist only in `render.ts`: their positions are functions of time, anchored to habitat tiles. Never move them into the simulation or `GameState`; animals the hedgehogs interact with belong in `night.ts`.
 - **Coordinates.** The simulation uses tile units as floats; a tile's centre is `x + 0.5`. Pixels (`TILE = 24`) appear only in `render.ts`.
 - **Texts and languages.** All player-facing text lives in `src/lang/` (`en.ts` is the reference; every other language is typed as `Messages`, so a missing key is a type error). Only UI code (`main.ts`, `render.ts`) calls `tr()`. The simulation and game logic stay language-free: they return codes (`PlaceReason`) or messages built with `msg(key, params)` from `messages.ts`, with ids and numbers as params, never translated words. Hedgehog names come from the dictionary via `setNamePool()`. The language preference is stored under `hedgehog-garden-lang`, outside `GameState`.
 - **Save format.** It lives in `localStorage` under `hedgehog-garden-save-v1` with `version: 1`. If you change the shape of `GameState`, `Tile` or `HedgehogRecord`, handle old saves in `loadGame()` or bump the version.
@@ -25,7 +26,7 @@ After a change, run `npm run typecheck` and `npm test`. For a change to the simu
 
 1. Add it to the `ItemType` union in `types.ts`.
 2. Add an entry to `ITEMS` in `garden.ts` (mechanics only), and its name and description to `tiles` in every file in `src/lang/` (in `de.ts` with its grammatical gender). Its properties (`insects`, `cover`, `nest`, `water`, `food`, `walkCost`, `walkable`, `onFence`) drive both the AI and the attractiveness score.
-3. Add a `case` to `drawTile()` in `render.ts`.
+3. Draw it in `render.ts`: a `case` in `drawGround()` if it is flat (drawn under the shadows), or in `drawObject()` if it stands on the ground, plus its footprint and height in `SHADOWS`.
 4. If it produces prey, add its prey kinds to `PREY` in `night.ts`.
 
 ## Adding a language
@@ -47,6 +48,7 @@ Simulation constants are at the top of `night.ts`. Weight gain per bug and per m
   - Chromium is a snap. It cannot write to `/tmp`, so save screenshots in a folder under `$HOME` and delete it afterwards.
   - Command: `chromium --headless --disable-gpu --window-size=1400,850 --virtual-time-budget=3000 --screenshot=...`.
   - `requestAnimationFrame` does not advance in headless mode. To see a night, temporarily step `night.update()` in a loop and call `renderer.draw()` once, then remove that debug code.
+  - To judge drawing details, add `--force-device-scale-factor=2` and crop with `magick in.png -crop WxH+X+Y +repage out.png`. To see items, temporarily place them with `placeItem()` in `main.ts` right after the game is loaded (for example behind a `?demo` URL parameter), then remove that code.
 
 ## Working with the user
 

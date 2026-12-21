@@ -15,6 +15,7 @@ export class Renderer {
   private pxScale = 1;
   /** Where the decorative fireflies live; follows the garden, so set with the static layer. */
   private fireflies: Flier[] = [];
+  private butterflies: Flier[] = [];
   dirty = true;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -58,6 +59,7 @@ export class Renderer {
     ctx.globalAlpha = 1;
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawObject(ctx, g, x, y);
     this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, MAX_FIREFLIES);
+    this.butterflies = fliersNear(g, ['flowers'], 0.6, MAX_BUTTERFLIES);
     this.dirty = false;
   }
 
@@ -87,6 +89,7 @@ export class Renderer {
         const [x, y] = parseKey(k);
         drawZzz(ctx, x + 0.5, y + 0.5, time + x);
       }
+      drawButterflies(ctx, this.butterflies, time);
     }
 
     if (hover && hover.ok !== null) {
@@ -576,6 +579,40 @@ function drawFireflies(ctx: Ctx, flies: Flier[], time: number, alpha: number): v
     circle(ctx, x, y, 0.9);
   }
   ctx.restore();
+}
+
+const MAX_BUTTERFLIES = 12;
+const BUTTERFLY_SIZE = 1.3;
+const BUTTERFLY_COLORS = ['#fbf4e2', '#f2d04a', '#e8833a', '#8db8ff'];
+
+/** Butterflies flutter around flower beds by day; wing width follows the wing beat. */
+function drawButterflies(ctx: Ctx, flies: Flier[], time: number): void {
+  for (const f of flies) {
+    const r = rng(f.seed);
+    const speed = 0.25 + r() * 0.2, ph = r() * 100, beat = 9 + r() * 4;
+    const color = BUTTERFLY_COLORS[Math.floor(r() * BUTTERFLY_COLORS.length)];
+    const at = (t: number) => ({
+      x: (f.x + 0.5 + Math.sin(t * speed + ph) * 1.6 + Math.sin(t * speed * 3.1 + ph) * 0.3) * T,
+      y: (f.y + 0.5 + Math.cos(t * speed * 0.7 + ph) * 1.2 + Math.sin(t * speed * 2.3) * 0.3) * T,
+    });
+    const p = at(time), ahead = at(time + 0.1);
+    const flap = 0.25 + 0.75 * Math.abs(Math.sin(time * beat + ph));
+    // Its shadow on the ground, offset like all shadows, since it flies above the lawn.
+    ctx.fillStyle = 'rgba(12,30,8,0.18)';
+    ellipse(ctx, p.x + 4, p.y + 5, 2.4 * flap * BUTTERFLY_SIZE, 1.3 * BUTTERFLY_SIZE);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(Math.atan2(ahead.y - p.y, ahead.x - p.x) + Math.PI / 2); // head first
+    ctx.scale(BUTTERFLY_SIZE, BUTTERFLY_SIZE);
+    ctx.fillStyle = color;
+    for (const side of [-1, 1]) {
+      ellipse(ctx, side * 1.9 * flap, -0.7, 1.9 * flap, 1.6); // fore wing
+      ellipse(ctx, side * 1.4 * flap, 1.1, 1.3 * flap, 1.1);  // hind wing
+    }
+    ctx.fillStyle = '#2b2118';
+    ellipse(ctx, 0, 0, 0.45, 1.9);
+    ctx.restore();
+  }
 }
 
 const DUSK = 0.08;                                    // fraction of the night that is dusk
