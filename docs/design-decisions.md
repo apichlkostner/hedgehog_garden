@@ -1,0 +1,179 @@
+# Design decisions
+
+The main choices behind the game and the code, each with its reason and its cost. A new
+decision gets a new section; if a decision is reversed, update its section and say why
+rather than deleting it.
+
+How the resulting code is organised is in [architecture.md](architecture.md).
+
+---
+
+## 1. No runtime dependencies, no image assets
+
+**Decision.** The game is plain TypeScript built with Vite. Everything on screen (tiles,
+hedgehogs, insects) is drawn in code with the Canvas 2D API.
+
+**Why.** The project stays small and self-contained: no asset pipeline, no licences to
+track, no library upgrades. Any graphic can be tweaked by editing a few lines. Each tile
+has a saved random `seed`, so drawn items vary from tile to tile but look the same every
+frame and after reloading.
+
+**Cost.** `render.ts` is the largest file, and art changes need code. Elaborate graphics
+would be slow to make this way.
+
+## 2. Day and night are separate phases, and the garden is frozen at night
+
+**Decision.** The player edits the garden only by day. During the night, `applyTool()`
+does nothing.
+
+**Why.** For gameplay, every decision is made calmly by day and the night shows its
+consequences. For the code, the `Night` can cache food tiles, water spots, holes and habitat
+once in its constructor, and no path can become invalid halfway because a pond appeared on
+it.
+
+**Cost.** The player cannot react during a night (for example, refill an empty feeder).
+That is intended, but it rules out some kinds of gameplay.
+
+## 3. Persistent records, throwaway actors
+
+**Decision.** A `HedgehogRecord` in `GameState` holds what survives between nights. An
+`Actor` wraps a record for one night only. Only `GameState` is saved. All of a night's
+consequences are applied in one place, `endNight()`.
+
+**Why.** The save stays small and plain JSON. Per-night state (position, path, hunger,
+claimed insect) never leaks into the save, which matters because actors and insects
+reference each other. Having one function that turns a night into results makes balance
+easy to find and change.
+
+**Cost.** A night cannot be saved and resumed; reloading mid-night returns to the evening
+before (see decision 9).
+
+## 4. Fixed simulation timestep
+
+**Decision.** The main loop advances the night in fixed steps of 1/20 s. Speed-ups run
+more steps per frame instead of larger steps.
+
+**Why.** Behaviour does not depend on the frame rate or on the speed setting: a night at 8×
+or "skip to dawn" plays out by the same rules as at 1×, just faster. The same `update()`
+can be driven by a plain loop in Node, which is how the season simulation works.
+
+**Cost.** "Skip" burns CPU for a moment (capped at 4000 steps per frame). Randomness uses
+`Math.random()` without a seed, so a night cannot be replayed exactly.
+
+## 5. A tile grid with float positions, and A* without caching
+
+**Decision.** The garden is a 32 × 20 tile grid. Hedgehogs and insects have float positions
+in tile units. Paths are found with 8-directional A* on the grid, computed fresh for every
+decision.
+
+**Why.** A grid matches how the player builds and makes walk costs per item trivial.
+640 tiles and a few hedgehogs are too small for a navmesh, flow fields or path caching to
+pay off. Float positions with smooth turning keep movement from looking grid-locked.
+
+**Cost.** Paths follow tile centres and can look slightly angular. A much larger garden or
+many more hedgehogs would need a cheaper approach.
+
+## 6. A priority-list state machine for the AI
+
+**Decision.** Each hedgehog runs a simple state machine. When idle, `decide()` walks a
+fixed priority list (dawn, thirst, insects, feeder, wander) and takes the first option that
+works.
+
+**Why.** It is easy to read, easy to explain in a diagram, and enough for two needs and a
+handful of targets. It also makes the intended behaviour explicit: insects come before
+feeders, so habitat matters more than handouts. Re-thinking about once a second while
+walking lets hedgehogs pick up insects on the way without full re-planning every step.
+
+**Cost.** Behaviour is predictable and thresholds are hard-coded. Richer behaviour (fear,
+social interaction, weighing several needs at once) would call for a utility-based AI.
+
+## 7. Items are data
+
+**Decision.** An item's behaviour is defined only by its properties in `ITEMS`
+(`insects`, `cover`, `nest`, `water`, `food`, `walkCost`, `walkable`, `onFence`). The AI,
+the insect spawner and the attractiveness score read these properties; no code checks for a
+specific item type.
+
+**Why.** Adding or rebalancing an item is a table edit plus a drawing function; the
+simulation picks it up automatically. The table also documents the game design in one
+place.
+
+**Cost.** An item with truly unique behaviour would need a new property or special code.
+
+## 8. The simulation is language-free
+
+**Decision.** Simulation and game logic never produce text. They return codes
+(`PlaceReason`, `ActorState`) or `Msg` objects (a key plus ids and numbers). Only `main.ts`
+and `render.ts` call `tr()`. The log is saved as `Msg` objects. Dictionaries are typed
+against the English one, and grammar is handled with functions in each language.
+
+**Why.** Switching the language translates everything, including the saved log. A missing
+or wrongly shaped text is a compile error. German needs gender and case ("im Laubhaufen",
+"in der Wasserschale"), which fixed strings with placeholders cannot express. The
+simulation stays testable in Node without any dictionary.
+
+**Cost.** Each new log message needs a key in `LogMessages` and a function in every
+language. Hedgehog names are kept once given, so a hedgehog named in English keeps its
+English name after a switch to German.
+
+The language preference is stored outside `GameState` because it belongs to the player,
+not to one game: it survives "New game".
+
+## 9. Save to `localStorage`, by day only
+
+**Decision.** `GameState` is saved as JSON in `localStorage` after every change by day and
+after every night. The save has a `version` field; `loadGame()` accepts only the current
+version.
+
+**Why.** No server and no account are needed. Saving only between nights follows from
+decision 3: there is no night state to save.
+
+**Cost.** Progress is tied to one browser. A change to the shape of `GameState`, `Tile` or
+`HedgehogRecord` needs a migration in `loadGame()` or a version bump, which resets old
+saves.
+
+## 10. Cache the static tiles
+
+**Decision.** The renderer draws all tiles once into an offscreen canvas and only redraws it
+when `renderer.dirty` is set. Moving things and food pellets are drawn on top every frame.
+
+**Why.** Tiles are drawn with many small shapes; redrawing 640 of them every frame would be
+wasteful, and they only change by day.
+
+**Cost.** Any code that changes the garden must remember to set `renderer.dirty = true`.
+
+## 11. Gentle failure
+
+**Decision.** Nothing dies. A hedgehog too light for hibernation goes to a rescue centre
+and leaves the game; a resident whose nest is removed becomes a visitor again.
+
+**Why.** The game is meant to be cozy. The player should care about the outcome without
+being punished harshly.
+
+**Cost.** Stakes are low. The challenge comes from the weight goal, especially for
+hoglets, rather than from losing.
+
+## 12. Verification by simulation instead of a test suite
+
+**Decision.** There are no unit tests. Changes are checked with `npm run typecheck`, a
+season simulation script run in Node, and headless browser screenshots (see `CLAUDE.md`).
+
+**Why.** Most risk is in balance and behaviour, which a whole-season run shows better than
+unit tests. The strict type-check catches structural mistakes, including missing
+translations.
+
+**Cost.** Regressions in edge cases are caught only if a simulation or a manual check
+happens to hit them. If the rules grow, a few tests for `endNight()` and `canPlace()` would
+be a good first step.
+
+---
+
+## Known limitations
+
+Trade-offs that follow from the decisions above and may be worth revisiting:
+
+- Nights are not reproducible, since randomness is not seeded (decision 4).
+- "Nearest" water, feeder or hole is the straight-line distance, not the path length; a
+  target behind an obstacle may be chosen over a closer reachable one.
+- Reloading during a night loses that night (decisions 3 and 9).
+- `loadGame()` only checks the version, not the shape of the data.

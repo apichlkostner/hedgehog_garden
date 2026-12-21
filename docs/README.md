@@ -1,0 +1,20 @@
+# Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [concept.md](concept.md) | The game idea: the day/night loop, the season, hedgehog roles, garden items, economy and intended feel |
+| [architecture.md](architecture.md) | Modules and layers, records versus actors, the flow of a day and a night, main loop, rendering, coordinates, languages and saving |
+| [algorithms.md](algorithms.md) | How the simulation works: pathfinding, insect spawning, visitor numbers, the hedgehog AI state machine and the morning rules |
+| [design-decisions.md](design-decisions.md) | The main choices, why they were made, what they cost, and known limitations |
+
+Reading order for someone new to the code: concept → architecture → algorithms. Read the
+design decisions when you wonder why something is the way it is.
+
+For how to run and build the game, see the [main README](../README.md). Rules for working
+on the code (adding items or languages, balance, verifying a change) are in
+[CLAUDE.md](../CLAUDE.md).
+
+The diagrams use [Mermaid](https://mermaid.js.org/), which GitHub and the VS Code Markdown
+preview render directly. Balance values are deliberately not copied into these documents;
+they live in the code (top of `night.ts`, `endNight()` in `game.ts`, `ITEMS` in
+`garden.ts`).
