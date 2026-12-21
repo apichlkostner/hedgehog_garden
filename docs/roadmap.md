@@ -14,6 +14,14 @@ the model (see [concept.md → Goals](concept.md#goals)).
    save format), and how `npm run sim` shows its effect. Agree before coding.
 2. Steps: to be filled in once the design is agreed.
 
+**Nicer graphics**, all still drawn in code in `render.ts`:
+
+1. ~~Seamless lawn: colour from noise across the garden instead of per tile.~~ Done.
+2. Shadows and overlap: one light direction, soft shadows, objects spilling over their tile.
+3. Soft edges between ponds, leaf piles, beds and the lawn.
+4. Life by day and night: swaying grass, butterflies, fireflies, dusk colours.
+5. Maybe later: a chosen art style with sprites drawn in code at startup.
+
 ## Next
 
 Nothing decided yet.

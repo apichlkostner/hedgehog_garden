@@ -45,6 +45,8 @@ export class Renderer {
     const ctx = this.layer.getContext('2d')!;
     ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
     ctx.clearRect(0, 0, W * T, H * T);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(lawnTexture(), 0, 0, W * T, H * T);
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawTile(ctx, g, x, y);
     this.dirty = false;
   }
@@ -110,6 +112,62 @@ function shade(rgb: [number, number, number], f: number): string {
   return `rgb(${rgb.map((c) => Math.round(Math.min(255, c * f))).join(',')})`;
 }
 
+// ---------------------------------------------------------------- lawn
+
+/** Smooth 2D value noise in [0, 1): random values on an integer lattice, blended with smoothstep. */
+function valueNoise(seed: number): (x: number, y: number) => number {
+  const hash = (ix: number, iy: number): number => {
+    let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + seed) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const smooth = (t: number): number => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = smooth(x - ix), fy = smooth(y - iy);
+    const top = hash(ix, iy) + (hash(ix + 1, iy) - hash(ix, iy)) * fx;
+    const bottom = hash(ix, iy + 1) + (hash(ix + 1, iy + 1) - hash(ix, iy + 1)) * fx;
+    return top + (bottom - top) * fy;
+  };
+}
+
+const LAWN_CELL = 2;                     // texture pixel size in garden pixels
+const LAWN_DARK: [number, number, number] = [66, 122, 50];
+const LAWN_LIGHT: [number, number, number] = [124, 172, 78];
+let lawn: HTMLCanvasElement | null = null;
+
+/**
+ * The lawn under the whole garden: colour from layered noise in garden coordinates, so
+ * light patches and darker clumps run across tile borders. It never changes, so it is
+ * built once and scaled up smoothly.
+ */
+function lawnTexture(): HTMLCanvasElement {
+  if (lawn) return lawn;
+  const w = (W * T) / LAWN_CELL, h = (H * T) / LAWN_CELL;
+  lawn = document.createElement('canvas');
+  lawn.width = w;
+  lawn.height = h;
+  const lctx = lawn.getContext('2d')!;
+  const img = lctx.createImageData(w, h);
+  // Octaves in tiles: broad patches, clumps, fine grain.
+  const octaves = [{ n: valueNoise(1), size: 7, weight: 0.55 },
+                   { n: valueNoise(2), size: 2, weight: 0.3 },
+                   { n: valueNoise(3), size: 0.6, weight: 0.15 }];
+  for (let py = 0; py < h; py++) {
+    for (let px = 0; px < w; px++) {
+      const tx = (px * LAWN_CELL) / T, ty = (py * LAWN_CELL) / T;
+      let v = 0;
+      for (const o of octaves) v += o.n(tx / o.size, ty / o.size) * o.weight;
+      v = Math.min(1, Math.max(0, (v - 0.5) * 1.6 + 0.5)); // more contrast
+      const i = (py * w + px) * 4;
+      for (let c = 0; c < 3; c++) img.data[i + c] = LAWN_DARK[c] + (LAWN_LIGHT[c] - LAWN_DARK[c]) * v;
+      img.data[i + 3] = 255;
+    }
+  }
+  lctx.putImageData(img, 0, 0);
+  return lawn;
+}
+
 // ---------------------------------------------------------------- tiles
 
 function drawTile(ctx: Ctx, g: Garden, x: number, y: number): void {
@@ -135,9 +193,8 @@ function drawTile(ctx: Ctx, g: Garden, x: number, y: number): void {
   }
 }
 
+/** Blades and the odd daisy on top of the lawn texture. */
 function drawGrass(ctx: Ctx, px: number, py: number, r: () => number): void {
-  ctx.fillStyle = shade([88, 148, 66], 0.92 + r() * 0.14);
-  ctx.fillRect(px, py, T + 0.5, T + 0.5);
   ctx.lineWidth = 1;
   for (let i = 0; i < 6; i++) {
     const x = px + 2 + r() * (T - 4), y = py + 4 + r() * (T - 5);
@@ -146,6 +203,13 @@ function drawGrass(ctx: Ctx, px: number, py: number, r: () => number): void {
     ctx.moveTo(x, y);
     ctx.lineTo(x + (r() - 0.5) * 3, y - 2.5 - r() * 2);
     ctx.stroke();
+  }
+  if (r() < 0.06) {
+    const x = px + 4 + r() * (T - 8), y = py + 4 + r() * (T - 8);
+    ctx.fillStyle = 'rgba(255,255,245,0.9)';
+    for (let a = 0; a < 5; a++) circle(ctx, x + Math.cos(a * 1.257) * 1.3, y + Math.sin(a * 1.257) * 1.3, 0.9);
+    ctx.fillStyle = '#f2c94c';
+    circle(ctx, x, y, 0.8);
   }
 }
 
