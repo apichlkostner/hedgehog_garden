@@ -1,7 +1,7 @@
 // Runs whole seasons without a browser. Shared by the smoke test (tests/season.test.ts)
 // and the balance report (npm run sim).
-import { endNight, newGame, SEASON_NIGHTS, insectMultiplier, type SeasonSummary } from '../src/game';
-import { canPlace, placeItem } from '../src/garden';
+import { endNight, newGame, NIGHTS_PER_MONTH, SEASON_NIGHTS, insectMultiplier, type SeasonSummary } from '../src/game';
+import { canPlace, insectCapacity, placeItem } from '../src/garden';
 import type { Msg } from '../src/messages';
 import { Night } from '../src/night';
 import type { GameState, ItemType } from '../src/types';
@@ -45,6 +45,19 @@ export function stockGarden(game: GameState): void {
   }
 }
 
+/** How full the garden's habitat items are with insects, 0 to 1, all items together. */
+export function insectFill(game: GameState): number {
+  let insects = 0, capacity = 0;
+  for (const t of game.garden.tiles) {
+    insects += t.insects ?? 0;
+    capacity += insectCapacity(t.type);
+  }
+  return capacity ? insects / capacity : 0;
+}
+
+/** First night index of June: by then the insects in newly placed items have settled. */
+export const SETTLED_NIGHT = 2 * NIGHTS_PER_MONTH;
+
 export interface SeasonResult {
   game: GameState;
   /** Visits summed over all nights. */
@@ -53,6 +66,8 @@ export interface SeasonResult {
   messages: Msg[];
   hogletsBorn: number;
   coinsEarned: number;
+  /** insectFill() at each dusk, one value per night. */
+  insectFill: number[];
   season: SeasonSummary;
 }
 
@@ -63,8 +78,10 @@ export function runSeason(seed: number, setup: (game: GameState) => void = () =>
     setup(game);
     const startCoins = game.coins;
     const messages: Msg[] = [];
+    const fill: number[] = [];
     let visits = 0, hogletsBorn = 0;
     for (let i = 0; i < SEASON_NIGHTS; i++) {
+      fill.push(insectFill(game));
       const night = new Night(game, (m) => messages.push(m), insectMultiplier(game));
       while (!night.done) night.update(STEP);
       const report = endNight(game, night);
@@ -72,7 +89,10 @@ export function runSeason(seed: number, setup: (game: GameState) => void = () =>
       messages.push(...report.lines);
       for (const l of report.lines) if (l.key === 'litter') hogletsBorn += l.params.names.length;
       if (report.seasonEnd) {
-        return { game, visits, messages, hogletsBorn, coinsEarned: game.coins - startCoins, season: report.seasonEnd };
+        return {
+          game, visits, messages, hogletsBorn, coinsEarned: game.coins - startCoins, insectFill: fill,
+          season: report.seasonEnd,
+        };
       }
     }
     throw new Error(`season did not end after ${SEASON_NIGHTS} nights`);

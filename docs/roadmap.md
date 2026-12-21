@@ -18,7 +18,7 @@ not react to it yet.
 1. Data: capacity per item, starting values, old saves. *(built)*
 2. Eating and surfacing in `night.ts`. *(built)*
 3. Growth each morning and the winter refill in `endNight()`. *(built)*
-4. Population figures in `npm run sim`, then balancing.
+4. Population figures in `npm run sim`, then balancing. *(built)*
 5. Tooltip line: a word and a number.
 6. Docs.
 

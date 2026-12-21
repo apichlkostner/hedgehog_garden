@@ -1,6 +1,6 @@
 // Balance report: plays seasons in a bare and a well-stocked garden and prints averages.
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
-import { runSeason, stockGarden, type SeasonResult } from './season';
+import { runSeason, SETTLED_NIGHT, stockGarden, type SeasonResult } from './season';
 
 // Node global; declared here instead of adding @types/node, which would also leak into src/.
 declare const process: { argv: string[] };
@@ -15,6 +15,8 @@ const metrics: [string, (r: SeasonResult) => number][] = [
   ['hoglets born', (r) => r.hogletsBorn],
   ['coins earned', (r) => r.coinsEarned],
   ['avg weight ready (g)', (r) => avg(r.season.ready.map((h) => h.weight))],
+  ['insects, average (%)', (r) => 100 * avg(r.insectFill)],
+  ['lowest from June (%)', (r) => 100 * Math.min(...r.insectFill.slice(SETTLED_NIGHT))],
 ];
 
 const gardens: [string, SeasonResult[]][] = [
