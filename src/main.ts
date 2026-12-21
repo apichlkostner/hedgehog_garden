@@ -22,6 +22,8 @@ let game: GameState = loadGame() ?? newGame();
 let night: Night | null = null;
 let tool: Tool = 'inspect';
 let speed = 1;
+/** Simulation time not yet stepped, in seconds (see frame()). */
+let acc = 0;
 let hover: Hover | null = null;
 let mouse: { x: number; y: number; cx: number; cy: number } | null = null;
 let selected: Actor | null = null;
@@ -182,11 +184,17 @@ function startNight(): void {
   refreshAll();
 }
 
-function finishNight(): void {
-  const n = night!;
+/** Drop all per-night UI state: the night itself, the followed actor, the speed. */
+function leaveNight(): void {
   night = null;
   selected = null;
   speed = 1;
+  acc = 0;
+}
+
+function finishNight(): void {
+  const n = night!;
+  leaveNight();
   const report = endNight(game, n);
   for (const l of report.lines) log(l);
   log(msg('morning', { coins: report.coins }));
@@ -295,7 +303,9 @@ $('newGameBtn').addEventListener('click', () => {
   if (!confirm(tr().confirmNewGame)) return;
   clearSave();
   game = newGame();
-  night = null;
+  leaveNight();
+  $('modal').hidden = true;
+  openReport = null;
   renderer.dirty = true;
   renderLog();
   log(msg('freshGarden', {}));
@@ -329,7 +339,6 @@ onLangChange(applyLanguage);
 
 const STEP = 1 / 20;
 let last = performance.now();
-let acc = 0;
 let uiTimer = 0;
 
 function frame(now: number): void {
@@ -344,7 +353,7 @@ function frame(now: number): void {
       steps++;
       if (night.done) break;
     }
-    if (night.done) { acc = 0; finishNight(); }
+    if (night.done) finishNight();
     uiTimer -= dt;
     if (night && uiTimer <= 0) {
       uiTimer = 0.25;

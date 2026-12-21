@@ -208,4 +208,9 @@ describe('save and load', () => {
     vi.stubGlobal('localStorage', { setItem: () => { throw new Error('QuotaExceededError'); } });
     expect(() => saveGame(newGame())).not.toThrow();
   });
+
+  it('does not throw on clearing when storage is blocked', () => {
+    vi.stubGlobal('localStorage', { removeItem: () => { throw new Error('SecurityError'); } });
+    expect(() => clearSave()).not.toThrow();
+  });
 });
