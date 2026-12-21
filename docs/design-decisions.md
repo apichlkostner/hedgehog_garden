@@ -184,11 +184,13 @@ refills everything. The number of visitors does not depend on the populations.
 **Why.** It is the model's first feedback loop: hedgehogs share a limited food supply, so more
 habitat makes the garden robust. One number per tile fits the existing save and tile grid, and
 the night still changes no saved populations: `endNight()` applies them (decision 3). Starting a
-third full teaches that habitat needs time, and makes it pointless to replace an eaten-out item.
+third full teaches that habitat needs time, and keeps replacing an item from refilling it.
 
-**Cost.** Two more constants to balance. The lawn, about a third of the insects eaten in a
-stocked garden, stays outside the loop. Hedgehogs don't avoid a garden with few insects;
-letting visitor numbers react would be a second loop, and two loops with a delay can swing.
+**Cost.** Two more constants to balance. Replacing an item that is less than a third full still
+saves a few nights of regrowth, for about half its price; that is accepted, as few tiles get
+that low. The lawn, about a third of the insects eaten in a stocked garden, stays outside the
+loop. Hedgehogs don't avoid a garden with few insects; letting visitor numbers react would be a
+second loop, and two loops with a delay can swing.
 
 ---
 

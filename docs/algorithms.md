@@ -54,8 +54,10 @@ weight = insects value × population / capacity        (lawn: just the insects v
 
 so a half-empty log pile sends up half as many insects. `Night` works on its own copy of the
 counts: eating an insect lowers its home tile's count at once and is noted in `night.eaten`. An
-insect that hides again is not lost. The saved populations change only in the morning (see
-[Insects grow back](#morning-endnight)).
+insect that hides again is not lost. The population is a soft limit: on a nearly empty tile,
+insects already on the surface can all be eaten even if they are more than the count, which then
+stays at zero. This is rare (well under 1 % of the insects eaten). The saved populations change
+only in the morning (see [Insects grow back](#morning-endnight)).
 
 **Spawn rate.** Each update adds `habitatTotal × INSECT_RATE × insectMult × dt` to an
 accumulator (`habitatTotal` is the sum of the weights, updated whenever an insect is eaten); every whole unit spawns one insect. The accumulator lets the rate be a

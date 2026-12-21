@@ -796,7 +796,7 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
     // The saved population changes only in the morning, so take off what was eaten tonight.
     const left = Math.max(0, (t.insects ?? 0) - (night?.eaten.get(key(x, y)) ?? 0));
     const fill = left / capacity;
-    const level = fill < 0.3 ? 'scarce' : fill < 2 / 3 ? 'recovering' : 'plenty';
+    const level = fill < 0.3 ? 'scarce' : fill < 2 / 3 ? 'some' : 'plenty';
     s += `<br><i>${m.tooltip.insects({ level, left: Math.round(left), total: Math.round(capacity) })}</i>`;
   }
   return s;

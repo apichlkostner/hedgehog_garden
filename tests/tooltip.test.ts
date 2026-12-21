@@ -25,7 +25,7 @@ describe('insect line in the tooltip', () => {
   });
 
   it('describes a new log pile, an eaten-out one and a full one', () => {
-    expect(describeTile(game, 5, 5, null)).toContain('Insects: recovering (4 of 12)');
+    expect(describeTile(game, 5, 5, null)).toContain('Insects: some (4 of 12)');
     expect(show(1)).toContain('Insects: scarce (1 of 12)');
     expect(show(12)).toContain('Insects: plenty (12 of 12)');
   });
@@ -39,6 +39,6 @@ describe('insect line in the tooltip', () => {
   });
 
   it('exists in German', () => {
-    expect(de.tooltip.insects({ level: 'recovering', left: 5, total: 12 })).toBe('Insekten: erholen sich (5 von 12)');
+    expect(de.tooltip.insects({ level: 'some', left: 5, total: 12 })).toBe('Insekten: einige (5 von 12)');
   });
 });

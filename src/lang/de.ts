@@ -36,7 +36,7 @@ const theAcc = (t: TileType): string => `${ARTICLES[TILES[t].g].acc} ${TILES[t].
 /** "deinen Laubhaufen", "dein Igelhaus". */
 const yourAcc = (t: TileType): string => `${ARTICLES[TILES[t].g].yourAcc} ${TILES[t].name}`;
 
-const INSECT_LEVELS: Record<InsectLevel, string> = { scarce: 'kaum welche', recovering: 'erholen sich', plenty: 'reichlich' };
+const INSECT_LEVELS: Record<InsectLevel, string> = { scarce: 'kaum welche', some: 'einige', plenty: 'reichlich' };
 
 const MONTHS = ['April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November'];
 const date = (d: GameDate): string => `Jahr ${d.year} · ${MONTHS[d.month]} · Nacht ${d.night} von ${d.nights}`;

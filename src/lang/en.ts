@@ -24,9 +24,9 @@ const TILES: Record<TileType, { name: string; desc: string }> = {
 /** "log pile": an item name inside a sentence. */
 const lower = (t: TileType): string => TILES[t].name.toLowerCase();
 
-/** How well a habitat item is populated with insects. */
-export type InsectLevel = 'scarce' | 'recovering' | 'plenty';
-const INSECT_LEVELS: Record<InsectLevel, string> = { scarce: 'scarce', recovering: 'recovering', plenty: 'plenty' };
+/** How full a habitat item is. Name the amount, not a trend: it may be growing or being eaten. */
+export type InsectLevel = 'scarce' | 'some' | 'plenty';
+const INSECT_LEVELS: Record<InsectLevel, string> = { scarce: 'scarce', some: 'some', plenty: 'plenty' };
 
 const MONTHS = ['April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'];
 const date = (d: GameDate): string => `Year ${d.year} · ${MONTHS[d.month]} · night ${d.night} of ${d.nights}`;

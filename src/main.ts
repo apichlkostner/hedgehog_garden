@@ -200,6 +200,7 @@ function finishNight(): void {
   log(msg('morning', { coins: report.coins }));
   saveGame(game);
   refreshAll();
+  updateHover(); // the insects have grown back since the night's last tooltip
   showReport(report);
 }
 
