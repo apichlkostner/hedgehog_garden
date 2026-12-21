@@ -49,6 +49,8 @@ export class Renderer {
     // Three passes, so a shadow falls on the ground but never on another object.
     ctx.drawImage(lawnTexture(), 0, 0, W * T, H * T);
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawGround(ctx, g, x, y);
+    // Water after all rims, so a rim never cuts into the water of the next pond tile.
+    for (const { x, y } of findTiles(g, (t) => t.type === 'pond')) drawPondWater(ctx, g, x, y);
     ctx.globalAlpha = SHADOW_ALPHA;
     ctx.drawImage(shadowLayer(g), 0, 0, W * T, H * T);
     ctx.globalAlpha = 1;
@@ -219,7 +221,7 @@ function shadowLayer(g: Garden): HTMLCanvasElement {
 
 // ---------------------------------------------------------------- tiles
 
-/** Flat things, drawn first: grass blades, fences and holes, flower beds, ponds. */
+/** Flat things, drawn first: grass blades, fences and holes, flower beds, pond rims. */
 function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
   const t = tileAt(g, x, y)!;
   const px = x * T, py = y * T;
@@ -231,7 +233,7 @@ function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
   }
   drawGrass(ctx, px, py, r);
   if (t.type === 'flowers') drawFlowers(ctx, px, py, r);
-  else if (t.type === 'pond') drawPond(ctx, g, x, y, r);
+  else if (t.type === 'pond') drawPondRim(ctx, g, x, y);
 }
 
 /**
@@ -275,6 +277,9 @@ function drawGrass(ctx: Ctx, px: number, py: number, r: () => number): void {
 
 function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number): void {
   const colors = ['#fff7e8', '#f6d33c', '#b07de0', '#ef8fb6', '#6fa8ff'];
+  // A soft patch of foliage, a little larger than the tile, so neighbouring beds merge.
+  ctx.fillStyle = 'rgba(40,95,35,0.3)';
+  for (let i = 0; i < 4; i++) circle(ctx, px + 6 + r() * 12, py + 6 + r() * 12, 6 + r() * 2.5);
   ctx.fillStyle = '#3f7d34';
   for (let i = 0; i < 7; i++) ellipse(ctx, px + 3 + r() * 18, py + 3 + r() * 18, 2.5, 1.3, r() * 3);
   for (let i = 0; i < 6; i++) {
@@ -336,6 +341,12 @@ function drawLeaves(ctx: Ctx, px: number, py: number, r: () => number): void {
     ctx.fillStyle = colors[Math.floor(r() * colors.length)];
     ellipse(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d * 0.85, 2.8, 1.5, r() * Math.PI);
   }
+  // A few leaves blown away from the pile onto the lawn.
+  for (let i = 0; i < 4; i++) {
+    const a = r() * Math.PI * 2, d = 11 + r() * 4;
+    ctx.fillStyle = colors[Math.floor(r() * colors.length)];
+    ellipse(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d * 0.85, 2.2, 1.2, r() * Math.PI);
+  }
 }
 
 function drawCompost(ctx: Ctx, px: number, py: number, r: () => number): void {
@@ -355,19 +366,45 @@ function drawCompost(ctx: Ctx, px: number, py: number, r: () => number): void {
   }
 }
 
-function drawPond(ctx: Ctx, g: Garden, x: number, y: number, r: () => number): void {
-  const isPond = (dx: number, dy: number) => tileAt(g, x + dx, y + dy)?.type === 'pond';
-  const l = isPond(-1, 0) ? 0 : 3, rr = isPond(1, 0) ? 0 : 3;
-  const t = isPond(0, -1) ? 0 : 3, b = isPond(0, 1) ? 0 : 3;
+/** How far the water stays from each side of a pond tile: 0 where the pond continues. */
+function pondInset(g: Garden, x: number, y: number) {
+  const open = (dx: number, dy: number) => (tileAt(g, x + dx, y + dy)?.type === 'pond' ? 0 : 3);
+  const l = open(-1, 0), r = open(1, 0), t = open(0, -1), b = open(0, 1);
+  // Round only the outer corners, where two sides face the lawn.
+  const corner = (a: number, c: number, rad: number) => (a && c ? rad : 0);
+  return { l, r, t, b, radii: (rad: number) => [corner(l, t, rad), corner(r, t, rad), corner(r, b, rad), corner(l, b, rad)] };
+}
+
+/** Damp earth and the stone rim around the pond, in the ground pass. */
+function drawPondRim(ctx: Ctx, g: Garden, x: number, y: number): void {
+  const { l, r, t, b, radii } = pondInset(g, x, y);
   const px = x * T, py = y * T;
+  ctx.fillStyle = 'rgba(55,45,25,0.22)';
+  ctx.beginPath();
+  ctx.roundRect(px + l - 3.5, py + t - 3.5, T - l - r + 7, T - t - b + 7, radii(9));
+  ctx.fill();
   ctx.fillStyle = '#8f8a7e';
   ctx.beginPath();
-  ctx.roundRect(px + l - 1.5, py + t - 1.5, T - l - rr + 3, T - t - b + 3, [l && t ? 6 : 0, rr && t ? 6 : 0, rr && b ? 6 : 0, l && b ? 6 : 0]);
+  ctx.roundRect(px + l - 1.5, py + t - 1.5, T - l - r + 3, T - t - b + 3, radii(6));
   ctx.fill();
-  ctx.fillStyle = '#2f6fa8';
+}
+
+/** Water, the rim's shadow on it, ripples, lily pads and grass over the edge. */
+function drawPondWater(ctx: Ctx, g: Garden, x: number, y: number): void {
+  const { l, r: rr, t, b, radii } = pondInset(g, x, y);
+  const px = x * T, py = y * T, w = T - l - rr, h = T - t - b;
+  const r = rng((tileAt(g, x, y)!.seed + 0.25) % 1);
+  ctx.save();
   ctx.beginPath();
-  ctx.roundRect(px + l, py + t, T - l - rr, T - t - b, [l && t ? 5 : 0, rr && t ? 5 : 0, rr && b ? 5 : 0, l && b ? 5 : 0]);
+  ctx.roundRect(px + l, py + t, w, h, radii(5));
+  ctx.fillStyle = '#2f6fa8';
   ctx.fill();
+  ctx.clip();
+  // The rim shades the water below its top and left edges (light from the top left).
+  ctx.fillStyle = 'rgba(10,30,60,0.35)';
+  if (t) ctx.fillRect(px, py + t, T, 2.5);
+  if (l) ctx.fillRect(px + l, py, 2.5, T);
+  ctx.restore();
   ctx.strokeStyle = 'rgba(200,230,255,0.4)';
   ctx.lineWidth = 0.8;
   for (let i = 0; i < 2; i++) {
@@ -382,6 +419,18 @@ function drawPond(ctx: Ctx, g: Garden, x: number, y: number, r: () => number): v
     ctx.lineTo(cx, cy);
     ctx.fill();
   }
+  // Tufts of grass leaning over the rim on the sides that face the lawn.
+  ctx.strokeStyle = 'rgba(60,115,45,0.85)';
+  ctx.lineWidth = 0.9;
+  const tuft = (bx: number, by: number, dx: number, dy: number): void => {
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath(); ctx.moveTo(bx + i, by); ctx.lineTo(bx + i * 1.5 + dx, by + dy); ctx.stroke();
+    }
+  };
+  if (t && r() < 0.7) tuft(px + 4 + r() * 16, py + t - 2, 0, 3);
+  if (b && r() < 0.7) tuft(px + 4 + r() * 16, py + T - b + 2, 0, -3);
+  if (l && r() < 0.7) tuft(px + l - 2, py + 4 + r() * 16, 3, 0);
+  if (rr && r() < 0.7) tuft(px + T - rr + 2, py + 4 + r() * 16, -3, 0);
 }
 
 function drawDish(ctx: Ctx, px: number, py: number): void {
