@@ -1,0 +1,69 @@
+export type ItemType =
+  | 'flowers' | 'shrub' | 'logs' | 'leaves' | 'compost'
+  | 'pond' | 'water' | 'food' | 'house' | 'hole';
+
+export type TileType = ItemType | 'grass' | 'fence';
+
+export interface Tile {
+  type: TileType;
+  seed: number;
+  portions?: number;
+}
+
+export interface Garden {
+  w: number;
+  h: number;
+  tiles: Tile[];
+}
+
+export interface TileDef {
+  name: string;
+  desc: string;
+  cost?: number;
+  icon?: string;
+  /** Relative rate at which the tile produces prey. */
+  insects?: number;
+  /** How much hedgehogs like lingering here. */
+  cover?: number;
+  /** Nest site quality: 1 = basic, 2 = good enough for hoglets. */
+  nest?: number;
+  /** Movement cost multiplier. */
+  walkCost?: number;
+  water?: boolean;
+  /** Portions refilled each evening. */
+  food?: number;
+  walkable?: boolean;
+  onFence?: boolean;
+}
+
+export interface TilePos { x: number; y: number }
+export interface TileRef extends TilePos { t: Tile }
+
+export interface HedgehogRecord {
+  id: number;
+  name: string;
+  sex: 'f' | 'm';
+  weight: number;
+  visits: number;
+  /** "x,y" key of the nest tile, or null for visitors. */
+  nest: string | null;
+  hoglet: boolean;
+  mother: number | null;
+  hadLitter: boolean;
+  firstSeen: number;
+  last: { ate: number; bowls: number; drank: boolean; delta: number } | null;
+}
+
+export interface LogEntry { night: number; year: number; msg: string }
+
+export interface GameState {
+  version: 1;
+  garden: Garden;
+  coins: number;
+  /** Nights completed this season. */
+  night: number;
+  year: number;
+  hedgehogs: HedgehogRecord[];
+  nextId: number;
+  log: LogEntry[];
+}

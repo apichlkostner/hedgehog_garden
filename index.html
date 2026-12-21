@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hedgehog Garden</title>
+</head>
+<body>
+  <header>
+    <h1>🦔 Hedgehog Garden</h1>
+    <div id="date"></div>
+    <div id="coins"></div>
+    <button id="newGameBtn" class="ghost">New game</button>
+  </header>
+
+  <main>
+    <section id="view">
+      <canvas id="canvas"></canvas>
+      <div id="tooltip" hidden></div>
+    </section>
+
+    <aside id="side">
+      <div id="dayPanel">
+        <h2>☀️ Daytime: tend your garden</h2>
+        <div id="tools"></div>
+        <p id="toolHelp" class="help"></p>
+        <button id="startNightBtn" class="big">🌙 Start the night</button>
+      </div>
+
+      <div id="nightPanel" hidden>
+        <h2>🌙 Night</h2>
+        <div class="progress"><div id="nightBar"></div></div>
+        <div id="speedBtns" class="row"></div>
+        <button id="skipBtn" class="ghost">⏩ Skip to dawn</button>
+        <div id="selectedInfo" class="help">Click a hedgehog to follow it.</div>
+      </div>
+
+      <h3>Your hedgehogs</h3>
+      <div id="hogList"></div>
+    </aside>
+  </main>
+
+  <footer><div id="log"></div></footer>
+
+  <div id="modal" hidden>
+    <div class="card">
+      <div id="modalBody"></div>
+      <button id="modalOk" class="big">Good morning! ☀️</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

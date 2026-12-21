@@ -1,0 +1,511 @@
+// Canvas rendering: a cached static layer for the garden tiles, plus a dynamic
+// layer for food, insects, hedgehogs, the night overlay and the cursor.
+import { DAWN, type Actor, type Insect, type Night, type PreyKind } from './night';
+import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, parseKey, tileAt } from './garden';
+import type { GameState, Garden, Tile } from './types';
+
+type Ctx = CanvasRenderingContext2D;
+
+export interface Hover { x: number; y: number; ok: boolean | null }
+
+export class Renderer {
+  private ctx: Ctx;
+  private layer = document.createElement('canvas');
+  private pxScale = 1;
+  dirty = true;
+
+  constructor(private canvas: HTMLCanvasElement) {
+    this.ctx = canvas.getContext('2d')!;
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  resize(): void {
+    const parent = this.canvas.parentElement!;
+    const maxW = parent.clientWidth - 8;
+    const maxH = window.innerHeight - 190;
+    const s = Math.max(0.5, Math.min(maxW / (W * T), maxH / (H * T)));
+    const dpr = window.devicePixelRatio || 1;
+    this.canvas.style.width = `${Math.round(W * T * s)}px`;
+    this.canvas.style.height = `${Math.round(H * T * s)}px`;
+    this.canvas.width = this.layer.width = Math.round(W * T * s * dpr);
+    this.canvas.height = this.layer.height = Math.round(H * T * s * dpr);
+    this.pxScale = s * dpr;
+    this.dirty = true;
+  }
+
+  /** Converts a mouse position to tile coordinates (floats). */
+  toTile(clientX: number, clientY: number): { x: number; y: number } {
+    const r = this.canvas.getBoundingClientRect();
+    return { x: ((clientX - r.left) / r.width) * W, y: ((clientY - r.top) / r.height) * H };
+  }
+
+  private drawStatic(g: Garden): void {
+    const ctx = this.layer.getContext('2d')!;
+    ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
+    ctx.clearRect(0, 0, W * T, H * T);
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawTile(ctx, g, x, y);
+    this.dirty = false;
+  }
+
+  draw(game: GameState, night: Night | null, hover: Hover | null, selected: Actor | null, time: number): void {
+    const g = game.garden;
+    if (this.dirty) this.drawStatic(g);
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(this.layer, 0, 0);
+    ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
+
+    for (const { x, y, t } of findTiles(g, (t) => t.type === 'food')) {
+      drawPellets(ctx, x, y, night ? t.portions ?? 0 : FOOD_PORTIONS, t.seed);
+    }
+
+    if (night) {
+      drawNightOverlay(ctx, night.phase);
+      for (const ins of night.insects) drawInsect(ctx, ins, time);
+      for (const a of night.actors) {
+        if (a.state === 'sleeping') drawZzz(ctx, a.x, a.y, time + a.rec.id);
+        else if (a.state !== 'waiting' && a.state !== 'gone') drawHedgehog(ctx, a, time, a === selected);
+      }
+    } else {
+      const occupied = new Set(game.hedgehogs.filter((r) => r.nest).map((r) => r.nest!));
+      for (const k of occupied) {
+        const [x, y] = parseKey(k);
+        drawZzz(ctx, x + 0.5, y + 0.5, time + x);
+      }
+    }
+
+    if (hover && hover.ok !== null) {
+      ctx.fillStyle = hover.ok ? 'rgba(255,255,255,0.25)' : 'rgba(255,60,60,0.3)';
+      ctx.strokeStyle = hover.ok ? 'rgba(255,255,255,0.8)' : 'rgba(255,80,80,0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(hover.x * T, hover.y * T, T, T);
+      ctx.strokeRect(hover.x * T + 0.75, hover.y * T + 0.75, T - 1.5, T - 1.5);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- helpers
+
+function rng(seed: number): () => number {
+  let s = Math.floor(seed * 2147483646) + 1;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+function ellipse(ctx: Ctx, x: number, y: number, rx: number, ry: number, rot = 0): void {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function circle(ctx: Ctx, x: number, y: number, r: number): void {
+  ellipse(ctx, x, y, r, r);
+}
+
+function shade(rgb: [number, number, number], f: number): string {
+  return `rgb(${rgb.map((c) => Math.round(Math.min(255, c * f))).join(',')})`;
+}
+
+// ---------------------------------------------------------------- tiles
+
+function drawTile(ctx: Ctx, g: Garden, x: number, y: number): void {
+  const t = tileAt(g, x, y)!;
+  const px = x * T, py = y * T;
+  const r = rng(t.seed);
+  if (t.type === 'fence' || t.type === 'hole') {
+    drawFence(ctx, px, py, x === 0 || x === g.w - 1, r);
+    if (t.type === 'hole') drawHole(ctx, px, py, x, y, g);
+    return;
+  }
+  drawGrass(ctx, px, py, r);
+  switch (t.type) {
+    case 'flowers': return drawFlowers(ctx, px, py, r);
+    case 'shrub': return drawShrub(ctx, px, py, r);
+    case 'logs': return drawLogs(ctx, px, py, r);
+    case 'leaves': return drawLeaves(ctx, px, py, r);
+    case 'compost': return drawCompost(ctx, px, py, r);
+    case 'pond': return drawPond(ctx, g, x, y, r);
+    case 'water': return drawDish(ctx, px, py);
+    case 'food': return drawBowl(ctx, px, py);
+    case 'house': return drawHouse(ctx, px, py);
+  }
+}
+
+function drawGrass(ctx: Ctx, px: number, py: number, r: () => number): void {
+  ctx.fillStyle = shade([88, 148, 66], 0.92 + r() * 0.14);
+  ctx.fillRect(px, py, T + 0.5, T + 0.5);
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 6; i++) {
+    const x = px + 2 + r() * (T - 4), y = py + 4 + r() * (T - 5);
+    ctx.strokeStyle = r() < 0.5 ? 'rgba(40,90,30,0.45)' : 'rgba(150,200,110,0.4)';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (r() - 0.5) * 3, y - 2.5 - r() * 2);
+    ctx.stroke();
+  }
+}
+
+function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number): void {
+  const colors = ['#fff7e8', '#f6d33c', '#b07de0', '#ef8fb6', '#6fa8ff'];
+  ctx.fillStyle = '#3f7d34';
+  for (let i = 0; i < 7; i++) ellipse(ctx, px + 3 + r() * 18, py + 3 + r() * 18, 2.5, 1.3, r() * 3);
+  for (let i = 0; i < 6; i++) {
+    const x = px + 4 + r() * 16, y = py + 4 + r() * 16;
+    ctx.fillStyle = colors[Math.floor(r() * colors.length)];
+    for (let p = 0; p < 5; p++) {
+      const a = (p / 5) * Math.PI * 2;
+      circle(ctx, x + Math.cos(a) * 1.6, y + Math.sin(a) * 1.6, 1.3);
+    }
+    ctx.fillStyle = '#e0a020';
+    circle(ctx, x, y, 0.9);
+  }
+}
+
+function drawShrub(ctx: Ctx, px: number, py: number, r: () => number): void {
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ellipse(ctx, px + 13, py + 14, 11, 9);
+  const greens: [number, number, number][] = [[38, 92, 40], [48, 110, 46], [60, 128, 52]];
+  for (let i = 0; i < 7; i++) {
+    ctx.fillStyle = shade(greens[i % 3], 0.9 + r() * 0.2);
+    circle(ctx, px + 6 + r() * 12, py + 6 + r() * 12, 4 + r() * 3.5);
+  }
+  ctx.fillStyle = 'rgba(170,220,120,0.35)';
+  for (let i = 0; i < 4; i++) circle(ctx, px + 6 + r() * 12, py + 5 + r() * 10, 1.2);
+  if (r() < 0.5) {
+    ctx.fillStyle = '#c0283a';
+    for (let i = 0; i < 3; i++) circle(ctx, px + 6 + r() * 12, py + 6 + r() * 12, 0.9);
+  }
+}
+
+function drawLogs(ctx: Ctx, px: number, py: number, r: () => number): void {
+  const rows = [[4, 15], [3, 9.5], [5, 4]];
+  for (const [ox, oy] of rows) {
+    const len = 14 + r() * 4;
+    const x = px + ox, y = py + oy + 2;
+    ctx.fillStyle = '#6b4526';
+    ctx.beginPath();
+    ctx.roundRect(x, y - 2.8, len, 5.6, 2.8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(40,20,10,0.5)';
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(x + 2, y - 1); ctx.lineTo(x + len - 3, y - 1.2);
+    ctx.stroke();
+    ctx.fillStyle = '#c99a62';
+    ellipse(ctx, x + len - 1.5, y, 2, 2.8);
+    ctx.strokeStyle = '#8a6036';
+    ctx.beginPath(); ctx.ellipse(x + len - 1.5, y, 1, 1.5, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.fillStyle = '#7fae4a';
+  for (let i = 0; i < 3; i++) circle(ctx, px + 4 + r() * 16, py + 4 + r() * 16, 1);
+}
+
+function drawLeaves(ctx: Ctx, px: number, py: number, r: () => number): void {
+  const colors = ['#b5652a', '#d48a34', '#8c4a22', '#c9a040', '#a23f22'];
+  ctx.fillStyle = 'rgba(60,30,10,0.35)';
+  ellipse(ctx, px + 12, py + 13, 10, 8);
+  for (let i = 0; i < 22; i++) {
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 8;
+    ctx.fillStyle = colors[Math.floor(r() * colors.length)];
+    ellipse(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d * 0.85, 2.8, 1.5, r() * Math.PI);
+  }
+}
+
+function drawCompost(ctx: Ctx, px: number, py: number, r: () => number): void {
+  ctx.fillStyle = '#8a6239';
+  ctx.fillRect(px + 2, py + 2, T - 4, T - 4);
+  ctx.fillStyle = '#3e2a1a';
+  ctx.fillRect(px + 4, py + 4, T - 8, T - 8);
+  for (let i = 0; i < 14; i++) {
+    ctx.fillStyle = ['#5a3d24', '#2c1d10', '#6d8a3a', '#a07a3a'][Math.floor(r() * 4)];
+    circle(ctx, px + 5 + r() * 14, py + 5 + r() * 14, 0.8 + r() * 1.2);
+  }
+  ctx.strokeStyle = '#6a4826';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    ctx.beginPath(); ctx.moveTo(px + 2, py + 2 + i * 5); ctx.lineTo(px + 4, py + 2 + i * 5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px + T - 4, py + 2 + i * 5); ctx.lineTo(px + T - 2, py + 2 + i * 5); ctx.stroke();
+  }
+}
+
+function drawPond(ctx: Ctx, g: Garden, x: number, y: number, r: () => number): void {
+  const isPond = (dx: number, dy: number) => tileAt(g, x + dx, y + dy)?.type === 'pond';
+  const l = isPond(-1, 0) ? 0 : 3, rr = isPond(1, 0) ? 0 : 3;
+  const t = isPond(0, -1) ? 0 : 3, b = isPond(0, 1) ? 0 : 3;
+  const px = x * T, py = y * T;
+  ctx.fillStyle = '#8f8a7e';
+  ctx.beginPath();
+  ctx.roundRect(px + l - 1.5, py + t - 1.5, T - l - rr + 3, T - t - b + 3, [l && t ? 6 : 0, rr && t ? 6 : 0, rr && b ? 6 : 0, l && b ? 6 : 0]);
+  ctx.fill();
+  ctx.fillStyle = '#2f6fa8';
+  ctx.beginPath();
+  ctx.roundRect(px + l, py + t, T - l - rr, T - t - b, [l && t ? 5 : 0, rr && t ? 5 : 0, rr && b ? 5 : 0, l && b ? 5 : 0]);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(200,230,255,0.4)';
+  ctx.lineWidth = 0.8;
+  for (let i = 0; i < 2; i++) {
+    const cx = px + 6 + r() * 12, cy = py + 6 + r() * 12;
+    ctx.beginPath(); ctx.arc(cx, cy, 2 + r() * 2, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  }
+  if (r() < 0.35) {
+    ctx.fillStyle = '#4c9a44';
+    ctx.beginPath();
+    const cx = px + 7 + r() * 10, cy = py + 7 + r() * 10;
+    ctx.arc(cx, cy, 3.2, 0.4, Math.PI * 2);
+    ctx.lineTo(cx, cy);
+    ctx.fill();
+  }
+}
+
+function drawDish(ctx: Ctx, px: number, py: number): void {
+  const cx = px + 12, cy = py + 12;
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; circle(ctx, cx + 1, cy + 1.5, 7);
+  ctx.fillStyle = '#b8bcc2'; circle(ctx, cx, cy, 7);
+  ctx.fillStyle = '#4a90d0'; circle(ctx, cx, cy, 5);
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ellipse(ctx, cx - 1.8, cy - 1.8, 1.8, 1);
+}
+
+function drawBowl(ctx: Ctx, px: number, py: number): void {
+  const cx = px + 12, cy = py + 12;
+  ctx.fillStyle = '#7a6a55';
+  ctx.fillRect(px + 2, py + 2, T - 4, T - 4);
+  ctx.fillStyle = '#9b8a70';
+  ctx.fillRect(px + 3, py + 3, T - 6, T - 6);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; circle(ctx, cx + 1, cy + 1.5, 7);
+  ctx.fillStyle = '#c0453a'; circle(ctx, cx, cy, 7);
+  ctx.fillStyle = '#7d2820'; circle(ctx, cx, cy, 5.2);
+}
+
+function drawPellets(ctx: Ctx, x: number, y: number, n: number, seed: number): void {
+  const r = rng(seed * 0.77);
+  const cx = x * T + 12, cy = y * T + 12;
+  ctx.fillStyle = '#9a6a3a';
+  for (let i = 0; i < n * 3; i++) {
+    const a = r() * Math.PI * 2, d = r() * (1 + n * 0.8);
+    circle(ctx, cx + Math.cos(a) * d, cy + Math.sin(a) * d, 1.2);
+  }
+}
+
+function drawHouse(ctx: Ctx, px: number, py: number): void {
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.fillRect(px + 4, py + 5, T - 5, T - 5);
+  ctx.fillStyle = '#9c6b3c';
+  ctx.fillRect(px + 2, py + 3, T - 4, T - 5);
+  ctx.fillStyle = '#6e4423';
+  ctx.beginPath();
+  ctx.moveTo(px + 1, py + 11); ctx.lineTo(px + 12, py + 1); ctx.lineTo(px + T - 1, py + 11);
+  ctx.lineTo(px + T - 1, py + 13); ctx.lineTo(px + 1, py + 13);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(30,15,5,0.4)';
+  ctx.lineWidth = 0.6;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.moveTo(px + 4 + i * 3, py + 10 - i * 2.5); ctx.lineTo(px + 20 - i * 3, py + 10 - i * 2.5); ctx.stroke();
+  }
+  ctx.fillStyle = '#1e140c';
+  ctx.beginPath();
+  ctx.arc(px + 12, py + T - 2, 4.5, Math.PI, 0);
+  ctx.fill();
+}
+
+function drawFence(ctx: Ctx, px: number, py: number, vertical: boolean, r: () => number): void {
+  ctx.fillStyle = shade([122, 82, 48], 0.92 + r() * 0.12);
+  ctx.fillRect(px, py, T + 0.5, T + 0.5);
+  ctx.strokeStyle = 'rgba(50,30,15,0.55)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    ctx.beginPath();
+    if (vertical) { ctx.moveTo(px, py + i * 6); ctx.lineTo(px + T, py + i * 6); }
+    else { ctx.moveTo(px + i * 6, py); ctx.lineTo(px + i * 6, py + T); }
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,230,190,0.12)';
+  if (vertical) ctx.fillRect(px, py, T, 1.5); else ctx.fillRect(px, py, 1.5, T);
+}
+
+function drawHole(ctx: Ctx, px: number, py: number, x: number, y: number, g: Garden): void {
+  // A dark arch opening towards the inside of the garden.
+  const cx = px + 12, cy = py + 12;
+  let rot = 0;
+  if (x === 0) rot = Math.PI / 2;
+  else if (x === g.w - 1) rot = -Math.PI / 2;
+  else if (y === g.h - 1) rot = Math.PI;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.fillStyle = '#5a4630';
+  ctx.fillRect(-8, -12, 16, 24);
+  ctx.fillStyle = '#1a120a';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 7, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- night
+
+function drawNightOverlay(ctx: Ctx, phase: number): void {
+  let a = 0.62;
+  let warm = 0;
+  if (phase < 0.08) a = 0.25 + (phase / 0.08) * 0.37;
+  else if (phase > DAWN) {
+    const f = (phase - DAWN) / (1 - DAWN);
+    a = 0.62 - f * 0.4;
+    warm = f;
+  }
+  const rC = Math.round(10 + warm * 70), gC = Math.round(18 + warm * 30), bC = Math.round(48 + warm * 20);
+  ctx.fillStyle = `rgba(${rC},${gC},${bC},${a})`;
+  ctx.fillRect(0, 0, W * T, H * T);
+  const grad = ctx.createRadialGradient(W * T * 0.5, H * T * 0.45, 40, W * T * 0.5, H * T * 0.5, W * T * 0.65);
+  grad.addColorStop(0, 'rgba(0,0,0,0)');
+  grad.addColorStop(1, `rgba(0,0,10,${a * 0.5})`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W * T, H * T);
+}
+
+const PREY_COLOR: Record<PreyKind, string> = {
+  worm: '#e89a9a', beetle: '#9fd47a', caterpillar: '#d6e05a',
+  slug: '#d8b480', woodlouse: '#b0b8c8', earwig: '#d08a50',
+};
+
+function drawInsect(ctx: Ctx, ins: Insect, time: number): void {
+  const fade = Math.min(1, ins.age * 2, (ins.life - ins.age) / 3 + (ins.claimed ? 1 : 0));
+  ctx.globalAlpha = Math.max(0.15, fade);
+  const x = ins.x * T, y = ins.y * T;
+  const wob = Math.sin(time * 3 + ins.phase);
+  ctx.fillStyle = PREY_COLOR[ins.kind];
+  if (ins.kind === 'worm' || ins.kind === 'caterpillar') {
+    ctx.strokeStyle = PREY_COLOR[ins.kind];
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x - 2.5, y + wob * 0.6);
+    ctx.quadraticCurveTo(x, y - wob, x + 2.5, y + wob * 0.6);
+    ctx.stroke();
+  } else {
+    ellipse(ctx, x + wob * 0.4, y, 1.4, 1.0, ins.phase);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawZzz(ctx: Ctx, x: number, y: number, time: number): void {
+  const f = (time * 0.5) % 1;
+  ctx.font = 'bold 7px sans-serif';
+  ctx.fillStyle = `rgba(230,240,255,${0.9 - f * 0.8})`;
+  ctx.fillText('z', x * T + 4 + f * 4, y * T - 6 - f * 7);
+  ctx.font = 'bold 5px sans-serif';
+  ctx.fillText('z', x * T + 1 + f * 3, y * T - 3 - f * 5);
+}
+
+const STATE_ICON: Partial<Record<Actor['state'], string>> = {
+  eat: '😋', feed: '🍽️', drink: '💧', toNest: '🏠',
+};
+
+export function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean): void {
+  const r = a.rec;
+  const s = r.hoglet ? 0.45 + (r.weight - 150) / 900 : 0.8 + Math.min(0.35, Math.max(0, (r.weight - 300) / 1400));
+  const x = a.x * T, y = a.y * T;
+
+  if (selected) {
+    ctx.strokeStyle = '#ffe066';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x, y, 14 * s + 2, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a.facing);
+  ctx.scale(s, s);
+  const bob = a.moving ? Math.sin(time * 20 + r.id) : 0;
+  const sniff = a.state === 'sniff' || a.state === 'eat' || a.state === 'feed' ? Math.sin(time * 14) * 0.8 : 0;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ellipse(ctx, 1, 2, 11, 8);
+
+  // Feet peeking out while walking.
+  if (a.moving) {
+    ctx.fillStyle = '#8a6448';
+    for (const [fx, fy, ph] of [[4, 6, 0], [4, -6, Math.PI], [-5, 6, Math.PI], [-5, -6, 0]]) {
+      circle(ctx, fx + Math.sin(time * 20 + r.id + ph) * 1.2, fy, 1.4);
+    }
+  }
+
+  // Spiky body.
+  ctx.fillStyle = '#5b4632';
+  ctx.strokeStyle = '#3a2b1d';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  const N = 30;
+  for (let i = 0; i <= N; i++) {
+    const ang = (i / N) * Math.PI * 2;
+    const rr = i % 2 ? 1 : 1.2;
+    const px = Math.cos(ang) * 8.5 * rr - 1.5;
+    const py = Math.sin(ang) * 6.6 * rr + bob * 0.15;
+    if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#7d634b';
+  ellipse(ctx, -2, 0, 6.5, 4.6);
+  ctx.strokeStyle = 'rgba(230,210,180,0.55)';
+  ctx.lineWidth = 0.6;
+  for (let i = 0; i < 9; i++) {
+    const ang = (i / 9) * Math.PI * 2 + 0.3;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(ang) * 3 - 2, Math.sin(ang) * 2.2);
+    ctx.lineTo(Math.cos(ang) * 6.5 - 2, Math.sin(ang) * 4.8);
+    ctx.stroke();
+  }
+
+  // Face.
+  const fx = 6.5 + sniff * 0.5;
+  ctx.fillStyle = '#a57b55';
+  circle(ctx, fx - 1, 3.2, 1.3);
+  circle(ctx, fx - 1, -3.2, 1.3);
+  ctx.fillStyle = '#caa47c';
+  ellipse(ctx, fx, 0, 4.4, 3.5);
+  ctx.fillStyle = '#b8906a';
+  ellipse(ctx, fx + 3.2, 0, 2.3, 1.6);
+  ctx.fillStyle = '#140d08';
+  circle(ctx, fx + 5.2, 0, 1.05);
+  circle(ctx, fx + 1, 1.8, 0.8);
+  circle(ctx, fx + 1, -1.8, 0.8);
+  ctx.fillStyle = 'rgba(255,255,230,0.8)';
+  circle(ctx, fx + 1.2, 1.6, 0.3);
+  circle(ctx, fx + 1.2, -2, 0.3);
+  ctx.restore();
+
+  const icon = STATE_ICON[a.state];
+  if (icon) {
+    ctx.font = '8px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(icon, x, y - 10 * s - 2);
+    ctx.textAlign = 'start';
+  }
+  if (selected) {
+    ctx.font = 'bold 7px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000a';
+    ctx.fillText(r.name, x + 0.5, y + 14 * s + 7.5);
+    ctx.fillStyle = '#ffe066';
+    ctx.fillText(r.name, x, y + 14 * s + 7);
+    ctx.textAlign = 'start';
+  }
+}
+
+/** Short, human readable description of a tile, used in the tooltip. */
+export function describeTile(game: GameState, x: number, y: number, night: Night | null): string {
+  const t: Tile | null = tileAt(game.garden, x, y);
+  if (!t) return '';
+  const d = def(t.type);
+  let s = `<b>${d.name}</b><br>${d.desc}`;
+  if (d.nest) {
+    const k = `${x},${y}`;
+    const who = game.hedgehogs.filter((r) => r.nest === k).map((r) => r.name + (r.hoglet ? ' (hoglet)' : ''));
+    s += `<br><i>${who.length ? 'Home of ' + who.join(', ') : 'Empty: waiting for a tenant'}</i>`;
+  }
+  if (t.type === 'food') s += `<br><i>${night ? t.portions ?? 0 : FOOD_PORTIONS} of ${FOOD_PORTIONS} portions left</i>`;
+  return s;
+}

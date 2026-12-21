@@ -1,0 +1,42 @@
+# 🦔 Hedgehog Garden
+
+A cozy browser game: by **day** you design a wildlife-friendly garden, by **night**
+you watch hedgehogs visit, forage, drink and, if you're lucky, move in.
+
+## Run
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # static build in dist/
+npm run typecheck
+```
+
+## How to play
+
+- **Day:** pick a tool and click (or drag) on the garden. Fence holes go on the fence.
+- **Night:** hedgehogs arrive through fence holes, follow the smell of insects,
+  drink, use feeders and go home at dawn. Click a hedgehog to follow it; speed up with 2×/4×/8×.
+- **Coins** come from visits, well-fed and watered hedgehogs, new residents and hoglets.
+- **Season:** April–November, 3 nights per month. Hedgehogs need **600 g** by the end
+  of November to hibernate. Lighter ones go to a rescue centre.
+- Visitors who know the garden may move into a free **leaf pile** or **hedgehog house**.
+  Well-fed mothers (≥ 650 g) in a hedgehog house can have **hoglets** in June/July.
+
+Progress is saved in `localStorage`.
+
+## Code layout
+
+| File | Purpose |
+| --- | --- |
+| `src/types.ts` | Shared types (tiles, hedgehog records, game state) |
+| `src/garden.ts` | Grid, item definitions, placement and spatial queries |
+| `src/pathfinding.ts` | A* on the tile grid |
+| `src/hedgehog.ts` | Persistent hedgehog records and names |
+| `src/night.ts` | Night simulation: insects and hedgehog AI (state machine) |
+| `src/game.ts` | Calendar, end-of-night results, litters, season end, save/load |
+| `src/render.ts` | Canvas drawing (tiles, hedgehogs, night overlay) |
+| `src/main.ts` | UI wiring and main loop |
+
+Balance knobs live at the top of `night.ts` (insect rate, sniff radius, night length)
+and in `endNight()` in `game.ts` (weight gain per bug/meal, nightly metabolism, coins).

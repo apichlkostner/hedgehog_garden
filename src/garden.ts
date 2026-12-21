@@ -1,0 +1,146 @@
+// Garden grid, item definitions and spatial queries.
+import type { Garden, ItemType, Tile, TileDef, TilePos, TileRef, TileType } from './types';
+
+export const W = 32;
+export const H = 20;
+export const TILE = 24;
+
+export const ITEMS: Record<ItemType, TileDef & { cost: number; icon: string }> = {
+  flowers: { name: 'Wildflowers', cost: 5, icon: '🌼', desc: 'Native flowers attract beetles and caterpillars.', insects: 0.5, cover: 0.2, walkCost: 1.1 },
+  shrub:   { name: 'Native shrub', cost: 8, icon: '🌳', desc: 'Dense cover where hedgehogs feel safe.', insects: 0.3, cover: 1, walkCost: 1.6 },
+  logs:    { name: 'Log pile', cost: 6, icon: '🪵', desc: 'Rotting wood full of beetles and woodlice.', insects: 1.0, cover: 0.6, walkCost: 1.5 },
+  leaves:  { name: 'Leaf pile', cost: 4, icon: '🍂', desc: 'Insects, plus a simple nest site for one hedgehog.', insects: 0.5, cover: 0.7, nest: 1, walkCost: 1.2 },
+  compost: { name: 'Compost heap', cost: 10, icon: '🪱', desc: 'Worms and slugs: a hedgehog buffet.', insects: 1.4, cover: 0.3, walkCost: 1.3 },
+  pond:    { name: 'Pond', cost: 12, icon: '💧', desc: 'Natural water with sloped edges. Hedgehogs drink at the side.', water: true, walkable: false },
+  water:   { name: 'Water dish', cost: 3, icon: '🥣', desc: 'A shallow dish of fresh water. Never give milk!', water: true, walkCost: 1 },
+  food:    { name: 'Feeding station', cost: 7, icon: '🍽️', desc: 'Refilled every evening with 4 portions of hedgehog food.', food: 4, walkCost: 1 },
+  house:   { name: 'Hedgehog house', cost: 20, icon: '🏠', desc: 'The best nest site. Mothers raise hoglets here.', nest: 2, cover: 1, walkCost: 1 },
+  hole:    { name: 'Fence hole', cost: 5, icon: '🕳️', desc: 'A 13 cm gap so hedgehogs can get in. Must go on the fence.', walkCost: 1, onFence: true },
+};
+
+export const FOOD_PORTIONS = ITEMS.food.food!;
+
+const BASE: Record<'grass' | 'fence', TileDef> = {
+  grass: { name: 'Lawn', desc: 'Short grass with a few worms.', insects: 0.012, walkCost: 1 },
+  fence: { name: 'Fence', desc: 'Solid fence. Hedgehogs can only get through holes.', walkable: false },
+};
+
+export function def(type: TileType): TileDef {
+  return type === 'grass' || type === 'fence' ? BASE[type] : ITEMS[type];
+}
+
+export const isItem = (type: TileType): type is ItemType => type !== 'grass' && type !== 'fence';
+
+export const key = (x: number, y: number): string => `${x},${y}`;
+export function parseKey(k: string): [number, number] {
+  const [x, y] = k.split(',').map(Number);
+  return [x, y];
+}
+
+export const isCorner = (x: number, y: number): boolean =>
+  (x === 0 || x === W - 1) && (y === 0 || y === H - 1);
+
+export function createGarden(): Garden {
+  const tiles: Tile[] = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const edge = x === 0 || y === 0 || x === W - 1 || y === H - 1;
+      tiles.push({ type: edge ? 'fence' : 'grass', seed: Math.random() });
+    }
+  }
+  const g: Garden = { w: W, h: H, tiles };
+  tileAt(g, 0, 10)!.type = 'hole';
+  const shrubs = [[1, 1], [2, 1], [1, 2], [29, 1], [30, 1], [30, 2], [29, 18], [30, 18], [30, 17]];
+  for (const [x, y] of shrubs) tileAt(g, x, y)!.type = 'shrub';
+  return g;
+}
+
+export function tileAt(g: Garden, x: number, y: number): Tile | null {
+  if (x < 0 || y < 0 || x >= g.w || y >= g.h) return null;
+  return g.tiles[y * g.w + x];
+}
+
+export function walkable(g: Garden, x: number, y: number): boolean {
+  const t = tileAt(g, x, y);
+  return !!t && def(t.type).walkable !== false;
+}
+
+export function walkCost(g: Garden, x: number, y: number): number {
+  const t = tileAt(g, x, y);
+  return (t && def(t.type).walkCost) || 1;
+}
+
+export function canPlace(g: Garden, x: number, y: number, type: ItemType): { ok: boolean; reason?: string } {
+  const t = tileAt(g, x, y);
+  if (!t) return { ok: false };
+  if (ITEMS[type].onFence) {
+    if (t.type !== 'fence') return { ok: false, reason: 'Fence holes go on the fence.' };
+    if (isCorner(x, y)) return { ok: false, reason: 'Not on a corner post.' };
+    return { ok: true };
+  }
+  if (t.type === 'fence' || t.type === 'hole') return { ok: false, reason: 'That is the fence.' };
+  if (t.type !== 'grass') return { ok: false, reason: 'Something is already here. Remove it first.' };
+  return { ok: true };
+}
+
+export function placeItem(g: Garden, x: number, y: number, type: ItemType): void {
+  const t = tileAt(g, x, y)!;
+  t.type = type;
+  if (type === 'food') t.portions = FOOD_PORTIONS;
+}
+
+export function removeItem(g: Garden, x: number, y: number): { old: ItemType; refund: number } | null {
+  const t = tileAt(g, x, y);
+  if (!t || !isItem(t.type)) return null;
+  const old = t.type;
+  t.type = old === 'hole' ? 'fence' : 'grass';
+  delete t.portions;
+  return { old, refund: Math.floor(ITEMS[old].cost / 2) };
+}
+
+export function findTiles(g: Garden, pred: (t: Tile) => boolean): TileRef[] {
+  const out: TileRef[] = [];
+  for (let y = 0; y < g.h; y++) {
+    for (let x = 0; x < g.w; x++) {
+      const t = g.tiles[y * g.w + x];
+      if (pred(t)) out.push({ x, y, t });
+    }
+  }
+  return out;
+}
+
+export const holes = (g: Garden): TileRef[] => findTiles(g, (t) => t.type === 'hole');
+
+export function nestSites(g: Garden): (TileRef & { quality: number })[] {
+  return findTiles(g, (t) => !!def(t.type).nest).map((o) => ({ ...o, quality: def(o.t.type).nest! }));
+}
+
+/** Walkable tiles where a hedgehog can drink: water dishes, and tiles next to a pond. */
+export function waterSpots(g: Garden): TilePos[] {
+  const spots = new Map<string, TilePos>();
+  for (const { x, y } of findTiles(g, (t) => !!def(t.type).water)) {
+    if (walkable(g, x, y)) {
+      spots.set(key(x, y), { x, y });
+      continue;
+    }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      const nt = tileAt(g, nx, ny);
+      if (nt && walkable(g, nx, ny) && nt.type !== 'hole') spots.set(key(nx, ny), { x: nx, y: ny });
+    }
+  }
+  return [...spots.values()];
+}
+
+/** How appealing the garden looks to passing hedgehogs: drives visitor numbers. */
+export function attractiveness(g: Garden): number {
+  let s = 0, water = 0, food = 0;
+  for (const t of g.tiles) {
+    if (!isItem(t.type)) continue;
+    const d = def(t.type);
+    s += (d.insects || 0) * 2 + (d.cover || 0) + (d.nest ? 2 : 0);
+    if (d.water) water++;
+    if (d.food) food++;
+  }
+  return s + Math.min(4, water * 1.5) + Math.min(9, food * 3);
+}

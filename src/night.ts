@@ -1,0 +1,442 @@
+// One night of simulation: insects spawn from habitat, hedgehogs forage, drink,
+// eat at feeders and head home (or out of the garden) at dawn.
+import {
+  FOOD_PORTIONS, attractiveness, def, findTiles, holes, key, nestSites, parseKey,
+  tileAt, walkCost, walkable, waterSpots,
+} from './garden';
+import { newHedgehog } from './hedgehog';
+import { findPath } from './pathfinding';
+import type { GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType } from './types';
+
+export const NIGHT_LENGTH = 120; // simulated seconds
+export const DAWN = 0.86;        // fraction of the night when hedgehogs head home
+const SNIFF = 5;                 // smell radius in tiles
+const INSECT_RATE = 0.032;       // insects per second per unit of habitat
+const MAX_INSECTS = 70;
+const INSECT_LIFE = 45;
+const MAX_KNOWN = 16;
+
+export type PreyKind = 'worm' | 'beetle' | 'caterpillar' | 'slug' | 'woodlouse' | 'earwig';
+
+const PREY: Partial<Record<TileType, PreyKind[]>> = {
+  grass: ['worm'],
+  flowers: ['beetle', 'caterpillar'],
+  shrub: ['caterpillar', 'slug'],
+  logs: ['beetle', 'woodlouse'],
+  leaves: ['earwig', 'beetle'],
+  compost: ['worm', 'slug'],
+};
+
+export interface Insect {
+  x: number;
+  y: number;
+  kind: PreyKind;
+  age: number;
+  life: number;
+  dead: boolean;
+  claimed: Actor | null;
+  phase: number;
+}
+
+export type ActorState =
+  | 'waiting' | 'idle' | 'wander' | 'sniff'
+  | 'toInsect' | 'eat' | 'toFood' | 'feed' | 'toWater' | 'drink'
+  | 'toNest' | 'toHole' | 'sleeping' | 'gone';
+
+export interface Actor {
+  rec: HedgehogRecord;
+  kind: 'resident' | 'visitor' | 'new';
+  spawnAt: number;
+  x: number;
+  y: number;
+  path: [number, number][];
+  state: ActorState;
+  timer: number;
+  thinkT: number;
+  hunger: number;
+  thirst: number;
+  ate: number;
+  bowls: number;
+  drank: boolean;
+  insect: Insect | null;
+  feeder: TileRef | null;
+  facing: number;
+  moving: boolean;
+  appeared: boolean;
+  goingHome: boolean;
+  claimNest: string | null;
+  newResident: boolean;
+}
+
+export const STATE_LABEL: Record<ActorState, string> = {
+  waiting: 'not here yet', idle: 'looking around', wander: 'exploring', sniff: 'sniffing',
+  toInsect: 'chasing a snack', eat: 'eating', toFood: 'heading to the feeder', feed: 'at the feeder',
+  toWater: 'going for a drink', drink: 'drinking', toNest: 'going to bed', toHole: 'leaving',
+  sleeping: 'asleep', gone: 'left the garden',
+};
+
+interface HabitatTile extends TileRef { w: number }
+
+export class Night {
+  readonly g: Garden;
+  readonly duration = NIGHT_LENGTH;
+  t = 0;
+  done = false;
+  insects: Insect[] = [];
+  actors: Actor[] = [];
+
+  private spawnAcc = 0;
+  private claimedNests = new Set<string>();
+  private foodTiles: TileRef[];
+  private water: TilePos[];
+  private holes: TileRef[];
+  private habitat: HabitatTile[];
+  private habitatTotal: number;
+
+  constructor(
+    private game: GameState,
+    private onEvent: (msg: string) => void = () => {},
+    private insectMult = 1,
+  ) {
+    this.g = game.garden;
+    // The garden does not change during the night, so cache lookups.
+    this.foodTiles = findTiles(this.g, (t) => t.type === 'food');
+    for (const f of this.foodTiles) f.t.portions = FOOD_PORTIONS;
+    this.water = waterSpots(this.g);
+    this.holes = holes(this.g);
+    this.habitat = findTiles(this.g, (t) => (def(t.type).insects || 0) > 0 && def(t.type).walkable !== false)
+      .map((o) => ({ ...o, w: def(o.t.type).insects! }));
+    this.habitatTotal = this.habitat.reduce((s, h) => s + h.w, 0);
+    this.setupActors();
+  }
+
+  get phase(): number { return Math.min(1, this.t / this.duration); }
+
+  // ------------------------------------------------------------------ setup
+
+  private setupActors(): void {
+    const game = this.game;
+    const nests = new Set(nestSites(this.g).map((n) => key(n.x, n.y)));
+    for (const r of game.hedgehogs) if (r.nest && !nests.has(r.nest)) r.nest = null;
+
+    for (const r of game.hedgehogs.filter((r) => r.nest)) {
+      const [x, y] = parseKey(r.nest!);
+      this.actors.push(this.makeActor(r, x, y, Math.random() * 0.12 * this.duration, 'resident'));
+    }
+
+    if (!this.holes.length) return;
+    let n = Math.round((1 + attractiveness(this.g) / 12) * (0.7 + Math.random() * 0.6));
+    n = Math.min(n, 2 + this.holes.length * 2, 7);
+
+    for (const r of shuffle(game.hedgehogs.filter((r) => !r.nest))) {
+      if (n <= 0) break;
+      if (Math.random() < 0.75) { this.addVisitor(r, false); n--; }
+    }
+    while (n > 0 && game.hedgehogs.length < MAX_KNOWN) {
+      const r = newHedgehog(game);
+      game.hedgehogs.push(r);
+      this.addVisitor(r, true);
+      n--;
+    }
+  }
+
+  private addVisitor(rec: HedgehogRecord, isNew: boolean): void {
+    const h = this.holes[Math.floor(Math.random() * this.holes.length)];
+    const a = this.makeActor(rec, h.x, h.y, (0.03 + Math.random() * 0.4) * this.duration, isNew ? 'new' : 'visitor');
+    a.facing = Math.atan2(this.g.h / 2 - h.y, this.g.w / 2 - h.x);
+    this.actors.push(a);
+  }
+
+  private makeActor(rec: HedgehogRecord, x: number, y: number, spawnAt: number, kind: Actor['kind']): Actor {
+    return {
+      rec, kind, spawnAt,
+      x: x + 0.5, y: y + 0.5,
+      path: [], state: 'waiting', timer: 0, thinkT: 0,
+      hunger: 0.45 + Math.random() * 0.25,
+      thirst: 0.2 + Math.random() * 0.3,
+      ate: 0, bowls: 0, drank: false,
+      insect: null, feeder: null,
+      facing: Math.random() * Math.PI * 2, moving: false,
+      appeared: false, goingHome: false, claimNest: null, newResident: false,
+    };
+  }
+
+  // ------------------------------------------------------------------ update
+
+  update(dt: number): void {
+    if (this.done) return;
+    this.t += dt;
+    this.spawnInsects(dt);
+    for (const a of this.actors) this.updateActor(a, dt);
+    this.insects = this.insects.filter((i) => {
+      i.age += dt;
+      return !i.dead && (i.claimed !== null || i.age < i.life);
+    });
+    if (this.t >= this.duration) this.finish();
+  }
+
+  private spawnInsects(dt: number): void {
+    if (!this.habitatTotal) return;
+    this.spawnAcc += this.habitatTotal * INSECT_RATE * this.insectMult * dt;
+    while (this.spawnAcc >= 1) {
+      this.spawnAcc -= 1;
+      if (this.insects.length >= MAX_INSECTS) continue;
+      let r = Math.random() * this.habitatTotal;
+      let tile = this.habitat[0];
+      for (const h of this.habitat) { r -= h.w; if (r <= 0) { tile = h; break; } }
+      const kinds = PREY[tile.t.type] ?? ['beetle'];
+      this.insects.push({
+        x: tile.x + 0.15 + Math.random() * 0.7,
+        y: tile.y + 0.15 + Math.random() * 0.7,
+        kind: kinds[Math.floor(Math.random() * kinds.length)],
+        age: 0, life: INSECT_LIFE * (0.6 + Math.random() * 0.8),
+        dead: false, claimed: null, phase: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+
+  private updateActor(a: Actor, dt: number): void {
+    if (a.state === 'waiting') {
+      if (this.t < a.spawnAt) return;
+      this.appear(a);
+    }
+    if (a.state === 'gone' || a.state === 'sleeping') return;
+
+    a.hunger = Math.min(1, a.hunger + dt * 0.0055);
+    a.thirst = Math.min(1, a.thirst + dt * 0.0045);
+    a.moving = false;
+
+    if (this.phase >= DAWN && !a.goingHome) this.goHome(a);
+
+    if (a.timer > 0) {
+      a.timer -= dt;
+      if (a.timer <= 0) a.state = 'idle';
+      return;
+    }
+    if (a.path.length) {
+      this.follow(a, dt);
+      if (!a.path.length) this.arrive(a);
+      return;
+    }
+    this.decide(a);
+  }
+
+  private appear(a: Actor): void {
+    a.state = 'idle';
+    a.appeared = true;
+    const r = a.rec;
+    if (a.kind === 'new') this.onEvent(`🦔 A new hedgehog squeezed through the fence. Let's call ${r.sex === 'f' ? 'her' : 'him'} ${r.name}.`);
+    else if (a.kind === 'visitor') this.onEvent(`🦔 ${r.name} is back for a visit.`);
+    else if (r.hoglet) this.onEvent(`🍼 Hoglet ${r.name} toddles out of the nest.`);
+    else this.onEvent(`🌙 ${r.name} wakes up in the ${def(tileAt(this.g, ...parseKey(r.nest!))!.type).name.toLowerCase()}.`);
+  }
+
+  // ------------------------------------------------------------------ AI
+
+  private decide(a: Actor): void {
+    this.release(a);
+    if (this.phase >= DAWN) { this.goHome(a); return; }
+
+    if (a.thirst > 0.6 && this.water.length) {
+      const w = nearestOf(a, this.water);
+      if (w && this.goTo(a, w.x, w.y)) { a.state = 'toWater'; return; }
+    }
+    if (a.hunger > 0.25) {
+      if (this.huntInsect(a)) return;
+      if (a.hunger > 0.5) {
+        const f = nearestOf(a, this.foodTiles.filter((f) => (f.t.portions ?? 0) > 0));
+        if (f && this.goTo(a, f.x, f.y)) { a.state = 'toFood'; a.feeder = f; return; }
+      }
+    }
+    const dest = this.pickWander(a);
+    if (dest && this.goTo(a, dest.x, dest.y)) { a.state = 'wander'; return; }
+    a.state = 'sniff';
+    a.timer = 1;
+  }
+
+  private huntInsect(a: Actor): boolean {
+    let best: Insect | null = null;
+    let bd = SNIFF * SNIFF;
+    for (const ins of this.insects) {
+      if (ins.dead || ins.claimed) continue;
+      const d = (ins.x - a.x) ** 2 + (ins.y - a.y) ** 2;
+      if (d < bd) { bd = d; best = ins; }
+    }
+    if (!best) return false;
+    if (!this.goTo(a, Math.floor(best.x), Math.floor(best.y), [best.x, best.y])) return false;
+    this.release(a);
+    best.claimed = a;
+    a.insect = best;
+    a.state = 'toInsect';
+    return true;
+  }
+
+  /** Pick a nearby spot, preferring insect-rich and sheltered tiles. */
+  private pickWander(a: Actor): TilePos | null {
+    let best: TilePos | null = null;
+    let bestScore = -Infinity;
+    const cx = Math.floor(a.x), cy = Math.floor(a.y);
+    for (let i = 0; i < 10; i++) {
+      const x = cx + Math.round((Math.random() - 0.5) * 14);
+      const y = cy + Math.round((Math.random() - 0.5) * 14);
+      const t = tileAt(this.g, x, y);
+      if (!t || !walkable(this.g, x, y) || t.type === 'hole') continue;
+      const d = def(t.type);
+      const score = (d.insects || 0) * 3 + (d.cover || 0) + Math.random() * 1.5 - Math.hypot(x - cx, y - cy) * 0.05;
+      if (score > bestScore) { bestScore = score; best = { x, y }; }
+    }
+    return best;
+  }
+
+  private goHome(a: Actor): void {
+    this.release(a);
+    a.goingHome = true;
+    a.path = [];
+    a.timer = 0;
+    const r = a.rec;
+    if (r.nest) {
+      const [x, y] = parseKey(r.nest);
+      if (this.goTo(a, x, y)) { a.state = 'toNest'; return; }
+      a.x = x + 0.5; a.y = y + 0.5; a.state = 'sleeping';
+      return;
+    }
+    // A visitor that knows the garden and ate well may move into a free nest.
+    if (!r.hoglet && r.visits >= 1 && a.hunger < 0.6) {
+      const free = this.freeNests().sort((p, q) =>
+        q.quality - p.quality || Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y));
+      for (const n of free) {
+        if (this.goTo(a, n.x, n.y)) {
+          a.claimNest = key(n.x, n.y);
+          this.claimedNests.add(a.claimNest);
+          a.state = 'toNest';
+          return;
+        }
+      }
+    }
+    const h = nearestOf(a, this.holes);
+    if (h && this.goTo(a, h.x, h.y)) { a.state = 'toHole'; return; }
+    a.state = 'gone';
+  }
+
+  private freeNests() {
+    const taken = new Set(this.game.hedgehogs.filter((r) => r.nest && !r.hoglet).map((r) => r.nest));
+    return nestSites(this.g).filter((n) => {
+      const k = key(n.x, n.y);
+      return !taken.has(k) && !this.claimedNests.has(k);
+    });
+  }
+
+  private arrive(a: Actor): void {
+    switch (a.state) {
+      case 'toInsect': {
+        const ins = a.insect;
+        a.insect = null;
+        if (ins && !ins.dead) {
+          ins.dead = true;
+          a.ate++;
+          a.hunger = Math.max(0, a.hunger - 0.13);
+          a.state = 'eat';
+          a.timer = 1.2;
+        } else a.state = 'idle';
+        break;
+      }
+      case 'toFood': {
+        const f = a.feeder;
+        a.feeder = null;
+        if (f && (f.t.portions ?? 0) > 0) {
+          f.t.portions!--;
+          a.bowls++;
+          a.hunger = Math.max(0, a.hunger - 0.4);
+          a.state = 'feed';
+          a.timer = 3;
+        } else a.state = 'idle';
+        break;
+      }
+      case 'toWater':
+        a.thirst = 0; a.drank = true; a.state = 'drink'; a.timer = 2;
+        break;
+      case 'wander':
+        a.state = 'sniff'; a.timer = 0.4 + Math.random() * 1.6;
+        break;
+      case 'toNest':
+        a.state = 'sleeping';
+        if (a.claimNest) { a.rec.nest = a.claimNest; a.newResident = true; }
+        break;
+      case 'toHole':
+        a.state = 'gone';
+        break;
+      default:
+        a.state = 'idle';
+    }
+  }
+
+  private follow(a: Actor, dt: number): void {
+    const [px, py] = a.path[0];
+    const dx = px - a.x, dy = py - a.y;
+    const d = Math.hypot(dx, dy);
+    const cost = walkCost(this.g, Math.floor(a.x), Math.floor(a.y));
+    const speed = ((a.rec.hoglet ? 1.1 : 1.5) / cost) * (a.goingHome ? 1.3 : 1);
+    const step = speed * dt;
+    if (d <= step) { a.x = px; a.y = py; a.path.shift(); }
+    else { a.x += (dx / d) * step; a.y += (dy / d) * step; }
+    if (d > 0.001) a.facing = turnToward(a.facing, Math.atan2(dy, dx), Math.min(1, dt * 8));
+    a.moving = true;
+
+    // Re-think about once a second: smell insects on the way, drop vanished targets.
+    a.thinkT -= dt;
+    if (a.thinkT <= 0) {
+      a.thinkT = 1;
+      if (a.state === 'toInsect' && (!a.insect || a.insect.dead)) { a.path = []; a.state = 'idle'; }
+      else if (a.state === 'wander' && a.hunger > 0.25) this.huntInsect(a);
+    }
+  }
+
+  private goTo(a: Actor, tx: number, ty: number, finalPoint?: [number, number]): boolean {
+    const p = findPath(this.g, Math.floor(a.x), Math.floor(a.y), tx, ty);
+    if (!p) return false;
+    const pts = p.map(([x, y]): [number, number] => [x + 0.5, y + 0.5]);
+    if (!pts.length) pts.push([tx + 0.5, ty + 0.5]);
+    if (finalPoint) pts[pts.length - 1] = finalPoint;
+    a.path = pts;
+    return true;
+  }
+
+  private release(a: Actor): void {
+    if (a.insect && a.insect.claimed === a) a.insect.claimed = null;
+    a.insect = null;
+  }
+
+  private finish(): void {
+    this.done = true;
+    for (const a of this.actors) {
+      if (a.state === 'gone' || a.state === 'sleeping' || a.state === 'waiting') continue;
+      if (a.claimNest) { a.rec.nest = a.claimNest; a.newResident = true; }
+      a.state = a.rec.nest ? 'sleeping' : 'gone';
+    }
+  }
+}
+
+function nearestOf<T extends TilePos>(a: Actor, list: T[]): T | null {
+  let best: T | null = null;
+  let bd = Infinity;
+  for (const o of list) {
+    const d = (o.x + 0.5 - a.x) ** 2 + (o.y + 0.5 - a.y) ** 2;
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+
+function turnToward(cur: number, target: number, f: number): number {
+  let d = target - cur;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return cur + d * f;
+}
+
+function shuffle<T>(arr: T[]): T[] {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
