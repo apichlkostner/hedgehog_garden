@@ -10,6 +10,8 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # static build in dist/
 npm run typecheck
+npm test           # Vitest unit and season tests
+npm run sim        # balance report: bare vs stocked garden
 ```
 
 ## How to play
@@ -45,6 +47,9 @@ Concept, architecture, algorithms and design decisions are in [`docs/`](docs/REA
 | `src/i18n.ts` | Language selection, `tr()` and message formatting |
 | `src/lang/*.ts` | Dictionaries: all texts per language (`en.ts` is the reference) |
 | `src/main.ts` | UI wiring and main loop |
+| `tests/*.test.ts` | Vitest tests; `helpers.ts` has test builders and random stubs |
+| `scripts/season.ts` | Runs seeded seasons in Node (used by tests and `npm run sim`) |
+| `scripts/sim.ts` | Balance report printed by `npm run sim` |
 
 Balance knobs live at the top of `night.ts` (insect rate, sniff radius, night length)
 and in `endNight()` in `game.ts` (weight gain per bug/meal, nightly metabolism, coins).

@@ -7,8 +7,10 @@ A cozy browser game. By day the player builds a garden on a tile grid; by night 
 - `npm run dev`: dev server on http://localhost:5173
 - `npm run typecheck`: `tsc --noEmit` (strict, with `noUnusedLocals` and `noUnusedParameters`)
 - `npm run build`: type-check plus a production build to `dist/`
+- `npm test`: run the Vitest suite in `tests/` once (`npm run test:watch` re-runs on change)
+- `npm run sim [-- seeds]`: balance report, a bare vs a well-stocked garden averaged over seeded seasons
 
-There is no test suite. After a change, run `npm run typecheck`. For a change to the simulation, also run the season simulation described under Verifying.
+After a change, run `npm run typecheck` and `npm test`. For a change to the simulation or balance, also run `npm run sim`.
 
 ## Architecture rules
 
@@ -32,11 +34,15 @@ Create `src/lang/xx.ts` exporting a `Messages` object (copy `de.ts`, which shows
 
 ## Balance
 
-Simulation constants are at the top of `night.ts`. Weight gain per bug and per meal, the nightly loss, coin rewards and the litter rules are in `endNight()` in `game.ts`. The season calendar and the insect multiplier per month are at the top of `game.ts`. After a balance change, run the season simulation and compare a bare garden with a well-stocked one: habitat should clearly matter.
+Simulation constants are at the top of `night.ts`. Weight gain per bug and per meal, the nightly loss, coin rewards and the litter rules are in `endNight()` in `game.ts`. The season calendar and the insect multiplier per month are at the top of `game.ts`. After a balance change, run `npm run sim` and compare the bare and the stocked garden: habitat should clearly matter. The guard in `tests/season.test.ts` fails if it stops mattering; if a change is meant to shift the numbers, update the expected values noted there.
 
 ## Verifying
 
-- **Season simulation (no browser).** Write a script in the scratchpad that imports `newGame`, `Night`, `endNight` and `placeItem` from `src/`. Bundle it with `npx esbuild script.ts --bundle --platform=node --format=esm --outfile=out.mjs` and run it with node. Loop over 24 nights, calling `night.update(0.05)` until `night.done`. Log events and report lines are `Msg` objects; format them with `en.log[m.key](m.params)` if you want to read them. Without `setNamePool()` hedgehogs are named `🦔 1`, `🦔 2`, … .
+- **Tests.** Vitest, in `tests/` (type-checked with the rest via `tsconfig.json`). Unit tests cover `garden.ts`, `pathfinding.ts` and `endNight()`/save-load in `game.ts`; `tests/season.test.ts` plays seeded seasons and guards that habitat matters.
+  - `endNight()` reads only `night.actors`: test its rules with `fakeNight()` and `hog()` from `tests/helpers.ts` instead of running a night.
+  - Randomness: the code calls `Math.random` directly. In tests, use `fixRandom(v)` or `seedRandom(seed)` from the helpers (restored by `vi.restoreAllMocks()` in `afterEach`). Don't thread an RNG through game code for tests.
+  - `localStorage` does not exist in Node: stub it with `vi.stubGlobal` (see the save/load tests).
+- **Season simulation (no browser).** `scripts/season.ts` has `runSeason(seed, setup)` (seeded via `withSeed`) and `stockGarden()`; `npm run sim` prints averages for a bare and a stocked garden. For one-off experiments, import these from a scratchpad script and run it with `npx tsx`. Log events and report lines are `Msg` objects; format them with `en.log[m.key](m.params)` if you want to read them. Without `setNamePool()` hedgehogs are named `🦔 1`, `🦔 2`, … .
 - **Screenshots.**
   - Chromium is a snap. It cannot write to `/tmp`, so save screenshots in a folder under `$HOME` and delete it afterwards.
   - Command: `chromium --headless --disable-gpu --window-size=1400,850 --virtual-time-budget=3000 --screenshot=...`.

@@ -153,18 +153,21 @@ being punished harshly.
 **Cost.** Stakes are low. The challenge comes from the weight goal, especially for
 hoglets, rather than from losing.
 
-## 12. Verification by simulation instead of a test suite
+## 12. Unit tests plus seeded season runs
 
-**Decision.** There are no unit tests. Changes are checked with `npm run typecheck`, a
-season simulation script run in Node, and headless browser screenshots (see `CLAUDE.md`).
+**Decision.** Vitest (dev dependency only) runs unit tests for the pure rules (placement,
+pathfinding, `endNight()`, save/load) and a smoke test that plays seeded seasons in a bare
+and a stocked garden. `npm run sim` prints the same seasons as a balance report. Visuals
+are still checked with headless browser screenshots (see `CLAUDE.md`).
 
-**Why.** Most risk is in balance and behaviour, which a whole-season run shows better than
-unit tests. The strict type-check catches structural mistakes, including missing
-translations.
+**Why.** The rules in `endNight()` have many branches that a season run hits only by
+chance; unit tests pin them down. Balance and behaviour are still best judged from whole
+seasons, so the season runner is shared between the guard test and the report.
+Randomness is made repeatable by replacing `Math.random` in tests, not by passing an RNG
+through the game code, which keeps the code unchanged.
 
-**Cost.** Regressions in edge cases are caught only if a simulation or a manual check
-happens to hit them. If the rules grow, a few tests for `endNight()` and `canPlace()` would
-be a good first step.
+**Cost.** The season guard depends on balance numbers and must be updated when balance is
+changed on purpose. Replacing a global is less explicit than an injected RNG.
 
 ---
 
@@ -172,7 +175,8 @@ be a good first step.
 
 Trade-offs that follow from the decisions above and may be worth revisiting:
 
-- Nights are not reproducible, since randomness is not seeded (decision 4).
+- Nights in the game are not reproducible, since randomness is not seeded (decision 4).
+  Tests and `npm run sim` get repeatable runs by replacing `Math.random` (decision 12).
 - "Nearest" water, feeder or hole is the straight-line distance, not the path length; a
   target behind an obstacle may be chosen over a closer reachable one.
 - Reloading during a night loses that night (decisions 3 and 9).

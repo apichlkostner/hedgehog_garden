@@ -1,0 +1,37 @@
+// Balance report: plays seasons in a bare and a well-stocked garden and prints averages.
+// Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
+import { runSeason, stockGarden, type SeasonResult } from './season';
+
+// Node global; declared here instead of adding @types/node, which would also leak into src/.
+declare const process: { argv: string[] };
+
+const seeds = Number(process.argv[2] ?? 10);
+if (!Number.isInteger(seeds) || seeds < 1) throw new Error(`seeds must be a positive integer, got ${process.argv[2]}`);
+
+const metrics: [string, (r: SeasonResult) => number][] = [
+  ['visits', (r) => r.visits],
+  ['ready to hibernate', (r) => r.season.ready.length],
+  ['sent to rescue', (r) => r.season.rescued.length],
+  ['hoglets born', (r) => r.hogletsBorn],
+  ['coins earned', (r) => r.coinsEarned],
+  ['avg weight ready (g)', (r) => avg(r.season.ready.map((h) => h.weight))],
+];
+
+const gardens: [string, SeasonResult[]][] = [
+  ['bare', range(seeds).map((s) => runSeason(s))],
+  ['stocked', range(seeds).map((s) => runSeason(s, stockGarden))],
+];
+
+console.log(`Season averages over ${seeds} seeds (min–max in brackets)\n`);
+const col = 22;
+console.log(''.padEnd(col) + gardens.map(([name]) => name.padStart(col)).join(''));
+for (const [label, f] of metrics) {
+  const cells = gardens.map(([, rs]) => {
+    const v = rs.map(f);
+    return `${avg(v).toFixed(1)} (${Math.min(...v).toFixed(0)}–${Math.max(...v).toFixed(0)})`.padStart(col);
+  });
+  console.log(label.padEnd(col) + cells.join(''));
+}
+
+function range(n: number): number[] { return Array.from({ length: n }, (_, i) => i + 1); }
+function avg(v: number[]): number { return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; }
