@@ -6,9 +6,11 @@
 | [architecture.md](architecture.md) | Modules and layers, records versus actors, the flow of a day and a night, main loop, rendering, coordinates, languages and saving |
 | [algorithms.md](algorithms.md) | How the simulation works: pathfinding, insect spawning, visitor numbers, the hedgehog AI state machine and the morning rules |
 | [design-decisions.md](design-decisions.md) | The main choices, why they were made, what they cost, and known limitations |
+| [roadmap.md](roadmap.md) | What we are working on now, what comes next, open ideas, and what is done |
 
 Reading order for someone new to the code: concept → architecture → algorithms. Read the
-design decisions when you wonder why something is the way it is.
+design decisions when you wonder why something is the way it is. The roadmap shows where the
+game is heading.
 
 For how to run and build the game, see the [main README](../README.md). Rules for working
 on the code (adding items or languages, balance, verifying a change) are in

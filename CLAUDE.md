@@ -51,4 +51,5 @@ Simulation constants are at the top of `night.ts`. Weight gain per bug and per m
 ## Working with the user
 
 - Go step by step. For a new feature, first agree on the design and where it fits in the architecture. Then build it in small steps, explaining each one and checking in before the next. Don't deliver large finished pieces at once: the user wants to understand and shape the code.
+- Keep [docs/roadmap.md](docs/roadmap.md) current: when a feature is agreed, put it under *Now* with its steps; when it is finished, move it to *Done* with the date, in the same commit as the work. Read it at the start of a session to see where things stand.
 - Commit only when asked.
