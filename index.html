@@ -7,10 +7,11 @@
 </head>
 <body>
   <header>
-    <h1>🦔 Hedgehog Garden</h1>
+    <h1>🦔 <span data-i18n="appTitle">Hedgehog Garden</span></h1>
     <div id="date"></div>
     <div id="coins"></div>
-    <button id="newGameBtn" class="ghost">New game</button>
+    <select id="langSelect" class="ghost" aria-label="Language"></select>
+    <button id="newGameBtn" class="ghost" data-i18n="newGame">New game</button>
   </header>
 
   <main>
@@ -21,21 +22,21 @@
 
     <aside id="side">
       <div id="dayPanel">
-        <h2>☀️ Daytime: tend your garden</h2>
+        <h2 data-i18n="dayHeading">☀️ Daytime: tend your garden</h2>
         <div id="tools"></div>
         <p id="toolHelp" class="help"></p>
-        <button id="startNightBtn" class="big">🌙 Start the night</button>
+        <button id="startNightBtn" class="big" data-i18n="startNight">🌙 Start the night</button>
       </div>
 
       <div id="nightPanel" hidden>
-        <h2>🌙 Night</h2>
+        <h2 data-i18n="nightHeading">🌙 Night</h2>
         <div class="progress"><div id="nightBar"></div></div>
         <div id="speedBtns" class="row"></div>
-        <button id="skipBtn" class="ghost">⏩ Skip to dawn</button>
-        <div id="selectedInfo" class="help">Click a hedgehog to follow it.</div>
+        <button id="skipBtn" class="ghost" data-i18n="skip">⏩ Skip to dawn</button>
+        <div id="selectedInfo" class="help"></div>
       </div>
 
-      <h3>Your hedgehogs</h3>
+      <h3 data-i18n="yourHedgehogs">Your hedgehogs</h3>
       <div id="hogList"></div>
     </aside>
   </main>
@@ -45,7 +46,7 @@
   <div id="modal" hidden>
     <div class="card">
       <div id="modalBody"></div>
-      <button id="modalOk" class="big">Good morning! ☀️</button>
+      <button id="modalOk" class="big" data-i18n="goodMorning">Good morning! ☀️</button>
     </div>
   </div>
 

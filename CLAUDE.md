@@ -16,14 +16,19 @@ There is no test suite. After a change, run `npm run typecheck`. For a change to
 - **The garden is frozen during the night.** `Night` caches food tiles, water spots, holes and habitat in its constructor. Placing and removing items is only allowed by day (`applyTool` returns early while a night is running).
 - **Render cache.** `Renderer` draws the tiles once to an offscreen layer. After any change to the garden, set `renderer.dirty = true`. Food pellets are drawn every frame, because portions change during the night.
 - **Coordinates.** The simulation uses tile units as floats; a tile's centre is `x + 0.5`. Pixels (`TILE = 24`) appear only in `render.ts`.
+- **Texts and languages.** All player-facing text lives in `src/lang/` (`en.ts` is the reference; every other language is typed as `Messages`, so a missing key is a type error). Only UI code (`main.ts`, `render.ts`) calls `tr()`. The simulation and game logic stay language-free: they return codes (`PlaceReason`) or messages built with `msg(key, params)` from `messages.ts`, with ids and numbers as params, never translated words. Hedgehog names come from the dictionary via `setNamePool()`. The language preference is stored under `hedgehog-garden-lang`, outside `GameState`.
 - **Save format.** It lives in `localStorage` under `hedgehog-garden-save-v1` with `version: 1`. If you change the shape of `GameState`, `Tile` or `HedgehogRecord`, handle old saves in `loadGame()` or bump the version.
 
 ## Adding a garden item
 
 1. Add it to the `ItemType` union in `types.ts`.
-2. Add an entry to `ITEMS` in `garden.ts`. Its properties (`insects`, `cover`, `nest`, `water`, `food`, `walkCost`, `walkable`, `onFence`) drive both the AI and the attractiveness score.
+2. Add an entry to `ITEMS` in `garden.ts` (mechanics only), and its name and description to `tiles` in every file in `src/lang/` (in `de.ts` with its grammatical gender). Its properties (`insects`, `cover`, `nest`, `water`, `food`, `walkCost`, `walkable`, `onFence`) drive both the AI and the attractiveness score.
 3. Add a `case` to `drawTile()` in `render.ts`.
 4. If it produces prey, add its prey kinds to `PREY` in `night.ts`.
+
+## Adding a language
+
+Create `src/lang/xx.ts` exporting a `Messages` object (copy `de.ts`, which shows how to handle grammar with functions), and add it to `DICTS` in `i18n.ts`. The switch in the header lists it automatically. For a new log message, add its params to `LogMessages` in `messages.ts` and a text function to every language.
 
 ## Balance
 
@@ -31,7 +36,7 @@ Simulation constants are at the top of `night.ts`. Weight gain per bug and per m
 
 ## Verifying
 
-- **Season simulation (no browser).** Write a script in the scratchpad that imports `newGame`, `Night`, `endNight` and `placeItem` from `src/`. Bundle it with `npx esbuild script.ts --bundle --platform=node --format=esm --outfile=out.mjs` and run it with node. Loop over 24 nights, calling `night.update(0.05)` until `night.done`.
+- **Season simulation (no browser).** Write a script in the scratchpad that imports `newGame`, `Night`, `endNight` and `placeItem` from `src/`. Bundle it with `npx esbuild script.ts --bundle --platform=node --format=esm --outfile=out.mjs` and run it with node. Loop over 24 nights, calling `night.update(0.05)` until `night.done`. Log events and report lines are `Msg` objects; format them with `en.log[m.key](m.params)` if you want to read them. Without `setNamePool()` hedgehogs are named `🦔 1`, `🦔 2`, … .
 - **Screenshots.**
   - Chromium is a snap. It cannot write to `/tmp`, so save screenshots in a folder under `$HOME` and delete it afterwards.
   - Command: `chromium --headless --disable-gpu --window-size=1400,850 --virtual-time-budget=3000 --screenshot=...`.

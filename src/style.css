@@ -41,13 +41,15 @@ canvas { display: block; border-radius: 8px; box-shadow: 0 6px 24px #0008; curso
 #side h2 { font-size: 1rem; margin: 0 0 0.6rem; }
 #side h3 { font-size: 0.9rem; margin: 1rem 0 0.4rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
 
-#tools { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+#tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.35rem; }
 .tool {
   display: flex; align-items: center; gap: 0.35rem; text-align: left;
   background: var(--panel2); border: 2px solid transparent; color: var(--text);
   border-radius: 6px; padding: 0.3rem 0.4rem; font-size: 0.78rem; cursor: pointer;
 }
 .tool .ic { font-size: 1.1rem; }
+/* Long single words ("Komposthaufen") hyphenate by the page language instead of overflowing. */
+.tool .nm { min-width: 0; hyphens: auto; overflow-wrap: anywhere; }
 .tool .cost { margin-left: auto; color: var(--accent); font-weight: 600; }
 .tool:hover { background: #3f5540; }
 .tool.sel { border-color: var(--accent); }
@@ -66,6 +68,8 @@ button { font: inherit; }
   border-radius: 6px; padding: 0.3rem 0.7rem; cursor: pointer;
 }
 .ghost:hover { background: #fff1; }
+select.ghost { font: inherit; padding: 0.3rem 0.4rem; cursor: pointer; }
+select.ghost option { background: var(--panel); color: var(--text); }
 .row { display: flex; gap: 0.3rem; margin: 0.5rem 0; }
 .row .ghost.sel { background: var(--accent); color: #2a1d05; border-color: var(--accent); }
 

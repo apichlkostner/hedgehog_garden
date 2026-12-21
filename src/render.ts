@@ -3,6 +3,7 @@
 import { DAWN, type Actor, type Insect, type Night, type PreyKind } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, parseKey, tileAt } from './garden';
 import type { GameState, Garden, Tile } from './types';
+import { tr } from './i18n';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -499,13 +500,16 @@ export function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean
 export function describeTile(game: GameState, x: number, y: number, night: Night | null): string {
   const t: Tile | null = tileAt(game.garden, x, y);
   if (!t) return '';
-  const d = def(t.type);
-  let s = `<b>${d.name}</b><br>${d.desc}`;
-  if (d.nest) {
+  const m = tr();
+  const text = m.tiles[t.type];
+  let s = `<b>${text.name}</b><br>${text.desc}`;
+  if (def(t.type).nest) {
     const k = `${x},${y}`;
-    const who = game.hedgehogs.filter((r) => r.nest === k).map((r) => r.name + (r.hoglet ? ' (hoglet)' : ''));
-    s += `<br><i>${who.length ? 'Home of ' + who.join(', ') : 'Empty: waiting for a tenant'}</i>`;
+    const who = game.hedgehogs.filter((r) => r.nest === k).map((r) => r.name + (r.hoglet ? ` ${m.tooltip.hoglet}` : ''));
+    s += `<br><i>${who.length ? m.tooltip.homeOf({ names: who.join(', ') }) : m.tooltip.emptyNest}</i>`;
   }
-  if (t.type === 'food') s += `<br><i>${night ? t.portions ?? 0 : FOOD_PORTIONS} of ${FOOD_PORTIONS} portions left</i>`;
+  if (t.type === 'food') {
+    s += `<br><i>${m.tooltip.portions({ left: night ? t.portions ?? 0 : FOOD_PORTIONS, total: FOOD_PORTIONS })}</i>`;
+  }
   return s;
 }

@@ -23,7 +23,8 @@ npm run typecheck
 - Visitors who know the garden may move into a free **leaf pile** or **hedgehog house**.
   Well-fed mothers (≥ 650 g) in a hedgehog house can have **hoglets** in June/July.
 
-Progress is saved in `localStorage`.
+Progress is saved in `localStorage`. The game is available in English and German
+(switch in the header; the first start follows the browser language).
 
 ## Code layout
 
@@ -36,6 +37,9 @@ Progress is saved in `localStorage`.
 | `src/night.ts` | Night simulation: insects and hedgehog AI (state machine) |
 | `src/game.ts` | Calendar, end-of-night results, litters, season end, save/load |
 | `src/render.ts` | Canvas drawing (tiles, hedgehogs, night overlay) |
+| `src/messages.ts` | Language-free log messages (key + parameters) |
+| `src/i18n.ts` | Language selection, `tr()` and message formatting |
+| `src/lang/*.ts` | Dictionaries: all texts per language (`en.ts` is the reference) |
 | `src/main.ts` | UI wiring and main loop |
 
 Balance knobs live at the top of `night.ts` (insect rate, sniff radius, night length)
