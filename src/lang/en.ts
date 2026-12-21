@@ -1,11 +1,27 @@
 // English texts. This is the reference dictionary: every other language is typed as
 // Messages, so a missing or misspelt key is a type error.
 // Messages that need grammar (plurals, gender, articles) are functions of their parameters.
-import { def } from '../garden';
+import type { PlaceReason } from '../garden';
+import type { ActorState } from '../night';
 import type { TileType } from '../types';
 
-// Temporary: item names still live in ITEMS until they move into this file.
-const lower = (t: TileType): string => def(t).name.toLowerCase();
+const TILES: Record<TileType, { name: string; desc: string }> = {
+  grass:   { name: 'Lawn', desc: 'Short grass with a few worms.' },
+  fence:   { name: 'Fence', desc: 'Solid fence. Hedgehogs can only get through holes.' },
+  flowers: { name: 'Wildflowers', desc: 'Native flowers attract beetles and caterpillars.' },
+  shrub:   { name: 'Native shrub', desc: 'Dense cover where hedgehogs feel safe.' },
+  logs:    { name: 'Log pile', desc: 'Rotting wood full of beetles and woodlice.' },
+  leaves:  { name: 'Leaf pile', desc: 'Insects, plus a simple nest site for one hedgehog.' },
+  compost: { name: 'Compost heap', desc: 'Worms and slugs: a hedgehog buffet.' },
+  pond:    { name: 'Pond', desc: 'Natural water with sloped edges. Hedgehogs drink at the side.' },
+  water:   { name: 'Water dish', desc: 'A shallow dish of fresh water. Never give milk!' },
+  food:    { name: 'Feeding station', desc: 'Refilled every evening with 4 portions of hedgehog food.' },
+  house:   { name: 'Hedgehog house', desc: 'The best nest site. Mothers raise hoglets here.' },
+  hole:    { name: 'Fence hole', desc: 'A 13 cm gap so hedgehogs can get in. Must go on the fence.' },
+};
+
+/** "log pile": an item name inside a sentence. */
+const lower = (t: TileType): string => TILES[t].name.toLowerCase();
 
 export const en = {
   langName: 'English',
@@ -20,6 +36,35 @@ export const en = {
     skip: '⏩ Skip to dawn',
     yourHedgehogs: 'Your hedgehogs',
     goodMorning: 'Good morning! ☀️',
+  },
+
+  tiles: TILES,
+
+  /** What a hedgehog is doing, as shown in the panel and tooltip. */
+  states: {
+    waiting: 'not here yet', idle: 'looking around', wander: 'exploring', sniff: 'sniffing',
+    toInsect: 'chasing a snack', eat: 'eating', toFood: 'heading to the feeder', feed: 'at the feeder',
+    toWater: 'going for a drink', drink: 'drinking', toNest: 'going to bed', toHole: 'leaving',
+    sleeping: 'asleep', gone: 'left the garden',
+  } satisfies Record<ActorState, string>,
+
+  /** The season runs April to November. */
+  months: ['April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'],
+  date: (p: { year: number; month: string; night: number; nights: number }) =>
+    `Year ${p.year} · ${p.month} · night ${p.night} of ${p.nights}`,
+
+  place: {
+    notOnFence: 'Fence holes go on the fence.',
+    cornerPost: 'Not on a corner post.',
+    isFence: 'That is the fence.',
+    occupied: 'Something is already here. Remove it first.',
+  } satisfies Record<PlaceReason, string>,
+
+  tooltip: {
+    homeOf: (p: { names: string }) => `Home of ${p.names}`,
+    emptyNest: 'Empty: waiting for a tenant',
+    hoglet: '(hoglet)',
+    portions: (p: { left: number; total: number }) => `${p.left} of ${p.total} portions left`,
   },
 
   tools: {

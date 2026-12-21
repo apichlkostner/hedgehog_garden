@@ -16,9 +16,8 @@ export interface Garden {
   tiles: Tile[];
 }
 
+/** Mechanics of a tile type. Names and descriptions are in the dictionaries (src/lang/). */
 export interface TileDef {
-  name: string;
-  desc: string;
   cost?: number;
   icon?: string;
   /** Relative rate at which the tile produces prey. */

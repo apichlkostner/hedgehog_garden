@@ -6,6 +6,7 @@ import {
 } from './garden';
 import { newHedgehog } from './hedgehog';
 import { findPath } from './pathfinding';
+import { en } from './lang/en'; // TODO(i18n step 3): remove
 import type { GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType } from './types';
 
 export const NIGHT_LENGTH = 120; // simulated seconds
@@ -67,13 +68,6 @@ export interface Actor {
   claimNest: string | null;
   newResident: boolean;
 }
-
-export const STATE_LABEL: Record<ActorState, string> = {
-  waiting: 'not here yet', idle: 'looking around', wander: 'exploring', sniff: 'sniffing',
-  toInsect: 'chasing a snack', eat: 'eating', toFood: 'heading to the feeder', feed: 'at the feeder',
-  toWater: 'going for a drink', drink: 'drinking', toNest: 'going to bed', toHole: 'leaving',
-  sleeping: 'asleep', gone: 'left the garden',
-};
 
 interface HabitatTile extends TileRef { w: number }
 
@@ -228,7 +222,8 @@ export class Night {
     if (a.kind === 'new') this.onEvent(`🦔 A new hedgehog squeezed through the fence. Let's call ${r.sex === 'f' ? 'her' : 'him'} ${r.name}.`);
     else if (a.kind === 'visitor') this.onEvent(`🦔 ${r.name} is back for a visit.`);
     else if (r.hoglet) this.onEvent(`🍼 Hoglet ${r.name} toddles out of the nest.`);
-    else this.onEvent(`🌙 ${r.name} wakes up in the ${def(tileAt(this.g, ...parseKey(r.nest!))!.type).name.toLowerCase()}.`);
+    // TODO(i18n step 3): becomes a structured event; English for now.
+    else this.onEvent(`🌙 ${r.name} wakes up in the ${en.tiles[tileAt(this.g, ...parseKey(r.nest!))!.type].name.toLowerCase()}.`);
   }
 
   // ------------------------------------------------------------------ AI

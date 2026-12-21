@@ -6,23 +6,23 @@ export const H = 20;
 export const TILE = 24;
 
 export const ITEMS: Record<ItemType, TileDef & { cost: number; icon: string }> = {
-  flowers: { name: 'Wildflowers', cost: 5, icon: '🌼', desc: 'Native flowers attract beetles and caterpillars.', insects: 0.5, cover: 0.2, walkCost: 1.1 },
-  shrub:   { name: 'Native shrub', cost: 8, icon: '🌳', desc: 'Dense cover where hedgehogs feel safe.', insects: 0.3, cover: 1, walkCost: 1.6 },
-  logs:    { name: 'Log pile', cost: 6, icon: '🪵', desc: 'Rotting wood full of beetles and woodlice.', insects: 1.0, cover: 0.6, walkCost: 1.5 },
-  leaves:  { name: 'Leaf pile', cost: 4, icon: '🍂', desc: 'Insects, plus a simple nest site for one hedgehog.', insects: 0.5, cover: 0.7, nest: 1, walkCost: 1.2 },
-  compost: { name: 'Compost heap', cost: 10, icon: '🪱', desc: 'Worms and slugs: a hedgehog buffet.', insects: 1.4, cover: 0.3, walkCost: 1.3 },
-  pond:    { name: 'Pond', cost: 12, icon: '💧', desc: 'Natural water with sloped edges. Hedgehogs drink at the side.', water: true, walkable: false },
-  water:   { name: 'Water dish', cost: 3, icon: '🥣', desc: 'A shallow dish of fresh water. Never give milk!', water: true, walkCost: 1 },
-  food:    { name: 'Feeding station', cost: 7, icon: '🍽️', desc: 'Refilled every evening with 4 portions of hedgehog food.', food: 4, walkCost: 1 },
-  house:   { name: 'Hedgehog house', cost: 20, icon: '🏠', desc: 'The best nest site. Mothers raise hoglets here.', nest: 2, cover: 1, walkCost: 1 },
-  hole:    { name: 'Fence hole', cost: 5, icon: '🕳️', desc: 'A 13 cm gap so hedgehogs can get in. Must go on the fence.', walkCost: 1, onFence: true },
+  flowers: { cost: 5, icon: '🌼', insects: 0.5, cover: 0.2, walkCost: 1.1 },
+  shrub:   { cost: 8, icon: '🌳', insects: 0.3, cover: 1, walkCost: 1.6 },
+  logs:    { cost: 6, icon: '🪵', insects: 1.0, cover: 0.6, walkCost: 1.5 },
+  leaves:  { cost: 4, icon: '🍂', insects: 0.5, cover: 0.7, nest: 1, walkCost: 1.2 },
+  compost: { cost: 10, icon: '🪱', insects: 1.4, cover: 0.3, walkCost: 1.3 },
+  pond:    { cost: 12, icon: '💧', water: true, walkable: false },
+  water:   { cost: 3, icon: '🥣', water: true, walkCost: 1 },
+  food:    { cost: 7, icon: '🍽️', food: 4, walkCost: 1 },
+  house:   { cost: 20, icon: '🏠', nest: 2, cover: 1, walkCost: 1 },
+  hole:    { cost: 5, icon: '🕳️', walkCost: 1, onFence: true },
 };
 
 export const FOOD_PORTIONS = ITEMS.food.food!;
 
 const BASE: Record<'grass' | 'fence', TileDef> = {
-  grass: { name: 'Lawn', desc: 'Short grass with a few worms.', insects: 0.012, walkCost: 1 },
-  fence: { name: 'Fence', desc: 'Solid fence. Hedgehogs can only get through holes.', walkable: false },
+  grass: { insects: 0.012, walkCost: 1 },
+  fence: { walkable: false },
 };
 
 export function def(type: TileType): TileDef {
@@ -70,16 +70,19 @@ export function walkCost(g: Garden, x: number, y: number): number {
   return (t && def(t.type).walkCost) || 1;
 }
 
-export function canPlace(g: Garden, x: number, y: number, type: ItemType): { ok: boolean; reason?: string } {
+/** Why an item cannot be placed. The UI turns the code into text. */
+export type PlaceReason = 'notOnFence' | 'cornerPost' | 'isFence' | 'occupied';
+
+export function canPlace(g: Garden, x: number, y: number, type: ItemType): { ok: boolean; reason?: PlaceReason } {
   const t = tileAt(g, x, y);
   if (!t) return { ok: false };
   if (ITEMS[type].onFence) {
-    if (t.type !== 'fence') return { ok: false, reason: 'Fence holes go on the fence.' };
-    if (isCorner(x, y)) return { ok: false, reason: 'Not on a corner post.' };
+    if (t.type !== 'fence') return { ok: false, reason: 'notOnFence' };
+    if (isCorner(x, y)) return { ok: false, reason: 'cornerPost' };
     return { ok: true };
   }
-  if (t.type === 'fence' || t.type === 'hole') return { ok: false, reason: 'That is the fence.' };
-  if (t.type !== 'grass') return { ok: false, reason: 'Something is already here. Remove it first.' };
+  if (t.type === 'fence' || t.type === 'hole') return { ok: false, reason: 'isFence' };
+  if (t.type !== 'grass') return { ok: false, reason: 'occupied' };
   return { ok: true };
 }
 

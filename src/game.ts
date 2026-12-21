@@ -4,10 +4,11 @@ import { ADULT_WEIGHT, HIBERNATION_WEIGHT, newHedgehog } from './hedgehog';
 import type { Night } from './night';
 import type { GameState, HedgehogRecord } from './types';
 
-export const MONTHS = ['April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'];
-export const NIGHTS_PER_MONTH = 3;
-export const SEASON_NIGHTS = MONTHS.length * NIGHTS_PER_MONTH;
+/** Insect multiplier per month of the season, April to November. */
 const INSECT_SEASON = [0.7, 0.9, 1.1, 1.2, 1.2, 1.0, 0.8, 0.6];
+export const SEASON_MONTHS = INSECT_SEASON.length;
+export const NIGHTS_PER_MONTH = 3;
+export const SEASON_NIGHTS = SEASON_MONTHS * NIGHTS_PER_MONTH;
 const SAVE_KEY = 'hedgehog-garden-save-v1';
 
 export interface VisitorSummary {
@@ -39,11 +40,8 @@ export function newGame(): GameState {
 }
 
 export const monthIndex = (game: GameState): number =>
-  Math.min(MONTHS.length - 1, Math.floor(game.night / NIGHTS_PER_MONTH));
+  Math.min(SEASON_MONTHS - 1, Math.floor(game.night / NIGHTS_PER_MONTH));
 export const insectMultiplier = (game: GameState): number => INSECT_SEASON[monthIndex(game)];
-
-export const dateLabel = (game: GameState): string =>
-  `Year ${game.year} · ${MONTHS[monthIndex(game)]} · night ${game.night + 1} of ${SEASON_NIGHTS}`;
 
 export function saveGame(game: GameState): void {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(game)); } catch { /* storage full or disabled */ }

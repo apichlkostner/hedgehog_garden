@@ -2,12 +2,12 @@
 import './style.css';
 import { ITEMS, canPlace, isItem, parseKey, placeItem, removeItem, tileAt } from './garden';
 import {
-  type NightReport, clearSave, dateLabel, endNight, evictResidents, insectMultiplier,
-  loadGame, newGame, saveGame,
+  type NightReport, SEASON_NIGHTS, clearSave, endNight, evictResidents, insectMultiplier,
+  loadGame, monthIndex, newGame, saveGame,
 } from './game';
 import { HIBERNATION_WEIGHT } from './hedgehog';
 import { tr, translatePage } from './i18n';
-import { type Actor, Night, STATE_LABEL } from './night';
+import { type Actor, Night } from './night';
 import { type Hover, Renderer, describeTile } from './render';
 import type { GameState, ItemType } from './types';
 
@@ -47,8 +47,15 @@ function renderLog(): void {
 const TOOL_ICON: Record<'inspect' | 'remove', string> = { inspect: '🔍', remove: '🧹' };
 
 function toolInfo(t: Tool): { name: string; icon: string; desc: string } {
-  return isTool(t) ? { ...tr().tools[t], icon: TOOL_ICON[t] } : ITEMS[t];
+  return isTool(t) ? { ...tr().tools[t], icon: TOOL_ICON[t] } : { ...tr().tiles[t], icon: ITEMS[t].icon };
 }
+
+function dateLabel(g: GameState): string {
+  const m = tr();
+  return m.date({ year: g.year, month: m.months[monthIndex(g)], night: g.night + 1, nights: SEASON_NIGHTS });
+}
+
+const stateLabel = (a: Actor): string => tr().states[a.state];
 
 function buildTools(): void {
   const el = $('tools');
@@ -88,7 +95,7 @@ function applyTool(x: number, y: number): void {
     const evicted = evictResidents(game, x, y);
     const res = removeItem(g, x, y)!;
     game.coins += res.refund;
-    for (const r of evicted) log(`😟 ${r.name} lost their home when you removed the ${ITEMS[res.old].name.toLowerCase()}.`);
+    for (const r of evicted) log(`😟 ${r.name} lost their home when you removed the ${tr().tiles[res.old].name.toLowerCase()}.`);
   } else {
     const item = ITEMS[tool];
     if (game.coins < item.cost || !canPlace(g, x, y, tool).ok) return;
@@ -117,7 +124,7 @@ function hogListHtml(): string {
     const a = present.get(r.id);
     const here = !night || (a && a.appeared && a.state !== 'gone');
     const role = r.hoglet ? m.hoglet : r.nest ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type }) : m.visitor;
-    const status = night ? (a ? STATE_LABEL[a.state] : m.elsewhere) : m.visits({ n: r.visits });
+    const status = night ? (a ? stateLabel(a) : m.elsewhere) : m.visits({ n: r.visits });
     const pct = Math.min(100, (r.weight / 900) * 100);
     const mark = (HIBERNATION_WEIGHT / 900) * 100;
     const hunger = night && a && a.appeared ? ` · ${m.hunger({ pct: Math.round(a.hunger * 100) })}` : '';
@@ -158,7 +165,7 @@ function refreshSelected(): void {
   const m = tr().follow;
   if (!selected || !night) { el.textContent = m.hint; return; }
   const a = selected;
-  el.innerHTML = `<b>${a.rec.name}</b>: ${STATE_LABEL[a.state]}<br>` +
+  el.innerHTML = `<b>${a.rec.name}</b>: ${stateLabel(a)}<br>` +
     `${m.needs({ hunger: Math.round(a.hunger * 100), thirst: Math.round(a.thirst * 100) })}<br>` +
     m.tonight({ bugs: a.ate, meals: a.bowls, drank: a.drank });
 }
@@ -230,13 +237,13 @@ function updateHover(): void {
   else if (!night && !isTool(tool)) {
     const res = canPlace(game.garden, tx, ty, tool);
     ok = res.ok && game.coins >= ITEMS[tool].cost;
-    reason = res.reason ?? (ok ? '' : tr().notEnoughCoins);
+    reason = res.reason ? tr().place[res.reason] : ok ? '' : tr().notEnoughCoins;
   }
   hover = { x: tx, y: ty, ok };
 
   let html = describeTile(game, tx, ty, night);
   const hog = night ? actorAt(mouse.x, mouse.y) : null;
-  if (hog) html = `<b>🦔 ${hog.rec.name}</b> (${hog.rec.weight} g)<br>${STATE_LABEL[hog.state]}`;
+  if (hog) html = `<b>🦔 ${hog.rec.name}</b> (${hog.rec.weight} g)<br>${stateLabel(hog)}`;
   if (reason) html += `<br><span style="color:var(--bad)">${reason}</span>`;
   tooltip.innerHTML = html;
   tooltip.hidden = false;
