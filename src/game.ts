@@ -1,5 +1,5 @@
 // Game state, season calendar, end-of-night bookkeeping and save/load.
-import { createGarden, key, parseKey, tileAt } from './garden';
+import { createGarden, insectCapacity, key, parseKey, tileAt } from './garden';
 import { ADULT_WEIGHT, HIBERNATION_WEIGHT, newHedgehog } from './hedgehog';
 import { type GameDate, type Msg, msg } from './messages';
 import type { Night } from './night';
@@ -59,7 +59,13 @@ export function loadGame(): GameState | null {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const g = JSON.parse(raw) as GameState;
-    return g && g.version === 1 ? g : null;
+    if (!g || g.version !== 1) return null;
+    // Saves from before insect populations: that habitat is established, so it is full.
+    for (const t of g.garden.tiles) {
+      const capacity = insectCapacity(t.type);
+      if (capacity) t.insects ??= capacity;
+    }
+    return g;
   } catch { return null; }
 }
 

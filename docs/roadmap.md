@@ -10,9 +10,17 @@ detailed design of a feature goes into [concept.md](concept.md) or
 to night, with growth that slows near the habitat's capacity: the first feedback loop of
 the model (see [concept.md → Goals](concept.md#goals)).
 
-1. Design: what a population is, how it grows and is eaten, where it is stored (`Tile`,
-   save format), and how `npm run sim` shows its effect. Agree before coding.
-2. Steps: to be filled in once the design is agreed.
+Agreed design: only placed habitat items have a population (the lawn keeps its constant
+trickle of worms); it is stored in `Tile.insects`. New items start a third full. Fewer
+insects means fewer surface at night; only eaten ones are lost. The number of visitors does
+not react to it yet.
+
+1. Data: capacity per item, starting values, old saves. *(built)*
+2. Eating and surfacing in `night.ts`.
+3. Growth each morning and the winter refill in `endNight()`.
+4. Population figures in `npm run sim`, then balancing.
+5. Tooltip line: a word and a number.
+6. Docs.
 
 ## Next
 

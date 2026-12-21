@@ -10,6 +10,8 @@ export interface Tile {
   type: TileType;
   seed: number;
   portions?: number;
+  /** Insects living here, as a float. Only on habitat items; see insectCapacity(). */
+  insects?: number;
 }
 
 export interface Garden {

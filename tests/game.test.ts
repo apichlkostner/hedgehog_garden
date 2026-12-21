@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearSave, endNight, loadGame, newGame, saveGame } from '../src/game';
-import { placeItem } from '../src/garden';
+import { insectCapacity, placeItem, tileAt } from '../src/garden';
 import type { GameState } from '../src/types';
 import { fakeNight, fixRandom, hog } from './helpers';
 
@@ -184,6 +184,24 @@ describe('save and load', () => {
     game.hedgehogs.push(hog({ nest: '8,14' }));
     saveGame(game);
     expect(loadGame()).toEqual(game);
+  });
+
+  it('fills the habitat of a save from before insect populations', () => {
+    const game = newGame();
+    placeItem(game.garden, 5, 5, 'logs');
+    for (const t of game.garden.tiles) delete t.insects;
+    saveGame(game);
+    const g = loadGame()!.garden;
+    expect(tileAt(g, 5, 5)!.insects).toBe(insectCapacity('logs'));
+    expect(tileAt(g, 6, 5)).not.toHaveProperty('insects');
+  });
+
+  it('keeps a saved population, even an empty one', () => {
+    const game = newGame();
+    placeItem(game.garden, 5, 5, 'logs');
+    tileAt(game.garden, 5, 5)!.insects = 0;
+    saveGame(game);
+    expect(tileAt(loadGame()!.garden, 5, 5)!.insects).toBe(0);
   });
 
   it('ignores a save with another version', () => {
