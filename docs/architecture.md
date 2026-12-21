@@ -1,0 +1,272 @@
+# Architecture
+
+Hedgehog Garden is a single-page browser game written in TypeScript and built with Vite.
+It has no runtime dependencies and no image assets: everything on screen is drawn in code
+on one `<canvas>`.
+
+This document explains how the code is split into modules, how data flows through a day
+and a night, and which rules keep the parts independent. The *why* behind several of these
+rules is in [design-decisions.md](design-decisions.md); the algorithms inside the modules
+are in [algorithms.md](algorithms.md).
+
+## Layers
+
+The code falls into three layers. Lower layers never import from higher ones.
+
+| Layer | Modules | Knows about |
+| --- | --- | --- |
+| **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
+| **Simulation and rules** | `night.ts`, `game.ts` | The model; no DOM, no canvas, no language |
+| **UI** | `main.ts`, `render.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
+
+Because the two lower layers never touch the browser, the whole season can run in Node
+(see *Verifying* in `CLAUDE.md`). The one exception is `saveGame()`/`loadGame()` in
+`game.ts`, which use `localStorage` inside `try` blocks.
+
+## Modules
+
+```mermaid
+flowchart TD
+    subgraph UI
+        main[main.ts<br/>UI wiring, main loop]
+        render[render.ts<br/>canvas drawing]
+        i18n[i18n.ts<br/>language, tr]
+        lang[lang/en.ts, lang/de.ts<br/>dictionaries]
+    end
+    subgraph Simulation
+        night[night.ts<br/>one night: insects, hedgehog AI]
+        game[game.ts<br/>calendar, end of night, save/load]
+    end
+    subgraph Model
+        garden[garden.ts<br/>grid, items, queries]
+        path[pathfinding.ts<br/>A*]
+        hog[hedgehog.ts<br/>records, names]
+        msgs[messages.ts<br/>Msg codes]
+        types[types.ts<br/>shared types]
+    end
+
+    main --> render & i18n & game & night & garden & hog & msgs
+    render --> night & garden & i18n
+    i18n --> lang & msgs
+    game --> garden & hog & msgs
+    game -. type only .-> night
+    night --> garden & path & hog & msgs
+    path --> garden
+    garden --> types
+    hog --> types
+    msgs --> types
+```
+
+Every module also imports types from `types.ts`; only the most important of those arrows
+are drawn.
+
+| Module | Responsibility |
+| --- | --- |
+| `types.ts` | Shared data types: `Tile`, `Garden`, `TileDef`, `HedgehogRecord`, `LogEntry`, `GameState` |
+| `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items, and spatial queries (`findTiles`, `waterSpots`, `nestSites`, `attractiveness`) |
+| `pathfinding.ts` | `findPath()`: A* on the tile grid |
+| `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight thresholds |
+| `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
+| `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
+| `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records), season end, save and load |
+| `render.ts` | `Renderer`: draws tiles, food, insects, hedgehogs and the night overlay |
+| `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
+| `lang/*.ts` | One dictionary per language with every player-facing text |
+| `main.ts` | Builds the side panel, handles mouse input and buttons, runs the main loop |
+
+## State: records and actors
+
+There are two kinds of hedgehog data, with different lifetimes.
+
+```mermaid
+classDiagram
+    class GameState {
+        version: 1
+        garden: Garden
+        coins
+        night
+        year
+        hedgehogs: HedgehogRecord[]
+        nextId
+        log: LogEntry[]
+    }
+    class HedgehogRecord {
+        id, name, sex
+        weight, visits
+        nest: "x,y" or null
+        hoglet, mother, hadLitter
+        last: result of last night
+    }
+    class Night {
+        t, done
+        actors: Actor[]
+        insects: Insect[]
+    }
+    class Actor {
+        rec: HedgehogRecord
+        x, y, path, state
+        hunger, thirst
+        ate, bowls, drank
+        insect: Insect
+    }
+    class Insect {
+        x, y, kind, age, life
+        claimed: Actor
+    }
+    GameState "1" *-- "*" HedgehogRecord
+    Night "1" *-- "*" Actor
+    Night "1" *-- "*" Insect
+    Actor --> HedgehogRecord : wraps
+    Actor <--> Insect : claims
+```
+
+- A **`HedgehogRecord`** lives in `GameState` and is saved. It holds what must survive from
+  one night to the next: name, weight, number of visits, nest, family.
+- An **`Actor`** lives only inside a `Night`. It wraps a record and adds the per-night state:
+  position, path, AI state, hunger, thirst and the counters for this night (`ate`, `bowls`,
+  `drank`). When the night ends, `endNight()` reads the counters and writes the results into
+  the records. Then the `Night` and all its actors are thrown away.
+- **Insects** also live only inside a `Night`.
+
+Only `GameState` is serialized. Actors and insects must never be put into it: an insect
+points to the actor that claimed it and the actor points back, so `JSON.stringify` would
+fail on the cycle.
+
+## A day and a night
+
+The game alternates between two phases. `main.ts` keeps a variable `night: Night | null`;
+`null` means it is daytime.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Day: loadGame() or newGame()
+    Day --> Day: place / remove item<br/>(saveGame)
+    Day --> Night: Start the night<br/>new Night(game, ...)
+    Night --> Night: night.update(STEP)<br/>many times per frame
+    Night --> Report: night.done<br/>endNight(game, night)<br/>saveGame
+    Report --> Day: Good morning!
+```
+
+### Day
+
+The player picks a tool and clicks tiles. `applyTool()` in `main.ts` calls `canPlace()` and
+`placeItem()` or `removeItem()` from `garden.ts`, updates the coins, sets
+`renderer.dirty = true` and saves. Removing a nest also calls `evictResidents()`, so its
+residents become visitors again. `applyTool()` returns early while a night is running.
+
+### Night
+
+```mermaid
+sequenceDiagram
+    participant UI as main.ts
+    participant N as Night
+    participant G as game.ts
+    participant R as Renderer
+
+    UI->>N: new Night(game, log, insectMultiplier(game))
+    Note over N: caches food, water, holes, habitat<br/>creates actors for residents and visitors
+    loop every animation frame
+        UI->>N: update(1/20 s) × (frame time × speed)
+        N-->>UI: onEvent(Msg), e.g. "Bramble is back for a visit."
+        UI->>R: draw(game, night, ...)
+    end
+    UI->>G: endNight(game, night)
+    Note over G: weight, visits, coins, new residents,<br/>hoglets, litters, season end
+    G-->>UI: NightReport
+    UI->>UI: saveGame(game), show report
+```
+
+1. **Setup.** The `Night` constructor caches the food tiles, water spots, fence holes and
+   habitat tiles, since the garden cannot change until morning. It creates an actor for
+   every resident (starting in its nest) and picks visitors: known hedgehogs without a nest,
+   plus new ones. Visitors enter through fence holes.
+2. **Simulation.** Each `update(dt)` advances time, spawns insects, runs every actor's AI
+   and removes eaten or expired insects. After `NIGHT_LENGTH` simulated seconds it sets
+   `done = true`.
+3. **Morning.** `endNight()` in `game.ts` is the only place where a night changes
+   persistent state: weight, visits, coins, new residents, grown-up hoglets, litters, and
+   at the end of November the season result. It returns a `NightReport` for the UI.
+
+`Night` itself only writes to the records in two small ways: it adds newly met hedgehogs
+to `game.hedgehogs`, and it sets `rec.nest` when a visitor moves into a free nest.
+
+## Main loop
+
+`main.ts` runs one `requestAnimationFrame` loop for the whole game. During the night it
+advances the simulation with a **fixed timestep** of 1/20 s, independent of the frame rate:
+
+```ts
+acc += dt * speed;                 // real seconds × 1, 2, 4, 8 (or 200 for "skip")
+while (acc >= STEP && steps < 4000) {
+  night.update(STEP);
+  acc -= STEP;
+}
+```
+
+The panels (hedgehog list, selected hedgehog, night progress bar) refresh only every
+0.25 s. The canvas is drawn every frame, by day and by night.
+
+## Rendering
+
+`Renderer` keeps an offscreen canvas (`layer`) with all tiles already drawn. Each frame it
+copies that layer to the screen and draws the changing parts on top: food pellets, the night
+overlay, insects, hedgehogs, the hover highlight.
+
+The layer is redrawn only when `renderer.dirty` is `true`: after the garden changes, after a
+resize and after a language change. Food pellets are drawn every frame rather than in the
+layer, because their number goes down during the night.
+
+Each tile has a random `seed`, set once when the garden is created and saved with it. The
+renderer feeds it to a small seeded random generator, so a shrub or a pile of leaves looks
+the same in every frame and after reloading.
+
+## Coordinates
+
+- The simulation works in **tile units** as floats. Tile `(x, y)` covers `x … x+1`, and its
+  centre is `x + 0.5`. Actors and insects have float positions; `Math.floor()` gives the tile.
+- **Pixels** appear only in `render.ts`. One tile is `TILE = 24` logical pixels; the
+  renderer scales this to the window size and the device pixel ratio.
+  `Renderer.toTile()` converts a mouse position back to tile units.
+- Positions in saved data (a hedgehog's nest) are stored as a string key `"x,y"`
+  (`key()` and `parseKey()` in `garden.ts`).
+
+## Texts and languages
+
+The simulation and the game logic never produce text. They produce:
+
+- **codes**, such as `PlaceReason` (`'occupied'`, `'cornerPost'`, …) or an `ActorState`, or
+- **messages**, `Msg` objects built with `msg(key, params)`, for example
+  `msg('movedIn', { name: 'Bramble', item: 'leaves' })`. Parameters are ids and numbers,
+  never translated words.
+
+The UI turns these into text with the dictionary of the current language:
+
+```mermaid
+flowchart LR
+    sim[night.ts / game.ts] -- "msg('movedIn', {name, item: 'leaves'})" --> log[game.log<br/>saved as Msg]
+    log --> fmt["formatMsg(m)<br/>= tr().log.movedIn(params)"]
+    fmt --> en["en: 'Bramble moved into your leaf pile!'"]
+    fmt --> de["de: 'Bramble ist in deinen Laubhaufen eingezogen!'"]
+```
+
+Because the log stores `Msg` objects rather than strings, switching the language also
+translates the existing log.
+
+`lang/en.ts` is the reference dictionary and defines the `Messages` type. Every other
+language is typed as `Messages`, so a missing text is a compile error. German uses
+functions for texts that depend on grammatical gender or case. Hedgehog names come from the
+dictionary via `setNamePool()`; once given, a name is kept even if the language changes.
+
+The chosen language is stored under its own `localStorage` key (`hedgehog-garden-lang`),
+not in `GameState`, so it survives "New game".
+
+## Saving
+
+`GameState` is saved as JSON in `localStorage` under `hedgehog-garden-save-v1`:
+
+- after every change by day (`applyTool`),
+- after every night (`finishNight`).
+
+Nothing is saved during the night. Reloading mid-night returns to the evening before it.
+`loadGame()` accepts only `version: 1`; a change to the shape of `GameState`, `Tile` or
+`HedgehogRecord` must either be handled there or bump the version.

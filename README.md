@@ -26,6 +26,10 @@ npm run typecheck
 Progress is saved in `localStorage`. The game is available in English and German
 (switch in the header; the first start follows the browser language).
 
+## Documentation
+
+Concept, architecture, algorithms and design decisions are in [`docs/`](docs/README.md).
+
 ## Code layout
 
 | File | Purpose |

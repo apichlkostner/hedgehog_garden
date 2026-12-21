@@ -1,0 +1,118 @@
+# Concept
+
+Hedgehog Garden is a cozy, slow-paced browser game about making a garden friendly to wild
+hedgehogs. There is no way to lose quickly and no time pressure within a turn: the player
+builds by day and watches by night.
+
+The game is loosely based on real advice for hedgehog-friendly gardens: leave a gap in the
+fence, keep wild corners with leaves and logs, provide shallow water (never milk), offer
+proper hedgehog food, and give them a place to nest. A garden that follows this advice
+should clearly do better than a tidy lawn with a bowl of food.
+
+## The core loop
+
+```mermaid
+flowchart LR
+    day["☀️ Day<br/>spend coins on garden items"] --> night["🌙 Night<br/>hedgehogs visit, forage, drink,<br/>maybe move in"]
+    night --> report["📋 Morning report<br/>weight, coins, news"]
+    report --> day
+```
+
+- **Day.** The player picks a tool and clicks or drags on the 32 × 20 tile garden to place
+  or remove items. Nothing moves; the player can take as long as they like.
+- **Night.** The player starts the night and watches. Hedgehogs come in through fence
+  holes, follow the smell of insects, drink, use feeding stations and go home at dawn. The
+  player can only watch: follow a hedgehog by clicking it, or speed the night up (2×, 4×,
+  8×, skip to dawn).
+- **Morning.** A report shows who came, what they ate, how their weight changed, how many
+  coins the night earned, and any news (a hedgehog moved in, hoglets were born, a hoglet
+  grew up).
+
+The garden cannot be changed during the night. Every decision is made by day; the night
+shows its consequences.
+
+## The season
+
+A season runs from **April to November**, three nights per month, 24 nights in all.
+Insects follow the season: few in spring and late autumn, most in midsummer.
+
+The season goal is the hedgehogs' **weight**. To survive hibernation a hedgehog needs
+**600 g** by the end of November. Those that reach it hibernate and come back next year;
+lighter ones are taken to a rescue centre and leave the game. Then a new year starts with
+the same garden and the hedgehogs that hibernated.
+
+## Hedgehogs
+
+Each hedgehog is an individual with a name, sex, weight and history. The garden remembers
+every hedgehog it has met, up to a limit.
+
+| Role | How it gets there | At night |
+| --- | --- | --- |
+| **Visitor** | A hedgehog the garden knows but that has no nest here | May come in through a fence hole; leaves at dawn |
+| **New hedgehog** | Meets the garden for the first time | Comes in through a fence hole |
+| **Resident** | A visitor that came back and moved into a free nest | Wakes up in its nest and always appears |
+| **Hoglet** | Born in a hedgehog house | Lives in its mother's nest until it is heavy enough to leave |
+
+A hedgehog's needs are **food** and **water**. Food comes mainly from insects, which live in
+the garden's habitat; feeding stations are a backup that a hungry hedgehog uses when it
+smells no insects nearby. Coins reward hedgehogs that went home fed and watered, so the
+player is paid for looking after them rather than for building.
+
+**Hoglets.** In June and July, a well-fed female living in a hedgehog house may have a
+litter. The hoglets start small and gain weight faster than adults. Raising them to
+600 g before winter is the hardest goal in the game.
+
+## Garden items
+
+Every item meets one or more of the hedgehogs' needs. What an item does is defined by its
+properties in `ITEMS` (`garden.ts`); the AI and the attractiveness score both read those
+properties, so a new item works without special code.
+
+| Item | Insects | Cover | Nest | Water | Food | Notes |
+| --- | :-: | :-: | :-: | :-: | :-: | --- |
+| Lawn (default) | a few worms | | | | | Free; what every tile starts as |
+| Wildflowers | ✓ | a little | | | | |
+| Native shrub | a little | ✓✓ | | | | Slow to walk through |
+| Log pile | ✓✓ | ✓ | | | | |
+| Leaf pile | ✓ | ✓ | basic | | | Cheapest nest site |
+| Compost heap | ✓✓✓ | a little | | | | The richest insect source |
+| Pond | | | | ✓ | | Cannot be entered; hedgehogs drink at the edge |
+| Water dish | | | | ✓ | | |
+| Feeding station | | | | | ✓ | Refilled with a few portions every evening |
+| Hedgehog house | | ✓✓ | good | | | The only nest where hoglets are born |
+| Fence hole | | | | | | Goes on the fence; without one, no visitors can come |
+
+- **Insects** decide how much natural food there is.
+- **Cover** makes hedgehogs linger: wandering hedgehogs prefer sheltered tiles.
+- **Nest** sites let hedgehogs move in. A hedgehog house is better than a leaf pile, and a
+  hedgehog looking for a home picks the best free one.
+- **Fence holes** are the garden's entrances. More holes allow more visitors per night.
+
+## Economy
+
+- The game starts with a small amount of coins and a mostly bare garden: lawn, a few
+  shrubs in the corners and one fence hole.
+- Coins are earned at night: for every visit, for a hedgehog that went home well fed, for
+  one that drank, for a hedgehog that moved in, and for every hoglet born. At the end of
+  the season every hedgehog ready to hibernate earns a bonus.
+- Removing an item refunds half its price, so the player can rearrange the garden without
+  losing everything.
+
+The more hedgehog-friendly the garden, the more hedgehogs come, the more coins they bring,
+and the more the garden can grow. The **attractiveness** of the garden (habitat, cover,
+nests, plus a capped amount for water and food) decides how many visitors come each night.
+
+## What the player should feel
+
+- **Habitat matters more than handouts.** A garden of compost, logs and leaves should
+  feed hedgehogs better than a lawn full of feeding stations. Water and food help, but
+  their effect on attractiveness is capped.
+- **Individuals matter.** Hedgehogs have names and come back; the player follows their
+  weight over the season and cares whether *Bramble* makes it to 600 g.
+- **Watching is the reward.** The night is a small nature documentary of the player's own
+  making. The player can't intervene, only prepare.
+- **Gentle stakes.** A hedgehog that is too light is not killed but taken to a rescue
+  centre, and a resident whose nest is removed simply becomes a visitor again.
+
+The game is playable in English and German; more languages can be added (see
+[architecture.md](architecture.md#texts-and-languages)).
