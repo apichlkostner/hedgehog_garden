@@ -186,11 +186,11 @@ const LIGHT = [0.6, 0.8];   // shadow offset per pixel of height: light from the
 interface Footprint { kind: 'ellipse' | 'rect'; x: number; y: number; w: number; h: number; height: number }
 
 const SHADOWS: Partial<Record<ItemType, Footprint>> = {
-  shrub:   { kind: 'ellipse', x: 12, y: 12, w: 10, h: 9, height: 5 },
-  logs:    { kind: 'ellipse', x: 12, y: 12, w: 10, h: 8, height: 3 },
-  leaves:  { kind: 'ellipse', x: 12, y: 12.5, w: 10, h: 8, height: 1.5 },
+  shrub:   { kind: 'ellipse', x: 12, y: 13, w: 12, h: 10, height: 5 },
+  logs:    { kind: 'ellipse', x: 12.5, y: 12, w: 11.5, h: 8, height: 3 },
+  leaves:  { kind: 'ellipse', x: 12, y: 12.5, w: 11.5, h: 9, height: 1.5 },
   compost: { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 2.5 },
-  house:   { kind: 'rect', x: 2, y: 3, w: 20, h: 19, height: 5 },
+  house:   { kind: 'rect', x: 3, y: 6, w: 18, h: 17, height: 7 },
   water:   { kind: 'ellipse', x: 12, y: 12, w: 7, h: 7, height: 1.5 },
   food:    { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 1.5 },
 };
@@ -234,7 +234,10 @@ function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
   else if (t.type === 'pond') drawPond(ctx, g, x, y, r);
 }
 
-/** Things that stand on the ground and cast a shadow, drawn after the shadows. */
+/**
+ * Things that stand on the ground and cast a shadow, drawn after the shadows. Some are bigger
+ * than their tile; drawn row by row from the top, lower ones overlap those above them.
+ */
 function drawObject(ctx: Ctx, g: Garden, x: number, y: number): void {
   const t = tileAt(g, x, y)!;
   const px = x * T, py = y * T;
@@ -287,23 +290,26 @@ function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number): void {
 }
 
 function drawShrub(ctx: Ctx, px: number, py: number, r: () => number): void {
-  const greens: [number, number, number][] = [[38, 92, 40], [48, 110, 46], [60, 128, 52]];
-  for (let i = 0; i < 7; i++) {
-    ctx.fillStyle = shade(greens[i % 3], 0.9 + r() * 0.2);
-    circle(ctx, px + 6 + r() * 12, py + 6 + r() * 12, 4 + r() * 3.5);
+  // Overlapping leaf clumps, up to about 4 px beyond the tile, so neighbours grow into a hedge.
+  const clumps = Array.from({ length: 8 }, () => ({ x: px + 5 + r() * 14, y: py + 4 + r() * 13, s: 5 + r() * 3.5 }));
+  ctx.fillStyle = '#29572b';                       // shaded side, away from the light
+  for (const c of clumps) circle(ctx, c.x + 0.8, c.y + 1.2, c.s);
+  for (const c of clumps) {
+    ctx.fillStyle = shade([52, 112, 48], 0.9 + r() * 0.2);
+    circle(ctx, c.x, c.y, c.s * 0.9);
   }
-  ctx.fillStyle = 'rgba(170,220,120,0.35)';
-  for (let i = 0; i < 4; i++) circle(ctx, px + 6 + r() * 12, py + 5 + r() * 10, 1.2);
+  ctx.fillStyle = 'rgba(150,205,110,0.35)';        // lit side, towards the light
+  for (const c of clumps) circle(ctx, c.x - c.s * 0.3, c.y - c.s * 0.35, c.s * 0.45);
   if (r() < 0.5) {
     ctx.fillStyle = '#c0283a';
-    for (let i = 0; i < 3; i++) circle(ctx, px + 6 + r() * 12, py + 6 + r() * 12, 0.9);
+    for (let i = 0; i < 3; i++) circle(ctx, px + 5 + r() * 14, py + 5 + r() * 13, 0.9);
   }
 }
 
 function drawLogs(ctx: Ctx, px: number, py: number, r: () => number): void {
-  const rows = [[4, 15], [3, 9.5], [5, 4]];
+  const rows = [[2, 15], [1, 9.5], [3, 4]];
   for (const [ox, oy] of rows) {
-    const len = 14 + r() * 4;
+    const len = 17 + r() * 5;
     const x = px + ox, y = py + oy + 2;
     ctx.fillStyle = '#6b4526';
     ctx.beginPath();
@@ -326,7 +332,7 @@ function drawLogs(ctx: Ctx, px: number, py: number, r: () => number): void {
 function drawLeaves(ctx: Ctx, px: number, py: number, r: () => number): void {
   const colors = ['#b5652a', '#d48a34', '#8c4a22', '#c9a040', '#a23f22'];
   for (let i = 0; i < 22; i++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 8;
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 10;
     ctx.fillStyle = colors[Math.floor(r() * colors.length)];
     ellipse(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d * 0.85, 2.8, 1.5, r() * Math.PI);
   }
@@ -407,21 +413,30 @@ function drawPellets(ctx: Ctx, x: number, y: number, n: number, seed: number): v
 }
 
 function drawHouse(ctx: Ctx, px: number, py: number): void {
+  // The walls stand on the lower part of the tile; the roof rises above the tile.
   ctx.fillStyle = '#9c6b3c';
-  ctx.fillRect(px + 2, py + 3, T - 4, T - 5);
+  ctx.fillRect(px + 3, py + 6, T - 6, T - 7);
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';               // right wall in shade
+  ctx.fillRect(px + T - 8, py + 6, 5, T - 7);
+  const apex = py - 5, eaves = py + 11;
   ctx.fillStyle = '#6e4423';
   ctx.beginPath();
-  ctx.moveTo(px + 1, py + 11); ctx.lineTo(px + 12, py + 1); ctx.lineTo(px + T - 1, py + 11);
-  ctx.lineTo(px + T - 1, py + 13); ctx.lineTo(px + 1, py + 13);
+  ctx.moveTo(px, eaves - 2); ctx.lineTo(px + 12, apex); ctx.lineTo(px + T, eaves - 2);
+  ctx.lineTo(px + T, eaves); ctx.lineTo(px, eaves);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(30,15,5,0.4)';
+  ctx.fillStyle = 'rgba(255,220,170,0.15)';         // left slope in the light
+  ctx.beginPath();
+  ctx.moveTo(px, eaves - 2); ctx.lineTo(px + 12, apex); ctx.lineTo(px + 12, eaves); ctx.lineTo(px, eaves);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(30,15,5,0.4)';            // shingle rows
   ctx.lineWidth = 0.6;
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath(); ctx.moveTo(px + 4 + i * 3, py + 10 - i * 2.5); ctx.lineTo(px + 20 - i * 3, py + 10 - i * 2.5); ctx.stroke();
+  for (let y = eaves - 4; y > apex + 3; y -= 4) {
+    const half = (12 * (y - apex)) / (eaves - 2 - apex);
+    ctx.beginPath(); ctx.moveTo(px + 12 - half + 1, y); ctx.lineTo(px + 12 + half - 1, y); ctx.stroke();
   }
   ctx.fillStyle = '#1e140c';
   ctx.beginPath();
-  ctx.arc(px + 12, py + T - 2, 4.5, Math.PI, 0);
+  ctx.arc(px + 12, py + T - 1, 4.5, Math.PI, 0);
   ctx.fill();
 }
 
