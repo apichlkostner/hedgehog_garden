@@ -1,15 +1,21 @@
 // Game state, season calendar, end-of-night bookkeeping and save/load.
-import { createGarden, insectCapacity, key, parseKey, tileAt } from './garden';
+import { createGarden, findTiles, insectCapacity, key, parseKey, tileAt } from './garden';
 import { ADULT_WEIGHT, HIBERNATION_WEIGHT, newHedgehog } from './hedgehog';
 import { type GameDate, type Msg, msg } from './messages';
 import type { Night } from './night';
-import type { GameState, HedgehogRecord } from './types';
+import type { GameState, Garden, HedgehogRecord } from './types';
 
 /** Insect multiplier per month of the season, April to November. */
 const INSECT_SEASON = [0.7, 0.9, 1.1, 1.2, 1.2, 1.0, 0.8, 0.6];
 export const SEASON_MONTHS = INSECT_SEASON.length;
 export const NIGHTS_PER_MONTH = 3;
 export const SEASON_NIGHTS = SEASON_MONTHS * NIGHTS_PER_MONTH;
+
+/** Insects breeding: growth per night of a small population. It slows as the tile fills up. */
+const INSECT_GROWTH = 0.6;
+/** Insects moving in from next door: the share of the free space filled per night. */
+const INSECT_SETTLING = 0.03;
+
 const SAVE_KEY = 'hedgehog-garden-save-v1';
 
 export interface VisitorSummary {
@@ -81,6 +87,25 @@ export function evictResidents(game: GameState, x: number, y: number): HedgehogR
   return evicted;
 }
 
+/** Take the eaten insects from their tiles, then let every population grow for a day. */
+function regrowInsects(garden: Garden, eaten: Night['eaten']): void {
+  for (const { x, y, t } of findTiles(garden, (t) => insectCapacity(t.type) > 0)) {
+    const capacity = insectCapacity(t.type);
+    const left = Math.max(0, (t.insects ?? 0) - (eaten.get(key(x, y)) ?? 0));
+    const born = INSECT_GROWTH * left * (1 - left / capacity);
+    const settled = INSECT_SETTLING * (capacity - left);
+    t.insects = Math.min(capacity, left + born + settled);
+  }
+}
+
+/** Fill every habitat item: nothing hunts the insects over the winter. */
+function refillInsects(garden: Garden): void {
+  for (const t of garden.tiles) {
+    const capacity = insectCapacity(t.type);
+    if (capacity) t.insects = capacity;
+  }
+}
+
 /** Apply the results of a night and return the morning report. */
 export function endNight(game: GameState, night: Night): NightReport {
   const lines: Msg[] = [];
@@ -144,6 +169,8 @@ export function endNight(game: GameState, night: Night): NightReport {
     }
   }
 
+  regrowInsects(game.garden, night.eaten);
+
   game.coins += coins;
   game.night++;
 
@@ -174,6 +201,7 @@ function endSeason(game: GameState): SeasonSummary {
     r.hoglet = false;
     if (r.mother !== null && !ids.has(r.mother)) r.mother = null;
   }
+  refillInsects(game.garden);
   game.night = 0;
   game.year++;
   return {
