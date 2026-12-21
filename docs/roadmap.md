@@ -6,21 +6,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**Living ecosystem.** Insect populations persist per habitat tile and grow back from night
-to night, with growth that slows near the habitat's capacity: the first feedback loop of
-the model (see [concept.md → Goals](concept.md#goals)).
-
-Agreed design: only placed habitat items have a population (the lawn keeps its constant
-trickle of worms); it is stored in `Tile.insects`. New items start a third full. Fewer
-insects means fewer surface at night; only eaten ones are lost. The number of visitors does
-not react to it yet.
-
-1. Data: capacity per item, starting values, old saves. *(built)*
-2. Eating and surfacing in `night.ts`. *(built)*
-3. Growth each morning and the winter refill in `endNight()`. *(built)*
-4. Population figures in `npm run sim`, then balancing. *(built)*
-5. Tooltip line: a word and a number. *(built)*
-6. Docs.
+Nothing in progress.
 
 ## Next
 
@@ -32,6 +18,8 @@ Undecided. No order, no promise.
 
 ### Simulation
 
+- **Visitors react to insects.** An eaten-out garden attracts fewer hedgehogs, which gives the
+  insects a break. A second feedback loop on top of the insect populations; watch for swings.
 - **Hedgehog bodies and minds.** Hunger, thirst and energy instead of weight alone;
   memory of good spots across nights; a home range. New fields in `HedgehogRecord`, read by
   the AI in `night.ts`.
@@ -103,3 +91,5 @@ Undecided. No order, no promise.
 - 2026-12-21: Nicer graphics: seamless noise lawn, soft shadows from one light, objects
   spilling over their tile, soft pond and bed edges, golden dusk, fireflies and butterflies
   (`d14f20e` and following).
+- 2026-12-21: Living ecosystem: insect populations per habitat item that are eaten down and
+  grow back, shown in the tooltip and in `npm run sim` (`55de0eb` and following).

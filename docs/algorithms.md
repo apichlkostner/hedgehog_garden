@@ -8,7 +8,7 @@ happens to the records in the morning. For where these parts sit in the code, se
 Balance values (rates, thresholds, weights) are named here by their constant or function
 rather than given as numbers, so this document stays correct when the balance changes. The
 simulation constants are at the top of `night.ts`; the morning rules are in `endNight()` in
-`game.ts`.
+`game.ts`, and the capacity of habitat (`INSECTS_PER_UNIT`) is in `garden.ts`.
 
 ## Pathfinding
 
@@ -43,8 +43,22 @@ disappear when eaten or when their time is up.
 becomes a habitat tile, weighted by that value. Plain grass has a very small weight, so even
 a bare garden has the occasional worm; compost and logs have the highest.
 
+**Populations.** Every habitat item has a population, saved in `Tile.insects`. Its capacity is
+the item's `insects` value × `INSECTS_PER_UNIT` (`insectCapacity()` in `garden.ts`). A new item
+starts at `NEW_HABITAT_FILL` of its capacity. The lawn has no population: its trickle of worms
+is constant. During the night, a habitat tile's weight is
+
+```
+weight = insects value × population / capacity        (lawn: just the insects value)
+```
+
+so a half-empty log pile sends up half as many insects. `Night` works on its own copy of the
+counts: eating an insect lowers its home tile's count at once and is noted in `night.eaten`. An
+insect that hides again is not lost. The saved populations change only in the morning (see
+[Insects grow back](#morning-endnight)).
+
 **Spawn rate.** Each update adds `habitatTotal × INSECT_RATE × insectMult × dt` to an
-accumulator; every whole unit spawns one insect. The accumulator lets the rate be a
+accumulator (`habitatTotal` is the sum of the weights, updated whenever an insect is eaten); every whole unit spawns one insect. The accumulator lets the rate be a
 fraction of an insect per step. `insectMult` comes from the month (`INSECT_SEASON` in
 `game.ts`): few insects in April and November, most in midsummer.
 
@@ -225,10 +239,25 @@ mother's nest. It is now a visitor and may move into a free nest of its own late
 year, lives in a hedgehog house and weighs enough has a chance per night of having hoglets.
 She loses some weight; the hoglets are new records with a low weight, placed in her nest.
 
+**Insects grow back.** For each habitat item, `regrowInsects()` first takes off what was eaten
+there (never below zero), then lets the rest grow:
+
+```
+population += INSECT_GROWTH × population × (1 − population / capacity)     breeding
+            + INSECT_SETTLING × (capacity − population)                     moving in from next door
+```
+
+Breeding is logistic growth: slow when few insects are left, fastest at half capacity, and slow
+again when the tile is nearly full. Without the second term an emptied tile would stay empty.
+This is a feedback loop: many hedgehogs eat the populations down, so each finds less, and the
+insects recover. In the stocked test garden the populations settle at about two thirds of
+capacity.
+
 **Season end.** After `SEASON_NIGHTS` nights (end of November), `endSeason()` checks every
 hedgehog against `HIBERNATION_WEIGHT`:
 
 - heavy enough → hibernates and returns next year (a coin bonus each);
 - too light → goes to a rescue centre and is removed from the game.
 
-Then the litter flags are reset, mothers that left are unlinked, and the next year begins.
+Then the litter flags are reset, mothers that left are unlinked, all insect populations are
+refilled (nothing hunts them over the winter), and the next year begins.
