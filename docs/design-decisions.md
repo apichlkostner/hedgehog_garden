@@ -134,13 +134,18 @@ saves.
 
 ## 10. Cache the static tiles
 
-**Decision.** The renderer draws all tiles once into an offscreen canvas and only redraws it
+**Decision.** The renderer draws the garden once into an offscreen canvas and only redraws it
 when `renderer.dirty` is set. Moving things and food pellets are drawn on top every frame.
+Ambient animals (fireflies, butterflies) are also drawn every frame, as pure decoration whose
+position is a function of time: they have no state, are not simulated and are not saved.
 
 **Why.** Tiles are drawn with many small shapes; redrawing 640 of them every frame would be
 wasteful, and they only change by day.
 
 **Cost.** Any code that changes the garden must remember to set `renderer.dirty = true`.
+Anything inside the cache can't move, so the grass doesn't sway. Ambient animals look alive
+but don't react to anything; animals that should matter to hedgehogs belong in the
+simulation.
 
 ## 11. Gentle failure
 

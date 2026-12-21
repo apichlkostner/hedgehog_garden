@@ -42,7 +42,7 @@ Concept, architecture, algorithms and design decisions are in [`docs/`](docs/REA
 | `src/hedgehog.ts` | Persistent hedgehog records and names |
 | `src/night.ts` | Night simulation: insects and hedgehog AI (state machine) |
 | `src/game.ts` | Calendar, end-of-night results, litters, season end, save/load |
-| `src/render.ts` | Canvas drawing (tiles, hedgehogs, night overlay) |
+| `src/render.ts` | Canvas drawing (lawn, shadows, items, hedgehogs, night overlay, fireflies and butterflies) |
 | `src/messages.ts` | Language-free log messages (key + parameters) |
 | `src/i18n.ts` | Language selection, `tr()` and message formatting |
 | `src/lang/*.ts` | Dictionaries: all texts per language (`en.ts` is the reference) |

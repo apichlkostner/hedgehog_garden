@@ -2,7 +2,7 @@
 // layer for food, insects, hedgehogs, the night overlay and the cursor.
 import { DAWN, type Actor, type Insect, type Night, type PreyKind } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, parseKey, tileAt } from './garden';
-import type { GameState, Garden, Tile } from './types';
+import type { GameState, Garden, ItemType, Tile, TileType } from './types';
 import { tr } from './i18n';
 
 type Ctx = CanvasRenderingContext2D;
@@ -13,6 +13,9 @@ export class Renderer {
   private ctx: Ctx;
   private layer = document.createElement('canvas');
   private pxScale = 1;
+  /** Where the decorative fireflies live; follows the garden, so set with the static layer. */
+  private fireflies: Flier[] = [];
+  private butterflies: Flier[] = [];
   dirty = true;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -45,7 +48,18 @@ export class Renderer {
     const ctx = this.layer.getContext('2d')!;
     ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
     ctx.clearRect(0, 0, W * T, H * T);
-    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawTile(ctx, g, x, y);
+    ctx.imageSmoothingEnabled = true;
+    // Three passes, so a shadow falls on the ground but never on another object.
+    ctx.drawImage(lawnTexture(), 0, 0, W * T, H * T);
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawGround(ctx, g, x, y);
+    // Water after all rims, so a rim never cuts into the water of the next pond tile.
+    for (const { x, y } of findTiles(g, (t) => t.type === 'pond')) drawPondWater(ctx, g, x, y);
+    ctx.globalAlpha = SHADOW_ALPHA;
+    ctx.drawImage(shadowLayer(g), 0, 0, W * T, H * T);
+    ctx.globalAlpha = 1;
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawObject(ctx, g, x, y);
+    this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, MAX_FIREFLIES);
+    this.butterflies = fliersNear(g, ['flowers'], 0.6, MAX_BUTTERFLIES);
     this.dirty = false;
   }
 
@@ -68,12 +82,14 @@ export class Renderer {
         if (a.state === 'sleeping') drawZzz(ctx, a.x, a.y, time + a.rec.id);
         else if (a.state !== 'waiting' && a.state !== 'gone') drawHedgehog(ctx, a, time, a === selected);
       }
+      drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase));
     } else {
       const occupied = new Set(game.hedgehogs.filter((r) => r.nest).map((r) => r.nest!));
       for (const k of occupied) {
         const [x, y] = parseKey(k);
         drawZzz(ctx, x + 0.5, y + 0.5, time + x);
       }
+      drawButterflies(ctx, this.butterflies, time);
     }
 
     if (hover && hover.ok !== null) {
@@ -110,9 +126,110 @@ function shade(rgb: [number, number, number], f: number): string {
   return `rgb(${rgb.map((c) => Math.round(Math.min(255, c * f))).join(',')})`;
 }
 
+// ---------------------------------------------------------------- lawn
+
+/** Smooth 2D value noise in [0, 1): random values on an integer lattice, blended with smoothstep. */
+function valueNoise(seed: number): (x: number, y: number) => number {
+  const hash = (ix: number, iy: number): number => {
+    let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + seed) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const smooth = (t: number): number => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = smooth(x - ix), fy = smooth(y - iy);
+    const top = hash(ix, iy) + (hash(ix + 1, iy) - hash(ix, iy)) * fx;
+    const bottom = hash(ix, iy + 1) + (hash(ix + 1, iy + 1) - hash(ix, iy + 1)) * fx;
+    return top + (bottom - top) * fy;
+  };
+}
+
+const LAWN_CELL = 2;                     // texture pixel size in garden pixels
+const LAWN_DARK: [number, number, number] = [66, 122, 50];
+const LAWN_LIGHT: [number, number, number] = [124, 172, 78];
+let lawn: HTMLCanvasElement | null = null;
+
+/**
+ * The lawn under the whole garden: colour from layered noise in garden coordinates, so
+ * light patches and darker clumps run across tile borders. It never changes, so it is
+ * built once and scaled up smoothly.
+ */
+function lawnTexture(): HTMLCanvasElement {
+  if (lawn) return lawn;
+  const w = (W * T) / LAWN_CELL, h = (H * T) / LAWN_CELL;
+  lawn = document.createElement('canvas');
+  lawn.width = w;
+  lawn.height = h;
+  const lctx = lawn.getContext('2d')!;
+  const img = lctx.createImageData(w, h);
+  // Octaves in tiles: broad patches, clumps, fine grain.
+  const octaves = [{ n: valueNoise(1), size: 7, weight: 0.55 },
+                   { n: valueNoise(2), size: 2, weight: 0.3 },
+                   { n: valueNoise(3), size: 0.6, weight: 0.15 }];
+  for (let py = 0; py < h; py++) {
+    for (let px = 0; px < w; px++) {
+      const tx = (px * LAWN_CELL) / T, ty = (py * LAWN_CELL) / T;
+      let v = 0;
+      for (const o of octaves) v += o.n(tx / o.size, ty / o.size) * o.weight;
+      v = Math.min(1, Math.max(0, (v - 0.5) * 1.6 + 0.5)); // more contrast
+      const i = (py * w + px) * 4;
+      for (let c = 0; c < 3; c++) img.data[i + c] = LAWN_DARK[c] + (LAWN_LIGHT[c] - LAWN_DARK[c]) * v;
+      img.data[i + 3] = 255;
+    }
+  }
+  lctx.putImageData(img, 0, 0);
+  return lawn;
+}
+
+// ---------------------------------------------------------------- shadows
+
+const SHADOW_RES = 0.5;     // shadow layer pixels per garden pixel; lower is softer
+const SHADOW_ALPHA = 0.32;
+const LIGHT = [0.6, 0.8];   // shadow offset per pixel of height: light from the top left
+
+/**
+ * The ground an object covers and how high it is, in pixels within its tile. An ellipse
+ * has centre (x, y) and radii (w, h); a rect has corner (x, y) and size (w, h).
+ */
+interface Footprint { kind: 'ellipse' | 'rect'; x: number; y: number; w: number; h: number; height: number }
+
+const SHADOWS: Partial<Record<ItemType, Footprint>> = {
+  shrub:   { kind: 'ellipse', x: 12, y: 13, w: 12, h: 10, height: 5 },
+  logs:    { kind: 'ellipse', x: 12.5, y: 12, w: 11.5, h: 8, height: 3 },
+  leaves:  { kind: 'ellipse', x: 12, y: 12.5, w: 11.5, h: 9, height: 1.5 },
+  compost: { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 2.5 },
+  house:   { kind: 'rect', x: 3, y: 6, w: 18, h: 17, height: 7 },
+  water:   { kind: 'ellipse', x: 12, y: 12, w: 7, h: 7, height: 1.5 },
+  food:    { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 1.5 },
+};
+
+let shadows: HTMLCanvasElement | null = null;
+
+/**
+ * All object shadows in one opaque, low-resolution layer. Drawn with one alpha, overlapping
+ * shadows don't get darker, and scaling the layer up smoothly softens the edges.
+ */
+function shadowLayer(g: Garden): HTMLCanvasElement {
+  shadows ??= document.createElement('canvas');
+  shadows.width = W * T * SHADOW_RES;
+  shadows.height = H * T * SHADOW_RES;
+  const sctx = shadows.getContext('2d')!;
+  sctx.setTransform(SHADOW_RES, 0, 0, SHADOW_RES, 0, 0);
+  sctx.fillStyle = 'rgb(12,30,8)';
+  for (const { x, y, t } of findTiles(g, (t) => t.type in SHADOWS)) {
+    const f = SHADOWS[t.type as ItemType]!;
+    const sx = x * T + f.x + f.height * LIGHT[0], sy = y * T + f.y + f.height * LIGHT[1];
+    if (f.kind === 'ellipse') ellipse(sctx, sx, sy, f.w, f.h);
+    else { sctx.beginPath(); sctx.roundRect(sx, sy, f.w, f.h, 2); sctx.fill(); }
+  }
+  return shadows;
+}
+
 // ---------------------------------------------------------------- tiles
 
-function drawTile(ctx: Ctx, g: Garden, x: number, y: number): void {
+/** Flat things, drawn first: grass blades, fences and holes, flower beds, pond rims. */
+function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
   const t = tileAt(g, x, y)!;
   const px = x * T, py = y * T;
   const r = rng(t.seed);
@@ -122,22 +239,31 @@ function drawTile(ctx: Ctx, g: Garden, x: number, y: number): void {
     return;
   }
   drawGrass(ctx, px, py, r);
+  if (t.type === 'flowers') drawFlowers(ctx, px, py, r);
+  else if (t.type === 'pond') drawPondRim(ctx, g, x, y);
+}
+
+/**
+ * Things that stand on the ground and cast a shadow, drawn after the shadows. Some are bigger
+ * than their tile; drawn row by row from the top, lower ones overlap those above them.
+ */
+function drawObject(ctx: Ctx, g: Garden, x: number, y: number): void {
+  const t = tileAt(g, x, y)!;
+  const px = x * T, py = y * T;
+  const r = rng((t.seed + 0.5) % 1); // its own sequence, independent of the ground's
   switch (t.type) {
-    case 'flowers': return drawFlowers(ctx, px, py, r);
     case 'shrub': return drawShrub(ctx, px, py, r);
     case 'logs': return drawLogs(ctx, px, py, r);
     case 'leaves': return drawLeaves(ctx, px, py, r);
     case 'compost': return drawCompost(ctx, px, py, r);
-    case 'pond': return drawPond(ctx, g, x, y, r);
     case 'water': return drawDish(ctx, px, py);
     case 'food': return drawBowl(ctx, px, py);
     case 'house': return drawHouse(ctx, px, py);
   }
 }
 
+/** Blades and the odd daisy on top of the lawn texture. */
 function drawGrass(ctx: Ctx, px: number, py: number, r: () => number): void {
-  ctx.fillStyle = shade([88, 148, 66], 0.92 + r() * 0.14);
-  ctx.fillRect(px, py, T + 0.5, T + 0.5);
   ctx.lineWidth = 1;
   for (let i = 0; i < 6; i++) {
     const x = px + 2 + r() * (T - 4), y = py + 4 + r() * (T - 5);
@@ -147,10 +273,20 @@ function drawGrass(ctx: Ctx, px: number, py: number, r: () => number): void {
     ctx.lineTo(x + (r() - 0.5) * 3, y - 2.5 - r() * 2);
     ctx.stroke();
   }
+  if (r() < 0.06) {
+    const x = px + 4 + r() * (T - 8), y = py + 4 + r() * (T - 8);
+    ctx.fillStyle = 'rgba(255,255,245,0.9)';
+    for (let a = 0; a < 5; a++) circle(ctx, x + Math.cos(a * 1.257) * 1.3, y + Math.sin(a * 1.257) * 1.3, 0.9);
+    ctx.fillStyle = '#f2c94c';
+    circle(ctx, x, y, 0.8);
+  }
 }
 
 function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number): void {
   const colors = ['#fff7e8', '#f6d33c', '#b07de0', '#ef8fb6', '#6fa8ff'];
+  // A soft patch of foliage, a little larger than the tile, so neighbouring beds merge.
+  ctx.fillStyle = 'rgba(40,95,35,0.3)';
+  for (let i = 0; i < 4; i++) circle(ctx, px + 6 + r() * 12, py + 6 + r() * 12, 6 + r() * 2.5);
   ctx.fillStyle = '#3f7d34';
   for (let i = 0; i < 7; i++) ellipse(ctx, px + 3 + r() * 18, py + 3 + r() * 18, 2.5, 1.3, r() * 3);
   for (let i = 0; i < 6; i++) {
@@ -166,25 +302,26 @@ function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number): void {
 }
 
 function drawShrub(ctx: Ctx, px: number, py: number, r: () => number): void {
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ellipse(ctx, px + 13, py + 14, 11, 9);
-  const greens: [number, number, number][] = [[38, 92, 40], [48, 110, 46], [60, 128, 52]];
-  for (let i = 0; i < 7; i++) {
-    ctx.fillStyle = shade(greens[i % 3], 0.9 + r() * 0.2);
-    circle(ctx, px + 6 + r() * 12, py + 6 + r() * 12, 4 + r() * 3.5);
+  // Overlapping leaf clumps, up to about 4 px beyond the tile, so neighbours grow into a hedge.
+  const clumps = Array.from({ length: 8 }, () => ({ x: px + 5 + r() * 14, y: py + 4 + r() * 13, s: 5 + r() * 3.5 }));
+  ctx.fillStyle = '#29572b';                       // shaded side, away from the light
+  for (const c of clumps) circle(ctx, c.x + 0.8, c.y + 1.2, c.s);
+  for (const c of clumps) {
+    ctx.fillStyle = shade([52, 112, 48], 0.9 + r() * 0.2);
+    circle(ctx, c.x, c.y, c.s * 0.9);
   }
-  ctx.fillStyle = 'rgba(170,220,120,0.35)';
-  for (let i = 0; i < 4; i++) circle(ctx, px + 6 + r() * 12, py + 5 + r() * 10, 1.2);
+  ctx.fillStyle = 'rgba(150,205,110,0.35)';        // lit side, towards the light
+  for (const c of clumps) circle(ctx, c.x - c.s * 0.3, c.y - c.s * 0.35, c.s * 0.45);
   if (r() < 0.5) {
     ctx.fillStyle = '#c0283a';
-    for (let i = 0; i < 3; i++) circle(ctx, px + 6 + r() * 12, py + 6 + r() * 12, 0.9);
+    for (let i = 0; i < 3; i++) circle(ctx, px + 5 + r() * 14, py + 5 + r() * 13, 0.9);
   }
 }
 
 function drawLogs(ctx: Ctx, px: number, py: number, r: () => number): void {
-  const rows = [[4, 15], [3, 9.5], [5, 4]];
+  const rows = [[2, 15], [1, 9.5], [3, 4]];
   for (const [ox, oy] of rows) {
-    const len = 14 + r() * 4;
+    const len = 17 + r() * 5;
     const x = px + ox, y = py + oy + 2;
     ctx.fillStyle = '#6b4526';
     ctx.beginPath();
@@ -206,12 +343,16 @@ function drawLogs(ctx: Ctx, px: number, py: number, r: () => number): void {
 
 function drawLeaves(ctx: Ctx, px: number, py: number, r: () => number): void {
   const colors = ['#b5652a', '#d48a34', '#8c4a22', '#c9a040', '#a23f22'];
-  ctx.fillStyle = 'rgba(60,30,10,0.35)';
-  ellipse(ctx, px + 12, py + 13, 10, 8);
   for (let i = 0; i < 22; i++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 8;
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 10;
     ctx.fillStyle = colors[Math.floor(r() * colors.length)];
     ellipse(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d * 0.85, 2.8, 1.5, r() * Math.PI);
+  }
+  // A few leaves blown away from the pile onto the lawn.
+  for (let i = 0; i < 4; i++) {
+    const a = r() * Math.PI * 2, d = 11 + r() * 4;
+    ctx.fillStyle = colors[Math.floor(r() * colors.length)];
+    ellipse(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d * 0.85, 2.2, 1.2, r() * Math.PI);
   }
 }
 
@@ -232,19 +373,45 @@ function drawCompost(ctx: Ctx, px: number, py: number, r: () => number): void {
   }
 }
 
-function drawPond(ctx: Ctx, g: Garden, x: number, y: number, r: () => number): void {
-  const isPond = (dx: number, dy: number) => tileAt(g, x + dx, y + dy)?.type === 'pond';
-  const l = isPond(-1, 0) ? 0 : 3, rr = isPond(1, 0) ? 0 : 3;
-  const t = isPond(0, -1) ? 0 : 3, b = isPond(0, 1) ? 0 : 3;
+/** How far the water stays from each side of a pond tile: 0 where the pond continues. */
+function pondInset(g: Garden, x: number, y: number) {
+  const open = (dx: number, dy: number) => (tileAt(g, x + dx, y + dy)?.type === 'pond' ? 0 : 3);
+  const l = open(-1, 0), r = open(1, 0), t = open(0, -1), b = open(0, 1);
+  // Round only the outer corners, where two sides face the lawn.
+  const corner = (a: number, c: number, rad: number) => (a && c ? rad : 0);
+  return { l, r, t, b, radii: (rad: number) => [corner(l, t, rad), corner(r, t, rad), corner(r, b, rad), corner(l, b, rad)] };
+}
+
+/** Damp earth and the stone rim around the pond, in the ground pass. */
+function drawPondRim(ctx: Ctx, g: Garden, x: number, y: number): void {
+  const { l, r, t, b, radii } = pondInset(g, x, y);
   const px = x * T, py = y * T;
+  ctx.fillStyle = 'rgba(55,45,25,0.22)';
+  ctx.beginPath();
+  ctx.roundRect(px + l - 3.5, py + t - 3.5, T - l - r + 7, T - t - b + 7, radii(9));
+  ctx.fill();
   ctx.fillStyle = '#8f8a7e';
   ctx.beginPath();
-  ctx.roundRect(px + l - 1.5, py + t - 1.5, T - l - rr + 3, T - t - b + 3, [l && t ? 6 : 0, rr && t ? 6 : 0, rr && b ? 6 : 0, l && b ? 6 : 0]);
+  ctx.roundRect(px + l - 1.5, py + t - 1.5, T - l - r + 3, T - t - b + 3, radii(6));
   ctx.fill();
-  ctx.fillStyle = '#2f6fa8';
+}
+
+/** Water, the rim's shadow on it, ripples, lily pads and grass over the edge. */
+function drawPondWater(ctx: Ctx, g: Garden, x: number, y: number): void {
+  const { l, r: rr, t, b, radii } = pondInset(g, x, y);
+  const px = x * T, py = y * T, w = T - l - rr, h = T - t - b;
+  const r = rng((tileAt(g, x, y)!.seed + 0.25) % 1);
+  ctx.save();
   ctx.beginPath();
-  ctx.roundRect(px + l, py + t, T - l - rr, T - t - b, [l && t ? 5 : 0, rr && t ? 5 : 0, rr && b ? 5 : 0, l && b ? 5 : 0]);
+  ctx.roundRect(px + l, py + t, w, h, radii(5));
+  ctx.fillStyle = '#2f6fa8';
   ctx.fill();
+  ctx.clip();
+  // The rim shades the water below its top and left edges (light from the top left).
+  ctx.fillStyle = 'rgba(10,30,60,0.35)';
+  if (t) ctx.fillRect(px, py + t, T, 2.5);
+  if (l) ctx.fillRect(px + l, py, 2.5, T);
+  ctx.restore();
   ctx.strokeStyle = 'rgba(200,230,255,0.4)';
   ctx.lineWidth = 0.8;
   for (let i = 0; i < 2; i++) {
@@ -259,11 +426,22 @@ function drawPond(ctx: Ctx, g: Garden, x: number, y: number, r: () => number): v
     ctx.lineTo(cx, cy);
     ctx.fill();
   }
+  // Tufts of grass leaning over the rim on the sides that face the lawn.
+  ctx.strokeStyle = 'rgba(60,115,45,0.85)';
+  ctx.lineWidth = 0.9;
+  const tuft = (bx: number, by: number, dx: number, dy: number): void => {
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath(); ctx.moveTo(bx + i, by); ctx.lineTo(bx + i * 1.5 + dx, by + dy); ctx.stroke();
+    }
+  };
+  if (t && r() < 0.7) tuft(px + 4 + r() * 16, py + t - 2, 0, 3);
+  if (b && r() < 0.7) tuft(px + 4 + r() * 16, py + T - b + 2, 0, -3);
+  if (l && r() < 0.7) tuft(px + l - 2, py + 4 + r() * 16, 3, 0);
+  if (rr && r() < 0.7) tuft(px + T - rr + 2, py + 4 + r() * 16, -3, 0);
 }
 
 function drawDish(ctx: Ctx, px: number, py: number): void {
   const cx = px + 12, cy = py + 12;
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; circle(ctx, cx + 1, cy + 1.5, 7);
   ctx.fillStyle = '#b8bcc2'; circle(ctx, cx, cy, 7);
   ctx.fillStyle = '#4a90d0'; circle(ctx, cx, cy, 5);
   ctx.fillStyle = 'rgba(255,255,255,0.6)'; ellipse(ctx, cx - 1.8, cy - 1.8, 1.8, 1);
@@ -291,23 +469,30 @@ function drawPellets(ctx: Ctx, x: number, y: number, n: number, seed: number): v
 }
 
 function drawHouse(ctx: Ctx, px: number, py: number): void {
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.fillRect(px + 4, py + 5, T - 5, T - 5);
+  // The walls stand on the lower part of the tile; the roof rises above the tile.
   ctx.fillStyle = '#9c6b3c';
-  ctx.fillRect(px + 2, py + 3, T - 4, T - 5);
+  ctx.fillRect(px + 3, py + 6, T - 6, T - 7);
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';               // right wall in shade
+  ctx.fillRect(px + T - 8, py + 6, 5, T - 7);
+  const apex = py - 5, eaves = py + 11;
   ctx.fillStyle = '#6e4423';
   ctx.beginPath();
-  ctx.moveTo(px + 1, py + 11); ctx.lineTo(px + 12, py + 1); ctx.lineTo(px + T - 1, py + 11);
-  ctx.lineTo(px + T - 1, py + 13); ctx.lineTo(px + 1, py + 13);
+  ctx.moveTo(px, eaves - 2); ctx.lineTo(px + 12, apex); ctx.lineTo(px + T, eaves - 2);
+  ctx.lineTo(px + T, eaves); ctx.lineTo(px, eaves);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(30,15,5,0.4)';
+  ctx.fillStyle = 'rgba(255,220,170,0.15)';         // left slope in the light
+  ctx.beginPath();
+  ctx.moveTo(px, eaves - 2); ctx.lineTo(px + 12, apex); ctx.lineTo(px + 12, eaves); ctx.lineTo(px, eaves);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(30,15,5,0.4)';            // shingle rows
   ctx.lineWidth = 0.6;
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath(); ctx.moveTo(px + 4 + i * 3, py + 10 - i * 2.5); ctx.lineTo(px + 20 - i * 3, py + 10 - i * 2.5); ctx.stroke();
+  for (let y = eaves - 4; y > apex + 3; y -= 4) {
+    const half = (12 * (y - apex)) / (eaves - 2 - apex);
+    ctx.beginPath(); ctx.moveTo(px + 12 - half + 1, y); ctx.lineTo(px + 12 + half - 1, y); ctx.stroke();
   }
   ctx.fillStyle = '#1e140c';
   ctx.beginPath();
-  ctx.arc(px + 12, py + T - 2, 4.5, Math.PI, 0);
+  ctx.arc(px + 12, py + T - 1, 4.5, Math.PI, 0);
   ctx.fill();
 }
 
@@ -347,17 +532,112 @@ function drawHole(ctx: Ctx, px: number, py: number, x: number, y: number, g: Gar
 
 // ---------------------------------------------------------------- night
 
+// ---------------------------------------------------------------- ambient life
+// Pure decoration, not part of the simulation: hedgehogs don't see these animals and
+// nothing is saved. Each one is anchored to a tile and its position is a function of
+// the time, so no state is kept between frames.
+
+/** An animal's home tile and its own random seed. */
+interface Flier { x: number; y: number; seed: number }
+
+const FIREFLY_HOMES: TileType[] = ['shrub', 'flowers', 'pond', 'leaves', 'logs'];
+const MAX_FIREFLIES = 30;
+
+/** Anchors on tiles of the given types: on average `perTile` each, at most `max`. */
+function fliersNear(g: Garden, types: TileType[], perTile: number, max: number): Flier[] {
+  const out: Flier[] = [];
+  for (const { x, y, t } of findTiles(g, (t) => types.includes(t.type))) {
+    if (rng((t.seed + 0.75) % 1)() < perTile) out.push({ x, y, seed: (t.seed + 0.6) % 1 });
+  }
+  // Keep a random but stable subset: in row order the first `max` would all sit in the top rows.
+  return out.sort((a, b) => a.seed - b.seed).slice(0, max);
+}
+
+/** Fireflies come out after dusk and are gone before dawn ends. */
+function fireflyAlpha(phase: number): number {
+  const rise = (phase - DUSK) / 0.08, fall = (DAWN + 0.06 - phase) / 0.06;
+  return Math.max(0, Math.min(1, rise, fall));
+}
+
+function drawFireflies(ctx: Ctx, flies: Flier[], time: number, alpha: number): void {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter'; // light adds up, it doesn't cover
+  for (const f of flies) {
+    const r = rng(f.seed);
+    const speed = 0.15 + r() * 0.2, ph = r() * 100, rate = 0.8 + r() * 0.6;
+    // Mostly dark, with a short glow now and then.
+    const glow = Math.max(0, Math.sin(time * rate + ph)) ** 6 * alpha;
+    if (glow < 0.02) continue;
+    const x = (f.x + 0.5 + Math.sin(time * speed + ph) * 1.2 + Math.sin(time * speed * 2.3 + ph * 2) * 0.4) * T;
+    const y = (f.y + 0.5 + Math.cos(time * speed * 0.8 + ph) * 0.9) * T - 4;
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, 7);
+    halo.addColorStop(0, `rgba(210,255,120,${0.5 * glow})`);
+    halo.addColorStop(1, 'rgba(210,255,120,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - 7, y - 7, 14, 14);
+    ctx.fillStyle = `rgba(250,255,200,${glow})`;
+    circle(ctx, x, y, 0.9);
+  }
+  ctx.restore();
+}
+
+const MAX_BUTTERFLIES = 12;
+const BUTTERFLY_SIZE = 1.3;
+const BUTTERFLY_COLORS = ['#fbf4e2', '#f2d04a', '#e8833a', '#8db8ff'];
+
+/** Butterflies flutter around flower beds by day; wing width follows the wing beat. */
+function drawButterflies(ctx: Ctx, flies: Flier[], time: number): void {
+  for (const f of flies) {
+    const r = rng(f.seed);
+    const speed = 0.25 + r() * 0.2, ph = r() * 100, beat = 9 + r() * 4;
+    const color = BUTTERFLY_COLORS[Math.floor(r() * BUTTERFLY_COLORS.length)];
+    const at = (t: number) => ({
+      x: (f.x + 0.5 + Math.sin(t * speed + ph) * 1.6 + Math.sin(t * speed * 3.1 + ph) * 0.3) * T,
+      y: (f.y + 0.5 + Math.cos(t * speed * 0.7 + ph) * 1.2 + Math.sin(t * speed * 2.3) * 0.3) * T,
+    });
+    const p = at(time), ahead = at(time + 0.1);
+    const flap = 0.25 + 0.75 * Math.abs(Math.sin(time * beat + ph));
+    // Its shadow on the ground, offset like all shadows, since it flies above the lawn.
+    ctx.fillStyle = 'rgba(12,30,8,0.18)';
+    ellipse(ctx, p.x + 4, p.y + 5, 2.4 * flap * BUTTERFLY_SIZE, 1.3 * BUTTERFLY_SIZE);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(Math.atan2(ahead.y - p.y, ahead.x - p.x) + Math.PI / 2); // head first
+    ctx.scale(BUTTERFLY_SIZE, BUTTERFLY_SIZE);
+    ctx.fillStyle = color;
+    for (const side of [-1, 1]) {
+      ellipse(ctx, side * 1.9 * flap, -0.7, 1.9 * flap, 1.6); // fore wing
+      ellipse(ctx, side * 1.4 * flap, 1.1, 1.3 * flap, 1.1);  // hind wing
+    }
+    ctx.fillStyle = '#2b2118';
+    ellipse(ctx, 0, 0, 0.45, 1.9);
+    ctx.restore();
+  }
+}
+
+const DUSK = 0.08;                                    // fraction of the night that is dusk
+const DUSK_TINT: [number, number, number] = [170, 95, 45];
+const NIGHT_TINT: [number, number, number] = [10, 18, 48];
+const DAWN_TINT: [number, number, number] = [80, 48, 68];
+
+const mix = (a: [number, number, number], b: [number, number, number], f: number): [number, number, number] =>
+  [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * f) as [number, number, number];
+
 function drawNightOverlay(ctx: Ctx, phase: number): void {
+  // Dusk fades from a rosy sunset into night blue; dawn warms up again.
   let a = 0.62;
-  let warm = 0;
-  if (phase < 0.08) a = 0.25 + (phase / 0.08) * 0.37;
-  else if (phase > DAWN) {
+  let tint = NIGHT_TINT;
+  if (phase < DUSK) {
+    const f = phase / DUSK;
+    a = 0.25 + f * 0.37;
+    tint = mix(DUSK_TINT, NIGHT_TINT, f);
+  } else if (phase > DAWN) {
     const f = (phase - DAWN) / (1 - DAWN);
     a = 0.62 - f * 0.4;
-    warm = f;
+    tint = mix(NIGHT_TINT, DAWN_TINT, f);
   }
-  const rC = Math.round(10 + warm * 70), gC = Math.round(18 + warm * 30), bC = Math.round(48 + warm * 20);
-  ctx.fillStyle = `rgba(${rC},${gC},${bC},${a})`;
+  ctx.fillStyle = `rgba(${tint.map(Math.round).join(',')},${a})`;
   ctx.fillRect(0, 0, W * T, H * T);
   const grad = ctx.createRadialGradient(W * T * 0.5, H * T * 0.45, 40, W * T * 0.5, H * T * 0.5, W * T * 0.65);
   grad.addColorStop(0, 'rgba(0,0,0,0)');

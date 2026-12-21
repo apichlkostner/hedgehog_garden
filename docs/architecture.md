@@ -69,7 +69,7 @@ are drawn.
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
 | `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records), season end, save and load |
-| `render.ts` | `Renderer`: draws tiles, food, insects, hedgehogs and the night overlay |
+| `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
 | `main.ts` | Builds the side panel, handles mouse input and buttons, runs the main loop |
@@ -208,9 +208,34 @@ The panels (hedgehog list, selected hedgehog, night progress bar) refresh only e
 
 ## Rendering
 
-`Renderer` keeps an offscreen canvas (`layer`) with all tiles already drawn. Each frame it
-copies that layer to the screen and draws the changing parts on top: food pellets, the night
-overlay, insects, hedgehogs, the hover highlight.
+`Renderer` keeps an offscreen canvas (`layer`) with the whole garden already drawn. Each frame
+it copies that layer to the screen and draws the changing parts on top: food pellets, the night
+overlay, insects, hedgehogs, fireflies or butterflies, the hover highlight.
+
+The layer is built in passes, so that shadows fall on the ground but never on another object,
+and lower objects overlap higher ones:
+
+1. **Lawn.** One texture for the whole garden from layered value noise (`lawnTexture()`), so
+   light patches and darker clumps run across tile borders. Built once, never changes.
+2. **Ground** (`drawGround()`): grass blades, fence and holes, flower beds, pond rims.
+   Pond water follows in its own loop (`drawPondWater()`), so no rim cuts into a
+   neighbouring pond tile.
+3. **Shadows** (`shadowLayer()`): every object's footprint from the `SHADOWS` table, shifted
+   away from the light (top left) by its height, drawn opaque into one half-resolution layer
+   and then laid over the ground with one alpha. Overlapping shadows don't get darker, and the
+   upscaling softens the edges.
+4. **Objects** (`drawObject()`): shrubs, logs, leaves, compost, house, dish, feeder, row by
+   row from the top. Some are bigger than their tile (a shrub, the house roof), so lower ones
+   cover the ones above.
+
+**Ambient life.** Fireflies (at night, near shrubs, flowers, ponds, leaves and logs) and
+butterflies (by day, near flower beds) are decoration only: the simulation doesn't know about
+them and nothing is saved. Their home tiles are picked when the layer is redrawn
+(`fliersNear()`); each frame their position and glow or wing beat are computed from the time.
+A bare lawn has none, so the view itself shows that habitat brings life.
+
+The night overlay blends from golden dusk light into night blue and warms up again at dawn
+(`DUSK_TINT`, `NIGHT_TINT`, `DAWN_TINT`).
 
 The layer is redrawn only when `renderer.dirty` is `true`: after the garden changes, after a
 resize and after a language change. Food pellets are drawn every frame rather than in the
@@ -218,7 +243,8 @@ layer, because their number goes down during the night.
 
 Each tile has a random `seed`, set once when the garden is created and saved with it. The
 renderer feeds it to a small seeded random generator, so a shrub or a pile of leaves looks
-the same in every frame and after reloading.
+the same in every frame and after reloading. Ground and object get separate sequences from
+the same seed, so a change to the grass doesn't change how a shrub looks.
 
 ## Coordinates
 
