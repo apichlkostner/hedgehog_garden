@@ -16,7 +16,7 @@ insects means fewer surface at night; only eaten ones are lost. The number of vi
 not react to it yet.
 
 1. Data: capacity per item, starting values, old saves. *(built)*
-2. Eating and surfacing in `night.ts`.
+2. Eating and surfacing in `night.ts`. *(built)*
 3. Growth each morning and the winter refill in `endNight()`.
 4. Population figures in `npm run sim`, then balancing.
 5. Tooltip line: a word and a number.
