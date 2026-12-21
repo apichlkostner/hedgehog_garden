@@ -92,4 +92,4 @@ Undecided. No order, no promise.
   spilling over their tile, soft pond and bed edges, golden dusk, fireflies and butterflies
   (`d14f20e` and following).
 - 2026-12-21: Living ecosystem: insect populations per habitat item that are eaten down and
-  grow back, shown in the tooltip and in `npm run sim` (`55de0eb` and following).
+  grow back, shown in the tooltip and in `npm run sim`.
