@@ -64,7 +64,7 @@ export function loadGame(): GameState | null {
 }
 
 export function clearSave(): void {
-  localStorage.removeItem(SAVE_KEY);
+  try { localStorage.removeItem(SAVE_KEY); } catch { /* storage disabled */ }
 }
 
 /** Residents of a nest that was removed during the day lose their home. */
