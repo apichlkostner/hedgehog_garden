@@ -9,6 +9,32 @@ fence, keep wild corners with leaves and logs, provide shallow water (never milk
 proper hedgehog food, and give them a place to nest. A garden that follows this advice
 should clearly do better than a tidy lawn with a bowl of food.
 
+## Goals
+
+The game has three goals. They pull in different directions at times, so it helps to keep
+them in separate layers.
+
+| Goal | What it needs | Layer |
+| --- | --- | --- |
+| **Teach** adults how to help hedgehogs | Cause and effect that holds in real gardens | The **model**: the simulation rules in `night.ts` and `game.ts` |
+| **Entertain** for a while, also children | Variety and surprises, no long runs of bad luck | A gentle **game director** on top of the model (not built yet) |
+| **Explore** the simulation and its parameters | Seeing why the numbers behave as they do | **Tools**: `npm run sim` and the season scripts |
+
+Rules for keeping the layers apart:
+
+- **Stability comes from the model first.** Real ecosystems regulate themselves: prey
+  grows slowly near the capacity of its habitat, more hedgehogs means less food for each.
+  The model should have such feedback loops, so that a varied garden is robust and a
+  one-sided one swings. That is also the lesson the game teaches.
+- **The director only shapes luck.** It may soften a run of bad nights (a milder night, an
+  extra visitor), but never hide a rule of the model. A later cozy mode for children and a
+  simulation mode for adults can differ mainly in the director and in a gentler set of
+  parameters, not in a second simulation.
+- **Tuning values stay in one place** (top of `night.ts` and `game.ts`), and harsh outcomes
+  are separate, named rules, so a mode can soften them.
+- **Detail is optional in the UI.** Exact numbers live in the inspect panel and the
+  morning report, so a simpler mode can show less.
+
 ## The core loop
 
 ```mermaid
