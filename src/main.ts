@@ -1,11 +1,12 @@
 // UI wiring and the main loop: day (building) and night (simulation) phases.
 import './style.css';
-import { ITEMS, canPlace, def, isItem, placeItem, removeItem, tileAt } from './garden';
+import { ITEMS, canPlace, isItem, parseKey, placeItem, removeItem, tileAt } from './garden';
 import {
   type NightReport, clearSave, dateLabel, endNight, evictResidents, insectMultiplier,
   loadGame, newGame, saveGame,
 } from './game';
 import { HIBERNATION_WEIGHT } from './hedgehog';
+import { tr, translatePage } from './i18n';
 import { type Actor, Night, STATE_LABEL } from './night';
 import { type Hover, Renderer, describeTile } from './render';
 import type { GameState, ItemType } from './types';
@@ -43,17 +44,18 @@ function renderLog(): void {
 
 // ---------------------------------------------------------------- tools
 
-const TOOL_INFO: Record<'inspect' | 'remove', { name: string; icon: string; desc: string }> = {
-  inspect: { name: 'Look', icon: '🔍', desc: 'Hover over anything to learn about it.' },
-  remove: { name: 'Remove', icon: '🧹', desc: 'Clear a tile. You get half the cost back.' },
-};
+const TOOL_ICON: Record<'inspect' | 'remove', string> = { inspect: '🔍', remove: '🧹' };
+
+function toolInfo(t: Tool): { name: string; icon: string; desc: string } {
+  return isTool(t) ? { ...tr().tools[t], icon: TOOL_ICON[t] } : ITEMS[t];
+}
 
 function buildTools(): void {
   const el = $('tools');
   el.innerHTML = '';
   const tools: Tool[] = ['inspect', 'remove', ...(Object.keys(ITEMS) as ItemType[])];
   for (const t of tools) {
-    const info = isTool(t) ? TOOL_INFO[t] : ITEMS[t];
+    const info = toolInfo(t);
     const btn = document.createElement('button');
     btn.className = 'tool';
     btn.dataset.tool = t;
@@ -74,8 +76,7 @@ function refreshTools(): void {
     btn.disabled = !isTool(t) && ITEMS[t].cost > game.coins;
   }
   if (!isTool(tool) && ITEMS[tool].cost > game.coins) tool = 'inspect';
-  const info = isTool(tool) ? TOOL_INFO[tool] : ITEMS[tool];
-  $('toolHelp').textContent = info.desc;
+  $('toolHelp').textContent = toolInfo(tool).desc;
 }
 
 function applyTool(x: number, y: number): void {
@@ -109,18 +110,17 @@ function refreshHeader(): void {
 function hogListHtml(): string {
   const present = new Map<number, Actor>();
   if (night) for (const a of night.actors) present.set(a.rec.id, a);
-  if (!game.hedgehogs.length) {
-    return '<p class="help">No hedgehogs yet. Make the garden inviting and start the night!</p>';
-  }
+  const m = tr().hogs;
+  if (!game.hedgehogs.length) return `<p class="help">${m.none}</p>`;
   const hogs = [...game.hedgehogs].sort((a, b) => Number(!!b.nest) - Number(!!a.nest) || a.id - b.id);
   return hogs.map((r) => {
     const a = present.get(r.id);
     const here = !night || (a && a.appeared && a.state !== 'gone');
-    const role = r.hoglet ? '🍼 hoglet' : r.nest ? `🏡 lives in ${def(tileAt(game.garden, ...r.nest.split(',').map(Number) as [number, number])!.type).name.toLowerCase()}` : '🚶 visitor';
-    const status = night ? (a ? STATE_LABEL[a.state] : 'elsewhere tonight') : `${r.visits} visit${r.visits === 1 ? '' : 's'}`;
+    const role = r.hoglet ? m.hoglet : r.nest ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type }) : m.visitor;
+    const status = night ? (a ? STATE_LABEL[a.state] : m.elsewhere) : m.visits({ n: r.visits });
     const pct = Math.min(100, (r.weight / 900) * 100);
     const mark = (HIBERNATION_WEIGHT / 900) * 100;
-    const hunger = night && a && a.appeared ? ` · hunger ${Math.round(a.hunger * 100)}%` : '';
+    const hunger = night && a && a.appeared ? ` · ${m.hunger({ pct: Math.round(a.hunger * 100) })}` : '';
     return `<div class="hog${here ? '' : ' out'}">
       <div class="top"><span class="name">${r.sex === 'f' ? '♀' : '♂'} ${r.name}</span><span>${r.weight} g</span></div>
       <div class="meta">${role} · ${status}${hunger}</div>
@@ -155,11 +155,12 @@ function buildSpeedButtons(): void {
 
 function refreshSelected(): void {
   const el = $('selectedInfo');
-  if (!selected || !night) { el.textContent = 'Click a hedgehog to follow it.'; return; }
+  const m = tr().follow;
+  if (!selected || !night) { el.textContent = m.hint; return; }
   const a = selected;
   el.innerHTML = `<b>${a.rec.name}</b>: ${STATE_LABEL[a.state]}<br>` +
-    `Hunger ${Math.round(a.hunger * 100)}% · thirst ${Math.round(a.thirst * 100)}%<br>` +
-    `Tonight: ${a.ate} bugs, ${a.bowls} meals${a.drank ? ', had a drink' : ''}`;
+    `${m.needs({ hunger: Math.round(a.hunger * 100), thirst: Math.round(a.thirst * 100) })}<br>` +
+    m.tonight({ bugs: a.ate, meals: a.bowls, drank: a.drank });
 }
 
 // ---------------------------------------------------------------- phases
@@ -188,27 +189,28 @@ function finishNight(): void {
 }
 
 function showReport(rep: NightReport): void {
+  const m = tr().report;
   let html = `<h2>${rep.title}</h2>`;
   if (rep.visitors.length) {
-    html += '<table><tr><th>Hedgehog</th><th>Bugs</th><th>Meals</th><th>Water</th><th>Weight</th></tr>';
+    html += `<table><tr><th>${m.hedgehog}</th><th>${m.bugs}</th><th>${m.meals}</th><th>${m.water}</th><th>${m.weight}</th></tr>`;
     for (const v of rep.visitors) {
       html += `<tr><td>${v.hoglet ? '🍼 ' : ''}${v.name}</td><td>${v.ate}</td><td>${v.bowls}</td><td>${v.drank ? '💧' : '–'}</td>` +
         `<td>${v.weight} g <span class="${v.delta >= 0 ? 'pos' : 'neg'}">(${v.delta >= 0 ? '+' : ''}${v.delta})</span></td></tr>`;
     }
     html += '</table>';
   } else {
-    html += '<p>No hedgehogs visited last night. Try more habitat, food, water, or another fence hole.</p>';
+    html += `<p>${m.noVisitors}</p>`;
   }
   for (const l of rep.lines) html += `<p>${l}</p>`;
-  html += `<p>You earned <b>🪙 ${rep.coins}</b> for looking after your visitors.</p>`;
+  html += `<p>${m.earned({ coins: rep.coins })}</p>`;
   if (rep.seasonEnd) {
     const s = rep.seasonEnd;
-    html += '<h2>❄️ Winter is coming</h2>';
-    html += s.ready.length
-      ? `<p>Ready to hibernate (≥ ${HIBERNATION_WEIGHT} g): <b>${s.ready.join(', ')}</b>. Bonus 🪙 ${s.bonus}.</p>`
-      : '<p>No hedgehog was heavy enough to hibernate safely this year.</p>';
-    if (s.rescued.length) html += `<p>Too light for winter, taken to a hedgehog rescue: ${s.rescued.join(', ')}.</p>`;
-    html += `<p>Spring arrives: welcome to year ${game.year}!</p>`;
+    html += `<h2>${m.winter}</h2>`;
+    html += `<p>${s.ready.length
+      ? m.ready({ min: HIBERNATION_WEIGHT, names: s.ready.join(', '), bonus: s.bonus })
+      : m.noneReady}</p>`;
+    if (s.rescued.length) html += `<p>${m.rescued({ names: s.rescued.join(', ') })}</p>`;
+    html += `<p>${m.newYear({ year: game.year })}</p>`;
   }
   $('modalBody').innerHTML = html;
   $('modal').hidden = false;
@@ -228,7 +230,7 @@ function updateHover(): void {
   else if (!night && !isTool(tool)) {
     const res = canPlace(game.garden, tx, ty, tool);
     ok = res.ok && game.coins >= ITEMS[tool].cost;
-    reason = res.reason ?? (ok ? '' : 'Not enough coins.');
+    reason = res.reason ?? (ok ? '' : tr().notEnoughCoins);
   }
   hover = { x: tx, y: ty, ok };
 
@@ -280,7 +282,7 @@ $('startNightBtn').addEventListener('click', startNight);
 $('skipBtn').addEventListener('click', () => { speed = 200; buildSpeedButtons(); });
 $('modalOk').addEventListener('click', () => { $('modal').hidden = true; });
 $('newGameBtn').addEventListener('click', () => {
-  if (!confirm('Start a new garden? Your current garden and hedgehogs will be lost.')) return;
+  if (!confirm(tr().confirmNewGame)) return;
   clearSave();
   game = newGame();
   night = null;
@@ -326,6 +328,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
+translatePage();
 buildTools();
 renderLog();
 if (!game.log.length) {
