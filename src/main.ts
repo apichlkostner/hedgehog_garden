@@ -5,8 +5,8 @@ import {
   type HogWeight, type NightReport, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
   loadGame, newGame, saveGame,
 } from './game';
-import { HIBERNATION_WEIGHT } from './hedgehog';
-import { formatMsg, tr, translatePage } from './i18n';
+import { HIBERNATION_WEIGHT, setNamePool } from './hedgehog';
+import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
 import { type Actor, Night } from './night';
 import { type Hover, Renderer, describeTile } from './render';
@@ -26,6 +26,8 @@ let hover: Hover | null = null;
 let mouse: { x: number; y: number; cx: number; cy: number } | null = null;
 let selected: Actor | null = null;
 let painting = false;
+/** The morning report while its window is open, so it can be redrawn in another language. */
+let openReport: NightReport | null = null;
 
 const renderer = new Renderer(canvas);
 
@@ -64,7 +66,7 @@ function buildTools(): void {
     const btn = document.createElement('button');
     btn.className = 'tool';
     btn.dataset.tool = t;
-    btn.innerHTML = `<span class="ic">${info.icon}</span><span>${info.name}</span>` +
+    btn.innerHTML = `<span class="ic">${info.icon}</span><span class="nm">${info.name}</span>` +
       (isTool(t) ? '' : `<span class="cost">${ITEMS[t].cost}</span>`);
     btn.addEventListener('click', () => { tool = t; refreshTools(); });
     el.appendChild(btn);
@@ -219,6 +221,7 @@ function showReport(rep: NightReport): void {
     if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;
     html += `<p>${m.newYear({ year: game.year })}</p>`;
   }
+  openReport = rep;
   $('modalBody').innerHTML = html;
   $('modal').hidden = false;
 }
@@ -287,7 +290,7 @@ window.addEventListener('mouseup', () => { painting = false; });
 
 $('startNightBtn').addEventListener('click', startNight);
 $('skipBtn').addEventListener('click', () => { speed = 200; buildSpeedButtons(); });
-$('modalOk').addEventListener('click', () => { $('modal').hidden = true; });
+$('modalOk').addEventListener('click', () => { $('modal').hidden = true; openReport = null; });
 $('newGameBtn').addEventListener('click', () => {
   if (!confirm(tr().confirmNewGame)) return;
   clearSave();
@@ -301,6 +304,26 @@ $('newGameBtn').addEventListener('click', () => {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { tool = 'inspect'; refreshTools(); }
 });
+
+// ---------------------------------------------------------------- language
+
+/** Redraw every text after the language changed (and once at start-up). */
+function applyLanguage(): void {
+  translatePage();
+  setNamePool(tr().hogNames);
+  buildTools();
+  renderLog();
+  refreshAll();
+  refreshSelected();
+  updateHover();
+  if (openReport) showReport(openReport);
+}
+
+const langSelect = $<HTMLSelectElement>('langSelect');
+for (const l of LANGS) langSelect.add(new Option(langName(l), l));
+langSelect.value = getLang();
+langSelect.addEventListener('change', () => setLang(langSelect.value as Lang));
+onLangChange(applyLanguage);
 
 // ---------------------------------------------------------------- loop
 
@@ -335,9 +358,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-translatePage();
-buildTools();
-renderLog();
+applyLanguage();
 if (!game.log.length) {
   log(msg('welcome', {}));
   log(msg('tip', {}));

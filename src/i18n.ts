@@ -1,10 +1,11 @@
 // Language selection and access to the current dictionary.
 // Only UI code (main.ts, render.ts) uses this: the simulation and game logic stay language-free.
+import { de } from './lang/de';
 import { en, type Messages } from './lang/en';
 import type { Msg } from './messages';
 
 /** All available languages. To add one, create src/lang/xx.ts typed as Messages and list it here. */
-const DICTS = { en } satisfies Record<string, Messages>;
+const DICTS = { en, de } satisfies Record<string, Messages>;
 
 export type Lang = keyof typeof DICTS;
 export const LANGS = Object.keys(DICTS) as Lang[];

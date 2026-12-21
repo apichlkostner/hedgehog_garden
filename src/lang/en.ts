@@ -31,6 +31,24 @@ const date = (d: GameDate): string => `Year ${d.year} · ${MONTHS[d.month]} · n
 const list = (names: string[]): string =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
+/** Log and morning-report messages, one per key in LogMessages (src/messages.ts). */
+const log: LogTexts = {
+  newHog: (p) => `🦔 A new hedgehog squeezed through the fence. Let's call ${p.sex === 'f' ? 'her' : 'him'} ${p.name}.`,
+  visitor: (p) => `🦔 ${p.name} is back for a visit.`,
+  hogletOut: (p) => `🍼 Hoglet ${p.name} toddles out of the nest.`,
+  wakesUp: (p) => `🌙 ${p.name} wakes up in the ${lower(p.item)}.`,
+  movedIn: (p) => `🏡 ${p.name} moved into your ${lower(p.item)}!`,
+  grownUp: (p) => `🎓 ${p.name} is all grown up (${p.weight} g) and has left the nest.`,
+  litter: (p) => `🍼 ${p.mother} had ${p.names.length} hoglets: ${list(p.names)}!`,
+  evicted: (p) => `😟 ${p.name} lost their home when you removed the ${lower(p.item)}.`,
+  dusk: (p) => `🌙 Dusk falls. ${date(p.date)}.`,
+  quiet: () => '…the garden is quiet. Without a fence hole no hedgehog can get in.',
+  morning: (p) => `☀️ Morning: you earned 🪙 ${p.coins}.`,
+  freshGarden: () => '🌱 A fresh garden. Add habitat, then start the night to meet your first hedgehogs.',
+  welcome: () => '🌱 Welcome! By day, add habitat to your garden. By night, watch who visits.',
+  tip: () => '💡 Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.',
+};
+
 export const en = {
   langName: 'English',
 
@@ -96,23 +114,7 @@ export const en = {
       `Tonight: ${p.bugs} bugs, ${p.meals} meals${p.drank ? ', had a drink' : ''}`,
   },
 
-  /** Log and morning-report messages, one per key in LogMessages (src/messages.ts). */
-  log: {
-    newHog: (p) => `🦔 A new hedgehog squeezed through the fence. Let's call ${p.sex === 'f' ? 'her' : 'him'} ${p.name}.`,
-    visitor: (p) => `🦔 ${p.name} is back for a visit.`,
-    hogletOut: (p) => `🍼 Hoglet ${p.name} toddles out of the nest.`,
-    wakesUp: (p) => `🌙 ${p.name} wakes up in the ${lower(p.item)}.`,
-    movedIn: (p) => `🏡 ${p.name} moved into your ${lower(p.item)}!`,
-    grownUp: (p) => `🎓 ${p.name} is all grown up (${p.weight} g) and has left the nest.`,
-    litter: (p) => `🍼 ${p.mother} had ${p.names.length} hoglets: ${list(p.names)}!`,
-    evicted: (p) => `😟 ${p.name} lost their home when you removed the ${lower(p.item)}.`,
-    dusk: (p) => `🌙 Dusk falls. ${date(p.date)}.`,
-    quiet: () => '…the garden is quiet. Without a fence hole no hedgehog can get in.',
-    morning: (p) => `☀️ Morning: you earned 🪙 ${p.coins}.`,
-    freshGarden: () => '🌱 A fresh garden. Add habitat, then start the night to meet your first hedgehogs.',
-    welcome: () => '🌱 Welcome! By day, add habitat to your garden. By night, watch who visits.',
-    tip: () => '💡 Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.',
-  } satisfies LogTexts,
+  log,
 
   report: {
     title: (p: { night: number }) => `Morning after night ${p.night}`,
@@ -126,6 +128,14 @@ export const en = {
     rescued: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,
     newYear: (p: { year: number }) => `Spring arrives: welcome to year ${p.year}!`,
   },
+
+  /** Names for new hedgehogs. */
+  hogNames: [
+    'Bramble', 'Hazel', 'Conker', 'Thistle', 'Nutmeg', 'Pickles', 'Bilberry', 'Sage', 'Spike',
+    'Clover', 'Acorn', 'Pepper', 'Truffle', 'Willow', 'Bracken', 'Pip', 'Sorrel', 'Juniper',
+    'Moss', 'Fern', 'Barley', 'Quill', 'Rosehip', 'Teasel', 'Burdock', 'Nettle', 'Mallow',
+    'Hawthorn', 'Sloe', 'Bluebell', 'Parsnip', 'Crumble', 'Biscuit', 'Hops', 'Rowan', 'Damson',
+  ],
 };
 
 export type Messages = typeof en;

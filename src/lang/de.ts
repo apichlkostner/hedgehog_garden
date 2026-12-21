@@ -1,0 +1,147 @@
+// German texts. Typed as Messages, so every key of en.ts must be here.
+import type { GameDate } from '../messages';
+import type { TileType } from '../types';
+import type { LogTexts, Messages } from './en';
+
+/** Grammatical gender, needed for articles: m/f/n, or pl for plural nouns. */
+type Gender = 'm' | 'f' | 'n' | 'pl';
+
+// \u00AD is a soft hyphen: invisible, but lets long compound words break at the join in narrow buttons.
+const TILES: Record<TileType, { name: string; desc: string; g: Gender }> = {
+  grass:   { g: 'm', name: 'Rasen', desc: 'Kurzes Gras mit ein paar Würmern.' },
+  fence:   { g: 'm', name: 'Zaun', desc: 'Ein fester Zaun. Igel kommen nur durch Löcher hindurch.' },
+  flowers: { g: 'pl', name: 'Wild\u00ADblumen', desc: 'Heimische Blumen locken Käfer und Raupen an.' },
+  shrub:   { g: 'm', name: 'Wild\u00ADstrauch', desc: 'Dichtes Gebüsch, in dem sich Igel sicher fühlen.' },
+  logs:    { g: 'm', name: 'Totholz\u00ADhaufen', desc: 'Morsches Holz voller Käfer und Asseln.' },
+  leaves:  { g: 'm', name: 'Laub\u00ADhaufen', desc: 'Insekten und ein einfacher Nistplatz für einen Igel.' },
+  compost: { g: 'm', name: 'Kompost\u00ADhaufen', desc: 'Würmer und Schnecken: ein Igel-Büfett.' },
+  pond:    { g: 'm', name: 'Teich', desc: 'Natürliches Wasser mit flachem Ufer. Igel trinken am Rand.' },
+  water:   { g: 'f', name: 'Wasser\u00ADschale', desc: 'Eine flache Schale mit frischem Wasser. Niemals Milch geben!' },
+  food:    { g: 'f', name: 'Futter\u00ADstelle', desc: 'Wird jeden Abend mit 4 Portionen Igelfutter aufgefüllt.' },
+  house:   { g: 'n', name: 'Igel\u00ADhaus', desc: 'Der beste Nistplatz. Hier ziehen Igelmütter ihre Jungen groß.' },
+  hole:    { g: 'n', name: 'Zaun\u00ADloch', desc: 'Eine 13 cm große Lücke, durch die Igel hereinkommen. Gehört in den Zaun.' },
+};
+
+const ARTICLES: Record<Gender, { inDat: string; acc: string; yourAcc: string }> = {
+  m:  { inDat: 'im', acc: 'den', yourAcc: 'deinen' },
+  f:  { inDat: 'in der', acc: 'die', yourAcc: 'deine' },
+  n:  { inDat: 'im', acc: 'das', yourAcc: 'dein' },
+  pl: { inDat: 'in den', acc: 'die', yourAcc: 'deine' },
+};
+
+/** "im Laubhaufen", "in der Wasserschale". */
+const inThe = (t: TileType): string => `${ARTICLES[TILES[t].g].inDat} ${TILES[t].name}`;
+/** "den Laubhaufen", "das Igelhaus". */
+const theAcc = (t: TileType): string => `${ARTICLES[TILES[t].g].acc} ${TILES[t].name}`;
+/** "deinen Laubhaufen", "dein Igelhaus". */
+const yourAcc = (t: TileType): string => `${ARTICLES[TILES[t].g].yourAcc} ${TILES[t].name}`;
+
+const MONTHS = ['April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November'];
+const date = (d: GameDate): string => `Jahr ${d.year} · ${MONTHS[d.month]} · Nacht ${d.night} von ${d.nights}`;
+
+const list = (names: string[]): string =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+const log: LogTexts = {
+  newHog: (p) => `🦔 Ein neuer Igel ist durch den Zaun geschlüpft. Wir nennen ${p.sex === 'f' ? 'sie' : 'ihn'} ${p.name}.`,
+  visitor: (p) => `🦔 ${p.name} kommt wieder zu Besuch.`,
+  hogletOut: (p) => `🍼 Igelbaby ${p.name} tapst aus dem Nest.`,
+  wakesUp: (p) => `🌙 ${p.name} wacht ${inThe(p.item)} auf.`,
+  movedIn: (p) => `🏡 ${p.name} ist in ${yourAcc(p.item)} eingezogen!`,
+  grownUp: (p) => `🎓 ${p.name} ist erwachsen (${p.weight} g) und hat das Nest verlassen.`,
+  litter: (p) => `🍼 ${p.mother} hat ${p.names.length} Igelbabys bekommen: ${list(p.names)}!`,
+  evicted: (p) => `😟 ${p.name} hat kein Zuhause mehr, weil du ${theAcc(p.item)} entfernt hast.`,
+  dusk: (p) => `🌙 Die Dämmerung bricht herein. ${date(p.date)}.`,
+  quiet: () => '…im Garten ist es still. Ohne Zaunloch kann kein Igel herein.',
+  morning: (p) => `☀️ Morgen: Du hast 🪙 ${p.coins} verdient.`,
+  freshGarden: () => '🌱 Ein neuer Garten. Schaffe Lebensraum und beginne dann die Nacht, um deine ersten Igel kennenzulernen.',
+  welcome: () => '🌱 Willkommen! Tagsüber gestaltest du deinen Garten, nachts schaust du, wer zu Besuch kommt.',
+  tip: () => '💡 Igel brauchen einen Weg hinein (Zaunlöcher), Insekten (Totholz, Kompost, Laub, Blumen), Wasser und einen Platz zum Nisten.',
+};
+
+export const de: Messages = {
+  langName: 'Deutsch',
+
+  page: {
+    appTitle: 'Igelgarten',
+    newGame: 'Neues Spiel',
+    dayHeading: '☀️ Tagsüber: Pflege deinen Garten',
+    startNight: '🌙 Nacht beginnen',
+    nightHeading: '🌙 Nacht',
+    skip: '⏩ Bis zum Morgen vorspulen',
+    yourHedgehogs: 'Deine Igel',
+    goodMorning: 'Guten Morgen! ☀️',
+  },
+
+  tiles: TILES,
+
+  states: {
+    waiting: 'noch nicht da', idle: 'schaut sich um', wander: 'erkundet', sniff: 'schnuppert',
+    toInsect: 'jagt einen Happen', eat: 'frisst', toFood: 'läuft zur Futterstelle', feed: 'an der Futterstelle',
+    toWater: 'geht trinken', drink: 'trinkt', toNest: 'geht schlafen', toHole: 'macht sich auf den Weg',
+    sleeping: 'schläft', gone: 'hat den Garten verlassen',
+  },
+
+  date,
+
+  place: {
+    notOnFence: 'Zaunlöcher gehören in den Zaun.',
+    cornerPost: 'Nicht auf einen Eckpfosten.',
+    isFence: 'Das ist der Zaun.',
+    occupied: 'Hier ist schon etwas. Entferne es zuerst.',
+  },
+
+  tooltip: {
+    homeOf: (p) => `Zuhause von ${p.names}`,
+    emptyNest: 'Leer: wartet auf Bewohner',
+    hoglet: '(Igelbaby)',
+    portions: (p) => `${p.left} von ${p.total} Portionen übrig`,
+  },
+
+  tools: {
+    inspect: { name: 'Ansehen', desc: 'Fahre mit der Maus über etwas, um mehr zu erfahren.' },
+    remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Du bekommst die Hälfte der Kosten zurück.' },
+  },
+  notEnoughCoins: 'Nicht genug Münzen.',
+  confirmNewGame: 'Einen neuen Garten anlegen? Dein jetziger Garten und deine Igel gehen verloren.',
+
+  hogs: {
+    none: 'Noch keine Igel. Mach den Garten einladend und beginne die Nacht!',
+    hoglet: '🍼 Igelbaby',
+    livesIn: (p) => `🏡 wohnt ${inThe(p.item)}`,
+    visitor: '🚶 zu Besuch',
+    elsewhere: 'heute Nacht woanders',
+    visits: (p) => plural(p.n, 'Besuch', 'Besuche'),
+    hunger: (p) => `Hunger ${p.pct} %`,
+  },
+
+  follow: {
+    hint: 'Klicke auf einen Igel, um ihm zu folgen.',
+    needs: (p) => `Hunger ${p.hunger} % · Durst ${p.thirst} %`,
+    tonight: (p) =>
+      `Heute Nacht: ${plural(p.bugs, 'Insekt', 'Insekten')}, ${plural(p.meals, 'Mahlzeit', 'Mahlzeiten')}${p.drank ? ', hat getrunken' : ''}`,
+  },
+
+  log,
+
+  report: {
+    title: (p) => `Der Morgen nach Nacht ${p.night}`,
+    hedgehog: 'Igel', bugs: 'Insekten', meals: 'Mahlzeiten', water: 'Wasser', weight: 'Gewicht',
+    noVisitors: 'Letzte Nacht kam kein Igel. Versuch es mit mehr Lebensraum, Futter, Wasser oder einem weiteren Zaunloch.',
+    earned: (p) => `Du hast <b>🪙 ${p.coins}</b> für die Pflege deiner Besucher verdient.`,
+    winter: '❄️ Der Winter naht',
+    ready: (p) => `Bereit für den Winterschlaf (≥ ${p.min} g): <b>${p.names}</b>. Bonus 🪙 ${p.bonus}.`,
+    noneReady: 'Dieses Jahr war kein Igel schwer genug für einen sicheren Winterschlaf.',
+    rescued: (p) => `Zu leicht für den Winter, in eine Igelstation gebracht: ${p.names}.`,
+    newYear: (p) => `Der Frühling kommt: Willkommen im Jahr ${p.year}!`,
+  },
+
+  hogNames: [
+    'Brombeere', 'Haselnuss', 'Kastanie', 'Distel', 'Muskat', 'Gürkchen', 'Heidelbeere', 'Salbei', 'Stachel',
+    'Klee', 'Eichel', 'Pfeffer', 'Trüffel', 'Weide', 'Farn', 'Pünktchen', 'Sauerampfer', 'Wacholder',
+    'Moos', 'Krümel', 'Gerste', 'Borste', 'Hagebutte', 'Karde', 'Klette', 'Nessel', 'Malve',
+    'Weißdorn', 'Schlehe', 'Glockenblume', 'Pastinake', 'Streusel', 'Keks', 'Hopfen', 'Eberesche', 'Zwetschge',
+  ],
+};
