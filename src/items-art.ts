@@ -2,7 +2,7 @@
 // which paints most of it only once into its cached layer. Positions are garden pixels.
 import { TILE as T, tileAt } from './garden';
 import type { Garden } from './types';
-import { type Ctx, circle, ellipse, rng, shade } from './draw';
+import { type Ctx, type Rgb, blob, circle, ellipse, hair, mix, rng, shade } from './draw';
 
 /** Flat things, drawn first: grass blades, fences and holes, flower beds, pond rims. */
 export function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
@@ -77,20 +77,46 @@ function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number): void {
   }
 }
 
+/** A pointed leaf with its stem end at (x, y). */
+function leaf(ctx: Ctx, x: number, y: number, ang: number, len: number, width: number, color: string): void {
+  const c = Math.cos(ang), s = Math.sin(ang);
+  const mx = x + c * len * 0.45, my = y + s * len * 0.45;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(mx - s * width, my + c * width, x + c * len, y + s * len);
+  ctx.quadraticCurveTo(mx + s * width, my - c * width, x, y);
+  ctx.fill();
+}
+
+const SHRUB_DARK: Rgb = [38, 84, 40];
+const SHRUB_LIGHT: Rgb = [146, 192, 92];
+
 function drawShrub(ctx: Ctx, px: number, py: number, r: () => number): void {
-  // Overlapping leaf clumps, up to about 4 px beyond the tile, so neighbours grow into a hedge.
-  const clumps = Array.from({ length: 8 }, () => ({ x: px + 5 + r() * 14, y: py + 4 + r() * 13, s: 5 + r() * 3.5 }));
-  ctx.fillStyle = '#29572b';                       // shaded side, away from the light
-  for (const c of clumps) circle(ctx, c.x + 0.8, c.y + 1.2, c.s);
+  // Overlapping clumps, up to about 4 px beyond the tile, so neighbours grow into a hedge.
+  const clumps = Array.from({ length: 8 }, () => ({ x: px + 5 + r() * 14, y: py + 4 + r() * 13, s: 4.6 + r() * 2.8 }));
+  ctx.fillStyle = shade(SHRUB_DARK, 0.85);
+  for (const c of clumps) circle(ctx, c.x + 0.6, c.y + 1, c.s);
   for (const c of clumps) {
-    ctx.fillStyle = shade([52, 112, 48], 0.9 + r() * 0.2);
-    circle(ctx, c.x, c.y, c.s * 0.9);
+    ctx.fillStyle = 'rgba(24,58,30,0.55)';         // gap that sets a clump off from the one below
+    circle(ctx, c.x, c.y, c.s);
+    const tone = 0.92 + r() * 0.16;
+    for (let i = 0; i < 34; i++) {
+      // From the rim inwards, so that the upper leaves lie on the lower ones.
+      const a = r() * Math.PI * 2, d = Math.sqrt(1 - i / 34) * c.s * 0.85;
+      const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
+      const lit = 0.46 - (dx + dy) / (c.s * 2.1) - (d / c.s) * 0.08 + (r() - 0.5) * 0.25; // light from the top left
+      const color = shade(mix(SHRUB_DARK, SHRUB_LIGHT, Math.min(1, Math.max(0, lit))), tone);
+      leaf(ctx, c.x + dx, c.y + dy, a + (r() - 0.5) * 1.2, 2.6 + r() * 0.8, 1.2, color);
+    }
   }
-  ctx.fillStyle = 'rgba(150,205,110,0.35)';        // lit side, towards the light
-  for (const c of clumps) circle(ctx, c.x - c.s * 0.3, c.y - c.s * 0.35, c.s * 0.45);
   if (r() < 0.5) {
-    ctx.fillStyle = '#c0283a';
-    for (let i = 0; i < 3; i++) circle(ctx, px + 5 + r() * 14, py + 5 + r() * 13, 0.9);
+    for (let i = 0; i < 4; i++) {
+      const x = px + 5 + r() * 14, y = py + 5 + r() * 13;
+      blob(ctx, x + 0.2, y + 0.3, 1.1, 1.1, 'rgba(20,40,20,0.6)');
+      blob(ctx, x, y, 0.95, 0.95, '#b8303a');
+      blob(ctx, x - 0.3, y - 0.3, 0.3, 0.3, '#f0a8a0');
+    }
   }
 }
 
@@ -117,18 +143,30 @@ function drawLogs(ctx: Ctx, px: number, py: number, r: () => number): void {
   for (let i = 0; i < 3; i++) circle(ctx, px + 4 + r() * 16, py + 4 + r() * 16, 1);
 }
 
+const AUTUMN: Rgb[] = [[176, 104, 52], [200, 140, 66], [134, 80, 46], [190, 158, 82], [152, 74, 46], [112, 78, 52]];
+
 function drawLeaves(ctx: Ctx, px: number, py: number, r: () => number): void {
-  const colors = ['#b5652a', '#d48a34', '#8c4a22', '#c9a040', '#a23f22'];
-  for (let i = 0; i < 22; i++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 10;
-    ctx.fillStyle = colors[Math.floor(r() * colors.length)];
-    ellipse(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d * 0.85, 2.8, 1.5, r() * Math.PI);
-  }
+  const fallen = (x: number, y: number, len: number, light: number): void => {
+    const ang = r() * Math.PI * 2, width = len * (0.4 + r() * 0.15);
+    const color = AUTUMN[Math.floor(r() * AUTUMN.length)];
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const x0 = x - (c * len) / 2, y0 = y - (s * len) / 2;
+    leaf(ctx, x0 + 0.35, y0 + 0.5, ang, len, width, 'rgba(45,26,14,0.6)');  // shadow on the leaves below
+    leaf(ctx, x0, y0, ang, len, width, shade(color, light));
+    hair(ctx, x0 - c * 0.6, y0 - s * 0.6, ang, len * 0.8, 0.25, shade(color, light * 0.62)); // stalk and midrib
+  };
   // A few leaves blown away from the pile onto the lawn.
-  for (let i = 0; i < 4; i++) {
-    const a = r() * Math.PI * 2, d = 11 + r() * 4;
-    ctx.fillStyle = colors[Math.floor(r() * colors.length)];
-    ellipse(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d * 0.85, 2.2, 1.2, r() * Math.PI);
+  for (let i = 0; i < 5; i++) {
+    const a = r() * Math.PI * 2, d = 11 + r() * 3.5;
+    fallen(px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d * 0.85, 4, 0.9);
+  }
+  blob(ctx, px + 12, py + 12.3, 9.8, 8.4, '#4f3420');
+  // From the rim to the middle, getting lighter: the pile is highest there.
+  const n = 70;
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2, d = Math.sqrt(1 - i / n) * 9.6;
+    const dx = Math.cos(a) * d, dy = Math.sin(a) * d * 0.85;
+    fallen(px + 12 + dx, py + 12 + dy, 4.4 + r() * 1.6, 0.95 - (dx + dy) * 0.014 + (r() - 0.5) * 0.12);
   }
 }
 
