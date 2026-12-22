@@ -1,11 +1,11 @@
-// Runs whole seasons without a browser. Shared by the smoke test (tests/season.test.ts)
-// and the balance report (npm run sim).
+// Runs whole seasons without a browser. Shared by the smoke test (tests/season.test.ts),
+// the balance report (npm run sim) and the CSV export (npm run sim:csv).
 import { endNight, newGame, NIGHTS_PER_MONTH, SEASON_NIGHTS, insectMultiplier, type SeasonSummary } from '../src/game';
 import { withSeed } from '../src/demo';
 import { insectCapacity } from '../src/garden';
 import type { Msg, MsgKey } from '../src/messages';
 import { Night, STEP } from '../src/night';
-import type { GameState } from '../src/types';
+import type { GameState, HedgehogRecord } from '../src/types';
 
 /** How full the garden's habitat items are with insects, 0 to 1, all items together. */
 export function insectFill(game: GameState): number {
@@ -38,10 +38,54 @@ export interface SeasonResult {
   season: SeasonSummary;
 }
 
+/** One hedgehog in one night. The flags are those during the night, the weight is the one after it. */
+export interface HogLog {
+  id: number;
+  name: string;
+  sex: 'f' | 'm';
+  weight: number;
+  bornThisYear: boolean;
+  hoglet: boolean;
+  /** Above 0: at the rescue centre, so it took no part in this night. */
+  awayNights: number;
+  /** Insects eaten and weight change in the garden; null if it did not visit. */
+  ate: number | null;
+  delta: number | null;
+}
+
+/** What happened in one night, as plain values that later nights don't change. */
+export interface NightLog {
+  /** Counted from 1. */
+  night: number;
+  temperature: number;
+  visits: number;
+  /** Earned by visits and litters, before the drone is paid and without the bonus in November. */
+  coins: number;
+  /** insectFill() at dusk. */
+  insectFill: number;
+  rescues: number;
+  /** Hoglets born at the end of this night; they are in `hogs` from the next one on. */
+  births: number;
+  hogs: HogLog[];
+}
+
 const count = (messages: Msg[], key: MsgKey): number => messages.filter((m) => m.key === key).length;
 
-/** Plays one season (24 nights) from a new game, with Math.random seeded. */
-export function runSeason(seed: number, setup: (game: GameState) => void = () => {}): SeasonResult {
+function hogLogs(before: { rec: HedgehogRecord; during: HedgehogRecord }[], season: SeasonSummary | null): HogLog[] {
+  // After the last night the records hold the weight in spring; the summary has the one in November.
+  const november = new Map(
+    season && [...season.ready, ...season.wintering, ...season.rescued].map((h) => [h.name, h.weight]));
+  return before.map(({ rec, during }) => ({
+    id: rec.id, name: rec.name, sex: rec.sex, weight: november.get(rec.name) ?? rec.weight,
+    bornThisYear: during.bornThisYear, hoglet: during.hoglet, awayNights: during.awayNights,
+    ate: rec.last?.ate ?? null, delta: rec.last?.delta ?? null,
+  }));
+}
+
+/** Plays one season (24 nights) from a new game, with Math.random seeded. `onNight` is called after each night. */
+export function runSeason(
+  seed: number, setup: (game: GameState) => void = () => {}, onNight?: (log: NightLog) => void,
+): SeasonResult {
   return withSeed(seed, () => {
     const game = newGame();
     setup(game);
@@ -52,12 +96,23 @@ export function runSeason(seed: number, setup: (game: GameState) => void = () =>
     let visits = 0;
     for (let i = 0; i < SEASON_NIGHTS; i++) {
       fill.push(insectFill(game));
+      const firstMessage = messages.length;
       const night = new Night(game, (m) => messages.push(m), insectMultiplier(game));
       while (!night.done) night.update(STEP);
+      // Copied before endNight(): in November it also plays the winter, which resets the flags
+      // and removes hedgehogs that are too light.
+      const before = game.hedgehogs.map((rec) => ({ rec, during: { ...rec } }));
+      const { temperature } = game;
       const report = endNight(game, night);
       visits += report.visitors.length;
       messages.push(...report.lines);
+      const bornBefore = born.length;
       for (const l of report.lines) if (l.key === 'litter') born.push(...l.params.names.map((name) => ({ name, night: i })));
+      onNight?.({
+        night: i + 1, temperature, visits: report.visitors.length, coins: report.coins, insectFill: fill[i],
+        rescues: count(messages.slice(firstMessage), 'fellIn'), births: born.length - bornBefore,
+        hogs: hogLogs(before, report.seasonEnd),
+      });
       if (report.seasonEnd) {
         return {
           game, visits, messages, born, rescues: count(messages, 'fellIn'),

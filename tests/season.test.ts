@@ -1,7 +1,7 @@
 // Plays whole seasons with the real simulation. Seeded, so every run gives the same result.
 // For balance numbers rather than pass/fail, run `npm run sim`.
 import { describe, expect, it } from 'vitest';
-import { runSeason, SETTLED_NIGHT, type SeasonResult } from '../scripts/season';
+import { runSeason, SETTLED_NIGHT, type NightLog, type SeasonResult } from '../scripts/season';
 import { stockGarden } from '../src/demo';
 import { def, parseKey, tileAt } from '../src/garden';
 
@@ -40,6 +40,35 @@ describe('a whole season', () => {
       // Only plain data in GameState: no actors or insects with circular references.
       expect(JSON.parse(JSON.stringify(game))).toEqual(game);
     }
+  });
+});
+
+describe('the log of each night', () => {
+  const logs: NightLog[] = [];
+  const result = runSeason(SEEDS[0], (game) => stockGarden(game, false), (log) => logs.push(log));
+  const total = (f: (log: NightLog) => number) => logs.reduce((n, log) => n + f(log), 0);
+
+  it('adds up to the season and does not change it', () => {
+    expect(result.season).toEqual(steep[0].season);
+    expect(logs.map((log) => log.night)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
+    expect(total((log) => log.visits)).toBe(result.visits);
+    expect(total((log) => log.rescues)).toBe(result.rescues);
+    expect(total((log) => log.births)).toBe(result.born.length);
+  });
+
+  // In these seasons the drone fetches hoglets that have not come out, but had on earlier nights.
+  it.each([6, 14, 18, 20])('has food and weight change only for visitors (seed %i)', (seed) => {
+    runSeason(seed, (game) => stockGarden(game, false), ({ visits, hogs }) => {
+      expect(hogs.filter((h) => h.ate !== null)).toHaveLength(visits);
+      expect(hogs.filter((h) => h.delta !== null)).toHaveLength(visits);
+    });
+  });
+
+  it('ends with the weights in November, before the winter', () => {
+    const { ready, wintering, rescued } = result.season;
+    const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+    expect(logs.at(-1)!.hogs.map(({ name, weight }) => ({ name, weight })).sort(byName))
+      .toEqual([...ready, ...wintering, ...rescued].sort(byName));
   });
 });
 

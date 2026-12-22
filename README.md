@@ -12,6 +12,7 @@ npm run build      # static build in dist/
 npm run typecheck
 npm test           # Vitest unit and season tests
 npm run sim        # balance report: bare vs stocked garden, with and without a pond ramp
+npm run sim:csv    # the same seasons night by night, as CSV files for plotting
 ```
 
 ## How to play
@@ -73,8 +74,22 @@ that is the same on every load. Your saved game is not touched.
 | `src/demo.ts` | Demo mode for graphics checks, the stocked garden and seeded randomness |
 | `src/main.ts` | UI wiring and main loop |
 | `tests/*.test.ts` | Vitest tests; `helpers.ts` has test builders and random stubs |
-| `scripts/season.ts` | Runs seeded seasons in Node (used by tests and `npm run sim`) |
+| `scripts/season.ts` | Runs seeded seasons in Node (used by tests, `npm run sim` and `npm run sim:csv`) |
 | `scripts/sim.ts` | Balance report printed by `npm run sim` |
+| `scripts/export.ts` | Writes the seasons as CSV files (`npm run sim:csv`) |
+
+### Data for plots
+
+`npm run sim:csv -- 20` plays 20 seeded seasons (default 10) in each garden (`bare`, `stocked`, and
+`steep`: stocked, but the pond has no ramp) and writes two files to `sim-output/`, replacing older ones:
+
+- `nights.csv`, one row per night: `temperature` (°C), `visits`, `coins` (earned, before paying the
+  drone and without the bonus in November), `insect_fill` (at dusk, 0 to 1), `rescues`, `births`.
+- `hedgehogs.csv`, one row per night and known hedgehog: `weight` (g, after the night), `born_this_year`,
+  `hoglet`, `away_nights` (above 0: at the rescue centre), `ate` (insects) and `delta` (g). The last two
+  are empty if it did not visit. Yes/no columns are 1 or 0. An `id` is only unique within one garden and seed.
+
+`night` counts from 1 to 24, three per month from April to November. Weights in night 24 are those before the winter.
 
 Balance knobs live at the top of `night.ts` (insect rate, sniff radius, night length)
 and at the top of `game.ts` (weight per bug and meal, night temperatures, litters, winter loss);

@@ -216,6 +216,18 @@ describe('endNight: rescue by drone', () => {
     expect([mum, young, other].map((r) => r.awayNights)).toEqual([3, 3, 1]);
   });
 
+  it('forgets the last visit of hoglets that go or stay with their mother without having come out', () => {
+    const game = newGame();
+    const last = { ate: 2, bowls: 0, drank: false, delta: 61 };
+    const mum = hog({ name: 'Mum', sex: 'f', nest: '8,8' });
+    const inNest = hog({ weight: 200, hoglet: true, mother: mum.id, nest: '8,8', last });
+    const atCentre = hog({ weight: 200, hoglet: true, mother: mum.id, nest: '8,8', awayNights: 2, last });
+    game.hedgehogs.push(mum, inNest, atCentre);
+    endNight(game, fakeNight([[mum, { rescued: 'pond', ate: 1 }], [inNest, { rescued: 'nest', appeared: false }]]));
+    expect(mum.last).toMatchObject({ ate: 1 });
+    expect([inNest, atCentre].map((r) => r.last)).toEqual([null, null]);
+  });
+
   it('gives a heavy hoglet at the centre no claim to its mother\'s nest after the winter', () => {
     const game = newGame();
     game.night = 23;

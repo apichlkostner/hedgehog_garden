@@ -198,16 +198,16 @@ export function endNight(game: GameState, night: Night): NightReport {
 
   // Hedgehogs that did not visit fend for themselves elsewhere, less well than in a good garden.
   for (const r of game.hedgehogs) {
-    if (presentIds.has(r.id) || rescuedIds.has(r.id) || staying.includes(r)) continue;
+    if (presentIds.has(r.id)) continue;
+    r.last = null;
+    if (rescuedIds.has(r.id) || staying.includes(r)) continue;
     if (r.awayNights) { // cared for at the rescue centre: the weight stays as it is
-      r.last = null;
       if (--r.awayNights === 0) back.push(r);
       continue;
     }
     const luck = (Math.random() * 2 - 1) * LUCK_ELSEWHERE;
     const delta = Math.round(FOOD_ELSEWHERE + luck - nightlyLoss(r.weight, game.temperature, r.bornThisYear));
     r.weight = clamp(r.weight + delta, MIN_WEIGHT, MAX_WEIGHT);
-    r.last = null;
   }
 
   // The centre does not send hoglets home that still need nursing.
