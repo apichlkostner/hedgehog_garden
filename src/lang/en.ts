@@ -14,7 +14,7 @@ const TILES: Record<TileType, { name: string; desc: string }> = {
   logs:    { name: 'Log pile', desc: 'Rotting wood full of beetles and woodlice.' },
   leaves:  { name: 'Leaf pile', desc: 'Insects, plus a simple nest site for one hedgehog.' },
   compost: { name: 'Compost heap', desc: 'Worms and slugs: a hedgehog buffet.' },
-  pond:    { name: 'Pond', desc: 'Natural water with sloped edges. Hedgehogs drink at the side.' },
+  pond:    { name: 'Pond', desc: 'Hedgehogs drink at the edge. Only safe with a ramp as a way out.' },
   water:   { name: 'Water dish', desc: 'A shallow dish of fresh water. Never give milk!' },
   food:    { name: 'Feeding station', desc: 'Refilled every evening with 4 portions of hedgehog food.' },
   house:   { name: 'Hedgehog house', desc: 'The best nest site. Mothers raise hoglets here.' },
@@ -95,6 +95,8 @@ export const en = {
     emptyNest: 'Empty: waiting for a tenant',
     hoglet: '(hoglet)',
     portions: (p: { left: number; total: number }) => `${p.left} of ${p.total} portions left`,
+    pondSafe: 'Safe: a ramp leads out',
+    pondSteep: '⚠️ Steep sides: a hedgehog that falls in is trapped. Add a ramp.',
     insects: (p: { level: InsectLevel; left: number; total: number }) =>
       `Insects: ${INSECT_LEVELS[p.level]} (${p.left} of ${p.total})`,
   },
@@ -102,6 +104,7 @@ export const en = {
   tools: {
     inspect: { name: 'Look', desc: 'Hover over anything to learn about it.' },
     remove: { name: 'Remove', desc: 'Clear a tile. You get half the cost back.' },
+    ramp: { name: 'Pond ramp', desc: 'A board to climb out of the water. One is enough for a whole pond.' },
   },
   notEnoughCoins: 'Not enough coins.',
   confirmNewGame: 'Start a new garden? Your current garden and hedgehogs will be lost.',

@@ -42,6 +42,7 @@ that is the same on every load. Your saved game is not touched.
 | `http://localhost:5173/?demo` | A garden with every item, by day |
 | `http://localhost:5173/?demo&night=0.4` | The same garden at 40 % of the night, paused |
 | `http://localhost:5173/?demo&seed=7` | Another variation (also works with `night`) |
+| `http://localhost:5173/?demo&steep` | The pond without its ramp (also works with `night` and `seed`) |
 
 ## Code layout
 

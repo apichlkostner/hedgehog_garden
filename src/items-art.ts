@@ -1,6 +1,6 @@
 // How the tiles look: grass, fence and everything the player can place. Called by render.ts,
 // which paints most of it only once into its cached layer. Positions are garden pixels.
-import { TILE as T, findTiles, tileAt } from './garden';
+import { TILE as T, banks, findTiles, tileAt } from './garden';
 import type { Garden, TileRef } from './types';
 import { type Ctx, type Rgb, blob, circle, hair, mix, rng, shade } from './draw';
 
@@ -302,7 +302,7 @@ function drawPondRim(ctx: Ctx, g: Garden, x: number, y: number): void {
 const POND_CORNER = 6; // radius of the water's outer corners
 
 /**
- * All ponds in three passes, water, stones and plants, each over all tiles: so the parts
+ * All ponds in passes, water, stones, plants and ramps, each over all tiles: so the parts
  * can cross tile borders without the next tile cutting them off.
  */
 export function drawPonds(ctx: Ctx, g: Garden): void {
@@ -326,6 +326,32 @@ export function drawPonds(ctx: Ctx, g: Garden): void {
   ctx.restore();
   for (const { x, y, t } of ponds) drawPondStones(ctx, g, x, y, rng((t.seed + 0.35) % 1));
   for (const { x, y, t } of ponds) drawPondPlants(ctx, g, x, y, rng((t.seed + 0.45) % 1));
+  for (const { x, y } of ponds.filter((p) => p.t.ramp)) drawRamp(ctx, g, x, y);
+}
+
+const RAMP_WOOD: Rgb = [176, 134, 86];
+
+/** A board with cross-slats from the bank into the water. Without a bank it just floats there. */
+function drawRamp(ctx: Ctx, g: Garden, x: number, y: number): void {
+  const [bank] = banks(g, x, y);
+  const r = rng((tileAt(g, x, y)!.seed + 0.55) % 1);
+  const long = 17, wide = 8;
+  ctx.save();
+  ctx.translate((x + 0.5) * T, (y + 0.5) * T);
+  // From here on, the board starts at the left on the bank and leads to the right into the water.
+  if (bank) ctx.rotate(Math.atan2(y - bank.y, x - bank.x));
+  ctx.translate(bank ? -T / 2 - 1.5 : -long / 2, -wide / 2);
+  ctx.fillStyle = 'rgba(12,24,20,0.4)';
+  ctx.fillRect(0.8, 1, long, wide);
+  board(ctx, 0, 0, long, wide, RAMP_WOOD, r);
+  for (let sx = 2; sx < long; sx += 3) board(ctx, sx, 0.3, 1.2, wide - 0.6, [122, 84, 48], r);
+  // The lower end is under water.
+  const depth = ctx.createLinearGradient(long * 0.45, 0, long, 0);
+  depth.addColorStop(0, 'rgba(52,100,122,0)');
+  depth.addColorStop(1, 'rgba(52,100,122,0.85)');
+  ctx.fillStyle = depth;
+  ctx.fillRect(0, 0, long + 0.5, wide);
+  ctx.restore();
 }
 
 /**

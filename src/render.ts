@@ -1,7 +1,7 @@
 // Canvas rendering: a cached static layer for the garden tiles, plus a dynamic
 // layer for food, insects, hedgehogs, the night overlay and the cursor.
 import { DAWN, type Actor, type Night } from './night';
-import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
+import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, key, parseKey, pondIsSafe, tileAt } from './garden';
 import type { GameState, Garden, ItemType, Tile, TileType } from './types';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
@@ -438,6 +438,7 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
   if (t.type === 'food') {
     s += `<br><i>${m.tooltip.portions({ left: night ? t.portions ?? 0 : FOOD_PORTIONS, total: FOOD_PORTIONS })}</i>`;
   }
+  if (def(t.type).steep) s += `<br><i>${pondIsSafe(game.garden, x, y) ? m.tooltip.pondSafe : m.tooltip.pondSteep}</i>`;
   const capacity = insectCapacity(t.type);
   if (capacity) {
     // The saved population changes only in the morning, so take off what was eaten tonight.

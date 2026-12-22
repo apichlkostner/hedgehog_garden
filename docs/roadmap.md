@@ -11,7 +11,7 @@ the whole connected pond safe. A hedgehog drinking at an unsafe pond may fall in
 out, which costs coins, and it spends a month (3 nights) at the rescue centre; it does not die.
 
 1. ✓ Ramp rules in `garden.ts`; ponds in old saves get a ramp.
-2. Building the ramp: button, removal, tooltip, drawing; `?demo&steep`.
+2. ✓ Building the ramp: button, removal, tooltip, drawing; `?demo&steep`.
 3. Fall, rescue and morning report.
 4. The drone's drawing.
 5. Balance with `npm run sim`, and the docs.

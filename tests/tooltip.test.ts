@@ -1,7 +1,7 @@
-// The insect line in a tile's tooltip. The language is fixed to English.
+// The insect and pond lines in a tile's tooltip. The language is fixed to English.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newGame } from '../src/game';
-import { placeItem, tileAt } from '../src/garden';
+import { placeItem, placeRamp, tileAt } from '../src/garden';
 import { de } from '../src/lang/de';
 import { describeTile } from '../src/render';
 import type { Night } from '../src/night';
@@ -40,5 +40,16 @@ describe('insect line in the tooltip', () => {
 
   it('exists in German', () => {
     expect(de.tooltip.insects({ level: 'some', left: 5, total: 12 })).toBe('Insekten: einige (5 von 12)');
+  });
+});
+
+describe('pond line in the tooltip', () => {
+  it('warns until a ramp is added', () => {
+    const game = newGame();
+    const { garden } = game;
+    placeItem(garden, 5, 5, 'pond');
+    expect(describeTile(game, 5, 5, null)).toContain('Steep sides');
+    placeRamp(garden, 5, 5);
+    expect(describeTile(game, 5, 5, null)).toContain('Safe: a ramp leads out');
   });
 });
