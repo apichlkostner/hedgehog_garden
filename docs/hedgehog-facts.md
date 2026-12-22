@@ -204,7 +204,11 @@ the true share may be lower. Wear gloves when touching a hedgehog, and wash your
   flies [20]. One that is out by day may be ill. In summer, a lively one out briefly by day may be
   a mother feeding or gathering nest material [20].
 - **First aid:** pick it up with a towel, put it in a high-sided box, keep it warm with a wrapped
-  bottle of warm water, and call a rescue or vet at once [20]. Ask them before you feed it.
+  bottle of warm water, and call a rescue or vet at once [20]. Do not warm it if you see fly eggs or
+  maggots on it [35].
+- **Warm first, then feed.** An animal that feels colder than your hand is too cold. Offer food only
+  once it is warm, which can take hours. Give a starving one very small portions at first, every two
+  hours, so as not to strain its circulation [35].
 - **Autumn young** [2]: under 300 g it needs care; at 300–500 g feed it for a while; over 500 g
   it usually manages. British advice sets the limit at 450 g [20].
 
@@ -245,6 +249,7 @@ What the sources say on the points most likely to be questioned, and how firm th
 | Mealworms and peanuts are harmful | Calcium to phosphorus about 1:10 in mealworms and 1:7 in peanuts, against about 1:1 needed. Rescues report more weak bones [16] | Plausible and widely advised, but based on carers' experience, not on a controlled study. One German source accepts mealworms as a small extra [15] |
 | Rat poison reaches most hedgehogs | Residues in 62 of 100 animals in England and in all 128 in Belgium [30] | Firm for exposure. No signs of deadly bleeding were found in the English animals |
 | Slug pellets harm hedgehogs | Three deaths suspected in the UK between 1976 and 1986; in a trial, animals ate up to 200 poisoned slugs without signs; no slug poison found in 100 English animals [30] | Weak. The case against pellets rests on lost prey and on caution |
+| Starving hedgehogs must be fed slowly at first | Pro Igel advises very small portions because of the circulation [35]. The Igelzentrum gives "refeeding syndrome" as the reason, a dangerous shift of blood salts, but cites only studies on people and a dog [36] | Fair for the advice, open for the reason: we found no study on hedgehogs. Being a predator does not rule it out, since it is documented in starved cats [36]. A diet low in carbohydrates may lower the risk [36] |
 | Few survive the first winter | "As few as 30 %" of young in one estimate; 66–100 % survival in Scandinavian studies [10]. Another estimate: 70 % die within their first year, half of those in the first winter [34] | Wide range, and the Danish samples were small (18 and 6 animals) |
 | Numbers are falling | Red List category Near Threatened [21]; 16–33 % nationally in ten years [33] | Firm for the direction. The figures come from Hedgehog Street; we could not open the full assessment |
 
@@ -253,7 +258,7 @@ What the sources say on the points most likely to be questioned, and how firm th
 Checked on 22 December 2026 against the pages themselves, except where noted. For [3], [10]
 (Wildpro) and [12] (Dorsten) we read archived copies, which are linked too, because the sites did
 not answer. **Not read in full:** Yalden 1976 (cited second-hand); the abstract only for [11], the
-DNA study in [14] and the English and Belgian studies in [30]; the summary page only for [21].
+DNA study in [14], the English and Belgian studies in [30] and the cat studies in [36]; the summary page only for [21].
 
 1. [Plazi: *Erinaceus europaeus*](https://tb.plazi.org/GgServer/html/038787D0FFD2FFC4FF75FDD4F8377719/5), from the *Handbook of the Mammals of the World*, vol. 8 (2018)
 2. Igelzentrum Zürich: [Beurteilung des Igels](https://www.igelzentrum.ch/50-igel_gefunden/beurteilung_des_igels)
@@ -289,3 +294,5 @@ DNA study in [14] and the English and Belgian studies in [30]; the summary page 
 32. Wildlife Online: [Self-anointing](https://www.wildlifeonline.me.uk/animals/article/european-hedgehog-behaviour-self-anointing)
 33. Hedgehog Street: [Hedgehogs classified as "Near Threatened"](https://www.hedgehogstreet.org/near-threatened/)
 34. Wildlife Online: [Mortality](https://www.wildlifeonline.me.uk/animals/article/european-hedgehog-mortality-introduction)
+35. Pro Igel: [Ernährung hilfsbedürftiger Igel](https://www.pro-igel.de/template/elemente/395/original/IWK4.5_Ernaehrung.pdf) (PDF, leaflet 4.5) and [1 × 1 der Igelpflege](https://www.pro-igel.de/kurative-igelhilfe/1-x-1-der-igelpflege/) (small portions, warming, fly eggs); igelverein.de: [Notfallplan](https://www.igelverein.de/igel-gefunden-notfallplan.html) (food only after warming)
+36. Refeeding syndrome: [Igelzentrum](https://igelzentrum.ch/images/Doc/refeeding-syndrom.pdf) (PDF); [11 starved cats, 2021](https://doi.org/10.1177/1098612X20979706) and [one cat, 2016](https://doi.org/10.1111/vec.12456) (low-carbohydrate diet), abstracts only
