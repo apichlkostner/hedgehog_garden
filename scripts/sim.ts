@@ -1,6 +1,7 @@
 // Balance report: plays seasons in a bare and a well-stocked garden and prints averages.
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
-import { runSeason, SETTLED_NIGHT, stockGarden, type SeasonResult } from './season';
+import { stockGarden } from '../src/demo';
+import { runSeason, SETTLED_NIGHT, type SeasonResult } from './season';
 
 // Node global; declared here instead of adding @types/node, which would also leak into src/.
 declare const process: { argv: string[] };

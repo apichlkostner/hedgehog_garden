@@ -1,9 +1,9 @@
 // How a night uses the insect populations of the habitat tiles.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { STEP, stockGarden } from '../scripts/season';
+import { stockGarden } from '../src/demo';
 import { newGame } from '../src/game';
 import { insectCapacity, parseKey, placeItem, removeItem, tileAt } from '../src/garden';
-import { type Insect, Night } from '../src/night';
+import { type Insect, Night, STEP } from '../src/night';
 import type { GameState } from '../src/types';
 import { seedRandom } from './helpers';
 

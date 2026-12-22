@@ -1,6 +1,6 @@
 // Builders for tests that need hedgehogs or a finished night without running the simulation.
 import { vi } from 'vitest';
-import { mulberry32 } from '../scripts/season';
+import { mulberry32 } from '../src/demo';
 import type { Actor, Night } from '../src/night';
 import type { HedgehogRecord } from '../src/types';
 

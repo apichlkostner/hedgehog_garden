@@ -8,7 +8,7 @@ import {
 import { HIBERNATION_WEIGHT, setNamePool } from './hedgehog';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
-import { type Actor, Night } from './night';
+import { type Actor, Night, STEP } from './night';
 import { type Hover, Renderer, describeTile } from './render';
 import type { GameState, ItemType } from './types';
 
@@ -338,7 +338,6 @@ onLangChange(applyLanguage);
 
 // ---------------------------------------------------------------- loop
 
-const STEP = 1 / 20;
 let last = performance.now();
 let uiTimer = 0;
 
