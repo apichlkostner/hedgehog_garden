@@ -41,12 +41,12 @@ describe('endNight: weight', () => {
     expect(thin.weight).toBe(150);
   });
 
-  it('keeps an absent hedgehog of 750 g within 10 g on a night of 10 °C and clears its last visit', () => {
+  it('keeps an absent hedgehog of 800 g within 10 g on a night of 10 °C and clears its last visit', () => {
     for (const [r, delta] of [[0, -10], [0.5, 0], [0.999, 10]] as const) {
       fixRandom(r);
-      const h = hog({ weight: 750, last: { ate: 1, bowls: 0, drank: false, delta: -7 } });
+      const h = hog({ weight: 800, last: { ate: 1, bowls: 0, drank: false, delta: -7 } });
       endNight(at(10, h), fakeNight([]));
-      expect(h.weight).toBe(750 + delta);
+      expect(h.weight).toBe(800 + delta);
       expect(h.last).toBeNull();
     }
   });
@@ -77,6 +77,11 @@ describe('nightlyLoss', () => {
   it('is larger for a heavy hedgehog, but a smaller share of its weight', () => {
     expect(nightlyLoss(1200, 10)).toBeGreaterThan(nightlyLoss(300, 10));
     expect(nightlyLoss(1200, 10) / 1200).toBeLessThan(nightlyLoss(300, 10) / 300);
+  });
+
+  it('is higher for young of this year, but only above 500 g', () => {
+    expect(nightlyLoss(400, 10, true)).toBe(nightlyLoss(400, 10));
+    expect(nightlyLoss(750, 10, true)).toBeCloseTo(1.5 * nightlyLoss(750, 10));
   });
 
   it('grows in step with the gap to the body temperature of 35 °C', () => {
@@ -214,7 +219,7 @@ describe('endNight: rescue by drone', () => {
   it('gives a heavy hoglet at the centre no claim to its mother\'s nest after the winter', () => {
     const game = newGame();
     game.night = 23;
-    const mum = hog({ name: 'Mum', sex: 'f', weight: 800, nest: '8,14' });
+    const mum = hog({ name: 'Mum', sex: 'f', weight: 1000, nest: '8,14' });
     const young = hog({ name: 'A', weight: 445, hoglet: true, mother: mum.id, nest: '8,14' });
     game.hedgehogs.push(mum, young);
     const { seasonEnd } = endNight(game, fakeNight([
@@ -246,50 +251,66 @@ describe('endNight: rescue by drone', () => {
 });
 
 describe('endNight: litters', () => {
-  /** A game in June (night 6) with a well-fed mother in a hedgehog house at 8,14. */
-  function june(over: Parameters<typeof hog>[0] = {}): { game: GameState; mum: ReturnType<typeof hog> } {
+  /** A game in August (night 12) with a well-fed mother in a hedgehog house at 8,14. */
+  function august(over: Parameters<typeof hog>[0] = {}): { game: GameState; mum: ReturnType<typeof hog> } {
     const game = newGame();
-    game.night = 6;
+    game.night = 12;
+    game.temperature = 10;
     placeItem(game.garden, 8, 14, 'house');
-    const mum = hog({ sex: 'f', weight: 700, nest: '8,14', ...over });
+    const mum = hog({ sex: 'f', weight: 1000, nest: '8,14', ...over });
     game.hedgehogs.push(mum);
     return { game, mum };
   }
 
-  it('gives a well-fed mother in a house a litter in June', () => {
-    fixRandom(0); // absent: -23 g at 4 °C; litter check passes; 2 hoglets of 180 g
-    const { game, mum } = june();
-    const report = endNight(game, fakeNight([]));
-    expect(mum).toMatchObject({ hadLitter: true, weight: 700 - 23 - 80 });
+  it('gives a well-fed mother in a house a litter in August', () => {
+    fixRandom(0); // litter check passes; 2 hoglets of 180 g
+    const { game, mum } = august();
+    const report = endNight(game, fakeNight([[mum, { ate: 4 }]])); // 100 g eaten, 90 g burned
+    expect(mum).toMatchObject({ hadLitter: true, weight: 1000 + 10 - 120 });
     const hoglets = game.hedgehogs.filter((h) => h.mother === mum.id);
     expect(hoglets).toHaveLength(2);
-    for (const h of hoglets) expect(h).toMatchObject({ hoglet: true, nest: '8,14', weight: 180 });
-    expect(report.coins).toBe(10);
+    for (const h of hoglets) {
+      expect(h).toMatchObject({ hoglet: true, bornThisYear: true, nest: '8,14', weight: 180 });
+    }
     expect(report.lines).toContainEqual({ key: 'litter', params: { mother: mum.name, names: hoglets.map((h) => h.name) } });
   });
 
+  it('pays 5 coins per hoglet', () => {
+    fixRandom(0);
+    expect(endNight(august().game, fakeNight([])).coins).toBe(2 * 5);
+  });
+
+  // The litter check passes when the random number is below the month's chance.
   it.each([
-    ['outside June and July', () => { const s = june(); s.game.night = 0; return s; }],
-    ['for a male', () => june({ sex: 'm' })],
-    ['under 650 g', () => june({ weight: 640 })],
-    ['for a second time', () => june({ hadLitter: true })],
-    ['for a hoglet', () => june({ hoglet: true })],
-    ['without a nest', () => june({ nest: null })],
+    ['April', 0, 0], ['May', 3, 0], ['June', 6, 0.03], ['July', 9, 0.06],
+    ['August', 12, 0.35], ['September', 15, 0.35], ['October', 18, 0], ['November', 21, 0],
+  ])('has the right chance in %s', (_, night, chance) => {
+    const litterAt = (random: number): boolean => {
+      vi.restoreAllMocks();
+      fixRandom(random);
+      const { game, mum } = august();
+      game.night = night;
+      endNight(game, fakeNight([]));
+      return mum.hadLitter;
+    };
+    expect(litterAt(chance)).toBe(false);
+    if (chance) expect(litterAt(chance - 0.001)).toBe(true);
+  });
+
+  it.each([
+    ['for a male', () => august({ sex: 'm' })],
+    ['under 800 g', () => august({ weight: 790 })],
+    ['for a second time', () => august({ hadLitter: true })],
+    ['for a hoglet', () => august({ hoglet: true })],
+    ['without a nest', () => august({ nest: null })],
     ['in a nest that is not a house', () => {
-      const s = june({ nest: '9,14' });
+      const s = august({ nest: '9,14' });
       placeItem(s.game.garden, 9, 14, 'leaves');
       return s;
     }],
   ])('gives no litter %s', (_, setup) => {
     fixRandom(0);
     const { game } = setup();
-    endNight(game, fakeNight([]));
-    expect(game.hedgehogs).toHaveLength(1);
-  });
-
-  it('gives no litter when the 35 % chance fails', () => {
-    fixRandom(0.5);
-    const { game } = june();
     endNight(game, fakeNight([]));
     expect(game.hedgehogs).toHaveLength(1);
   });
@@ -341,21 +362,28 @@ describe('endNight: insect populations', () => {
 });
 
 describe('endNight: end of season', () => {
-  it('keeps hedgehogs of 600 g and more, sends the rest to a rescue centre and starts a new year', () => {
-    fixRandom(0); // absent hedgehogs have bad luck
+  /** The last night of November, at 10 °C and with average luck, for hedgehogs that stay away. */
+  function lastNight(...hogs: HedgehogRecord[]): GameState {
+    fixRandom(0.5);
     const game = newGame();
     game.night = 23;
-    const ready = hog({ weight: 700, hadLitter: true });
-    const light = hog({ weight: 590 });
-    const child = hog({ weight: 650, mother: light.id });
-    game.hedgehogs.push(ready, light, child);
+    game.temperature = 10;
+    game.hedgehogs.push(...hogs);
+    return game;
+  }
+
+  it('keeps adults of 800 g and more, sends the rest to a rescue centre and starts a new year', () => {
+    const ready = hog({ name: 'Ready', weight: 800, hadLitter: true });
+    const light = hog({ name: 'Light', weight: 700 });
+    const child = hog({ name: 'Child', weight: 800, mother: light.id });
+    const game = lastNight(ready, light, child);
 
     const report = endNight(game, fakeNight([]));
 
     expect(report.seasonEnd).toEqual({
-      ready: [{ name: ready.name, weight: 677 }, { name: child.name, weight: 632 }],
+      ready: [{ name: 'Ready', weight: 800 }, { name: 'Child', weight: 800 }],
       wintering: [],
-      rescued: [{ name: light.name, weight: 577 }],
+      rescued: [{ name: 'Light', weight: 707 }],
       bonus: 20,
     });
     expect(game.hedgehogs).toEqual([ready, child]);
@@ -364,13 +392,32 @@ describe('endNight: end of season', () => {
     expect(game).toMatchObject({ night: 0, year: 2, coins: 60 + 20 });
   });
 
+  it('asks only 500 g of young born this year, who count as adults from spring on', () => {
+    const young = hog({ name: 'Young', weight: 500, bornThisYear: true });
+    const light = hog({ name: 'Light', weight: 450, bornThisYear: true });
+    const game = lastNight(young, light);
+
+    const { seasonEnd } = endNight(game, fakeNight([]));
+
+    expect(seasonEnd!.ready.map((h) => h.name)).toEqual(['Young']);
+    expect(seasonEnd!.rescued.map((h) => h.name)).toEqual(['Light']);
+    expect(young.bornThisYear).toBe(false);
+  });
+
+  it('takes a quarter of the weight over the winter', () => {
+    const h = hog({ weight: 800 });
+    const { seasonEnd } = endNight(lastNight(h), fakeNight([]));
+    expect(seasonEnd!.ready[0].weight).toBe(800); // the report shows the weight before winter
+    expect(h.weight).toBe(600);
+  });
+
   it('brings light hedgehogs back in spring that were at the rescue centre after a fall', () => {
     const game = newGame();
     game.night = 23;
-    const mum = hog({ name: 'Mum', sex: 'f', weight: 700, nest: '8,8' });
+    const mum = hog({ name: 'Mum', sex: 'f', weight: 1000, nest: '8,8' });
     const away = hog({ name: 'Away', weight: 560, nest: '9,9', awayNights: 2 });
     const tonight = hog({ name: 'Tonight', weight: 512 });
-    const hoglet = hog({ name: 'Hoglet', weight: 300, hoglet: true, mother: mum.id, nest: '8,8', awayNights: 2 });
+    const hoglet = hog({ name: 'Hoglet', weight: 300, hoglet: true, bornThisYear: true, mother: mum.id, nest: '8,8', awayNights: 2 });
     game.hedgehogs.push(mum, away, tonight, hoglet);
 
     const { seasonEnd } = endNight(game, fakeNight([[mum, {}], [tonight, { rescued: 'pond' }]]));
@@ -380,7 +427,8 @@ describe('endNight: end of season', () => {
     ]);
     expect(seasonEnd).toMatchObject({ rescued: [], bonus: 10 }); // no bonus for those the centre fed up
     expect(game.hedgehogs).toEqual([mum, away, tonight, hoglet]);
-    for (const r of [away, tonight, hoglet]) expect(r).toMatchObject({ weight: 600, awayNights: 0, hoglet: false });
+    for (const r of [away, tonight]) expect(r).toMatchObject({ weight: 800, awayNights: 0 });
+    expect(hoglet).toMatchObject({ weight: 500, awayNights: 0, hoglet: false, bornThisYear: false });
     expect(away.nest).toBe('9,9');
     expect(hoglet.nest).toBeNull(); // its mother's nest
   });
@@ -454,6 +502,17 @@ describe('save and load', () => {
     game.hedgehogs.push(old as HedgehogRecord);
     saveGame(game);
     expect(loadGame()!.hedgehogs[0].awayNights).toBe(0);
+  });
+
+  it('counts every home-born hedgehog as young in a save from before the year of birth', () => {
+    const game = newGame();
+    const old = [hog(), hog({ mother: 1 }), hog({ hoglet: true, mother: 1 })].map((h) => {
+      const { bornThisYear: _, ...rest } = h;
+      return rest as HedgehogRecord;
+    });
+    game.hedgehogs.push(...old);
+    saveGame(game);
+    expect(loadGame()!.hedgehogs.map((h) => h.bornThisYear)).toEqual([false, true, true]);
   });
 
   it('gives a save from before temperatures the average of its month', () => {

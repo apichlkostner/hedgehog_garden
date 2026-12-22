@@ -30,7 +30,7 @@ describe('a whole season', () => {
       expect(game.hedgehogs.map((h) => h.name).sort()).toEqual(stayed.sort());
       const ids = new Set(game.hedgehogs.map((h) => h.id));
       for (const h of game.hedgehogs) {
-        expect(h.weight).toBeGreaterThanOrEqual(600);
+        expect(h.weight).toBeGreaterThanOrEqual(375); // 500 g less a quarter
         expect(h.weight).toBeLessThanOrEqual(1500);
         expect(h.hoglet).toBe(false);
         expect(h.awayNights).toBe(0);
@@ -44,7 +44,7 @@ describe('a whole season', () => {
 });
 
 // Balance guard: these fail if a change makes habitat stop mattering.
-// Bare gardens end with about 3 hedgehogs ready to hibernate, stocked ones with about 11.
+// Bare gardens end with about 3 hedgehogs ready to hibernate, stocked ones with about 13.
 describe('habitat matters', () => {
   it('brings many more visits', () => {
     expect(sum(stocked, (r) => r.visits)).toBeGreaterThan(2 * sum(bare, (r) => r.visits));
@@ -55,8 +55,8 @@ describe('habitat matters', () => {
   });
 
   it('lets hedgehogs breed only where there are houses', () => {
-    expect(sum(bare, (r) => r.hogletsBorn)).toBe(0);
-    expect(sum(stocked, (r) => r.hogletsBorn)).toBeGreaterThan(0);
+    expect(sum(bare, (r) => r.born.length)).toBe(0);
+    expect(sum(stocked, (r) => r.born.length)).toBeGreaterThan(0);
   });
 });
 

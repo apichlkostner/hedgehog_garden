@@ -9,7 +9,7 @@ import {
   type HogWeight, type NightReport, RESCUE_NIGHTS, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
   loadGame, newGame, saveGame,
 } from './game';
-import { HIBERNATION_WEIGHT, setNamePool } from './hedgehog';
+import { ADULT_HIBERNATION_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hibernationWeight, setNamePool } from './hedgehog';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
 import { type Actor, Night, STEP } from './night';
@@ -161,12 +161,12 @@ function hogListHtml(): string {
     const role = r.hoglet ? m.hoglet : r.nest ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type }) : m.visitor;
     const status = r.awayNights ? m.atCentre({ nights: r.awayNights }) : night ? (a ? stateLabel(a) : m.elsewhere) : m.visits({ n: r.visits });
     const pct = Math.min(100, (r.weight / 900) * 100);
-    const mark = (HIBERNATION_WEIGHT / 900) * 100;
+    const mark = (hibernationWeight(r) / 900) * 100;
     const hunger = night && a && a.appeared ? ` · ${m.hunger({ pct: Math.round(a.hunger * 100) })}` : '';
     return `<div class="hog${here ? '' : ' out'}">
       <div class="top"><span class="name">${r.sex === 'f' ? '♀' : '♂'} ${r.name}</span><span>${r.weight} g</span></div>
       <div class="meta">${role} · ${status}${hunger}</div>
-      <div class="bar"><div class="${r.weight >= HIBERNATION_WEIGHT ? 'ok' : ''}" style="width:${pct}%"></div><span class="mark" style="left:${mark}%"></span></div>
+      <div class="bar"><div class="${r.weight >= hibernationWeight(r) ? 'ok' : ''}" style="width:${pct}%"></div><span class="mark" style="left:${mark}%"></span></div>
     </div>`;
   }).join('');
 }
@@ -267,7 +267,9 @@ function showReport(rep: NightReport): void {
     const s = rep.seasonEnd;
     html += `<h2>${m.winter}</h2>`;
     html += `<p>${s.ready.length
-      ? m.ready({ min: HIBERNATION_WEIGHT, names: weights(s.ready), bonus: s.bonus })
+      ? m.ready({
+        young: YOUNG_HIBERNATION_WEIGHT, adult: ADULT_HIBERNATION_WEIGHT, names: weights(s.ready), bonus: s.bonus,
+      })
       : m.noneReady}</p>`;
     if (s.wintering.length) html += `<p>${m.wintering({ names: weights(s.wintering) })}</p>`;
     if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;

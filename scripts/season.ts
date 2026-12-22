@@ -26,7 +26,8 @@ export interface SeasonResult {
   visits: number;
   /** Litter and other report lines, plus night events, in order. */
   messages: Msg[];
-  hogletsBorn: number;
+  /** This season's young, with the night they were born (0 to 23). */
+  born: { name: string; night: number }[];
   /** Falls into a pond without a ramp; each one is a drone flight. */
   rescues: number;
   /** Second flights, for the young of a rescued mother. */
@@ -47,7 +48,8 @@ export function runSeason(seed: number, setup: (game: GameState) => void = () =>
     const startCoins = game.coins;
     const messages: Msg[] = [];
     const fill: number[] = [];
-    let visits = 0, hogletsBorn = 0;
+    const born: SeasonResult['born'] = [];
+    let visits = 0;
     for (let i = 0; i < SEASON_NIGHTS; i++) {
       fill.push(insectFill(game));
       const night = new Night(game, (m) => messages.push(m), insectMultiplier(game));
@@ -55,10 +57,10 @@ export function runSeason(seed: number, setup: (game: GameState) => void = () =>
       const report = endNight(game, night);
       visits += report.visitors.length;
       messages.push(...report.lines);
-      for (const l of report.lines) if (l.key === 'litter') hogletsBorn += l.params.names.length;
+      for (const l of report.lines) if (l.key === 'litter') born.push(...l.params.names.map((name) => ({ name, night: i })));
       if (report.seasonEnd) {
         return {
-          game, visits, messages, hogletsBorn, rescues: count(messages, 'fellIn'),
+          game, visits, messages, born, rescues: count(messages, 'fellIn'),
           searches: count(messages, 'searchYoung'),
           coinsEarned: game.coins - startCoins, insectFill: fill,
           season: report.seasonEnd,

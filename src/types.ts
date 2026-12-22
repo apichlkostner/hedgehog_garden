@@ -57,6 +57,8 @@ export interface HedgehogRecord {
   /** "x,y" key of the nest tile, or null for visitors. */
   nest: string | null;
   hoglet: boolean;
+  /** Its first winter is still ahead. Stays true when a hoglet has grown up and left the nest. */
+  bornThisYear: boolean;
   mother: number | null;
   hadLitter: boolean;
   /** Nights left at the rescue centre; 0 when it is around. */

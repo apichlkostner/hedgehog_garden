@@ -1,6 +1,6 @@
 // Game state, season calendar, end-of-night bookkeeping and save/load.
 import { canPlaceRamp, createGarden, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
-import { ADULT_WEIGHT, FOOD_ELSEWHERE, HIBERNATION_WEIGHT, WEANED_WEIGHT, newHedgehog, nightlyLoss } from './hedgehog';
+import { ADULT_WEIGHT, FOOD_ELSEWHERE, WEANED_WEIGHT, hibernationWeight, newHedgehog, nightlyLoss } from './hedgehog';
 import { type GameDate, type Msg, msg } from './messages';
 import type { Actor, Night } from './night';
 import type { GameState, Garden, HedgehogRecord } from './types';
@@ -10,6 +10,8 @@ const INSECT_SEASON = [0.7, 0.9, 1.1, 1.2, 1.2, 1.0, 0.8, 0.6];
 /** Average night temperature in °C, April to November, and how far a night can be from it. */
 const NIGHT_TEMPERATURE = [4, 8, 12, 14, 13, 10, 6, 2];
 const TEMPERATURE_SPREAD = 4;
+/** Chance per night that a mother who is ready has her litter. Most come in August and September. */
+const LITTER_CHANCE = [0, 0, 0.03, 0.06, 0.35, 0.35, 0, 0];
 export const SEASON_MONTHS = INSECT_SEASON.length;
 export const NIGHTS_PER_MONTH = 3;
 export const SEASON_NIGHTS = SEASON_MONTHS * NIGHTS_PER_MONTH;
@@ -26,6 +28,12 @@ const MIN_WEIGHT = 150;
 const MAX_WEIGHT = 1500;
 /** How much better or worse than usual a night outside the garden can go, in grams. */
 const LUCK_ELSEWHERE = 10;
+
+/** A mother must weigh this much to have a litter, and it costs her some of it. */
+const MOTHER_WEIGHT = 800;
+const LITTER_COST = 120;
+/** The share of its weight a hedgehog loses during hibernation. */
+const WINTER_LOSS = 0.25;
 
 /** What one drone flight costs the player. More than a ramp, so that prevention pays. */
 const DRONE_COST = 15;
@@ -104,7 +112,11 @@ export function loadGame(): GameState | null {
     for (const { x, y, t } of findTiles(g.garden, (t) => !!def(t.type).steep)) {
       t.ramp ??= canPlaceRamp(g.garden, x, y).ok;
     }
-    for (const r of g.hedgehogs) r.awayNights ??= 0;
+    for (const r of g.hedgehogs) {
+      r.awayNights ??= 0;
+      // Saves from before this field don't tell the year of birth: every home-born one counts as young.
+      r.bornThisYear ??= r.hoglet || r.mother !== null;
+    }
     g.temperature ??= NIGHT_TEMPERATURE[monthIndex(g)]; // saves from before temperatures
     return g;
   } catch { return null; }
@@ -153,7 +165,7 @@ export function endNight(game: GameState, night: Night): NightReport {
     r.visits++;
     const gain = a.ate * BUG_GRAMS + a.bowls * MEAL_GRAMS;
     // "+ 0" turns a rounded -0 into 0: a save can't hold -0.
-    const delta = Math.round(gain - nightlyLoss(r.weight, game.temperature)) + 0;
+    const delta = Math.round(gain - nightlyLoss(r.weight, game.temperature, r.bornThisYear)) + 0;
     r.weight = clamp(r.weight + delta, MIN_WEIGHT, MAX_WEIGHT);
     r.last = { ate: a.ate, bowls: a.bowls, drank: a.drank, delta };
     // Coins reward hedgehogs that went home, so a rescued one brings none.
@@ -185,7 +197,7 @@ export function endNight(game: GameState, night: Night): NightReport {
       continue;
     }
     const luck = (Math.random() * 2 - 1) * LUCK_ELSEWHERE;
-    const delta = Math.round(FOOD_ELSEWHERE + luck - nightlyLoss(r.weight, game.temperature));
+    const delta = Math.round(FOOD_ELSEWHERE + luck - nightlyLoss(r.weight, game.temperature, r.bornThisYear));
     r.weight = clamp(r.weight + delta, MIN_WEIGHT, MAX_WEIGHT);
     r.last = null;
   }
@@ -204,15 +216,15 @@ export function endNight(game: GameState, night: Night): NightReport {
     }
   }
 
-  // Litters in June and July for well-fed mothers living in a hedgehog house.
-  const m = monthIndex(game);
-  if (m === 2 || m === 3) {
+  // Litters for well-fed mothers living in a hedgehog house.
+  const litterChance = LITTER_CHANCE[monthIndex(game)];
+  if (litterChance) {
     for (const mum of [...game.hedgehogs]) {
-      if (mum.sex !== 'f' || mum.hoglet || mum.hadLitter || !mum.nest || mum.awayNights || mum.weight < 650) continue;
+      if (mum.sex !== 'f' || mum.hoglet || mum.hadLitter || !mum.nest || mum.awayNights || mum.weight < MOTHER_WEIGHT) continue;
       const t = tileAt(game.garden, ...parseKey(mum.nest));
-      if (!t || t.type !== 'house' || Math.random() > 0.35) continue;
+      if (!t || t.type !== 'house' || Math.random() >= litterChance) continue;
       mum.hadLitter = true;
-      mum.weight -= 80;
+      mum.weight -= LITTER_COST;
       const n = 2 + Math.floor(Math.random() * 3);
       const names: string[] = [];
       for (let i = 0; i < n; i++) {
@@ -266,8 +278,8 @@ function payRescues(game: GameState, rescued: Actor[], lines: Msg[]): void {
 }
 
 function endSeason(game: GameState): SeasonSummary {
-  const ready = game.hedgehogs.filter((r) => r.weight >= HIBERNATION_WEIGHT);
-  const light = game.hedgehogs.filter((r) => r.weight < HIBERNATION_WEIGHT);
+  const ready = game.hedgehogs.filter((r) => r.weight >= hibernationWeight(r));
+  const light = game.hedgehogs.filter((r) => r.weight < hibernationWeight(r));
   const wintering = light.filter((r) => r.awayNights);
   const rescued = light.filter((r) => !r.awayNights);
   const summary: SeasonSummary = {
@@ -275,7 +287,9 @@ function endSeason(game: GameState): SeasonSummary {
     bonus: ready.length * 10,
   };
   game.coins += summary.bonus;
-  for (const r of wintering) r.weight = HIBERNATION_WEIGHT;
+  for (const r of ready) r.weight = Math.round(r.weight * (1 - WINTER_LOSS));
+  // Fed up at the centre, these don't lose weight over the winter.
+  for (const r of wintering) r.weight = hibernationWeight(r);
   // Other underweight hedgehogs are taken to a rescue centre and do not return.
   game.hedgehogs = game.hedgehogs.filter((r) => !rescued.includes(r));
   const ids = new Set(game.hedgehogs.map((r) => r.id));
@@ -283,6 +297,7 @@ function endSeason(game: GameState): SeasonSummary {
     r.hadLitter = false;
     if (r.hoglet) r.nest = null; // grown up by spring, and the nest is its mother's
     r.hoglet = false;
+    r.bornThisYear = false; // only now: the winter goal depends on it
     r.awayNights = 0;
     if (r.mother !== null && !ids.has(r.mother)) r.mother = null;
   }
