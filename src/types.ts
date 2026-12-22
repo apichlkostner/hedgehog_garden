@@ -59,6 +59,8 @@ export interface HedgehogRecord {
   hoglet: boolean;
   mother: number | null;
   hadLitter: boolean;
+  /** Nights left at the rescue centre; 0 when it is around. */
+  awayNights: number;
   firstSeen: number;
   last: { ate: number; bowls: number; drank: boolean; delta: number } | null;
 }

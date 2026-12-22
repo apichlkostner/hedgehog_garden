@@ -142,7 +142,7 @@ export class Renderer {
       }
       drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase));
     } else {
-      const occupied = new Set(game.hedgehogs.filter((r) => r.nest).map((r) => r.nest!));
+      const occupied = new Set(game.hedgehogs.filter((r) => r.nest && !r.awayNights).map((r) => r.nest!));
       for (const k of occupied) {
         const [x, y] = parseKey(k);
         drawZzz(ctx, x + 0.5, y + 0.5, time + x);

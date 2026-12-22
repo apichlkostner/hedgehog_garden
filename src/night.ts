@@ -7,7 +7,7 @@ import {
 import { newHedgehog } from './hedgehog';
 import { findPath } from './pathfinding';
 import { type Msg, msg } from './messages';
-import type { GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType } from './types';
+import type { GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType, WaterSpot } from './types';
 
 export const NIGHT_LENGTH = 120; // simulated seconds
 export const STEP = 1 / 20;      // simulated seconds per update()
@@ -17,6 +17,10 @@ const INSECT_RATE = 0.032;       // insects per second per unit of habitat
 const MAX_INSECTS = 70;
 const INSECT_LIFE = 45;
 const MAX_KNOWN = 16;
+const FALL_CHANCE = 0.04;        // per drink at a pond without a ramp
+/** Tiles per second. The drone is only drawn; its flight time decides how long a rescue takes. */
+export const DRONE_SPEED = 3;
+const DRONE_DELAY = 2;           // seconds in the water before the drone reaches the garden
 
 export type PreyKind = 'worm' | 'beetle' | 'caterpillar' | 'slug' | 'woodlouse' | 'earwig';
 
@@ -45,7 +49,8 @@ export interface Insect {
 export type ActorState =
   | 'waiting' | 'idle' | 'wander' | 'sniff'
   | 'toInsect' | 'eat' | 'toFood' | 'feed' | 'toWater' | 'drink'
-  | 'toNest' | 'toHole' | 'sleeping' | 'gone';
+  | 'toNest' | 'toHole' | 'sleeping' | 'gone'
+  | 'inPond' | 'airlift';
 
 export interface Actor {
   rec: HedgehogRecord;
@@ -64,12 +69,15 @@ export interface Actor {
   drank: boolean;
   insect: Insect | null;
   feeder: TileRef | null;
+  drinkAt: WaterSpot | null;
   facing: number;
   moving: boolean;
   appeared: boolean;
   goingHome: boolean;
   claimNest: string | null;
   newResident: boolean;
+  /** Fell into a pond tonight. From then on the drone decides where it goes. */
+  rescued: boolean;
 }
 
 /** A tile that produces insects, with the night's own count of its population. */
@@ -97,7 +105,7 @@ export class Night {
   private spawnAcc = 0;
   private claimedNests = new Set<string>();
   private foodTiles: TileRef[];
-  private water: TilePos[];
+  private water: WaterSpot[];
   private holes: TileRef[];
   private habitat: HabitatTile[];
   /** Sum of surfacing() over the habitat; updated whenever an insect is eaten. */
@@ -129,7 +137,7 @@ export class Night {
     const nests = new Set(nestSites(this.g).map((n) => key(n.x, n.y)));
     for (const r of game.hedgehogs) if (r.nest && !nests.has(r.nest)) r.nest = null;
 
-    for (const r of game.hedgehogs.filter((r) => r.nest)) {
+    for (const r of game.hedgehogs.filter((r) => r.nest && !r.awayNights)) {
       const [x, y] = parseKey(r.nest!);
       this.actors.push(this.makeActor(r, x, y, Math.random() * 0.12 * this.duration, 'resident'));
     }
@@ -138,7 +146,7 @@ export class Night {
     let n = Math.round((1 + attractiveness(this.g) / 12) * (0.7 + Math.random() * 0.6));
     n = Math.min(n, 2 + this.holes.length * 2, 7);
 
-    for (const r of shuffle(game.hedgehogs.filter((r) => !r.nest))) {
+    for (const r of shuffle(game.hedgehogs.filter((r) => !r.nest && !r.awayNights))) {
       if (n <= 0) break;
       if (Math.random() < 0.75) { this.addVisitor(r, false); n--; }
     }
@@ -165,9 +173,10 @@ export class Night {
       hunger: 0.45 + Math.random() * 0.25,
       thirst: 0.2 + Math.random() * 0.3,
       ate: 0, bowls: 0, drank: false,
-      insect: null, feeder: null,
+      insect: null, feeder: null, drinkAt: null,
       facing: Math.random() * Math.PI * 2, moving: false,
       appeared: false, goingHome: false, claimNest: null, newResident: false,
+      rescued: false,
     };
   }
 
@@ -216,6 +225,8 @@ export class Night {
       this.appear(a);
     }
     if (a.state === 'gone' || a.state === 'sleeping') return;
+    // Before the dawn check: a hedgehog in the water can't go home.
+    if (a.rescued) { this.updateRescue(a, dt); return; }
 
     a.hunger = Math.min(1, a.hunger + dt * 0.0055);
     a.thirst = Math.min(1, a.thirst + dt * 0.0045);
@@ -236,6 +247,29 @@ export class Night {
     this.decide(a);
   }
 
+  /** The hedgehog can't get out by itself, so the drone sets off. */
+  private fallIn(a: Actor, pond: TilePos): void {
+    a.rescued = true;
+    a.state = 'inPond';
+    a.path = [[pond.x + 0.5, pond.y + 0.5]];
+    a.timer = DRONE_DELAY + (pond.y + 1) / DRONE_SPEED; // it comes from beyond the top edge
+    this.onEvent(msg('fellIn', { name: a.rec.name }));
+  }
+
+  /** Swim until the drone is there, then be carried out over the top edge. */
+  private updateRescue(a: Actor, dt: number): void {
+    a.moving = false;
+    if (a.state === 'inPond') {
+      if (a.path.length) this.follow(a, dt);
+      a.moving = true; // paddling
+      a.timer -= dt;
+      if (a.timer <= 0) a.state = 'airlift';
+      return;
+    }
+    a.y -= DRONE_SPEED * dt;
+    if (a.y < -1) a.state = 'gone';
+  }
+
   private appear(a: Actor): void {
     a.state = 'idle';
     a.appeared = true;
@@ -254,7 +288,7 @@ export class Night {
 
     if (a.thirst > 0.6 && this.water.length) {
       const w = nearestOf(a, this.water);
-      if (w && this.goTo(a, w.x, w.y)) { a.state = 'toWater'; return; }
+      if (w && this.goTo(a, w.x, w.y)) { a.state = 'toWater'; a.drinkAt = w; return; }
     }
     if (a.hunger > 0.25) {
       if (this.huntInsect(a)) return;
@@ -368,9 +402,13 @@ export class Night {
         } else a.state = 'idle';
         break;
       }
-      case 'toWater':
+      case 'toWater': {
+        const pond = a.drinkAt?.pond;
+        a.drinkAt = null;
+        if (pond && Math.random() < FALL_CHANCE) { this.fallIn(a, pond); break; }
         a.thirst = 0; a.drank = true; a.state = 'drink'; a.timer = 2;
         break;
+      }
       case 'wander':
         a.state = 'sniff'; a.timer = 0.4 + Math.random() * 1.6;
         break;
@@ -435,6 +473,7 @@ export class Night {
     this.done = true;
     for (const a of this.actors) {
       if (a.state === 'gone' || a.state === 'sleeping' || a.state === 'waiting') continue;
+      if (a.rescued) { a.state = 'gone'; continue; }
       if (a.claimNest) { a.rec.nest = a.claimNest; a.newResident = true; }
       a.state = a.rec.nest ? 'sleeping' : 'gone';
     }

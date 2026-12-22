@@ -16,6 +16,11 @@ const INSECT_GROWTH = 0.6;
 /** Insects moving in from next door: the share of the free space filled per night. */
 const INSECT_SETTLING = 0.03;
 
+/** What one rescue costs the player. More than a ramp, so that prevention pays. */
+const DRONE_COST = 15;
+/** How long a rescued hedgehog stays at the rescue centre: a month. */
+export const RESCUE_NIGHTS = NIGHTS_PER_MONTH;
+
 const SAVE_KEY = 'hedgehog-garden-save-v1';
 
 export interface VisitorSummary {
@@ -76,6 +81,7 @@ export function loadGame(): GameState | null {
     for (const { x, y, t } of findTiles(g.garden, (t) => !!def(t.type).steep)) {
       t.ramp ??= canPlaceRamp(g.garden, x, y).ok;
     }
+    for (const r of g.hedgehogs) r.awayNights ??= 0;
     return g;
   } catch { return null; }
 }
@@ -116,6 +122,7 @@ export function endNight(game: GameState, night: Night): NightReport {
   const lines: Msg[] = [];
   let coins = 0;
   const present = night.actors.filter((a) => a.appeared);
+  const rescued: string[] = [];
   const presentIds = new Set(present.map((a) => a.rec.id));
 
   for (const a of present) {
@@ -126,6 +133,12 @@ export function endNight(game: GameState, night: Night): NightReport {
     const delta = Math.round(gain - 12);
     r.weight = clamp(r.weight + delta, 150, 1200);
     r.last = { ate: a.ate, bowls: a.bowls, drank: a.drank, delta };
+    // Coins reward hedgehogs that went home, so a rescued one brings none.
+    if (a.rescued) {
+      r.awayNights = RESCUE_NIGHTS;
+      rescued.push(r.name);
+      continue;
+    }
     coins += 2;
     if (a.hunger < 0.45) coins += 2;
     if (a.drank) coins += 1;
@@ -138,6 +151,11 @@ export function endNight(game: GameState, night: Night): NightReport {
   // Hedgehogs that did not visit fend for themselves elsewhere, less well.
   for (const r of game.hedgehogs) {
     if (presentIds.has(r.id)) continue;
+    if (r.awayNights) { // cared for at the rescue centre: the weight stays as it is
+      r.last = null;
+      if (--r.awayNights === 0) lines.push(msg('backAgain', { name: r.name }));
+      continue;
+    }
     r.weight = clamp(r.weight + Math.round(-5 + Math.random() * 12), 150, 1200);
     r.last = null;
   }
@@ -155,7 +173,7 @@ export function endNight(game: GameState, night: Night): NightReport {
   const m = monthIndex(game);
   if (m === 2 || m === 3) {
     for (const mum of [...game.hedgehogs]) {
-      if (mum.sex !== 'f' || mum.hoglet || mum.hadLitter || !mum.nest || mum.weight < 650) continue;
+      if (mum.sex !== 'f' || mum.hoglet || mum.hadLitter || !mum.nest || mum.awayNights || mum.weight < 650) continue;
       const t = tileAt(game.garden, ...parseKey(mum.nest));
       if (!t || t.type !== 'house' || Math.random() > 0.35) continue;
       mum.hadLitter = true;
@@ -177,6 +195,12 @@ export function endNight(game: GameState, night: Night): NightReport {
   regrowInsects(game.garden, night.eaten);
 
   game.coins += coins;
+  if (rescued.length) {
+    // The drone always comes, even if the player can't pay all of it.
+    const paid = Math.min(game.coins, DRONE_COST * rescued.length);
+    game.coins -= paid;
+    lines.push(msg('droneRescue', { names: rescued, coins: paid }));
+  }
   game.night++;
 
   const report: NightReport = {
@@ -204,6 +228,7 @@ function endSeason(game: GameState): SeasonSummary {
   for (const r of ready) {
     r.hadLitter = false;
     r.hoglet = false;
+    r.awayNights = 0;
     if (r.mother !== null && !ids.has(r.mother)) r.mother = null;
   }
   refillInsects(game.garden);

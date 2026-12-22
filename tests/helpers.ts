@@ -10,13 +10,13 @@ let nextId = 100;
 export function hog(over: Partial<HedgehogRecord> = {}): HedgehogRecord {
   return {
     id: nextId++, name: 'Test', sex: 'm', weight: 500, visits: 0, nest: null,
-    hoglet: false, mother: null, hadLitter: false, firstSeen: 0, last: null,
+    hoglet: false, mother: null, hadLitter: false, awayNights: 0, firstSeen: 0, last: null,
     ...over,
   };
 }
 
 /** What endNight reads from an actor. */
-export type ActorResult = Pick<Actor, 'ate' | 'bowls' | 'drank' | 'hunger' | 'newResident'>;
+export type ActorResult = Pick<Actor, 'ate' | 'bowls' | 'drank' | 'hunger' | 'newResident' | 'rescued'>;
 
 /**
  * A finished night in which the given hedgehogs appeared. endNight only reads night.actors
@@ -26,7 +26,7 @@ export function fakeNight(
   visits: [HedgehogRecord, Partial<ActorResult>][], eaten: Record<string, number> = {},
 ): Night {
   const actors = visits.map(([rec, r]) => ({
-    rec, appeared: true, ate: 0, bowls: 0, drank: false, hunger: 0.6, newResident: false, ...r,
+    rec, appeared: true, ate: 0, bowls: 0, drank: false, hunger: 0.6, newResident: false, rescued: false, ...r,
   }));
   return { actors, eaten: new Map(Object.entries(eaten)) } as unknown as Night;
 }

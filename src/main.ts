@@ -6,7 +6,7 @@ import {
   tileAt,
 } from './garden';
 import {
-  type HogWeight, type NightReport, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
+  type HogWeight, type NightReport, RESCUE_NIGHTS, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
   loadGame, newGame, saveGame,
 } from './game';
 import { HIBERNATION_WEIGHT, setNamePool } from './hedgehog';
@@ -87,7 +87,8 @@ const checkPlace = (t: Buildable, x: number, y: number): PlaceCheck =>
 
 const dateLabel = (g: GameState): string => tr().date(gameDate(g));
 
-const stateLabel = (a: Actor): string => tr().states[a.state];
+const stateLabel = (a: Actor): string =>
+  a.rescued && a.state === 'gone' ? tr().hogs.atCentre({ nights: RESCUE_NIGHTS }) : tr().states[a.state];
 
 function buildTools(): void {
   const el = $('tools');
@@ -156,9 +157,9 @@ function hogListHtml(): string {
   const hogs = [...game.hedgehogs].sort((a, b) => Number(!!b.nest) - Number(!!a.nest) || a.id - b.id);
   return hogs.map((r) => {
     const a = present.get(r.id);
-    const here = !night || (a && a.appeared && a.state !== 'gone');
+    const here = !r.awayNights && (!night || (a && a.appeared && a.state !== 'gone'));
     const role = r.hoglet ? m.hoglet : r.nest ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type }) : m.visitor;
-    const status = night ? (a ? stateLabel(a) : m.elsewhere) : m.visits({ n: r.visits });
+    const status = r.awayNights ? m.atCentre({ nights: r.awayNights }) : night ? (a ? stateLabel(a) : m.elsewhere) : m.visits({ n: r.visits });
     const pct = Math.min(100, (r.weight / 900) * 100);
     const mark = (HIBERNATION_WEIGHT / 900) * 100;
     const hunger = night && a && a.appeared ? ` · ${m.hunger({ pct: Math.round(a.hunger * 100) })}` : '';

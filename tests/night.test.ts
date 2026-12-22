@@ -1,11 +1,12 @@
-// How a night uses the insect populations of the habitat tiles.
+// How a night uses the insect populations of the habitat tiles, and falls into ponds.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stockGarden } from '../src/demo';
 import { newGame } from '../src/game';
-import { insectCapacity, parseKey, placeItem, removeItem, tileAt } from '../src/garden';
-import { type Insect, Night, STEP } from '../src/night';
+import { insectCapacity, parseKey, placeItem, placeRamp, removeItem, tileAt } from '../src/garden';
+import { type Actor, DAWN, type Insect, Night, STEP } from '../src/night';
+import type { Msg } from '../src/messages';
 import type { GameState } from '../src/types';
-import { seedRandom } from './helpers';
+import { fixRandom, hog, seedRandom } from './helpers';
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -86,5 +87,90 @@ describe('eating', () => {
   it('does not change the saved populations', () => {
     const { game, before } = stockedNight();
     expect(JSON.stringify(game.garden.tiles.map((t) => t.insects))).toBe(before);
+  });
+});
+
+describe('falling into a pond', () => {
+  /** A garden with one pond, played until a thirsty hedgehog walks to it. */
+  function atThePond(ramp: boolean) {
+    seedRandom(1);
+    const game = newGame();
+    placeItem(game.garden, 5, 10, 'pond');
+    if (ramp) placeRamp(game.garden, 5, 10);
+    const events: Msg[] = [];
+    const night = new Night(game, (m) => events.push(m));
+    for (const a of night.actors) Object.assign(a, { spawnAt: 0, thirst: 1, hunger: 0 });
+    const a = night.actors[0];
+    playUntil(night, () => a.state === 'toWater');
+    return { game, night, a, events };
+  }
+
+  function playUntil(night: Night, reached: () => boolean): void {
+    while (!reached()) {
+      if (night.done) throw new Error('the night ended first');
+      night.update(STEP);
+    }
+  }
+
+  /** Plays on until the hedgehog has reached the water, with every random roll at `roll`. */
+  function drink(night: Night, a: Actor, roll: number): void {
+    fixRandom(roll);
+    playUntil(night, () => a.state !== 'toWater');
+    seedRandom(2);
+  }
+
+  it('happens by chance while drinking, and the drone carries the hedgehog out of the garden', () => {
+    const { night, a, events } = atThePond(false);
+    drink(night, a, 0);
+    expect(a).toMatchObject({ state: 'inPond', rescued: true, drank: false });
+    expect(events).toContainEqual({ key: 'fellIn', params: { name: a.rec.name } });
+    playUntil(night, () => a.state === 'airlift');
+    expect([a.x, a.y]).toEqual([5.5, 10.5]); // in the middle of the pond tile
+    playUntil(night, () => a.state !== 'airlift');
+    expect(a.state).toBe('gone');
+    expect(a.y).toBeLessThan(0);
+  });
+
+  it('does not happen when the roll is lucky', () => {
+    const { night, a } = atThePond(false);
+    drink(night, a, 0.5);
+    expect(a).toMatchObject({ state: 'drink', rescued: false, drank: true });
+  });
+
+  it('never happens at a pond with a ramp', () => {
+    const { night, a } = atThePond(true);
+    drink(night, a, 0);
+    expect(a).toMatchObject({ state: 'drink', rescued: false });
+  });
+
+  it('is not interrupted by dawn', () => {
+    const { night, a } = atThePond(false);
+    drink(night, a, 0);
+    night.t = DAWN * night.duration;
+    night.update(STEP);
+    expect(a).toMatchObject({ state: 'inPond', goingHome: false });
+  });
+
+  it('counts as a rescue even if the night ends during the flight, also for a resident', () => {
+    const { night, a } = atThePond(false);
+    drink(night, a, 0);
+    a.rec.nest = '8,8';
+    night.t = night.duration - STEP;
+    night.update(STEP);
+    expect(night.done).toBe(true);
+    expect(a).toMatchObject({ state: 'gone', rescued: true });
+  });
+
+  it('keeps hedgehogs at the rescue centre away, and their nests taken', () => {
+    seedRandom(1);
+    const game = newGame();
+    placeItem(game.garden, 3, 10, 'house');
+    const away = [hog({ nest: '3,10', awayNights: 2 }), hog({ awayNights: 1 })];
+    // Regular visitors that would move into a free house.
+    game.hedgehogs.push(...away, ...Array.from({ length: 5 }, () => hog({ visits: 3 })));
+    const { night } = play(game);
+    expect(night.actors.length).toBeGreaterThan(0);
+    for (const r of away) expect(night.actors.some((a) => a.rec === r)).toBe(false);
+    expect(game.hedgehogs.filter((r) => r.nest === '3,10')).toEqual([away[0]]);
   });
 });
