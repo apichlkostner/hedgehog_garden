@@ -1,7 +1,8 @@
 // Plays whole seasons with the real simulation. Seeded, so every run gives the same result.
 // For balance numbers rather than pass/fail, run `npm run sim`.
 import { describe, expect, it } from 'vitest';
-import { runSeason, SETTLED_NIGHT, stockGarden, type SeasonResult } from '../scripts/season';
+import { runSeason, SETTLED_NIGHT, type SeasonResult } from '../scripts/season';
+import { stockGarden } from '../src/demo';
 import { def, parseKey, tileAt } from '../src/garden';
 
 const SEEDS = [1, 2, 3];

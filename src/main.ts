@@ -1,5 +1,6 @@
 // UI wiring and the main loop: day (building) and night (simulation) phases.
 import './style.css';
+import { demoGame, readDemo, withSeed } from './demo';
 import { ITEMS, canPlace, isItem, parseKey, placeItem, removeItem, tileAt } from './garden';
 import {
   type HogWeight, type NightReport, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
@@ -8,7 +9,7 @@ import {
 import { HIBERNATION_WEIGHT, setNamePool } from './hedgehog';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
-import { type Actor, Night } from './night';
+import { type Actor, Night, STEP } from './night';
 import { type Hover, Renderer, describeTile } from './render';
 import type { GameState, ItemType } from './types';
 
@@ -18,12 +19,17 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const canvas = $<HTMLCanvasElement>('canvas');
 const tooltip = $('tooltip');
 
-let game: GameState = loadGame() ?? newGame();
+/** Demo mode for graphics checks. The production build drops it. */
+const demo = import.meta.env.DEV ? readDemo(location.search) : null;
+
+let game: GameState = demo ? demoGame(demo.seed) : loadGame() ?? newGame();
 let night: Night | null = null;
 let tool: Tool = 'inspect';
 let speed = 1;
 /** Simulation time not yet stepped, in seconds (see frame()). */
 let acc = 0;
+/** The demo opens as a still picture: no simulation, animations stopped. Playing on ends it. */
+let frozen = demo !== null;
 let hover: Hover | null = null;
 let mouse: { x: number; y: number; cx: number; cy: number } | null = null;
 let selected: Actor | null = null;
@@ -32,6 +38,11 @@ let painting = false;
 let openReport: NightReport | null = null;
 
 const renderer = new Renderer(canvas);
+
+/** Saves the game, except in the demo, which never touches the player's save. */
+function persist(): void {
+  if (!demo) saveGame(game);
+}
 
 // ---------------------------------------------------------------- log
 
@@ -105,7 +116,7 @@ function applyTool(x: number, y: number): void {
     game.coins -= item.cost;
   }
   renderer.dirty = true;
-  saveGame(game);
+  persist();
   refreshAll();
 }
 
@@ -150,6 +161,13 @@ function refreshAll(): void {
   $('nightPanel').hidden = !night;
 }
 
+/** Choosing a speed also continues a night that the demo paused. */
+function setSpeed(s: number): void {
+  speed = s;
+  frozen = false;
+  buildSpeedButtons();
+}
+
 function buildSpeedButtons(): void {
   const el = $('speedBtns');
   el.innerHTML = '';
@@ -157,7 +175,7 @@ function buildSpeedButtons(): void {
     const b = document.createElement('button');
     b.className = 'ghost' + (s === speed ? ' sel' : '');
     b.textContent = `${s}×`;
-    b.addEventListener('click', () => { speed = s; buildSpeedButtons(); });
+    b.addEventListener('click', () => setSpeed(s));
     el.appendChild(b);
   }
 }
@@ -176,6 +194,7 @@ function refreshSelected(): void {
 
 function startNight(): void {
   if (night) return;
+  frozen = false;
   night = new Night(game, log, insectMultiplier(game));
   selected = null;
   log(msg('dusk', { date: gameDate(game) }));
@@ -184,12 +203,13 @@ function startNight(): void {
   refreshAll();
 }
 
-/** Drop all per-night UI state: the night itself, the followed actor, the speed. */
+/** Drop all per-night UI state: the night itself, the followed actor, the speed, the demo's pause. */
 function leaveNight(): void {
   night = null;
   selected = null;
   speed = 1;
   acc = 0;
+  frozen = false;
 }
 
 function finishNight(): void {
@@ -198,7 +218,7 @@ function finishNight(): void {
   const report = endNight(game, n);
   for (const l of report.lines) log(l);
   log(msg('morning', { coins: report.coins }));
-  saveGame(game);
+  persist();
   refreshAll();
   updateHover(); // the insects have grown back since the night's last tooltip
   showReport(report);
@@ -233,6 +253,17 @@ function showReport(rep: NightReport): void {
   openReport = rep;
   $('modalBody').innerHTML = html;
   $('modal').hidden = false;
+}
+
+/** Demo: play the night up to the given fraction of it, then pause. */
+function showDemoNight(seed: number, until: number): void {
+  withSeed(seed, () => {
+    startNight();
+    // Rounded down, so that a value just below 1 does not end the night.
+    const steps = Math.floor((until * night!.duration) / STEP);
+    for (let i = 0; i < steps; i++) night!.update(STEP);
+  });
+  frozen = true;
 }
 
 // ---------------------------------------------------------------- input
@@ -298,11 +329,11 @@ canvas.addEventListener('mousedown', (e) => {
 window.addEventListener('mouseup', () => { painting = false; });
 
 $('startNightBtn').addEventListener('click', startNight);
-$('skipBtn').addEventListener('click', () => { speed = 200; buildSpeedButtons(); });
+$('skipBtn').addEventListener('click', () => setSpeed(200));
 $('modalOk').addEventListener('click', () => { $('modal').hidden = true; openReport = null; });
 $('newGameBtn').addEventListener('click', () => {
   if (!confirm(tr().confirmNewGame)) return;
-  clearSave();
+  if (!demo) clearSave();
   game = newGame();
   leaveNight();
   $('modal').hidden = true;
@@ -338,12 +369,13 @@ onLangChange(applyLanguage);
 
 // ---------------------------------------------------------------- loop
 
-const STEP = 1 / 20;
 let last = performance.now();
 let uiTimer = 0;
+/** Animation time of the demo's still picture, in seconds. */
+const FROZEN_TIME = 10;
 
 function frame(now: number): void {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const dt = frozen ? 0 : Math.min(0.1, (now - last) / 1000);
   last = now;
   if (night) {
     acc += dt * speed;
@@ -364,7 +396,7 @@ function frame(now: number): void {
       updateHover();
     }
   }
-  renderer.draw(game, night, hover, selected, now / 1000);
+  renderer.draw(game, night, hover, selected, frozen ? FROZEN_TIME : now / 1000);
   requestAnimationFrame(frame);
 }
 
@@ -374,4 +406,5 @@ if (!game.log.length) {
   log(msg('tip', {}));
 }
 refreshAll();
+if (demo && demo.night !== null) showDemoNight(demo.seed, demo.night);
 requestAnimationFrame(frame);

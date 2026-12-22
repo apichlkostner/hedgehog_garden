@@ -10,6 +10,7 @@ import { type Msg, msg } from './messages';
 import type { GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType } from './types';
 
 export const NIGHT_LENGTH = 120; // simulated seconds
+export const STEP = 1 / 20;      // simulated seconds per update()
 export const DAWN = 0.86;        // fraction of the night when hedgehogs head home
 const SNIFF = 5;                 // smell radius in tiles
 const INSECT_RATE = 0.032;       // insects per second per unit of habitat

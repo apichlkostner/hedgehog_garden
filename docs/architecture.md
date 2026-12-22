@@ -47,8 +47,10 @@ flowchart TD
         msgs[messages.ts<br/>Msg codes]
         types[types.ts<br/>shared types]
     end
+    demo[demo.ts<br/>demo mode, development only]
 
-    main --> render & i18n & game & night & garden & hog & msgs
+    main --> render & i18n & game & night & garden & hog & msgs & demo
+    demo --> game & garden
     render --> night & garden & i18n & hogart & art & draw
     hogart & art --> draw
     art --> garden
@@ -82,6 +84,7 @@ are drawn.
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
+| `demo.ts` | Demo mode: reads `?demo&night=&seed=` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
 | `main.ts` | Builds the side panel, handles mouse input and buttons, runs the main loop |
 
 ## State: records and actors
@@ -219,6 +222,11 @@ while (acc >= STEP && steps < 4000) {
 
 The panels (hedgehog list, selected hedgehog, night progress bar) refresh only every
 0.25 s. The canvas is drawn every frame, by day and by night.
+
+In demo mode (`?demo`, development only) the loop starts `frozen`: no simulation steps and a
+constant animation time, so the picture stands still while hover and resizing still work.
+`&night=` first plays the night up to that point. Starting a night, choosing a speed, *Skip to
+dawn* or a new game ends the freeze.
 
 ## Rendering
 

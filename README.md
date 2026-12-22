@@ -32,6 +32,17 @@ Progress is saved in `localStorage`. The game is available in English and German
 
 Concept, architecture, algorithms and design decisions are in [`docs/`](docs/README.md).
 
+## Demo mode
+
+For checking graphics, the dev server (`npm run dev`) shows a prepared garden as a still picture
+that is the same on every load. Your saved game is not touched.
+
+| URL | Shows |
+| --- | --- |
+| `http://localhost:5173/?demo` | A garden with every item, by day |
+| `http://localhost:5173/?demo&night=0.4` | The same garden at 40 % of the night, paused |
+| `http://localhost:5173/?demo&seed=7` | Another variation (also works with `night`) |
+
 ## Code layout
 
 | File | Purpose |
@@ -50,6 +61,7 @@ Concept, architecture, algorithms and design decisions are in [`docs/`](docs/REA
 | `src/messages.ts` | Language-free log messages (key + parameters) |
 | `src/i18n.ts` | Language selection, `tr()` and message formatting |
 | `src/lang/*.ts` | Dictionaries: all texts per language (`en.ts` is the reference) |
+| `src/demo.ts` | Demo mode for graphics checks, the stocked garden and seeded randomness |
 | `src/main.ts` | UI wiring and main loop |
 | `tests/*.test.ts` | Vitest tests; `helpers.ts` has test builders and random stubs |
 | `scripts/season.ts` | Runs seeded seasons in Node (used by tests and `npm run sim`) |

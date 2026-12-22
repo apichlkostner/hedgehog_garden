@@ -51,10 +51,6 @@ Undecided. No order, no promise.
 
 ### Tooling and cloud agents
 
-- **Demo mode.** A development-only URL mode, guarded by `import.meta.env.DEV` so the
-  production build drops it: `?demo` places every item, `?demo&night=0.4` steps the night
-  to that point and draws once. Replaces the temporary debug code in `main.ts` used for
-  every graphics check so far.
 - **Screenshot script.** `npm run shot` finds an installed Chrome (`$CHROME_PATH`,
   `google-chrome` or `chromium`) and saves the standard views (day, dusk, night) at 2× to a
   folder, on this PC and in the cloud. `CLAUDE.md` then says: run it and look at the images.
@@ -96,3 +92,5 @@ Undecided. No order, no promise.
 - 2026-12-22: Garden art in the hedgehog's style: plants from single leaves, wood with grain,
   ponds with stones, depth and round inner corners, recognisable insects and butterflies.
   Item drawings moved to `items-art.ts`; the renderer keeps a picture of each tile.
+- 2026-12-22: Demo mode for graphics checks, development only: `?demo` shows a garden with every
+  item, `&night=0.4` the night paused at that point, `&seed=n` another variation.
