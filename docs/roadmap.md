@@ -6,13 +6,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**Living ecosystem.** Insect populations persist per habitat tile and grow back from night
-to night, with growth that slows near the habitat's capacity: the first feedback loop of
-the model (see [concept.md → Goals](concept.md#goals)).
-
-1. Design: what a population is, how it grows and is eaten, where it is stored (`Tile`,
-   save format), and how `npm run sim` shows its effect. Agree before coding.
-2. Steps: to be filled in once the design is agreed.
+Nothing in progress.
 
 ## Next
 
@@ -24,6 +18,8 @@ Undecided. No order, no promise.
 
 ### Simulation
 
+- **Visitors react to insects.** An eaten-out garden attracts fewer hedgehogs, which gives the
+  insects a break. A second feedback loop on top of the insect populations; watch for swings.
 - **Hedgehog bodies and minds.** Hunger, thirst and energy instead of weight alone;
   memory of good spots across nights; a home range. New fields in `HedgehogRecord`, read by
   the AI in `night.ts`.
@@ -95,3 +91,5 @@ Undecided. No order, no promise.
 - 2026-12-21: Nicer graphics: seamless noise lawn, soft shadows from one light, objects
   spilling over their tile, soft pond and bed edges, golden dusk, fireflies and butterflies
   (`d14f20e` and following).
+- 2026-12-21: Living ecosystem: insect populations per habitat item that are eaten down and
+  grow back, shown in the tooltip and in `npm run sim`.

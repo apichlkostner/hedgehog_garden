@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearSave, endNight, loadGame, newGame, saveGame } from '../src/game';
-import { placeItem } from '../src/garden';
+import { insectCapacity, placeItem, tileAt } from '../src/garden';
 import type { GameState } from '../src/types';
 import { fakeNight, fixRandom, hog } from './helpers';
 
@@ -138,6 +138,51 @@ describe('endNight: litters', () => {
   });
 });
 
+describe('endNight: insect populations', () => {
+  const K = insectCapacity('logs');
+
+  /** The population of a log pile after a night that starts with `start` and has `eaten` eaten. */
+  function after(start: number, eaten = 0, night = 0): number {
+    const game = newGame();
+    game.night = night;
+    placeItem(game.garden, 5, 5, 'logs');
+    const t = tileAt(game.garden, 5, 5)!;
+    t.insects = start;
+    endNight(game, fakeNight([], { '5,5': eaten }));
+    return t.insects;
+  }
+
+  it('takes the eaten insects off before the population grows', () => {
+    expect(after(K, 5)).toBe(after(K - 5));
+  });
+
+  it('grows fastest at medium density', () => {
+    const growth = (p: number) => after(p) - p;
+    expect(growth(K / 2)).toBeGreaterThan(growth(K * 0.1));
+    expect(growth(K / 2)).toBeGreaterThan(growth(K * 0.9));
+  });
+
+  it('stays full, and never goes above capacity', () => {
+    expect(after(K)).toBe(K);
+    expect(after(K * 0.99)).toBeLessThanOrEqual(K);
+  });
+
+  it('recovers from zero, also when more was eaten than lived there', () => {
+    expect(after(0)).toBeGreaterThan(0);
+    expect(after(0.4, 2)).toBe(after(0));
+  });
+
+  it('refills over the winter', () => {
+    expect(after(1, 1, 23)).toBe(K);
+  });
+
+  it('leaves tiles without a population alone', () => {
+    const game = newGame();
+    endNight(game, fakeNight([]));
+    expect(tileAt(game.garden, 5, 5)).not.toHaveProperty('insects');
+  });
+});
+
 describe('endNight: end of season', () => {
   it('keeps hedgehogs of 600 g and more, sends the rest to a rescue centre and starts a new year', () => {
     fixRandom(0); // absent hedgehogs lose 5 g
@@ -184,6 +229,24 @@ describe('save and load', () => {
     game.hedgehogs.push(hog({ nest: '8,14' }));
     saveGame(game);
     expect(loadGame()).toEqual(game);
+  });
+
+  it('fills the habitat of a save from before insect populations', () => {
+    const game = newGame();
+    placeItem(game.garden, 5, 5, 'logs');
+    for (const t of game.garden.tiles) delete t.insects;
+    saveGame(game);
+    const g = loadGame()!.garden;
+    expect(tileAt(g, 5, 5)!.insects).toBe(insectCapacity('logs'));
+    expect(tileAt(g, 6, 5)).not.toHaveProperty('insects');
+  });
+
+  it('keeps a saved population, even an empty one', () => {
+    const game = newGame();
+    placeItem(game.garden, 5, 5, 'logs');
+    tileAt(game.garden, 5, 5)!.insects = 0;
+    saveGame(game);
+    expect(tileAt(loadGame()!.garden, 5, 5)!.insects).toBe(0);
   });
 
   it('ignores a save with another version', () => {

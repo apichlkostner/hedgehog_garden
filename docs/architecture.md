@@ -63,12 +63,12 @@ are drawn.
 | Module | Responsibility |
 | --- | --- |
 | `types.ts` | Shared data types: `Tile`, `Garden`, `TileDef`, `HedgehogRecord`, `LogEntry`, `GameState` |
-| `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items, and spatial queries (`findTiles`, `waterSpots`, `nestSites`, `attractiveness`) |
+| `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items, and spatial queries (`findTiles`, `waterSpots`, `nestSites`, `attractiveness`, `insectCapacity`) |
 | `pathfinding.ts` | `findPath()`: A* on the tile grid |
 | `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight thresholds |
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
-| `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records), season end, save and load |
+| `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, save and load |
 | `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
@@ -101,6 +101,7 @@ classDiagram
         t, done
         actors: Actor[]
         insects: Insect[]
+        eaten: per habitat tile
     }
     class Actor {
         rec: HedgehogRecord
@@ -112,6 +113,7 @@ classDiagram
     class Insect {
         x, y, kind, age, life
         claimed: Actor
+        home: tile
     }
     GameState "1" *-- "*" HedgehogRecord
     Night "1" *-- "*" Actor
@@ -126,7 +128,9 @@ classDiagram
   position, path, AI state, hunger, thirst and the counters for this night (`ate`, `bowls`,
   `drank`). When the night ends, `endNight()` reads the counters and writes the results into
   the records. Then the `Night` and all its actors are thrown away.
-- **Insects** also live only inside a `Night`.
+- **Insects** also live only inside a `Night`. What survives is a number per habitat item,
+  `Tile.insects`: how many live there. The night counts what was eaten in `night.eaten`, and
+  `endNight()` takes it off the tiles and lets the populations grow.
 
 Only `GameState` is serialized. Actors and insects must never be put into it: an insect
 points to the actor that claimed it and the actor points back, so `JSON.stringify` would
@@ -171,7 +175,7 @@ sequenceDiagram
         UI->>R: draw(game, night, ...)
     end
     UI->>G: endNight(game, night)
-    Note over G: weight, visits, coins, new residents,<br/>hoglets, litters, season end
+    Note over G: weight, visits, coins, new residents,<br/>hoglets, litters, insects, season end
     G-->>UI: NightReport
     UI->>UI: saveGame(game), show report
 ```
@@ -295,4 +299,5 @@ not in `GameState`, so it survives "New game".
 
 Nothing is saved during the night. Reloading mid-night returns to the evening before it.
 `loadGame()` accepts only `version: 1`; a change to the shape of `GameState`, `Tile` or
-`HedgehogRecord` must either be handled there or bump the version.
+`HedgehogRecord` must either be handled there or bump the version. For example, saves from
+before insect populations have no `Tile.insects`; `loadGame()` fills such habitat to capacity.

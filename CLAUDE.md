@@ -16,6 +16,7 @@ After a change, run `npm run typecheck` and `npm test`. For a change to the simu
 
 - **Records vs actors.** A `HedgehogRecord` (in `types.ts`, kept in `GameState`) is persistent and saved. An `Actor` (in `night.ts`) holds per-night state and wraps a record. Only `GameState` is serialized. Never put actors or insects into it: they hold circular references (`insect.claimed`).
 - **The garden is frozen during the night.** `Night` caches food tiles, water spots, holes and habitat in its constructor. Placing and removing items is only allowed by day (`applyTool` returns early while a night is running).
+- **Insect populations.** `Tile.insects` (habitat items only, not the lawn) is saved. `Night` works on its own copy and records what was eaten in `night.eaten`; only `endNight()` changes the saved value (eaten, then growth). Capacity is computed by `insectCapacity()`, never stored.
 - **Render cache.** `Renderer` draws the garden once to an offscreen layer: lawn texture, ground, shadows, objects. After any change to the garden, set `renderer.dirty = true`. Food pellets are drawn every frame, because portions change during the night.
 - **Ambient life is decoration.** Fireflies and butterflies exist only in `render.ts`: their positions are functions of time, anchored to habitat tiles. Never move them into the simulation or `GameState`; animals the hedgehogs interact with belong in `night.ts`.
 - **Coordinates.** The simulation uses tile units as floats; a tile's centre is `x + 0.5`. Pixels (`TILE = 24`) appear only in `render.ts`.
@@ -35,12 +36,12 @@ Create `src/lang/xx.ts` exporting a `Messages` object (copy `de.ts`, which shows
 
 ## Balance
 
-Simulation constants are at the top of `night.ts`. Weight gain per bug and per meal, the nightly loss, coin rewards and the litter rules are in `endNight()` in `game.ts`. The season calendar and the insect multiplier per month are at the top of `game.ts`. After a balance change, run `npm run sim` and compare the bare and the stocked garden: habitat should clearly matter. The guard in `tests/season.test.ts` fails if it stops mattering; if a change is meant to shift the numbers, update the expected values noted there.
+Simulation constants are at the top of `night.ts`. Weight gain per bug and per meal, the nightly loss, coin rewards and the litter rules are in `endNight()` in `game.ts`. The season calendar, the insect multiplier per month and the insects' growth (`INSECT_GROWTH`, `INSECT_SETTLING`) are at the top of `game.ts`; their capacity and starting fill (`INSECTS_PER_UNIT`, `NEW_HABITAT_FILL`) are in `garden.ts`. After a balance change, run `npm run sim` and compare the bare and the stocked garden: habitat should clearly matter, and the stocked garden's insects should settle at about 50–75 % from June on. The guard in `tests/season.test.ts` fails if it stops mattering; if a change is meant to shift the numbers, update the expected values noted there.
 
 ## Verifying
 
-- **Tests.** Vitest, in `tests/` (type-checked with the rest via `tsconfig.json`). Unit tests cover `garden.ts`, `pathfinding.ts` and `endNight()`/save-load in `game.ts`; `tests/season.test.ts` plays seeded seasons and guards that habitat matters.
-  - `endNight()` reads only `night.actors`: test its rules with `fakeNight()` and `hog()` from `tests/helpers.ts` instead of running a night.
+- **Tests.** Vitest, in `tests/` (type-checked with the rest via `tsconfig.json`). Unit tests cover `garden.ts`, `pathfinding.ts` and `endNight()`/save-load in `game.ts`; `tests/season.test.ts` plays seeded seasons and guards that habitat matters and that insect populations settle; `tests/night.test.ts` covers surfacing and eating, `tests/tooltip.test.ts` the insect line.
+  - `endNight()` reads only `night.actors` and `night.eaten`: test its rules with `fakeNight()` and `hog()` from `tests/helpers.ts` instead of running a night.
   - Randomness: the code calls `Math.random` directly. In tests, use `fixRandom(v)` or `seedRandom(seed)` from the helpers (restored by `vi.restoreAllMocks()` in `afterEach`). Don't thread an RNG through game code for tests.
   - `localStorage` does not exist in Node: stub it with `vi.stubGlobal` (see the save/load tests).
 - **Season simulation (no browser).** `scripts/season.ts` has `runSeason(seed, setup)` (seeded via `withSeed`) and `stockGarden()`; `npm run sim` prints averages for a bare and a stocked garden. For one-off experiments, import these from a scratchpad script and run it with `npx tsx`. Log events and report lines are `Msg` objects; format them with `en.log[m.key](m.params)` if you want to read them. Without `setNamePool()` hedgehogs are named `🦔 1`, `🦔 2`, … .

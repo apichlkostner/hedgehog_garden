@@ -20,6 +20,11 @@ export const ITEMS: Record<ItemType, TileDef & { cost: number; icon: string }> =
 
 export const FOOD_PORTIONS = ITEMS.food.food!;
 
+/** Insects a habitat item can hold, per unit of its `insects` value. */
+const INSECTS_PER_UNIT = 12;
+/** How full a newly placed habitat item is: insects need time to settle. */
+const NEW_HABITAT_FILL = 1 / 3;
+
 const BASE: Record<'grass' | 'fence', TileDef> = {
   grass: { insects: 0.012, walkCost: 1 },
   fence: { walkable: false },
@@ -30,6 +35,13 @@ export function def(type: TileType): TileDef {
 }
 
 export const isItem = (type: TileType): type is ItemType => type !== 'grass' && type !== 'fence';
+
+/** The most insects a tile can hold. 0 for tiles without a population (the lawn has none). */
+export const insectCapacity = (type: TileType): number =>
+  isItem(type) ? (ITEMS[type].insects ?? 0) * INSECTS_PER_UNIT : 0;
+
+/** A tile's insects after `eaten` of them were eaten; the saved value changes only in the morning. */
+export const insectsLeft = (t: Tile, eaten = 0): number => Math.max(0, (t.insects ?? 0) - eaten);
 
 export const key = (x: number, y: number): string => `${x},${y}`;
 export function parseKey(k: string): [number, number] {
@@ -51,7 +63,11 @@ export function createGarden(): Garden {
   const g: Garden = { w: W, h: H, tiles };
   tileAt(g, 0, 10)!.type = 'hole';
   const shrubs = [[1, 1], [2, 1], [1, 2], [29, 1], [30, 1], [30, 2], [29, 18], [30, 18], [30, 17]];
-  for (const [x, y] of shrubs) tileAt(g, x, y)!.type = 'shrub';
+  for (const [x, y] of shrubs) {
+    const t = tileAt(g, x, y)!;
+    t.type = 'shrub';
+    t.insects = insectCapacity('shrub'); // long established, so full
+  }
   return g;
 }
 
@@ -90,6 +106,8 @@ export function placeItem(g: Garden, x: number, y: number, type: ItemType): void
   const t = tileAt(g, x, y)!;
   t.type = type;
   if (type === 'food') t.portions = FOOD_PORTIONS;
+  const capacity = insectCapacity(type);
+  if (capacity) t.insects = capacity * NEW_HABITAT_FILL;
 }
 
 export function removeItem(g: Garden, x: number, y: number): { old: ItemType; refund: number } | null {
@@ -98,6 +116,7 @@ export function removeItem(g: Garden, x: number, y: number): { old: ItemType; re
   const old = t.type;
   t.type = old === 'hole' ? 'fence' : 'grass';
   delete t.portions;
+  delete t.insects;
   return { old, refund: Math.floor(ITEMS[old].cost / 2) };
 }
 

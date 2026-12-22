@@ -108,7 +108,10 @@ properties, so a new item works without special code.
 | Hedgehog house | | ✓✓ | good | | | The only nest where hoglets are born |
 | Fence hole | | | | | | Goes on the fence; without one, no visitors can come |
 
-- **Insects** decide how much natural food there is.
+- **Insects** decide how much natural food there is. Each habitat item has its own population:
+  a new item needs some nights to fill up, hunting eats it down, and it grows back. Many
+  hedgehogs on little habitat find less and less; more habitat feeds them all. The tooltip
+  shows how a tile is doing.
 - **Cover** makes hedgehogs linger: wandering hedgehogs prefer sheltered tiles.
 - **Nest** sites let hedgehogs move in. A hedgehog house is better than a leaf pile, and a
   hedgehog looking for a home picks the best free one.

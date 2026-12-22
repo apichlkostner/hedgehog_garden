@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attractiveness, canPlace, createGarden, FOOD_PORTIONS, ITEMS, placeItem, removeItem, tileAt, waterSpots,
+  attractiveness, canPlace, createGarden, FOOD_PORTIONS, insectCapacity, insectsLeft, ITEMS, placeItem, removeItem, tileAt,
+  waterSpots,
 } from '../src/garden';
 
 describe('canPlace', () => {
@@ -63,6 +64,55 @@ describe('placeItem and removeItem', () => {
     const g = createGarden();
     expect(removeItem(g, 5, 5)).toBeNull(); // grass
     expect(removeItem(g, 5, 0)).toBeNull(); // fence
+  });
+});
+
+describe('insect populations', () => {
+  it('gives richer habitat a larger capacity, and none to lawn, fence or other items', () => {
+    expect(insectCapacity('compost')).toBeGreaterThan(insectCapacity('logs'));
+    expect(insectCapacity('logs')).toBeGreaterThan(insectCapacity('shrub'));
+    for (const type of ['grass', 'fence', 'pond', 'house'] as const) expect(insectCapacity(type)).toBe(0);
+  });
+
+  it('starts new habitat at a third of its capacity', () => {
+    const g = createGarden();
+    placeItem(g, 5, 5, 'logs');
+    expect(tileAt(g, 5, 5)!.insects).toBeCloseTo(insectCapacity('logs') / 3);
+  });
+
+  it('starts the first shrubs full', () => {
+    expect(tileAt(createGarden(), 1, 1)).toMatchObject({ type: 'shrub', insects: insectCapacity('shrub') });
+  });
+
+  it('stores no population on tiles that cannot hold one', () => {
+    const g = createGarden();
+    placeItem(g, 5, 5, 'water');
+    expect(tileAt(g, 5, 5)).not.toHaveProperty('insects');
+    expect(tileAt(g, 6, 5)).not.toHaveProperty('insects');
+  });
+
+  it('removes the population with the item', () => {
+    const g = createGarden();
+    placeItem(g, 5, 5, 'logs');
+    removeItem(g, 5, 5);
+    expect(tileAt(g, 5, 5)).not.toHaveProperty('insects');
+  });
+
+  it('takes the eaten insects off, but never below zero', () => {
+    const g = createGarden();
+    placeItem(g, 5, 5, 'logs');
+    const t = tileAt(g, 5, 5)!;
+    t.insects = 5;
+    expect(insectsLeft(t)).toBe(5);
+    expect(insectsLeft(t, 2)).toBe(3);
+    expect(insectsLeft(t, 8)).toBe(0);
+    expect(t.insects).toBe(5); // only reads the tile
+  });
+
+  it('counts no insects on a tile without a population', () => {
+    const lawn = tileAt(createGarden(), 5, 5)!;
+    expect(insectsLeft(lawn)).toBe(0);
+    expect(insectsLeft(lawn, 2)).toBe(0);
   });
 });
 

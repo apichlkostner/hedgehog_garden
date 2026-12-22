@@ -1,7 +1,7 @@
 // One night of simulation: insects spawn from habitat, hedgehogs forage, drink,
 // eat at feeders and head home (or out of the garden) at dawn.
 import {
-  FOOD_PORTIONS, attractiveness, def, findTiles, holes, key, nestSites, parseKey,
+  FOOD_PORTIONS, attractiveness, def, findTiles, holes, insectCapacity, key, nestSites, parseKey,
   tileAt, walkCost, walkable, waterSpots,
 } from './garden';
 import { newHedgehog } from './hedgehog';
@@ -31,6 +31,8 @@ const PREY: Partial<Record<TileType, PreyKind[]>> = {
 export interface Insect {
   x: number;
   y: number;
+  /** The tile it surfaced from. */
+  home: HabitatTile;
   kind: PreyKind;
   age: number;
   life: number;
@@ -69,7 +71,17 @@ export interface Actor {
   newResident: boolean;
 }
 
-interface HabitatTile extends TileRef { w: number }
+/** A tile that produces insects, with the night's own count of its population. */
+interface HabitatTile extends TileRef {
+  /** Insects it can hold; 0 for the lawn, which has no population. */
+  capacity: number;
+  /** Insects left. Starts at the tile's saved population, which the night never changes. */
+  insects: number;
+}
+
+/** How strongly a tile produces insects now: its `insects` value, scaled by how full it is. */
+const surfacing = (h: HabitatTile): number =>
+  def(h.t.type).insects! * (h.capacity ? h.insects / h.capacity : 1);
 
 export class Night {
   readonly g: Garden;
@@ -78,6 +90,8 @@ export class Night {
   done = false;
   insects: Insect[] = [];
   actors: Actor[] = [];
+  /** Insects eaten per habitat item, by tile key. Lawn worms are not counted. */
+  readonly eaten = new Map<string, number>();
 
   private spawnAcc = 0;
   private claimedNests = new Set<string>();
@@ -85,6 +99,7 @@ export class Night {
   private water: TilePos[];
   private holes: TileRef[];
   private habitat: HabitatTile[];
+  /** Sum of surfacing() over the habitat; updated whenever an insect is eaten. */
   private habitatTotal: number;
 
   constructor(
@@ -99,8 +114,8 @@ export class Night {
     this.water = waterSpots(this.g);
     this.holes = holes(this.g);
     this.habitat = findTiles(this.g, (t) => (def(t.type).insects || 0) > 0 && def(t.type).walkable !== false)
-      .map((o) => ({ ...o, w: def(o.t.type).insects! }));
-    this.habitatTotal = this.habitat.reduce((s, h) => s + h.w, 0);
+      .map((o) => ({ ...o, capacity: insectCapacity(o.t.type), insects: o.t.insects ?? 0 }));
+    this.habitatTotal = this.sumSurfacing();
     this.setupActors();
   }
 
@@ -169,6 +184,10 @@ export class Night {
     if (this.t >= this.duration) this.finish();
   }
 
+  private sumSurfacing(): number {
+    return this.habitat.reduce((s, h) => s + surfacing(h), 0);
+  }
+
   private spawnInsects(dt: number): void {
     if (!this.habitatTotal) return;
     this.spawnAcc += this.habitatTotal * INSECT_RATE * this.insectMult * dt;
@@ -177,11 +196,12 @@ export class Night {
       if (this.insects.length >= MAX_INSECTS) continue;
       let r = Math.random() * this.habitatTotal;
       let tile = this.habitat[0];
-      for (const h of this.habitat) { r -= h.w; if (r <= 0) { tile = h; break; } }
+      for (const h of this.habitat) { r -= surfacing(h); if (r <= 0) { tile = h; break; } }
       const kinds = PREY[tile.t.type] ?? ['beetle'];
       this.insects.push({
         x: tile.x + 0.15 + Math.random() * 0.7,
         y: tile.y + 0.15 + Math.random() * 0.7,
+        home: tile,
         kind: kinds[Math.floor(Math.random() * kinds.length)],
         age: 0, life: INSECT_LIFE * (0.6 + Math.random() * 0.8),
         dead: false, claimed: null, phase: Math.random() * Math.PI * 2,
@@ -327,6 +347,7 @@ export class Night {
         a.insect = null;
         if (ins && !ins.dead) {
           ins.dead = true;
+          this.countEaten(ins.home);
           a.ate++;
           a.hunger = Math.max(0, a.hunger - 0.13);
           a.state = 'eat';
@@ -362,6 +383,15 @@ export class Night {
       default:
         a.state = 'idle';
     }
+  }
+
+  /** One insect fewer on this tile, so fewer surface there for the rest of the night. */
+  private countEaten(h: HabitatTile): void {
+    if (!h.capacity) return;
+    const k = key(h.x, h.y);
+    this.eaten.set(k, (this.eaten.get(k) ?? 0) + 1);
+    h.insects = Math.max(0, h.insects - 1);
+    this.habitatTotal = this.sumSurfacing();
   }
 
   private follow(a: Actor, dt: number): void {

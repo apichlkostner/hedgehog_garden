@@ -1,7 +1,7 @@
 // Plays whole seasons with the real simulation. Seeded, so every run gives the same result.
 // For balance numbers rather than pass/fail, run `npm run sim`.
 import { describe, expect, it } from 'vitest';
-import { runSeason, stockGarden, type SeasonResult } from '../scripts/season';
+import { runSeason, SETTLED_NIGHT, stockGarden, type SeasonResult } from '../scripts/season';
 import { def, parseKey, tileAt } from '../src/garden';
 
 const SEEDS = [1, 2, 3];
@@ -40,7 +40,7 @@ describe('a whole season', () => {
 });
 
 // Balance guard: these fail if a change makes habitat stop mattering.
-// Bare gardens end with about 2 hedgehogs ready to hibernate, stocked ones with about 11.
+// Bare gardens end with about 3 hedgehogs ready to hibernate, stocked ones with about 11.
 describe('habitat matters', () => {
   it('brings many more visits', () => {
     expect(sum(stocked, (r) => r.visits)).toBeGreaterThan(2 * sum(bare, (r) => r.visits));
@@ -53,5 +53,23 @@ describe('habitat matters', () => {
   it('lets hedgehogs breed only where there are houses', () => {
     expect(sum(bare, (r) => r.hogletsBorn)).toBe(0);
     expect(sum(stocked, (r) => r.hogletsBorn)).toBeGreaterThan(0);
+  });
+});
+
+// Feedback guard: hunting must leave a mark on the insects, but never empty the garden.
+// From June on, a stocked garden's habitat is about 65 % full, a bare one's over 90 %.
+describe('insect populations settle', () => {
+  const settled = (rs: SeasonResult[]) => rs.flatMap((r) => r.insectFill.slice(SETTLED_NIGHT));
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+
+  it('between empty and full where many hedgehogs hunt', () => {
+    const fill = settled(stocked);
+    expect(mean(fill)).toBeGreaterThan(0.5);
+    expect(mean(fill)).toBeLessThan(0.8);
+    expect(Math.min(...fill)).toBeGreaterThan(0.35);
+  });
+
+  it('higher where few hedgehogs hunt', () => {
+    expect(mean(settled(bare))).toBeGreaterThan(mean(settled(stocked)) + 0.1);
   });
 });

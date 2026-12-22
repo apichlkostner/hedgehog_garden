@@ -174,6 +174,24 @@ through the game code, which keeps the code unchanged.
 **Cost.** The season guard depends on balance numbers and must be updated when balance is
 changed on purpose. Replacing a global is less explicit than an injected RNG.
 
+## 13. Insect populations: one number per habitat item
+
+**Decision.** Each placed habitat item stores one number, its insect population. It limits how
+many insects surface at night, drops by one for each insect eaten, and grows back logistically
+each morning. The lawn keeps a constant trickle, new items start a third full, and winter
+refills everything. The number of visitors does not depend on the populations.
+
+**Why.** It is the model's first feedback loop: hedgehogs share a limited food supply, so more
+habitat makes the garden robust. One number per tile fits the existing save and tile grid, and
+the night still changes no saved populations: `endNight()` applies them (decision 3). Starting a
+third full teaches that habitat needs time, and keeps replacing an item from refilling it.
+
+**Cost.** Two more constants to balance. Replacing an item that is less than a third full still
+saves a few nights of regrowth, for about half its price; that is accepted, as few tiles get
+that low. The lawn, about a third of the insects eaten in a stocked garden, stays outside the
+loop. Hedgehogs don't avoid a garden with few insects; letting visitor numbers react would be a
+second loop, and two loops with a delay can swing.
+
 ---
 
 ## Known limitations
