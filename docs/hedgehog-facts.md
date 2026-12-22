@@ -80,8 +80,9 @@ Other studies of winter survival are more hopeful: 66 % in southern Sweden and 8
    the region: Pro Igel calls it unlikely in Germany and not backed by data [9]. In Britain late
    litters are fairly common, though not all of them are second ones [29].
 5. **The mother raises them alone.** She nurses by day for about 6 weeks and forages at night [9].
-   Sources disagree on whether the young go foraging with her: Pro Igel says no [9], others say they
-   do from about 4 weeks [1] [29].
+   From about 3–4 weeks the young go foraging with her [1] [29], and after around ten days of that they wander
+   off on their own [49]. They still nurse in the nest during this time [49]. Whether every family does
+   this is disputed, see [below](#evidence-for-disputed-claims).
 
 | Age | Development |
 | --- | --- |
@@ -253,12 +254,13 @@ As of December 2026.
 | Hibernation weight | 500 g for young born this year, 800 g for adults | 500–600 g fits the young; healthy adults should weigh well over 1 kg |
 | Weight | New hedgehogs 380–620 g, at most 1,500 g; most adults 750–1,400 g in November, young rarely over 650 g | Fits. New ones are like one-year-olds and thin animals in spring; a well-fed adult weighs 900–1,500 g |
 | Weight over the year | Residents are heaviest in September | Heaviest just before hibernation: in autumn they eat much more, which the game leaves out |
+| New hedgehogs in autumn | From September on, all of them were born this year | Fits light ones: late-born young are short of time before winter [2]. In nature adults turn up too |
 | Winter | Costs a quarter of the weight | About 14–40 % |
 | Night temperature | 14 °C in July to 2 °C in November on average, each night up to 4 °C warmer or colder | Fits the average minimums in Lower Bavaria [48]; real nights vary more |
 | Litters | June to September, about 70 % of the young from August on; 2–4 young | Months fit Germany, where it is about 80 %; 4–5 young on average |
 | Place of birth | Only in a hedgehog house | Any good, undisturbed nest |
 | Hoglets leave | At 450 g | At 6 weeks, about 300 g |
-| Mother and young | Hoglets find their own food from the first night. If the mother is rescued, they are all fetched too | She nurses them for about 6 weeks, up to about 300 g. After that the young manage alone |
+| Mother and young | Hoglets go out alone and find their own food from the first night. If the mother is rescued, they are all fetched too | She nurses them for about 6 weeks, up to about 300 g, and takes them foraging for the last 10 days or so. After that they manage alone |
 | Father | Not modelled | Right: he takes no part |
 | Prey | Worms, beetles, caterpillars, slugs, woodlice, earwigs | Mostly fits. Woodlice are rarely eaten; millipedes are common prey and missing. Slugs are eaten by most, amount uncertain |
 | Fence hole | 13 cm | Fits |
@@ -275,6 +277,7 @@ What the sources say on the points most likely to be questioned, and how firm th
 | Slugs give little food | About 4 % of the weight (Yalden 1976), 1.3–5.6 % of the energy in four studies [14] | Fair. Yalden himself notes that East Anglian hedgehogs eat very few slugs, and soft prey is easily missed in stomachs |
 | Beetles, caterpillars and earthworms are the main prey | Caterpillars, scarab beetles and earthworms made up 55 % of the food in Yalden's stomachs | Second-hand: we could not open the paper. Diet varies a lot by place and season |
 | Mealworms and peanuts are harmful | Calcium to phosphorus about 1:10 in mealworms and 1:7 in peanuts, against about 1:1 needed. Rescues report more weak bones [16] | Plausible and widely advised, but based on carers' experience, not on a controlled study. One German source accepts mealworms as a small extra [15] |
+| Hoglets go foraging with their mother | Hedgehog Street: from 3–4 weeks, for around ten days [49]. Wildlife Online agrees, and shows a photo of hoglets following their mother at 6–7 weeks [29]. Pro Igel: she neither goes with them nor shows them how to find food [9] | Firm that it happens: it is seen and photographed, and night cameras film it, also with larger hoglets. So it is not only a family moving out of a disturbed nest. Open how common it is, and walking in single file may be the exception [29]. We found no study that measured it |
 | Rat poison reaches most hedgehogs | Residues in 62 of 100 animals in England and in all 128 in Belgium [30] | Firm for exposure. No signs of deadly bleeding were found in the English animals |
 | Slug pellets harm hedgehogs | Three deaths suspected in the UK between 1976 and 1986; in a trial, animals ate up to 200 poisoned slugs without signs; no slug poison found in 100 English animals [30] | Weak. The case against pellets rests on lost prey and on caution |
 | Starving hedgehogs must be fed slowly at first | Pro Igel advises very small portions because of the circulation [35]. The Igelzentrum gives "refeeding syndrome" as the reason, a dangerous shift of blood salts, but cites only studies on people and a dog [36] | Fair for the advice, open for the reason: we found no study on hedgehogs. Being a predator does not rule it out, since it is documented in starved cats [36]. A diet low in carbohydrates may lower the risk [36] |
@@ -338,3 +341,4 @@ study in [44]; the summary page only for [21].
 46. [Wang 2012](https://onlinelibrary.wiley.com/doi/10.5402/2012/673050) (0.754, from a model of the organs); on the debate: [Data from necropsy studies](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC1262780/)
 47. [Metabolism and thermoregulation in the eastern hedgehog](https://link.springer.com/article/10.1007/BF00714589) (abstract only)
 48. Wikipedia: [Fürstenzell](https://en.wikipedia.org/wiki/F%C3%BCrstenzell) (average daily minimum 1991–2020, from the World Meteorological Organization)
+49. Hedgehog Street: [Hoglets](https://www.hedgehogstreet.org/about-hedgehogs/hoglets/) and [The hedgehog lifecycle](https://www.hedgehogstreet.org/hedgehog-lifecycle/)
