@@ -122,3 +122,5 @@ Undecided. No order, no promise.
 - 2026-12-22: Realistic weights, birth months and night temperature. A night costs weight according to body
   weight and temperature, so weight levels off by itself. Winter goals of 500 g for this year's young and
   800 g for adults, a quarter lost over the winter, and most litters in August and September.
+- 2026-12-23: Simulation data for plots: `npm run sim:csv` writes one row per night and one per
+  hedgehog and night as CSV files.

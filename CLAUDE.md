@@ -9,6 +9,7 @@ A cozy browser game. By day the player builds a garden on a tile grid; by night 
 - `npm run build`: type-check plus a production build to `dist/`
 - `npm test`: run the Vitest suite in `tests/` once (`npm run test:watch` re-runs on change)
 - `npm run sim [-- seeds]`: balance report, a bare garden vs a well-stocked one (with and without its pond ramp), averaged over seeded seasons
+- `npm run sim:csv [-- seeds]`: the same seasons as `nights.csv` and `hedgehogs.csv` in `sim-output/` (git-ignored), for plots; columns are in README.md
 
 After a change, run `npm run typecheck` and `npm test`. For a change to the simulation or balance, also run `npm run sim`.
 
@@ -48,7 +49,7 @@ Simulation constants are at the top of `night.ts`. Weight gain per bug and per m
   - `endNight()` reads only `night.actors` and `night.eaten`: test its rules with `fakeNight()` and `hog()` from `tests/helpers.ts` instead of running a night.
   - Randomness: the code calls `Math.random` directly. In tests, use `fixRandom(v)` or `seedRandom(seed)` from the helpers (restored by `vi.restoreAllMocks()` in `afterEach`). Don't thread an RNG through game code for tests.
   - `localStorage` does not exist in Node: stub it with `vi.stubGlobal` (see the save/load tests).
-- **Season simulation (no browser).** `scripts/season.ts` has `runSeason(seed, setup)`; `withSeed()` and `stockGarden()` are in `src/demo.ts`, shared with the demo mode; `npm run sim` prints averages for a bare and a stocked garden, and the stocked one without its ramp. For one-off experiments, import these from a scratchpad script and run it with `npx tsx`. Log events and report lines are `Msg` objects; format them with `en.log[m.key](m.params)` if you want to read them. Without `setNamePool()` hedgehogs are named `🦔 1`, `🦔 2`, … .
+- **Season simulation (no browser).** `scripts/season.ts` has `runSeason(seed, setup, onNight)`, where the optional `onNight` gets a `NightLog` after each night; `withSeed()` and `stockGarden()` are in `src/demo.ts`, shared with the demo mode; `npm run sim` prints averages for a bare and a stocked garden, and the stocked one without its ramp. For one-off experiments, import these from a scratchpad script and run it with `npx tsx`. Log events and report lines are `Msg` objects; format them with `en.log[m.key](m.params)` if you want to read them. Without `setNamePool()` hedgehogs are named `🦔 1`, `🦔 2`, … .
 - **Demo mode (dev server only).** `?demo` shows the stocked garden with every item by day, `?demo&night=0.4` the night played to 40 % and paused (0 to below 1); `&seed=7` gives another variation; `&steep` leaves out the pond's ramp (`?demo&steep&seed=6&night=0.39` shows a rescue; balance changes may shift it); `&family` stops where a mother has just fallen in, before the drone searches for her hoglets, and finds a fitting seed by itself. The picture is still and the same on every load, so before/after screenshots can be compared. The demo never reads or writes the saved game. `main.ts` guards it with `import.meta.env.DEV`; keep that out of `demo.ts`, which also runs in Node.
 - **Screenshots.**
   - Chromium is a snap. It cannot write to `/tmp`, so save screenshots in a folder under `$HOME` and delete it afterwards.
