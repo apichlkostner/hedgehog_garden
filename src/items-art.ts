@@ -2,7 +2,7 @@
 // which paints most of it only once into its cached layer. Positions are garden pixels.
 import { TILE as T, tileAt } from './garden';
 import type { Garden } from './types';
-import { type Ctx, type Rgb, blob, circle, ellipse, hair, mix, rng, shade } from './draw';
+import { type Ctx, type Rgb, blob, circle, hair, mix, rng, shade } from './draw';
 
 /** Flat things, drawn first: grass blades, fences and holes, flower beds, pond rims. */
 export function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
@@ -33,8 +33,8 @@ export function drawObject(ctx: Ctx, g: Garden, x: number, y: number): void {
     case 'leaves': return drawLeaves(ctx, px, py, r);
     case 'compost': return drawCompost(ctx, px, py, r);
     case 'water': return drawDish(ctx, px, py);
-    case 'food': return drawBowl(ctx, px, py);
-    case 'house': return drawHouse(ctx, px, py);
+    case 'food': return drawBowl(ctx, px, py, r);
+    case 'house': return drawHouse(ctx, px, py, r);
   }
 }
 
@@ -226,20 +226,58 @@ function drawLeaves(ctx: Ctx, px: number, py: number, r: () => number): void {
   }
 }
 
-function drawCompost(ctx: Ctx, px: number, py: number, r: () => number): void {
-  ctx.fillStyle = '#8a6239';
-  ctx.fillRect(px + 2, py + 2, T - 4, T - 4);
-  ctx.fillStyle = '#3e2a1a';
-  ctx.fillRect(px + 4, py + 4, T - 8, T - 8);
-  for (let i = 0; i < 14; i++) {
-    ctx.fillStyle = ['#5a3d24', '#2c1d10', '#6d8a3a', '#a07a3a'][Math.floor(r() * 4)];
-    circle(ctx, px + 5 + r() * 14, py + 5 + r() * 14, 0.8 + r() * 1.2);
+/** A wooden board with grain along its longer side, lit at the top or left edge. */
+function board(ctx: Ctx, x: number, y: number, w: number, h: number, color: Rgb, r: () => number): void {
+  const across = w >= h; // grain runs horizontally
+  const long = across ? w : h, wide = across ? h : w;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.fillStyle = shade(color);
+  ctx.fill();
+  ctx.clip();
+  const streaks = Math.round((long * wide) / 7);
+  for (let i = 0; i < streaks; i++) {
+    const a = r() * long - 2, b = r() * wide;
+    hair(ctx, x + (across ? a : b), y + (across ? b : a), across ? 0 : Math.PI / 2, 3 + r() * 6, 0.35,
+      shade(color, 0.78 + r() * 0.42));
   }
-  ctx.strokeStyle = '#6a4826';
-  ctx.lineWidth = 1;
-  for (let i = 1; i < 4; i++) {
-    ctx.beginPath(); ctx.moveTo(px + 2, py + 2 + i * 5); ctx.lineTo(px + 4, py + 2 + i * 5); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(px + T - 4, py + 2 + i * 5); ctx.lineTo(px + T - 2, py + 2 + i * 5); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,235,200,0.22)';
+  if (across) ctx.fillRect(x, y, w, 0.6); else ctx.fillRect(x, y, 0.6, h);
+  ctx.fillStyle = 'rgba(30,16,6,0.45)';
+  if (across) ctx.fillRect(x, y + h - 0.6, w, 0.6); else ctx.fillRect(x + w - 0.6, y, 0.6, h);
+  ctx.restore();
+}
+
+function drawCompost(ctx: Ctx, px: number, py: number, r: () => number): void {
+  const wood: Rgb = [146, 110, 74];
+  ctx.fillStyle = '#3a281a';
+  ctx.fillRect(px + 3, py + 3, 18, 18);
+  // Crumbs of earth, lighter towards the top of the heap
+  for (let i = 0; i < 130; i++) {
+    const x = px + 4.5 + r() * 15, y = py + 4.5 + r() * 15;
+    const height = 1 - Math.hypot(x - px - 12, y - py - 12) / 11;
+    blob(ctx, x, y, 0.5 + r() * 0.7, 0.4 + r() * 0.5, shade([98, 70, 46], 0.55 + height * 0.5 + r() * 0.3), r() * 3);
+  }
+  // Kitchen and garden scraps
+  const scraps: Rgb[] = [[122, 150, 70], [94, 124, 56], [190, 146, 76], [170, 92, 48]];
+  for (let i = 0; i < 13; i++) {
+    const color = scraps[Math.floor(r() * scraps.length)];
+    leaf(ctx, px + 6 + r() * 11, py + 6 + r() * 11, r() * 6.3, 2.5 + r() * 1.8, 1.1, shade(color, 0.8 + r() * 0.3));
+  }
+  for (let i = 0; i < 5; i++) hair(ctx, px + 6 + r() * 11, py + 6 + r() * 11, r() * 3, 3, 0.35, '#c9ab6a');  // straw
+  for (let i = 0; i < 2; i++) blob(ctx, px + 7 + r() * 10, py + 7 + r() * 10, 0.9, 0.7, '#e9e0cf', r() * 3);  // eggshell
+  // The box: its inner shadow, four boards and the corner posts
+  ctx.fillStyle = 'rgba(15,8,4,0.45)';
+  ctx.fillRect(px + 4, py + 4, 16, 1.6);
+  ctx.fillRect(px + 4, py + 4, 1.6, 16);
+  board(ctx, px + 2, py + 1.5, 2.6, 21, wood, r);
+  board(ctx, px + 19.4, py + 1.5, 2.6, 21, wood, r);
+  board(ctx, px + 1.5, py + 2, 21, 2.6, wood, r);
+  board(ctx, px + 1.5, py + 19.4, 21, 2.6, wood, r);
+  for (const [cx, cy] of [[1.3, 1.3], [19.1, 1.3], [1.3, 19.1], [19.1, 19.1]]) {
+    board(ctx, px + cx, py + cy, 3.6, 3.6, [168, 130, 90], r);
+    blob(ctx, px + cx + 1.8, py + cy + 1.8, 0.45, 0.45, '#4a3a2c');
   }
 }
 
@@ -311,59 +349,110 @@ export function drawPondWater(ctx: Ctx, g: Garden, x: number, y: number): void {
 }
 
 function drawDish(ctx: Ctx, px: number, py: number): void {
+  // A shallow glazed clay dish
   const cx = px + 12, cy = py + 12;
-  ctx.fillStyle = '#b8bcc2'; circle(ctx, cx, cy, 7);
-  ctx.fillStyle = '#4a90d0'; circle(ctx, cx, cy, 5);
-  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ellipse(ctx, cx - 1.8, cy - 1.8, 1.8, 1);
+  const glaze = ctx.createLinearGradient(cx - 6, cy - 6, cx + 6, cy + 6);
+  glaze.addColorStop(0, '#d9d2c2');
+  glaze.addColorStop(1, '#8f877a');
+  blob(ctx, cx, cy, 7.4, 7.4, '#6f675b');
+  blob(ctx, cx - 0.15, cy - 0.15, 7.1, 7.1, glaze);
+  blob(ctx, cx, cy, 5.7, 5.7, '#5c5a52');            // inner wall, in the shade at the top left
+  const water = ctx.createRadialGradient(cx + 1.2, cy + 1.4, 0.5, cx, cy, 5.6);
+  water.addColorStop(0, '#8dbccb');
+  water.addColorStop(0.7, '#4f8aa6');
+  water.addColorStop(1, '#386a86');
+  blob(ctx, cx + 0.3, cy + 0.35, 5.2, 5.2, water);
+  blob(ctx, cx - 1.7, cy - 1.9, 1.9, 0.8, 'rgba(255,255,255,0.65)', -0.7);
+  ctx.strokeStyle = 'rgba(225,242,248,0.4)';
+  ctx.lineWidth = 0.35;
+  ctx.beginPath();
+  ctx.arc(cx + 0.6, cy + 0.8, 2.8, 0.1, 2.2);
+  ctx.stroke();
 }
 
-function drawBowl(ctx: Ctx, px: number, py: number): void {
+function drawBowl(ctx: Ctx, px: number, py: number, r: () => number): void {
   const cx = px + 12, cy = py + 12;
-  ctx.fillStyle = '#7a6a55';
-  ctx.fillRect(px + 2, py + 2, T - 4, T - 4);
-  ctx.fillStyle = '#9b8a70';
-  ctx.fillRect(px + 3, py + 3, T - 6, T - 6);
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; circle(ctx, cx + 1, cy + 1.5, 7);
-  ctx.fillStyle = '#c0453a'; circle(ctx, cx, cy, 7);
-  ctx.fillStyle = '#7d2820'; circle(ctx, cx, cy, 5.2);
+  // A stone slab with worn corners
+  ctx.fillStyle = '#6d675c';
+  ctx.beginPath(); ctx.roundRect(px + 2, py + 2, 20, 20, 2.5); ctx.fill();
+  ctx.fillStyle = '#a39c8c';
+  ctx.beginPath(); ctx.roundRect(px + 2.2, py + 2.2, 19, 19, 2.3); ctx.fill();
+  for (let i = 0; i < 90; i++) {
+    blob(ctx, px + 3 + r() * 17.5, py + 3 + r() * 17.5, 0.3 + r() * 0.5, 0.3 + r() * 0.3,
+      shade([163, 156, 140], 0.8 + r() * 0.35), r() * 3);
+  }
+  // Terracotta bowl
+  blob(ctx, cx + 1, cy + 1.4, 7.4, 7.2, 'rgba(30,22,14,0.4)');
+  const clay = ctx.createLinearGradient(cx - 6, cy - 6, cx + 6, cy + 6);
+  clay.addColorStop(0, '#dc9468');
+  clay.addColorStop(1, '#9a5232');
+  blob(ctx, cx, cy, 7, 7, clay);
+  blob(ctx, cx, cy, 5.6, 5.6, '#5f3020');
+  blob(ctx, cx + 0.4, cy + 0.5, 5, 5, '#83472e');
 }
 
 export function drawPellets(ctx: Ctx, x: number, y: number, n: number, seed: number): void {
   const r = rng(seed * 0.77);
   const cx = x * T + 12, cy = y * T + 12;
-  ctx.fillStyle = '#9a6a3a';
-  for (let i = 0; i < n * 3; i++) {
-    const a = r() * Math.PI * 2, d = r() * (1 + n * 0.8);
-    circle(ctx, cx + Math.cos(a) * d, cy + Math.sin(a) * d, 1.2);
+  for (let i = 0; i < n * 5; i++) {
+    const a = r() * Math.PI * 2, d = r() * (1 + n * 0.75), turn = r() * 3, tone = 0.85 + r() * 0.35;
+    const fx = cx + Math.cos(a) * d, fy = cy + Math.sin(a) * d;
+    blob(ctx, fx + 0.2, fy + 0.3, 1.15, 0.85, '#4a2c1a', turn);
+    blob(ctx, fx, fy, 1.05, 0.75, shade([166, 116, 70], tone), turn);
   }
 }
 
-function drawHouse(ctx: Ctx, px: number, py: number): void {
+function drawHouse(ctx: Ctx, px: number, py: number, r: () => number): void {
   // The walls stand on the lower part of the tile; the roof rises above the tile.
-  ctx.fillStyle = '#9c6b3c';
-  ctx.fillRect(px + 3, py + 6, T - 6, T - 7);
-  ctx.fillStyle = 'rgba(0,0,0,0.15)';               // right wall in shade
-  ctx.fillRect(px + T - 8, py + 6, 5, T - 7);
-  const apex = py - 5, eaves = py + 11;
-  ctx.fillStyle = '#6e4423';
-  ctx.beginPath();
-  ctx.moveTo(px, eaves - 2); ctx.lineTo(px + 12, apex); ctx.lineTo(px + T, eaves - 2);
-  ctx.lineTo(px + T, eaves); ctx.lineTo(px, eaves);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255,220,170,0.15)';         // left slope in the light
-  ctx.beginPath();
-  ctx.moveTo(px, eaves - 2); ctx.lineTo(px + 12, apex); ctx.lineTo(px + 12, eaves); ctx.lineTo(px, eaves);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(30,15,5,0.4)';            // shingle rows
-  ctx.lineWidth = 0.6;
-  for (let y = eaves - 4; y > apex + 3; y -= 4) {
-    const half = (12 * (y - apex)) / (eaves - 2 - apex);
-    ctx.beginPath(); ctx.moveTo(px + 12 - half + 1, y); ctx.lineTo(px + 12 + half - 1, y); ctx.stroke();
+  const wall: Rgb = [168, 126, 84], shingle: Rgb = [122, 84, 58];
+  for (let i = 0; i < 4; i++) board(ctx, px + 3, py + 7 + i * 4, 18, 4.05, wall, r);
+  ctx.fillStyle = 'rgba(25,12,4,0.3)';
+  ctx.fillRect(px + 3, py + 10, 18, 2.4);            // shade under the eaves
+  ctx.fillStyle = 'rgba(25,12,4,0.18)';
+  ctx.fillRect(px + 17, py + 7, 4, 16);              // right side away from the light
+  // Entrance: a frame, the dark inside, some leaves the hedgehog carried in
+  const door = (rad: number, fill: string): void => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(px + 12, py + 18.5, rad, Math.PI, 0);
+    ctx.lineTo(px + 12 + rad, py + 23); ctx.lineTo(px + 12 - rad, py + 23);
+    ctx.fill();
+  };
+  door(5, '#7a5434');
+  door(4.1, '#1b110a');
+  for (let i = 0; i < 7; i++) {
+    leaf(ctx, px + 8.5 + r() * 6, py + 22 + r() * 1.2, -r() * 3, 2.4, 0.9, shade(AUTUMN[Math.floor(r() * AUTUMN.length)], 0.85));
   }
-  ctx.fillStyle = '#1e140c';
+  // Roof: rows of single shingles, from the eaves up, so that each row covers the one below
+  const apex = py - 5, eaves = py + 11, rows = 5;
+  ctx.save();
   ctx.beginPath();
-  ctx.arc(px + 12, py + T - 1, 4.5, Math.PI, 0);
+  ctx.moveTo(px + 12, apex); ctx.lineTo(px + 24.6, eaves - 1.6); ctx.lineTo(px + 24.6, eaves);
+  ctx.lineTo(px - 0.6, eaves); ctx.lineTo(px - 0.6, eaves - 1.6);
+  ctx.fillStyle = shade(shingle, 0.5);
   ctx.fill();
+  ctx.clip();
+  for (let row = 0; row < rows; row++) {
+    const y = eaves - 3.4 - row * 3.2;
+    for (let i = 0; i < 9; i++) {
+      const x = px - 2 + i * 3.2 - (row % 2) * 1.6;
+      const side = x + 1.6 < px + 12 ? 1.12 : 0.82;  // the left slope lies in the light
+      ctx.fillStyle = 'rgba(30,16,8,0.55)';
+      ctx.beginPath(); ctx.roundRect(x, y, 3.1, 3.9, [0, 0, 1.2, 1.2]); ctx.fill();
+      ctx.fillStyle = shade(shingle, side * (0.86 + r() * 0.28));
+      ctx.beginPath(); ctx.roundRect(x + 0.1, y - 0.3, 2.8, 3.7, [0, 0, 1.1, 1.1]); ctx.fill();
+    }
+  }
+  for (let i = 0; i < 45; i++) {                      // moss creeping up from the eaves
+    const x = px + r() * 24;
+    blob(ctx, x, eaves - 0.5 - r() * r() * 7, 0.7, 0.5, shade([112, 138, 66], 0.8 + r() * 0.35));
+  }
+  ctx.restore();
+  ctx.strokeStyle = shade(shingle, 1.25);             // ridge and edges
+  ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(px - 0.4, eaves - 1.8); ctx.lineTo(px + 12, apex); ctx.stroke();
+  ctx.strokeStyle = shade(shingle, 0.7);
+  ctx.beginPath(); ctx.moveTo(px + 12, apex); ctx.lineTo(px + 24.4, eaves - 1.8); ctx.stroke();
 }
 
 function drawFence(ctx: Ctx, px: number, py: number, vertical: boolean, r: () => number): void {
