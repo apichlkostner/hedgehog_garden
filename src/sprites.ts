@@ -2,8 +2,7 @@
 // only copied to the screen. So far the European hedgehog, seen from above and facing right.
 // Units are the garden's pixels (TILE = 24) with the origin at the hedgehog's centre.
 
-type Ctx = CanvasRenderingContext2D;
-type Rgb = [number, number, number];
+import { type Ctx, blob, hair, mix, rng, shade } from './draw';
 
 /** Side length of the square a hedgehog sprite covers, at size 1. */
 export const HOG_SPRITE = 34;
@@ -12,7 +11,7 @@ const POSES = 5;
 /** Sprites are drawn larger than shown, so they stay smooth when rotated. */
 const OVERSAMPLE = 2;
 /** Fixed, so the spines stay in place from one pose to the next. */
-const SEED = 23758;
+const SEED = 1.10629e-5;
 const SPINES = 110;
 
 const cache = new Map<string, HTMLCanvasElement>();
@@ -40,36 +39,6 @@ export function hedgehogSprite(hoglet: boolean, step: number, pxScale: number): 
     cache.set(id, sprite);
   }
   return sprite;
-}
-
-// ---------------------------------------------------------------- helpers
-
-function rng(seed: number): () => number {
-  let s = seed;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
-}
-
-const mix = (a: Rgb, b: Rgb, t: number): Rgb =>
-  [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-
-const css = (c: Rgb, light = 1): string =>
-  `rgb(${c.map((v) => Math.round(Math.min(255, v * light))).join(',')})`;
-
-function blob(ctx: Ctx, x: number, y: number, rx: number, ry: number, fill: string | CanvasGradient, rot = 0): void {
-  ctx.fillStyle = fill;
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-/** One hair (or claw, or whisker) from a point in a direction. */
-function hair(ctx: Ctx, x: number, y: number, ang: number, len: number, width: number, color: string): void {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
-  ctx.stroke();
 }
 
 // ---------------------------------------------------------------- hedgehog
@@ -109,7 +78,7 @@ function paintFurFringe(ctx: Ctx, r: () => number): void {
   for (let i = 0; i < 400; i++) {
     const a = r() * Math.PI * 2;
     const c = Math.cos(a), s = Math.sin(a);
-    const color = css(mix([104, 76, 53], [186, 152, 112], r()));
+    const color = shade(mix([104, 76, 53], [186, 152, 112], r()));
     hair(ctx, -1.6 + c * 8.4, s * 6.2, Math.atan2(s * 1.1, c - 0.5), 0.9 + r() * 1.1, 0.25, color);
   }
 }
@@ -138,7 +107,7 @@ function paintHead(ctx: Ctx, r: () => number): void {
   for (let i = 0; i < 230; i++) {
     const x = -1.5 + r() * 7, y = (r() - 0.5) * 7;
     const dark = Math.min(1, Math.max(0, x / 9 + (r() - 0.5) * 0.6));
-    hair(ctx, x, y, Math.PI + Math.atan2(-y * 0.5, 3), 0.8, 0.2, css(mix([226, 196, 152], [92, 63, 44], dark)));
+    hair(ctx, x, y, Math.PI + Math.atan2(-y * 0.5, 3), 0.8, 0.2, shade(mix([226, 196, 152], [92, 63, 44], dark)));
   }
   ctx.restore();
 
@@ -177,10 +146,10 @@ function paintSpines(ctx: Ctx, r: () => number, hoglet: boolean): void {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(ang);
-    spinePart(ctx, len, -0.05, 1.04, 0.75, css([44, 31, 23], light)); // edge that separates the spines
-    spinePart(ctx, len, 0, 0.5, 0.43, css([160, 128, 92], light));
-    spinePart(ctx, len, 0.5, 0.74, 0.48, css([80, 56, 40], light));
-    spinePart(ctx, len, 0.74, 1, 0.58, css([240, 220, 186], light));
+    spinePart(ctx, len, -0.05, 1.04, 0.75, shade([44, 31, 23], light)); // edge that separates the spines
+    spinePart(ctx, len, 0, 0.5, 0.43, shade([160, 128, 92], light));
+    spinePart(ctx, len, 0.5, 0.74, 0.48, shade([80, 56, 40], light));
+    spinePart(ctx, len, 0.74, 1, 0.58, shade([240, 220, 186], light));
     ctx.restore();
   }
 }
@@ -203,6 +172,6 @@ function paintForehead(ctx: Ctx, r: () => number, head: number): void {
     const y = (r() - 0.5) * 8.4 * head;
     const x = 6.4 - Math.abs(y) * 0.32 + (r() - 0.5) * 1.3;
     const ang = Math.PI + Math.atan2(-y * 0.35, 3) + (r() - 0.5) * 0.5;
-    hair(ctx, x, y, ang, 0.9 + r() * 0.5, 0.2, css(mix([232, 203, 160], [150, 112, 78], r())));
+    hair(ctx, x, y, ang, 0.9 + r() * 0.5, 0.2, shade(mix([232, 203, 160], [150, 112, 78], r())));
   }
 }
