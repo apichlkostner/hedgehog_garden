@@ -6,6 +6,7 @@
 | [architecture.md](architecture.md) | Modules and layers, records versus actors, the flow of a day and a night, main loop, rendering, coordinates, languages and saving |
 | [algorithms.md](algorithms.md) | How the simulation works: pathfinding, insect spawning, visitor numbers, the hedgehog AI state machine and the morning rules |
 | [design-decisions.md](design-decisions.md) | The main choices, why they were made, what they cost, and known limitations |
+| [hedgehog-facts.md](hedgehog-facts.md) | Facts about real European hedgehogs with sources: body, year, young, food, diseases, garden dangers, how to help, and how the game compares |
 | [roadmap.md](roadmap.md) | What we are working on now, what comes next, open ideas, and what is done |
 
 Reading order for someone new to the code: concept → architecture → algorithms. Read the

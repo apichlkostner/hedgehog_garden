@@ -10,7 +10,19 @@ Nothing in progress.
 
 ## Next
 
-Nothing decided yet.
+Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested
+order; the design of each is still to be agreed.
+
+1. **Safe and unsafe ponds.** A new pond has steep sides until the player adds a ramp. A
+   hedgehog that falls in is rescued and misses the rest of the season; it does not die.
+2. **Realistic weights and birth months.** Heavier adults (about 900–1,500 g when well fed) and
+   most litters in late summer, so that late-born young are short of time before winter.
+   Shifts the balance: re-tune with `npm run sim`.
+3. **More garden dangers.** Light wells, cellar stairs, robotic mowers and slug pellets, each
+   with its simple fix, built on the same rule as the pond.
+4. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
+   earthworms carry worms, insects are safer, and crowded or dirty feeding places spread
+   disease. More insect habitat then means healthier hedgehogs. The largest step.
 
 ## Ideas
 
@@ -26,9 +38,8 @@ Undecided. No order, no promise.
 - **Weather.** Rain brings worms and slugs, dry spells make water essential, cold nights
   cost more weight. A weather state per night in `GameState`, multipliers next to the
   month calendar in `game.ts`.
-- **Encounters and risks.** Males competing at feeders, courtship, injuries, illness,
-  hazards such as slug pellets. Interactions between actors in `night.ts`; the most work
-  for the AI.
+- **Encounters.** Males competing at feeders, courtship. Interactions between actors in
+  `night.ts`; the most work for the AI. (Dangers and illness are under *Next*.)
 - **Better sim statistics.** `npm run sim` reports averages only. Add how often a season
   goes badly, the spread between seeds, and later sweeps of one parameter over a range.
 
