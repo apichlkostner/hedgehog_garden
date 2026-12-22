@@ -61,9 +61,11 @@ shows its consequences.
 
 A season runs from **April to November**, three nights per month, 24 nights in all.
 Insects follow the season: few in spring and late autumn, most in midsummer.
+Each night has its own temperature, shown next to the date: mild in summer, near freezing in November.
 
-The season goal is the hedgehogs' **weight**. To survive hibernation a hedgehog needs
-**600 g** by the end of November. Those that reach it hibernate and come back next year;
+The season goal is the hedgehogs' **weight**. To survive hibernation an adult
+needs **800 g** by the end of November, a young one born this year **500 g**. Those that reach it hibernate
+and come back next year, a quarter lighter;
 lighter ones are taken to a rescue centre and leave the game. The exception are light ones already
 there after falling into a pond: they are fed up over the winter and return in spring. Then a new year starts with
 the same garden and these hedgehogs.
@@ -85,9 +87,12 @@ the garden's habitat; feeding stations are a backup that a hungry hedgehog uses 
 smells no insects nearby. Coins reward hedgehogs that went home fed and watered, so the
 player is paid for looking after them rather than for building.
 
-**Hoglets.** In June and July, a well-fed female living in a hedgehog house may have a
-litter. The hoglets start small and gain weight faster than adults. Raising them to
-600 g before winter is the hardest goal in the game.
+**Weight.** A hedgehog gains what it eats and loses what the night costs: more if it is heavy, and more
+if the night is cold. So its weight levels off by itself, higher the better the garden feeds it.
+
+**Hoglets.** From June to September, a well-fed female living in a hedgehog house may have a
+litter. Most come in August and September, as in nature. Early hoglets have months to grow, late ones
+must hurry: of those born in September only about half reach 500 g before winter.
 
 ## Garden items
 
@@ -147,7 +152,7 @@ nests, plus a capped amount for water and food) decides how many visitors come e
   feed hedgehogs better than a lawn full of feeding stations. Water and food help, but
   their effect on attractiveness is capped.
 - **Individuals matter.** Hedgehogs have names and come back; the player follows their
-  weight over the season and cares whether *Bramble* makes it to 600 g.
+  weight over the season and cares whether *Bramble* is heavy enough for the winter.
 - **Watching is the reward.** The night is a small nature documentary of the player's own
   making. The player can't intervene, only prepare.
 - **Gentle stakes.** A hedgehog that is too light is not killed but taken to a rescue

@@ -73,7 +73,7 @@ are drawn.
 | `types.ts` | Shared data types: `Tile`, `Garden`, `TileDef`, `HedgehogRecord`, `LogEntry`, `GameState` |
 | `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items and pond ramps, and spatial queries (`findTiles`, `waterSpots`, `pondIsSafe`, `nestSites`, `attractiveness`, `insectCapacity`) |
 | `pathfinding.ts` | `findPath()`: A* on the tile grid |
-| `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight thresholds |
+| `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs |
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
 | `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, save and load |
@@ -100,6 +100,7 @@ classDiagram
         coins
         night
         year
+        temperature
         hedgehogs: HedgehogRecord[]
         nextId
         log: LogEntry[]
@@ -108,7 +109,8 @@ classDiagram
         id, name, sex
         weight, visits
         nest: "x,y" or null
-        hoglet, mother, hadLitter
+        hoglet, bornThisYear
+        mother, hadLitter
         awayNights
         last: result of last night
     }
@@ -206,7 +208,7 @@ sequenceDiagram
    `done = true`.
 3. **Morning.** `endNight()` in `game.ts` is the only place where a night changes
    persistent state: weight, visits, coins, new residents, grown-up hoglets, litters,
-   rescues, and at the end of November the season result. It returns a `NightReport` for the UI.
+   rescues, the next night's temperature, and at the end of November the season result. It returns a `NightReport` for the UI.
 
 `Night` itself only writes to the records in two small ways: it adds newly met hedgehogs
 to `game.hedgehogs`, and it sets `rec.nest` when a visitor moves into a free nest.

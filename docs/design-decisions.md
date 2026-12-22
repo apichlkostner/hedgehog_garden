@@ -213,6 +213,20 @@ the coins that suffer, not the number of hedgehogs ready for winter.
 
 ---
 
+## 15. Weight: a loss that grows with weight, instead of a cap
+
+**Decision.** A night costs a hedgehog weight according to its size and the temperature
+(`nightlyLoss()`), instead of a fixed amount. This year's young have their own winter goal and burn more
+above 500 g. `bornThisYear` is saved for that; the goal itself is computed.
+
+**Why.** With a fixed loss, a well-fed hedgehog gains the same every night and ends at the maximum
+weight. With a loss that grows with weight, it levels off by itself, at a weight that shows how good the
+garden is. The formula follows nature, so the temperature could be added without another rule.
+
+**Cost.** Weights are harder to predict than with a fixed number per night. The formula alone let some
+early-born young reach over 800 g, so they need the extra cost, which is tuned and not measured. The big
+appetite of autumn is not modelled: residents are heaviest in September.
+
 ## Known limitations
 
 Trade-offs that follow from the decisions above and may be worth revisiting:

@@ -6,15 +6,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**Realistic weights, birth months and night temperature.** Based on
-[hedgehog-facts.md](hedgehog-facts.md). Weight levels off by itself: food eaten minus a loss that
-depends on body weight and the night's temperature. Goals for winter: 500 g for this year's young,
-800 g for adults; most litters in August and September.
-
-1. Night temperature and weight model.
-2. This year's young, winter goals, winter loss and birth months; tune the balance.
-3. Display: temperature next to the date, weight bar, report, size of the sprites, family demo.
-4. Documentation.
+Nothing in progress.
 
 ## Next
 
@@ -43,9 +35,11 @@ Undecided. No order, no promise.
 - **Hedgehog bodies and minds.** Hunger, thirst and energy instead of weight alone;
   memory of good spots across nights; a home range. New fields in `HedgehogRecord`, read by
   the AI in `night.ts`.
-- **Weather.** Rain brings worms and slugs, dry spells make water essential, cold nights
-  cost more weight. A weather state per night in `GameState`, multipliers next to the
-  month calendar in `game.ts`.
+- **Weather.** Rain brings worms and slugs, dry spells make water essential, and few insects are
+  out on a cold night. Goes next to the night temperature in `GameState`, which only affects
+  weight so far.
+- **Autumn appetite.** Hedgehogs eat much more before winter. In the game residents are heaviest in
+  September and lose a little until November.
 - **Encounters.** Males competing at feeders, courtship. Interactions between actors in
   `night.ts`; the most work for the AI. (Dangers and illness are under *Next*.)
 - **Better sim statistics.** `npm run sim` reports averages only. Add how often a season
@@ -117,3 +111,6 @@ Undecided. No order, no promise.
   is lifted out by a drone, which costs coins, and spends a month at the rescue centre.
 - 2026-12-22: When a mother is rescued, the drone flies again and searches the houses for her
   hoglets. They stay at the rescue centre with her and come back together. `?demo&family` shows it.
+- 2026-12-22: Realistic weights, birth months and night temperature. A night costs weight according to body
+  weight and temperature, so weight levels off by itself. Winter goals of 500 g for this year's young and
+  800 g for adults, a quarter lost over the winter, and most litters in August and September.

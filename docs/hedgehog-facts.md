@@ -24,6 +24,12 @@ call a hedgehog rescue or a vet.
 | Defence | Curls up. This works against most animals, but not against cars [18] |
 | Age | Many die young: the mean age at death was 1.8 years in a Danish study of dead hedgehogs. The oldest reached 16 [6] |
 
+**What a night costs.** Small mammals burn more energy per gram than large ones: energy use grows with
+weight to the power of about 0.75, though some argue for 2/3 [46]. Cold costs extra. In the closely
+related eastern hedgehog (*E. concolor*), energy use at rest rises in a straight line as the air gets colder,
+from 26.5 °C down to 1 °C; extended upwards, the line reaches zero at about 35 °C, close to body
+temperature [47].
+
 ## Way of life
 
 - **Nocturnal and solitary.** They sleep by day in leaf nests or under piles of brushwood, mostly
@@ -244,9 +250,12 @@ As of December 2026.
 
 | Topic | In the game | In nature |
 | --- | --- | --- |
-| Hibernation weight | 600 g for everyone | Fits young animals. Adults should be much heavier |
-| Weight | New hedgehogs 380–620 g, at most 1,200 g | Fits one-year-olds and thin animals in spring; a well-fed adult weighs 900–1,500 g |
-| Litters | June and July, 2–4 young | June to September, mostly late summer in Germany; 4–5 on average |
+| Hibernation weight | 500 g for young born this year, 800 g for adults | 500–600 g fits the young; healthy adults should weigh well over 1 kg |
+| Weight | New hedgehogs 380–620 g, at most 1,500 g; most adults 750–1,400 g in November, young rarely over 650 g | Fits. New ones are like one-year-olds and thin animals in spring; a well-fed adult weighs 900–1,500 g |
+| Weight over the year | Residents are heaviest in September | Heaviest just before hibernation: in autumn they eat much more, which the game leaves out |
+| Winter | Costs a quarter of the weight | About 14–40 % |
+| Night temperature | 14 °C in July to 2 °C in November on average, each night up to 4 °C warmer or colder | Fits the average minimums in Lower Bavaria [48]; real nights vary more |
+| Litters | June to September, about 70 % of the young from August on; 2–4 young | Months fit Germany, where it is about 80 %; 4–5 young on average |
 | Place of birth | Only in a hedgehog house | Any good, undisturbed nest |
 | Hoglets leave | At 450 g | At 6 weeks, about 300 g |
 | Mother and young | Hoglets find their own food from the first night. If the mother is rescued, they are all fetched too | She nurses them for about 6 weeks, up to about 300 g. After that the young manage alone |
@@ -326,3 +335,6 @@ study in [44]; the summary page only for [21].
 43. Parasitenfotos für Päppler: [Der Darmsaugwurm](https://parasitenfotos-fuer-paeppler.de/parasiten-portraits/der-darmsaugwurm-brachylaemus-erinacei-fluke/) (carers' experience, not a study)
 44. North-west France, 2026: [Endoparasites of 300 hedgehogs in rescue centres](https://doi.org/10.1016/j.rvsc.2025.106034) (abstract only)
 45. Kuhnert et al. 2007: [Tests for *Cryptosporidium* in hedgehogs](https://www.megacor.at/useruploads/files/kuhnert_crypto_igel_2007_web.pdf) (PDF, on the website of the kit's manufacturer)
+46. [Wang 2012](https://onlinelibrary.wiley.com/doi/10.5402/2012/673050) (0.754, from a model of the organs); on the debate: [Data from necropsy studies](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC1262780/)
+47. [Metabolism and thermoregulation in the eastern hedgehog](https://link.springer.com/article/10.1007/BF00714589) (abstract only)
+48. Wikipedia: [Fürstenzell](https://en.wikipedia.org/wiki/F%C3%BCrstenzell) (average daily minimum 1991–2020, from the World Meteorological Organization)
