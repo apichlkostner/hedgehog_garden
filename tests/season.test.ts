@@ -31,7 +31,7 @@ describe('a whole season', () => {
       const ids = new Set(game.hedgehogs.map((h) => h.id));
       for (const h of game.hedgehogs) {
         expect(h.weight).toBeGreaterThanOrEqual(600);
-        expect(h.weight).toBeLessThanOrEqual(1200);
+        expect(h.weight).toBeLessThanOrEqual(1500);
         expect(h.hoglet).toBe(false);
         expect(h.awayNights).toBe(0);
         if (h.mother !== null) expect(ids.has(h.mother)).toBe(true);

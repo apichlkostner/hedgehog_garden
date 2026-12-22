@@ -81,6 +81,8 @@ export interface GameState {
   /** Nights completed this season. */
   night: number;
   year: number;
+  /** Temperature of the coming night in °C; also how cold the running night is. */
+  temperature: number;
   hedgehogs: HedgehogRecord[];
   nextId: number;
   log: LogEntry[];

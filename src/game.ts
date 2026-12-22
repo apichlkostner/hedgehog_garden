@@ -1,12 +1,15 @@
 // Game state, season calendar, end-of-night bookkeeping and save/load.
 import { canPlaceRamp, createGarden, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
-import { ADULT_WEIGHT, HIBERNATION_WEIGHT, WEANED_WEIGHT, newHedgehog } from './hedgehog';
+import { ADULT_WEIGHT, FOOD_ELSEWHERE, HIBERNATION_WEIGHT, WEANED_WEIGHT, newHedgehog, nightlyLoss } from './hedgehog';
 import { type GameDate, type Msg, msg } from './messages';
 import type { Actor, Night } from './night';
 import type { GameState, Garden, HedgehogRecord } from './types';
 
 /** Insect multiplier per month of the season, April to November. */
 const INSECT_SEASON = [0.7, 0.9, 1.1, 1.2, 1.2, 1.0, 0.8, 0.6];
+/** Average night temperature in °C, April to November, and how far a night can be from it. */
+const NIGHT_TEMPERATURE = [4, 8, 12, 14, 13, 10, 6, 2];
+const TEMPERATURE_SPREAD = 4;
 export const SEASON_MONTHS = INSECT_SEASON.length;
 export const NIGHTS_PER_MONTH = 3;
 export const SEASON_NIGHTS = SEASON_MONTHS * NIGHTS_PER_MONTH;
@@ -15,6 +18,14 @@ export const SEASON_NIGHTS = SEASON_MONTHS * NIGHTS_PER_MONTH;
 const INSECT_GROWTH = 0.6;
 /** Insects moving in from next door: the share of the free space filled per night. */
 const INSECT_SETTLING = 0.03;
+
+/** Grams a hedgehog gains per insect and per meal at a feeder. */
+const BUG_GRAMS = 25;
+const MEAL_GRAMS = 60;
+const MIN_WEIGHT = 150;
+const MAX_WEIGHT = 1500;
+/** How much better or worse than usual a night outside the garden can go, in grams. */
+const LUCK_ELSEWHERE = 10;
 
 /** What one drone flight costs the player. More than a ramp, so that prevention pays. */
 const DRONE_COST = 15;
@@ -54,6 +65,7 @@ export function newGame(): GameState {
     coins: 60,
     night: 0,
     year: 1,
+    temperature: NIGHT_TEMPERATURE[0],
     hedgehogs: [],
     nextId: 1,
     log: [],
@@ -63,6 +75,10 @@ export function newGame(): GameState {
 export const monthIndex = (game: GameState): number =>
   Math.min(SEASON_MONTHS - 1, Math.floor(game.night / NIGHTS_PER_MONTH));
 export const insectMultiplier = (game: GameState): number => INSECT_SEASON[monthIndex(game)];
+
+/** A random temperature for the coming night, in whole degrees around the month's average. */
+const drawTemperature = (game: GameState): number =>
+  NIGHT_TEMPERATURE[monthIndex(game)] + Math.round((Math.random() * 2 - 1) * TEMPERATURE_SPREAD);
 
 export const gameDate = (game: GameState): GameDate => ({
   year: game.year, month: monthIndex(game), night: game.night + 1, nights: SEASON_NIGHTS,
@@ -89,6 +105,7 @@ export function loadGame(): GameState | null {
       t.ramp ??= canPlaceRamp(g.garden, x, y).ok;
     }
     for (const r of g.hedgehogs) r.awayNights ??= 0;
+    g.temperature ??= NIGHT_TEMPERATURE[monthIndex(g)]; // saves from before temperatures
     return g;
   } catch { return null; }
 }
@@ -134,10 +151,10 @@ export function endNight(game: GameState, night: Night): NightReport {
   for (const a of present) {
     const r = a.rec;
     r.visits++;
-    let gain = a.ate * 5 + a.bowls * 12;
-    if (r.hoglet) gain *= 1.8;
-    const delta = Math.round(gain - 12);
-    r.weight = clamp(r.weight + delta, 150, 1200);
+    const gain = a.ate * BUG_GRAMS + a.bowls * MEAL_GRAMS;
+    // "+ 0" turns a rounded -0 into 0: a save can't hold -0.
+    const delta = Math.round(gain - nightlyLoss(r.weight, game.temperature)) + 0;
+    r.weight = clamp(r.weight + delta, MIN_WEIGHT, MAX_WEIGHT);
     r.last = { ate: a.ate, bowls: a.bowls, drank: a.drank, delta };
     // Coins reward hedgehogs that went home, so a rescued one brings none.
     if (a.rescued) continue;
@@ -159,7 +176,7 @@ export function endNight(game: GameState, night: Night): NightReport {
   for (const r of [...rescued.map((a) => a.rec), ...staying]) r.awayNights = RESCUE_NIGHTS;
   const back: HedgehogRecord[] = [];
 
-  // Hedgehogs that did not visit fend for themselves elsewhere, less well.
+  // Hedgehogs that did not visit fend for themselves elsewhere, less well than in a good garden.
   for (const r of game.hedgehogs) {
     if (presentIds.has(r.id) || rescuedIds.has(r.id) || staying.includes(r)) continue;
     if (r.awayNights) { // cared for at the rescue centre: the weight stays as it is
@@ -167,7 +184,9 @@ export function endNight(game: GameState, night: Night): NightReport {
       if (--r.awayNights === 0) back.push(r);
       continue;
     }
-    r.weight = clamp(r.weight + Math.round(-5 + Math.random() * 12), 150, 1200);
+    const luck = (Math.random() * 2 - 1) * LUCK_ELSEWHERE;
+    const delta = Math.round(FOOD_ELSEWHERE + luck - nightlyLoss(r.weight, game.temperature));
+    r.weight = clamp(r.weight + delta, MIN_WEIGHT, MAX_WEIGHT);
     r.last = null;
   }
 
@@ -225,6 +244,7 @@ export function endNight(game: GameState, night: Night): NightReport {
     seasonEnd: null,
   };
   if (game.night >= SEASON_NIGHTS) report.seasonEnd = endSeason(game);
+  game.temperature = drawTemperature(game); // after endSeason(), so that a new year starts in April
   return report;
 }
 

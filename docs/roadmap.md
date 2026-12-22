@@ -6,21 +6,26 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-Nothing in progress.
+**Realistic weights, birth months and night temperature.** Based on
+[hedgehog-facts.md](hedgehog-facts.md). Weight levels off by itself: food eaten minus a loss that
+depends on body weight and the night's temperature. Goals for winter: 500 g for this year's young,
+800 g for adults; most litters in August and September.
+
+1. Night temperature and weight model.
+2. This year's young, winter goals, winter loss and birth months; tune the balance.
+3. Display: temperature next to the date, weight bar, report, size of the sprites, family demo.
+4. Documentation.
 
 ## Next
 
 Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested
 order; the design of each is still to be agreed.
 
-1. **Realistic weights and birth months.** Heavier adults (about 900–1,500 g when well fed) and
-   most litters in late summer, so that late-born young are short of time before winter.
-   Shifts the balance: re-tune with `npm run sim`.
-2. **More garden dangers.** Light wells, cellar stairs, robotic mowers and slug pellets, each
+1. **More garden dangers.** Light wells, cellar stairs, robotic mowers and slug pellets, each
    with its simple fix, built on the same rule as the pond.
    A mother who has to go to the rescue centre for any reason: search for her hoglets as after a
    fall (`searchYoung()` in `night.ts`). The same holds for illness.
-3. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
+2. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
    earthworms carry worms, insects are safer, and crowded or dirty feeding places spread
    disease. More insect habitat then means healthier hedgehogs. The largest step.
    Idea: a trained search dog finds sick hedgehogs that hide in the garden.
