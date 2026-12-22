@@ -208,10 +208,26 @@ rescued too, and the search and its price show that this takes effort. In nature
 manage alone, but leaving one behind felt like losing it, so the family stays together.
 
 **Cost.** The UI needs a few helpers, because a ramp's price and placement rule are not in `ITEMS`. A
-player without coins loses little. For the hedgehogs a rescue is mild, as they keep their weight: it is
-the coins that suffer, not the number of hedgehogs ready for winter.
+player without coins loses little. For the hedgehogs a rescue is mild: they keep their weight, and the
+centre feeds those that winter there. It is the coins that suffer, about half of a season's income in the
+stocked garden. The number ready for winter even rises without a ramp (about 16 instead of 14), probably
+because the rescued ones leave more food to the others.
 
 ---
+
+## 15. Weight: a loss that grows with weight, instead of a cap
+
+**Decision.** A night costs a hedgehog weight according to its size and the temperature
+(`nightlyLoss()`), instead of a fixed amount. This year's young have their own winter goal and burn more
+above 500 g. `bornThisYear` is saved for that; the goal itself is computed.
+
+**Why.** With a fixed loss, a well-fed hedgehog gains the same every night and ends at the maximum
+weight. With a loss that grows with weight, it levels off by itself, at a weight that shows how good the
+garden is. The formula follows nature, so the temperature could be added without another rule.
+
+**Cost.** Weights are harder to predict than with a fixed number per night. The formula alone let some
+early-born young reach over 800 g, so they need the extra cost, which is tuned and not measured. The big
+appetite of autumn is not modelled: residents are heaviest in September.
 
 ## Known limitations
 

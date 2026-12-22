@@ -102,7 +102,7 @@ so more fence holes allow more visitors, up to a fixed maximum.
 
 The places are filled first by known hedgehogs without a nest (in random order, each with a
 fixed chance of coming), then by new hedgehogs while the garden knows fewer than
-`MAX_KNOWN`.
+`MAX_KNOWN`. From September on (`YOUNG_NEWCOMERS_FROM`), new ones count as born this year.
 
 ## Hedgehog AI
 
@@ -265,9 +265,28 @@ where a night changes weights, visits and coins.
 **Hedgehogs that came.**
 
 ```
-delta = ate × weight per insect + bowls × weight per meal   (× factor for hoglets)
-        − nightly loss
+delta = ate × BUG_GRAMS + bowls × MEAL_GRAMS − nightlyLoss(weight, temperature)
 ```
+
+**What a night costs.** `nightlyLoss()` in `hedgehog.ts`:
+
+```
+loss = NIGHTLY_LOSS × (weight / 1000 g)^0.75 × (35 °C − temperature) / (35 °C − 10 °C)
+```
+
+- `NIGHTLY_LOSS` is the loss of a 1,000 g hedgehog at 10 °C.
+- The exponent (Kleiber's law) makes small animals lose more per gram: at 10 °C a hedgehog of 300 g loses
+  12 % of its weight, one of 1,000 g 9 %.
+- Heat flows out in step with the gap between body and air, like current through a resistance. A night at
+  2 °C costs about 55 % more than one at 14 °C.
+- For young born this year, the loss is also multiplied by `weight / GROWTH_COST_FROM` once they are
+  heavier than that. This is a game rule: it keeps them below about 700 g in their first autumn.
+
+The loss grows with weight and the food doesn't, so weight settles where both are equal. It behaves
+like a first-order low-pass whose input is the food the garden offers.
+
+**Temperature.** `GameState.temperature` is the coming night's temperature. Each morning the next one is
+drawn evenly within `TEMPERATURE_SPREAD` of the month's average (`NIGHT_TEMPERATURE`). `Night` doesn't know it.
 
 The weight is clamped to a minimum and maximum. Each visit earns coins, with extra coins
 for a hedgehog that went home well fed, one that drank, and one that moved in.
@@ -281,14 +300,16 @@ the night. `awayNights` drops by one each morning; at 0 they are back, hoglets w
 `WEANED_WEIGHT`. A hoglet that was there already when its mother is rescued starts its three nights
 again, so the family returns together.
 
-**Hedgehogs that stayed away** get a small random change in weight, about zero on average.
+**Hedgehogs that stayed away** find `FOOD_ELSEWHERE`, give or take `LUCK_ELSEWHERE`, and pay for the night like
+the others. The food is what a hedgehog of 800 g burns at 10 °C, so their weight drifts towards that.
 A hedgehog that visits a good garden gains clearly more, so habitat pays off.
 
 **Hoglets grow up.** A hoglet that reaches `ADULT_WEIGHT` becomes an adult and leaves its
 mother's nest. It is now a visitor and may move into a free nest of its own later.
 
-**Litters.** In June and July, each female that is an adult, has not had a litter this
-year, lives in a hedgehog house and weighs enough has a chance per night of having hoglets.
+**Litters.** Each female that is an adult, has not had a litter this year, lives in a hedgehog house
+and weighs at least `MOTHER_WEIGHT` has a chance per night of having hoglets. `LITTER_CHANCE` sets it per
+month: small in June and July, high in August and September.
 She loses some weight; the hoglets are new records with a low weight, placed in her nest.
 
 **Insects grow back.** For each habitat item, `regrowInsects()` first takes off what was eaten
@@ -306,12 +327,13 @@ insects recover. In the stocked test garden the populations settle at about two 
 capacity.
 
 **Season end.** After `SEASON_NIGHTS` nights (end of November), `endSeason()` checks every
-hedgehog against `HIBERNATION_WEIGHT`:
+hedgehog against its `hibernationWeight()`: 500 g for those born this year, 800 g for adults.
 
-- heavy enough → hibernates and returns next year (a coin bonus each);
+- heavy enough → hibernates and returns next year (a coin bonus each), lighter by `WINTER_LOSS`. One that is
+  at the rescue centre is fed there and loses nothing;
 - too light, but at the rescue centre after a fall → stays there over the winter and returns with
-  exactly `HIBERNATION_WEIGHT`, without a bonus. A hoglet returns as an adult without a nest;
+  exactly its `hibernationWeight()`, without a bonus. A hoglet returns as an adult without a nest;
 - otherwise too light → goes to a rescue centre and is removed from the game.
 
-Then the litter flags and stays at the rescue centre are reset, mothers that left are unlinked, all
+Then `bornThisYear`, the litter flags and stays at the rescue centre are reset, mothers that left are unlinked, all
 insect populations are refilled (nothing hunts them over the winter), and the next year begins.

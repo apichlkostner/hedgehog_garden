@@ -1,12 +1,19 @@
 // Game state, season calendar, end-of-night bookkeeping and save/load.
 import { canPlaceRamp, createGarden, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
-import { ADULT_WEIGHT, HIBERNATION_WEIGHT, WEANED_WEIGHT, newHedgehog } from './hedgehog';
+import {
+  ADULT_WEIGHT, FOOD_ELSEWHERE, MAX_WEIGHT, MIN_WEIGHT, WEANED_WEIGHT, hibernationWeight, newHedgehog, nightlyLoss,
+} from './hedgehog';
 import { type GameDate, type Msg, msg } from './messages';
 import type { Actor, Night } from './night';
 import type { GameState, Garden, HedgehogRecord } from './types';
 
 /** Insect multiplier per month of the season, April to November. */
 const INSECT_SEASON = [0.7, 0.9, 1.1, 1.2, 1.2, 1.0, 0.8, 0.6];
+/** Average night temperature in °C, April to November, and how far a night can be from it. */
+const NIGHT_TEMPERATURE = [4, 8, 12, 14, 13, 10, 6, 2];
+const TEMPERATURE_SPREAD = 4;
+/** Chance per night that a mother who is ready has her litter. Most come in August and September. */
+const LITTER_CHANCE = [0, 0, 0.03, 0.06, 0.35, 0.35, 0, 0];
 export const SEASON_MONTHS = INSECT_SEASON.length;
 export const NIGHTS_PER_MONTH = 3;
 export const SEASON_NIGHTS = SEASON_MONTHS * NIGHTS_PER_MONTH;
@@ -15,6 +22,22 @@ export const SEASON_NIGHTS = SEASON_MONTHS * NIGHTS_PER_MONTH;
 const INSECT_GROWTH = 0.6;
 /** Insects moving in from next door: the share of the free space filled per night. */
 const INSECT_SETTLING = 0.03;
+
+/** Grams a hedgehog gains per insect and per meal at a feeder. */
+const BUG_GRAMS = 25;
+const MEAL_GRAMS = 60;
+/** How much better or worse than usual a night outside the garden can go, in grams. */
+const LUCK_ELSEWHERE = 10;
+
+/** From this month on (September), a light hedgehog nobody has seen before was born this year. */
+const YOUNG_NEWCOMERS_FROM = 5;
+export const newcomersAreYoung = (night: number): boolean => night >= YOUNG_NEWCOMERS_FROM * NIGHTS_PER_MONTH;
+
+/** A mother must weigh this much to have a litter, and it costs her some of it. */
+const MOTHER_WEIGHT = 800;
+const LITTER_COST = 120;
+/** The share of its weight a hedgehog loses during hibernation. */
+const WINTER_LOSS = 0.25;
 
 /** What one drone flight costs the player. More than a ramp, so that prevention pays. */
 const DRONE_COST = 15;
@@ -54,6 +77,7 @@ export function newGame(): GameState {
     coins: 60,
     night: 0,
     year: 1,
+    temperature: NIGHT_TEMPERATURE[0],
     hedgehogs: [],
     nextId: 1,
     log: [],
@@ -63,6 +87,12 @@ export function newGame(): GameState {
 export const monthIndex = (game: GameState): number =>
   Math.min(SEASON_MONTHS - 1, Math.floor(game.night / NIGHTS_PER_MONTH));
 export const insectMultiplier = (game: GameState): number => INSECT_SEASON[monthIndex(game)];
+
+export const averageTemperature = (game: GameState): number => NIGHT_TEMPERATURE[monthIndex(game)];
+
+/** A random temperature for the coming night, in whole degrees around the month's average. */
+const drawTemperature = (game: GameState): number =>
+  averageTemperature(game) + Math.round((Math.random() * 2 - 1) * TEMPERATURE_SPREAD);
 
 export const gameDate = (game: GameState): GameDate => ({
   year: game.year, month: monthIndex(game), night: game.night + 1, nights: SEASON_NIGHTS,
@@ -88,7 +118,14 @@ export function loadGame(): GameState | null {
     for (const { x, y, t } of findTiles(g.garden, (t) => !!def(t.type).steep)) {
       t.ramp ??= canPlaceRamp(g.garden, x, y).ok;
     }
-    for (const r of g.hedgehogs) r.awayNights ??= 0;
+    for (const r of g.hedgehogs) {
+      r.awayNights ??= 0;
+      // Saves from before this field: young are those born here or met in autumn, if that was this
+      // year. A first night still to come, or more visits than nights since, means an earlier year.
+      const thisYear = r.firstSeen < g.night && r.visits <= g.night - r.firstSeen;
+      r.bornThisYear ??= r.hoglet || (thisYear && (r.mother !== null || newcomersAreYoung(r.firstSeen)));
+    }
+    g.temperature ??= averageTemperature(g); // saves from before temperatures
     return g;
   } catch { return null; }
 }
@@ -134,10 +171,10 @@ export function endNight(game: GameState, night: Night): NightReport {
   for (const a of present) {
     const r = a.rec;
     r.visits++;
-    let gain = a.ate * 5 + a.bowls * 12;
-    if (r.hoglet) gain *= 1.8;
-    const delta = Math.round(gain - 12);
-    r.weight = clamp(r.weight + delta, 150, 1200);
+    const gain = a.ate * BUG_GRAMS + a.bowls * MEAL_GRAMS;
+    // "+ 0" turns a rounded -0 into 0: a save can't hold -0.
+    const delta = Math.round(gain - nightlyLoss(r.weight, game.temperature, r.bornThisYear)) + 0;
+    r.weight = clamp(r.weight + delta, MIN_WEIGHT, MAX_WEIGHT);
     r.last = { ate: a.ate, bowls: a.bowls, drank: a.drank, delta };
     // Coins reward hedgehogs that went home, so a rescued one brings none.
     if (a.rescued) continue;
@@ -159,7 +196,7 @@ export function endNight(game: GameState, night: Night): NightReport {
   for (const r of [...rescued.map((a) => a.rec), ...staying]) r.awayNights = RESCUE_NIGHTS;
   const back: HedgehogRecord[] = [];
 
-  // Hedgehogs that did not visit fend for themselves elsewhere, less well.
+  // Hedgehogs that did not visit fend for themselves elsewhere, less well than in a good garden.
   for (const r of game.hedgehogs) {
     if (presentIds.has(r.id) || rescuedIds.has(r.id) || staying.includes(r)) continue;
     if (r.awayNights) { // cared for at the rescue centre: the weight stays as it is
@@ -167,7 +204,9 @@ export function endNight(game: GameState, night: Night): NightReport {
       if (--r.awayNights === 0) back.push(r);
       continue;
     }
-    r.weight = clamp(r.weight + Math.round(-5 + Math.random() * 12), 150, 1200);
+    const luck = (Math.random() * 2 - 1) * LUCK_ELSEWHERE;
+    const delta = Math.round(FOOD_ELSEWHERE + luck - nightlyLoss(r.weight, game.temperature, r.bornThisYear));
+    r.weight = clamp(r.weight + delta, MIN_WEIGHT, MAX_WEIGHT);
     r.last = null;
   }
 
@@ -185,15 +224,15 @@ export function endNight(game: GameState, night: Night): NightReport {
     }
   }
 
-  // Litters in June and July for well-fed mothers living in a hedgehog house.
-  const m = monthIndex(game);
-  if (m === 2 || m === 3) {
+  // Litters for well-fed mothers living in a hedgehog house.
+  const litterChance = LITTER_CHANCE[monthIndex(game)];
+  if (litterChance) {
     for (const mum of [...game.hedgehogs]) {
-      if (mum.sex !== 'f' || mum.hoglet || mum.hadLitter || !mum.nest || mum.awayNights || mum.weight < 650) continue;
+      if (mum.sex !== 'f' || mum.hoglet || mum.hadLitter || !mum.nest || mum.awayNights || mum.weight < MOTHER_WEIGHT) continue;
       const t = tileAt(game.garden, ...parseKey(mum.nest));
-      if (!t || t.type !== 'house' || Math.random() > 0.35) continue;
+      if (!t || t.type !== 'house' || Math.random() >= litterChance) continue;
       mum.hadLitter = true;
-      mum.weight -= 80;
+      mum.weight -= LITTER_COST;
       const n = 2 + Math.floor(Math.random() * 3);
       const names: string[] = [];
       for (let i = 0; i < n; i++) {
@@ -225,6 +264,7 @@ export function endNight(game: GameState, night: Night): NightReport {
     seasonEnd: null,
   };
   if (game.night >= SEASON_NIGHTS) report.seasonEnd = endSeason(game);
+  game.temperature = drawTemperature(game); // after endSeason(), so that a new year starts in April
   return report;
 }
 
@@ -246,8 +286,8 @@ function payRescues(game: GameState, rescued: Actor[], lines: Msg[]): void {
 }
 
 function endSeason(game: GameState): SeasonSummary {
-  const ready = game.hedgehogs.filter((r) => r.weight >= HIBERNATION_WEIGHT);
-  const light = game.hedgehogs.filter((r) => r.weight < HIBERNATION_WEIGHT);
+  const ready = game.hedgehogs.filter((r) => r.weight >= hibernationWeight(r));
+  const light = game.hedgehogs.filter((r) => r.weight < hibernationWeight(r));
   const wintering = light.filter((r) => r.awayNights);
   const rescued = light.filter((r) => !r.awayNights);
   const summary: SeasonSummary = {
@@ -255,7 +295,10 @@ function endSeason(game: GameState): SeasonSummary {
     bonus: ready.length * 10,
   };
   game.coins += summary.bonus;
-  for (const r of wintering) r.weight = HIBERNATION_WEIGHT;
+  for (const r of [...ready, ...wintering]) {
+    // The rescue centre feeds its hedgehogs over the winter, so they wake up in better shape.
+    r.weight = r.awayNights ? Math.max(r.weight, hibernationWeight(r)) : Math.round(r.weight * (1 - WINTER_LOSS));
+  }
   // Other underweight hedgehogs are taken to a rescue centre and do not return.
   game.hedgehogs = game.hedgehogs.filter((r) => !rescued.includes(r));
   const ids = new Set(game.hedgehogs.map((r) => r.id));
@@ -263,6 +306,7 @@ function endSeason(game: GameState): SeasonSummary {
     r.hadLitter = false;
     if (r.hoglet) r.nest = null; // grown up by spring, and the nest is its mother's
     r.hoglet = false;
+    r.bornThisYear = false; // only now: the winter goal depends on it
     r.awayNights = 0;
     if (r.mother !== null && !ids.has(r.mother)) r.mother = null;
   }

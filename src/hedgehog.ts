@@ -9,10 +9,43 @@ export function setNamePool(names: string[]): void {
   namePool = names;
 }
 
-export const HIBERNATION_WEIGHT = 600;
+export const MIN_WEIGHT = 150;
+export const MAX_WEIGHT = 1500;
+/** What a hedgehog should weigh when winter begins. The young make it through with less. */
+export const YOUNG_HIBERNATION_WEIGHT = 500;
+export const ADULT_HIBERNATION_WEIGHT = 800;
 export const ADULT_WEIGHT = 450;
 /** Hoglets below this weight are still nursed. The rescue centre feeds them up to it. */
 export const WEANED_WEIGHT = 300;
+
+/** Grams a hedgehog of 1,000 g burns in a night at REFERENCE_TEMPERATURE. */
+const NIGHTLY_LOSS = 90;
+const REFERENCE_TEMPERATURE = 10;
+const BODY_TEMPERATURE = 35;
+/** Energy use grows more slowly than weight (Kleiber's law): small animals lose more per gram. */
+const LOSS_EXPONENT = 0.75;
+
+/**
+ * Above this weight, this year's young burn more than adults, in step with their weight. A game rule:
+ * it keeps them below about 700 g in their first autumn without slowing down the small ones.
+ */
+const GROWTH_COST_FROM = 500;
+
+export const hibernationWeight = (r: HedgehogRecord): number =>
+  r.bornThisYear ? YOUNG_HIBERNATION_WEIGHT : ADULT_HIBERNATION_WEIGHT;
+
+/** Grams burned in a night: more for a heavy hedgehog, and more the colder it is. */
+export function nightlyLoss(weight: number, temperature: number, bornThisYear = false): number {
+  const cold = (BODY_TEMPERATURE - temperature) / (BODY_TEMPERATURE - REFERENCE_TEMPERATURE);
+  const growth = bornThisYear ? Math.max(1, weight / GROWTH_COST_FROM) : 1;
+  return NIGHTLY_LOSS * (weight / 1000) ** LOSS_EXPONENT * cold * growth;
+}
+
+/**
+ * Grams of food a hedgehog finds in a night outside the garden: what one of 800 g burns at
+ * 10 °C. Lighter ones gain there and heavier ones lose.
+ */
+export const FOOD_ELSEWHERE = nightlyLoss(800, REFERENCE_TEMPERATURE);
 
 function pickName(game: GameState): string {
   const used = new Set(game.hedgehogs.map((h) => h.name));
@@ -24,7 +57,7 @@ function pickName(game: GameState): string {
 
 export function newHedgehog(
   game: GameState,
-  opts: { weight?: number; nest?: string | null; hoglet?: boolean; mother?: number | null } = {},
+  opts: { weight?: number; nest?: string | null; hoglet?: boolean; bornThisYear?: boolean; mother?: number | null } = {},
 ): HedgehogRecord {
   return {
     id: game.nextId++,
@@ -34,6 +67,7 @@ export function newHedgehog(
     visits: 0,
     nest: opts.nest ?? null,
     hoglet: !!opts.hoglet,
+    bornThisYear: opts.bornThisYear ?? !!opts.hoglet,
     mother: opts.mother ?? null,
     hadLitter: false,
     awayNights: 0,

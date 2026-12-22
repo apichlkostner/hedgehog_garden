@@ -23,10 +23,13 @@ npm run sim        # balance report: bare vs stocked garden, with and without a 
 - **Ponds** are a trap until you add a **ramp**. A hedgehog that falls in is lifted out by a drone,
   which costs coins, and spends a month at the rescue centre. If it is a mother, the drone also
   searches the houses for her hoglets.
-- **Season:** April–November, 3 nights per month. Hedgehogs need **600 g** by the end
-  of November to hibernate. Lighter ones go to a rescue centre.
+- **Season:** April–November, 3 nights per month. By the end of November adults need
+  **800 g** to hibernate, young born this year **500 g**. Lighter ones go to a rescue centre.
+- **Weight:** what a hedgehog eats, minus what the night costs. Cold nights cost more; the temperature
+  is shown next to the date.
 - Visitors who know the garden may move into a free **leaf pile** or **hedgehog house**.
-  Well-fed mothers (≥ 650 g) in a hedgehog house can have **hoglets** in June/July.
+  Well-fed mothers (≥ 800 g) in a hedgehog house can have **hoglets** from June to September,
+  mostly in the last two months.
 
 Progress is saved in `localStorage`. The game is available in English and German
 (switch in the header; the first start follows the browser language).
@@ -74,5 +77,6 @@ that is the same on every load. Your saved game is not touched.
 | `scripts/sim.ts` | Balance report printed by `npm run sim` |
 
 Balance knobs live at the top of `night.ts` (insect rate, sniff radius, night length)
-and in `endNight()` in `game.ts` (weight gain per bug/meal, nightly metabolism, coins).
+and at the top of `game.ts` (weight per bug and meal, night temperatures, litters, winter loss);
+coin rewards are in `endNight()`. What a night costs is `nightlyLoss()` in `hedgehog.ts`.
 The risk at a pond is `FALL_CHANCE` in `night.ts`; the drone's price is `DRONE_COST` in `game.ts`.

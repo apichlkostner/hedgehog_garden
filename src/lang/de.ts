@@ -95,6 +95,8 @@ export const de: Messages = {
   },
 
   date,
+  temperature: (p) => `🌡️ ${p.degrees} °C`,
+  temperatureHint: 'Die Temperatur dieser Nacht. Je kälter die Nacht, desto mehr Gewicht kostet sie die Igel.',
 
   place: {
     notOnFence: 'Zaunlöcher gehören in den Zaun.',
@@ -150,7 +152,7 @@ export const de: Messages = {
     noVisitors: 'Letzte Nacht kam kein Igel. Versuch es mit mehr Lebensraum, Futter, Wasser oder einem weiteren Zaunloch.',
     earned: (p) => `Du hast <b>🪙 ${p.coins}</b> für die Pflege deiner Besucher verdient.`,
     winter: '❄️ Der Winter naht',
-    ready: (p) => `Bereit für den Winterschlaf (≥ ${p.min} g): <b>${p.names}</b>. Bonus 🪙 ${p.bonus}.`,
+    ready: (p) => `Bereit für den Winterschlaf (≥ ${p.young} g für Jungtiere dieses Jahres, ≥ ${p.adult} g für Erwachsene): <b>${p.names}</b>. Bonus 🪙 ${p.bonus}.`,
     noneReady: 'Dieses Jahr war kein Igel schwer genug für einen sicheren Winterschlaf.',
     wintering: (p) => `Noch zu leicht, aber den Winter über sicher in der Igelstation und im Frühling zurück: ${p.names}.`,
     rescued: (p) => `Zu leicht für den Winter, in eine Igelstation gebracht: ${p.names}.`,

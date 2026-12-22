@@ -2,6 +2,7 @@
 // pond ramp, and prints averages.
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
 import { stockGarden } from '../src/demo';
+import { type HogWeight, NIGHTS_PER_MONTH } from '../src/game';
 import { runSeason, SETTLED_NIGHT, type SeasonResult } from './season';
 
 // Node global; declared here instead of adding @types/node, which would also leak into src/.
@@ -10,16 +11,27 @@ declare const process: { argv: string[] };
 const seeds = Number(process.argv[2] ?? 10);
 if (!Number.isInteger(seeds) || seeds < 1) throw new Error(`seeds must be a positive integer, got ${process.argv[2]}`);
 
+/** Those on the list that were born this season. */
+const young = (r: SeasonResult, hogs: HogWeight[]) => hogs.filter((h) => r.born.some((b) => b.name === h.name));
+/** November weights of this season's young; empty in a season without a litter. */
+const youngWeights = (r: SeasonResult) =>
+  young(r, [...r.season.ready, ...r.season.wintering, ...r.season.rescued]).map((h) => h.weight);
+const AUGUST = 4 * NIGHTS_PER_MONTH;
+
 const metrics: [string, (r: SeasonResult) => number][] = [
   ['visits', (r) => r.visits],
   ['ready to hibernate', (r) => r.season.ready.length],
   ['wintering at centre', (r) => r.season.wintering.length],
   ['sent to rescue', (r) => r.season.rescued.length],
-  ['hoglets born', (r) => r.hogletsBorn],
+  ['hoglets born', (r) => r.born.length],
+  ['  from August on', (r) => r.born.filter((b) => b.night >= AUGUST).length],
+  ['  ready to hibernate', (r) => young(r, r.season.ready).length],
   ['drone rescues', (r) => r.rescues],
   ['searches for young', (r) => r.searches],
   ['coins earned', (r) => r.coinsEarned],
   ['avg weight ready (g)', (r) => avg(r.season.ready.map((h) => h.weight))],
+  ['avg weight young (g)', (r) => avg(youngWeights(r))],
+  ['heaviest young (g)', (r) => Math.max(...youngWeights(r))],
   ['insects, average (%)', (r) => 100 * avg(r.insectFill)],
   ['lowest from June (%)', (r) => 100 * Math.min(...r.insectFill.slice(SETTLED_NIGHT))],
 ];
@@ -35,11 +47,12 @@ const col = 22;
 console.log(''.padEnd(col) + gardens.map(([name]) => name.padStart(col)).join(''));
 for (const [label, f] of metrics) {
   const cells = gardens.map(([, rs]) => {
-    const v = rs.map(f);
+    const v = rs.map(f).filter(Number.isFinite); // a season without young has no weights for them
+    if (!v.length) return '–'.padStart(col);
     return `${avg(v).toFixed(1)} (${Math.min(...v).toFixed(0)}–${Math.max(...v).toFixed(0)})`.padStart(col);
   });
   console.log(label.padEnd(col) + cells.join(''));
 }
 
 function range(n: number): number[] { return Array.from({ length: n }, (_, i) => i + 1); }
-function avg(v: number[]): number { return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; }
+function avg(v: number[]): number { return v.reduce((a, b) => a + b, 0) / v.length; }

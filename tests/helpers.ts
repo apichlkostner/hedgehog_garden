@@ -10,7 +10,7 @@ let nextId = 100;
 export function hog(over: Partial<HedgehogRecord> = {}): HedgehogRecord {
   return {
     id: nextId++, name: 'Test', sex: 'm', weight: 500, visits: 0, nest: null,
-    hoglet: false, mother: null, hadLitter: false, awayNights: 0, firstSeen: 0, last: null,
+    hoglet: false, bornThisYear: false, mother: null, hadLitter: false, awayNights: 0, firstSeen: 0, last: null,
     ...over,
   };
 }

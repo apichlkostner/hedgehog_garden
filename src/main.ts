@@ -9,7 +9,7 @@ import {
   type HogWeight, type NightReport, RESCUE_NIGHTS, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
   loadGame, newGame, saveGame,
 } from './game';
-import { HIBERNATION_WEIGHT, setNamePool } from './hedgehog';
+import { ADULT_HIBERNATION_WEIGHT, MAX_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hibernationWeight, setNamePool } from './hedgehog';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
 import { type Actor, Night, STEP } from './night';
@@ -85,7 +85,7 @@ const costOf = (t: Tool): number => (isFree(t) ? 0 : t === 'ramp' ? RAMP.cost : 
 const checkPlace = (t: Buildable, x: number, y: number): PlaceCheck =>
   t === 'ramp' ? canPlaceRamp(game.garden, x, y) : canPlace(game.garden, x, y, t);
 
-const dateLabel = (g: GameState): string => tr().date(gameDate(g));
+const dateLabel = (g: GameState): string => `${tr().date(gameDate(g))} · ${tr().temperature({ degrees: g.temperature })}`;
 
 const stateLabel = (a: Actor): string =>
   a.rescued && a.state === 'gone' ? tr().hogs.atCentre({ nights: RESCUE_NIGHTS }) : tr().states[a.state];
@@ -146,6 +146,7 @@ function applyTool(x: number, y: number): void {
 
 function refreshHeader(): void {
   $('date').textContent = dateLabel(game);
+  $('date').title = tr().temperatureHint;
   $('coins').textContent = `🪙 ${game.coins}`;
 }
 
@@ -160,13 +161,13 @@ function hogListHtml(): string {
     const here = !r.awayNights && (!night || (a && a.appeared && a.state !== 'gone'));
     const role = r.hoglet ? m.hoglet : r.nest ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type }) : m.visitor;
     const status = r.awayNights ? m.atCentre({ nights: r.awayNights }) : night ? (a ? stateLabel(a) : m.elsewhere) : m.visits({ n: r.visits });
-    const pct = Math.min(100, (r.weight / 900) * 100);
-    const mark = (HIBERNATION_WEIGHT / 900) * 100;
+    const pct = (r.weight / MAX_WEIGHT) * 100;
+    const mark = (hibernationWeight(r) / MAX_WEIGHT) * 100;
     const hunger = night && a && a.appeared ? ` · ${m.hunger({ pct: Math.round(a.hunger * 100) })}` : '';
     return `<div class="hog${here ? '' : ' out'}">
       <div class="top"><span class="name">${r.sex === 'f' ? '♀' : '♂'} ${r.name}</span><span>${r.weight} g</span></div>
       <div class="meta">${role} · ${status}${hunger}</div>
-      <div class="bar"><div class="${r.weight >= HIBERNATION_WEIGHT ? 'ok' : ''}" style="width:${pct}%"></div><span class="mark" style="left:${mark}%"></span></div>
+      <div class="bar"><div class="${r.weight >= hibernationWeight(r) ? 'ok' : ''}" style="width:${pct}%"></div><span class="mark" style="left:${mark}%"></span></div>
     </div>`;
   }).join('');
 }
@@ -267,7 +268,9 @@ function showReport(rep: NightReport): void {
     const s = rep.seasonEnd;
     html += `<h2>${m.winter}</h2>`;
     html += `<p>${s.ready.length
-      ? m.ready({ min: HIBERNATION_WEIGHT, names: weights(s.ready), bonus: s.bonus })
+      ? m.ready({
+        young: YOUNG_HIBERNATION_WEIGHT, adult: ADULT_HIBERNATION_WEIGHT, names: weights(s.ready), bonus: s.bonus,
+      })
       : m.noneReady}</p>`;
     if (s.wintering.length) html += `<p>${m.wintering({ names: weights(s.wintering) })}</p>`;
     if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;

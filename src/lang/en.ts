@@ -87,6 +87,8 @@ export const en = {
   } satisfies Record<ActorState, string>,
 
   date,
+  temperature: (p: { degrees: number }) => `🌡️ ${p.degrees} °C`,
+  temperatureHint: 'Tonight\'s temperature. The colder the night, the more weight it costs the hedgehogs.',
 
   place: {
     notOnFence: 'Fence holes go on the fence.',
@@ -143,8 +145,8 @@ export const en = {
     noVisitors: 'No hedgehogs visited last night. Try more habitat, food, water, or another fence hole.',
     earned: (p: { coins: number }) => `You earned <b>🪙 ${p.coins}</b> for looking after your visitors.`,
     winter: '❄️ Winter is coming',
-    ready: (p: { min: number; names: string; bonus: number }) =>
-      `Ready to hibernate (≥ ${p.min} g): <b>${p.names}</b>. Bonus 🪙 ${p.bonus}.`,
+    ready: (p: { young: number; adult: number; names: string; bonus: number }) =>
+      `Ready to hibernate (≥ ${p.young} g if born this year, ≥ ${p.adult} g for adults): <b>${p.names}</b>. Bonus 🪙 ${p.bonus}.`,
     noneReady: 'No hedgehog was heavy enough to hibernate safely this year.',
     wintering: (p: { names: string }) => `Still light, but safe at the rescue centre for the winter and back in spring: ${p.names}.`,
     rescued: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,

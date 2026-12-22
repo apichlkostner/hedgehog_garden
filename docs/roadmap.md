@@ -13,9 +13,12 @@ Nothing in progress.
 Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested
 order; the design of each is still to be agreed.
 
-1. **Realistic weights and birth months.** Heavier adults (about 900–1,500 g when well fed) and
-   most litters in late summer, so that late-born young are short of time before winter.
-   Shifts the balance: re-tune with `npm run sim`.
+1. **Family walks.** Hoglets leave the house with their mother, stay within a few tiles of her, eat what
+   they find on the way and go home with her. Loosely, not in single file. Today they go out alone from
+   the first night. Goes into the AI in `night.ts`, with nothing new to save.
+   To decide: up to which weight they follow (300 g is the end of nursing, but larger ones are seen
+   following too, also at night), and what happens at a pond without a ramp. Check the balance: a family
+   shares the insects around it.
 2. **More garden dangers.** Light wells, cellar stairs, robotic mowers and slug pellets, each
    with its simple fix, built on the same rule as the pond.
    A mother who has to go to the rescue centre for any reason: search for her hoglets as after a
@@ -33,14 +36,18 @@ Undecided. No order, no promise.
 
 - **Lower the risk at ponds.** `FALL_CHANCE` starts at 25 %, so that the danger is easy to see: about
   30 falls per season in a stocked garden without a ramp. 4 % gave about 5.
+  It should also shrink a side effect: without a ramp, more hedgehogs are ready for winter (+2.5 in the
+  first year at 25 %, +0.7 at 4 %), probably because the others find more food.
 - **Visitors react to insects.** An eaten-out garden attracts fewer hedgehogs, which gives the
   insects a break. A second feedback loop on top of the insect populations; watch for swings.
 - **Hedgehog bodies and minds.** Hunger, thirst and energy instead of weight alone;
   memory of good spots across nights; a home range. New fields in `HedgehogRecord`, read by
   the AI in `night.ts`.
-- **Weather.** Rain brings worms and slugs, dry spells make water essential, cold nights
-  cost more weight. A weather state per night in `GameState`, multipliers next to the
-  month calendar in `game.ts`.
+- **Weather.** Rain brings worms and slugs, dry spells make water essential, and few insects are
+  out on a cold night. Goes next to the night temperature in `GameState`, which only affects
+  weight so far.
+- **Autumn appetite.** Hedgehogs eat much more before winter. In the game residents are heaviest in
+  September and lose a little until November.
 - **Encounters.** Males competing at feeders, courtship. Interactions between actors in
   `night.ts`; the most work for the AI. (Dangers and illness are under *Next*.)
 - **Better sim statistics.** `npm run sim` reports averages only. Add how often a season
@@ -112,3 +119,6 @@ Undecided. No order, no promise.
   is lifted out by a drone, which costs coins, and spends a month at the rescue centre.
 - 2026-12-22: When a mother is rescued, the drone flies again and searches the houses for her
   hoglets. They stay at the rescue centre with her and come back together. `?demo&family` shows it.
+- 2026-12-22: Realistic weights, birth months and night temperature. A night costs weight according to body
+  weight and temperature, so weight levels off by itself. Winter goals of 500 g for this year's young and
+  800 g for adults, a quarter lost over the winter, and most litters in August and September.

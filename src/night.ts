@@ -4,6 +4,7 @@ import {
   FOOD_PORTIONS, attractiveness, def, findTiles, holes, insectCapacity, key, nestSites, parseKey,
   tileAt, walkCost, walkable, waterSpots,
 } from './garden';
+import { newcomersAreYoung } from './game';
 import { newHedgehog } from './hedgehog';
 import { findPath } from './pathfinding';
 import { type Msg, msg } from './messages';
@@ -175,7 +176,7 @@ export class Night {
       if (Math.random() < 0.75) { this.addVisitor(r, false); n--; }
     }
     while (n > 0 && game.hedgehogs.length < MAX_KNOWN) {
-      const r = newHedgehog(game);
+      const r = newHedgehog(game, { bornThisYear: newcomersAreYoung(game.night) });
       game.hedgehogs.push(r);
       this.addVisitor(r, true);
       n--;

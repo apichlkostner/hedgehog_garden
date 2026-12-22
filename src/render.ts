@@ -3,6 +3,7 @@
 import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDrone } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, key, parseKey, pondIsSafe, tileAt } from './garden';
 import type { GameState, Garden, ItemType, Tile, TileType } from './types';
+import { MAX_WEIGHT } from './hedgehog';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
 import { BASKET_SEATS, drawBasketDrone, drawBasketInside, drawDrone, drawSearchlight } from './drone-art';
@@ -437,7 +438,7 @@ function drawRipples(ctx: Ctx, x: number, y: number, time: number, strength: num
 
 function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean, pxScale: number): void {
   const r = a.rec;
-  const size = r.hoglet ? 0.45 + (r.weight - 150) / 900 : 0.8 + Math.min(0.35, Math.max(0, (r.weight - 300) / 1400));
+  const size = r.hoglet ? 0.45 + (r.weight - 150) / 900 : 0.8 + 0.35 * Math.max(0, (r.weight - 300) / (MAX_WEIGHT - 300));
   const s = size * (1 - 0.3 * sinking(a)); // in the water, only its back shows
   const x = a.x * T, y = a.y * T;
 
