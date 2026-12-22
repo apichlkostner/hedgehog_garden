@@ -8,6 +8,7 @@ import { def, parseKey, tileAt } from '../src/garden';
 const SEEDS = [1, 2, 3];
 const bare = SEEDS.map((s) => runSeason(s));
 const stocked = SEEDS.map((s) => runSeason(s, stockGarden));
+const steep = SEEDS.map((s) => runSeason(s, (game) => stockGarden(game, false)));
 const sum = (rs: SeasonResult[], f: (r: SeasonResult) => number) => rs.reduce((n, r) => n + f(r), 0);
 
 describe('a whole season', () => {
@@ -23,14 +24,16 @@ describe('a whole season', () => {
     }
   });
 
-  it.each([['bare', bare], ['stocked', stocked]] as const)('leaves a consistent state (%s garden)', (_, results) => {
+  it.each([['bare', bare], ['stocked', stocked], ['steep pond', steep]] as const)('leaves a consistent state (%s garden)', (_, results) => {
     for (const { game, season } of results) {
-      expect(game.hedgehogs.map((h) => h.name)).toEqual(season.ready.map((h) => h.name));
+      const stayed = [...season.ready, ...season.wintering].map((h) => h.name);
+      expect(game.hedgehogs.map((h) => h.name).sort()).toEqual(stayed.sort());
       const ids = new Set(game.hedgehogs.map((h) => h.id));
       for (const h of game.hedgehogs) {
         expect(h.weight).toBeGreaterThanOrEqual(600);
         expect(h.weight).toBeLessThanOrEqual(1200);
         expect(h.hoglet).toBe(false);
+        expect(h.awayNights).toBe(0);
         if (h.mother !== null) expect(ids.has(h.mother)).toBe(true);
         if (h.nest) expect(def(tileAt(game.garden, ...parseKey(h.nest))!.type).nest).toBeTruthy();
       }
@@ -54,6 +57,13 @@ describe('habitat matters', () => {
   it('lets hedgehogs breed only where there are houses', () => {
     expect(sum(bare, (r) => r.hogletsBorn)).toBe(0);
     expect(sum(stocked, (r) => r.hogletsBorn)).toBeGreaterThan(0);
+  });
+});
+
+describe('a pond without a ramp', () => {
+  it('needs the drone, a pond with a ramp never does', () => {
+    expect(sum(stocked, (r) => r.rescues)).toBe(0);
+    expect(sum(steep, (r) => r.rescues)).toBeGreaterThan(0);
   });
 });
 

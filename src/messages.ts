@@ -13,6 +13,10 @@ export interface LogMessages {
   movedIn: { name: string; item: TileType };
   grownUp: { name: string; weight: number };
   litter: { mother: string; names: string[] };
+  fellIn: { name: string };
+  /** `coins` is what the player paid, which may be less than the drone costs. */
+  droneRescue: { names: string[]; coins: number };
+  backAgain: { name: string };
   evicted: { name: string; item: TileType };
   dusk: { date: GameDate };
   quiet: Record<string, never>;

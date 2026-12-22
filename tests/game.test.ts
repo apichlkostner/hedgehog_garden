@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearSave, endNight, loadGame, newGame, saveGame } from '../src/game';
 import { insectCapacity, placeItem, tileAt } from '../src/garden';
-import type { GameState } from '../src/types';
+import type { GameState, HedgehogRecord } from '../src/types';
 import { fakeNight, fixRandom, hog } from './helpers';
 
 afterEach(() => {
@@ -85,6 +85,50 @@ describe('endNight: coins', () => {
     expect(game.night).toBe(1);
     expect(report.night).toBe(1);
     expect(report.seasonEnd).toBeNull();
+  });
+});
+
+describe('endNight: rescue by drone', () => {
+  it('costs 15 coins per hedgehog, which brings none itself, and sends it away for a month', () => {
+    const game = newGame();
+    const [a, b, c] = [hog({ name: 'A', nest: '8,8' }), hog({ name: 'B' }), hog({ name: 'C' })];
+    game.hedgehogs.push(a, b, c);
+    game.coins = 100;
+    const rep = endNight(game, fakeNight([[a, { rescued: true, hunger: 0 }], [b, { rescued: true }], [c, {}]]));
+    expect(rep.coins).toBe(2); // only for C's visit
+    expect(game.coins).toBe(100 + 2 - 30);
+    expect(rep.lines).toContainEqual({ key: 'droneRescue', params: { names: ['A', 'B'], coins: 30 } });
+    expect([a, b, c].map((r) => r.awayNights)).toEqual([3, 3, 0]);
+    expect(a.nest).toBe('8,8');
+  });
+
+  it('takes no more coins than there are, counting those of the night', () => {
+    const game = newGame();
+    const [a, b] = [hog(), hog()];
+    game.hedgehogs.push(a, b);
+    game.coins = 5;
+    const rep = endNight(game, fakeNight([[a, { rescued: true }], [b, {}]]));
+    expect(game.coins).toBe(0);
+    expect(rep.lines).toContainEqual({ key: 'droneRescue', params: { names: ['Test'], coins: 7 } });
+  });
+
+  it('brings the hedgehog back after three nights, with the same weight', () => {
+    const game = newGame();
+    const r = hog({ weight: 500, awayNights: 3 });
+    game.hedgehogs.push(r);
+    const back = [1, 2, 3].map(() => endNight(game, fakeNight([])).lines.some((l) => l.key === 'backAgain'));
+    expect(back).toEqual([false, false, true]);
+    expect(r).toMatchObject({ awayNights: 0, weight: 500 });
+  });
+
+  it('ends with the winter', () => {
+    const game = newGame();
+    game.night = 23;
+    const r = hog({ weight: 700 });
+    game.hedgehogs.push(r);
+    endNight(game, fakeNight([[r, { rescued: true }]]));
+    expect(game).toMatchObject({ night: 0, year: 2 });
+    expect(r.awayNights).toBe(0);
   });
 });
 
@@ -197,6 +241,7 @@ describe('endNight: end of season', () => {
 
     expect(report.seasonEnd).toEqual({
       ready: [{ name: ready.name, weight: 695 }, { name: child.name, weight: 645 }],
+      wintering: [],
       rescued: [{ name: light.name, weight: 585 }],
       bonus: 20,
     });
@@ -204,6 +249,35 @@ describe('endNight: end of season', () => {
     expect(ready.hadLitter).toBe(false);
     expect(child.mother).toBeNull(); // the mother did not stay
     expect(game).toMatchObject({ night: 0, year: 2, coins: 60 + 20 });
+  });
+
+  it('brings light hedgehogs back in spring that were at the rescue centre after a fall', () => {
+    const game = newGame();
+    game.night = 23;
+    const mum = hog({ name: 'Mum', sex: 'f', weight: 700, nest: '8,8' });
+    const away = hog({ name: 'Away', weight: 560, nest: '9,9', awayNights: 2 });
+    const tonight = hog({ name: 'Tonight', weight: 512 });
+    const hoglet = hog({ name: 'Hoglet', weight: 300, hoglet: true, mother: mum.id, nest: '8,8', awayNights: 2 });
+    game.hedgehogs.push(mum, away, tonight, hoglet);
+
+    const { seasonEnd } = endNight(game, fakeNight([[mum, {}], [tonight, { rescued: true }]]));
+
+    expect(seasonEnd!.wintering).toEqual([
+      { name: 'Away', weight: 560 }, { name: 'Tonight', weight: 500 }, { name: 'Hoglet', weight: 300 },
+    ]);
+    expect(seasonEnd).toMatchObject({ rescued: [], bonus: 10 }); // no bonus for those the centre fed up
+    expect(game.hedgehogs).toEqual([mum, away, tonight, hoglet]);
+    for (const r of [away, tonight, hoglet]) expect(r).toMatchObject({ weight: 600, awayNights: 0, hoglet: false });
+    expect(away.nest).toBe('9,9');
+    expect(hoglet.nest).toBeNull(); // its mother's nest
+  });
+
+  it('sends a light hedgehog away for good if it came back from the centre that morning', () => {
+    const game = newGame();
+    game.night = 23;
+    game.hedgehogs.push(hog({ weight: 560, awayNights: 1 }));
+    expect(endNight(game, fakeNight([])).seasonEnd).toMatchObject({ wintering: [], rescued: [{ weight: 560 }] });
+    expect(game.hedgehogs).toEqual([]);
   });
 });
 
@@ -247,6 +321,33 @@ describe('save and load', () => {
     tileAt(game.garden, 5, 5)!.insects = 0;
     saveGame(game);
     expect(tileAt(loadGame()!.garden, 5, 5)!.insects).toBe(0);
+  });
+
+  it('gives each pond of a save from before ramps one ramp', () => {
+    const game = newGame();
+    const ponds = [[5, 5], [6, 5], [7, 5], [12, 5]];
+    for (const [x, y] of ponds) {
+      placeItem(game.garden, x, y, 'pond');
+      delete tileAt(game.garden, x, y)!.ramp;
+    }
+    saveGame(game);
+    const g = loadGame()!.garden;
+    expect(ponds.map(([x, y]) => tileAt(g, x, y)!.ramp)).toEqual([true, false, false, true]);
+  });
+
+  it('has nobody at the rescue centre in a save from before the drone', () => {
+    const game = newGame();
+    const { awayNights: _, ...old } = hog();
+    game.hedgehogs.push(old as HedgehogRecord);
+    saveGame(game);
+    expect(loadGame()!.hedgehogs[0].awayNights).toBe(0);
+  });
+
+  it('gives no ramp to a pond that was saved without one', () => {
+    const game = newGame();
+    placeItem(game.garden, 5, 5, 'pond');
+    saveGame(game);
+    expect(tileAt(loadGame()!.garden, 5, 5)!.ramp).toBe(false);
   });
 
   it('ignores a save with another version', () => {

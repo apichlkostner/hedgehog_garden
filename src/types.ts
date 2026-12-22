@@ -12,6 +12,8 @@ export interface Tile {
   portions?: number;
   /** Insects living here, as a float. Only on habitat items; see insectCapacity(). */
   insects?: number;
+  /** Only on ponds: whether a ramp lies here. Missing only in saves from before ramps. */
+  ramp?: boolean;
 }
 
 export interface Garden {
@@ -33,6 +35,8 @@ export interface TileDef {
   /** Movement cost multiplier. */
   walkCost?: number;
   water?: boolean;
+  /** Water with steep sides: a hedgehog that falls in can't get out unless there is a ramp. */
+  steep?: boolean;
   /** Portions refilled each evening. */
   food?: number;
   walkable?: boolean;
@@ -41,6 +45,8 @@ export interface TileDef {
 
 export interface TilePos { x: number; y: number }
 export interface TileRef extends TilePos { t: Tile }
+/** Where a hedgehog stands to drink. `pond` is the tile it can fall into; missing if it is safe. */
+export interface WaterSpot extends TilePos { pond?: TilePos }
 
 export interface HedgehogRecord {
   id: number;
@@ -53,6 +59,8 @@ export interface HedgehogRecord {
   hoglet: boolean;
   mother: number | null;
   hadLitter: boolean;
+  /** Nights left at the rescue centre; 0 when it is around. */
+  awayNights: number;
   firstSeen: number;
   last: { ate: number; bowls: number; drank: boolean; delta: number } | null;
 }

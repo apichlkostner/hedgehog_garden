@@ -1,5 +1,5 @@
 // Garden grid, item definitions and spatial queries.
-import type { Garden, ItemType, Tile, TileDef, TilePos, TileRef, TileType } from './types';
+import type { Garden, ItemType, Tile, TileDef, TilePos, TileRef, TileType, WaterSpot } from './types';
 
 export const W = 32;
 export const H = 20;
@@ -11,12 +11,15 @@ export const ITEMS: Record<ItemType, TileDef & { cost: number; icon: string }> =
   logs:    { cost: 6, icon: '🪵', insects: 1.0, cover: 0.6, walkCost: 1.5 },
   leaves:  { cost: 4, icon: '🍂', insects: 0.5, cover: 0.7, nest: 1, walkCost: 1.2 },
   compost: { cost: 10, icon: '🪱', insects: 1.4, cover: 0.3, walkCost: 1.3 },
-  pond:    { cost: 12, icon: '💧', water: true, walkable: false },
+  pond:    { cost: 12, icon: '💧', water: true, steep: true, walkable: false },
   water:   { cost: 3, icon: '🥣', water: true, walkCost: 1 },
   food:    { cost: 7, icon: '🍽️', food: 4, walkCost: 1 },
   house:   { cost: 20, icon: '🏠', nest: 2, cover: 1, walkCost: 1 },
   hole:    { cost: 5, icon: '🕳️', walkCost: 1, onFence: true },
 };
+
+/** A way out of a pond. Not an item of its own: it lies on a pond tile (Tile.ramp). */
+export const RAMP = { cost: 4, icon: '🪜' };
 
 export const FOOD_PORTIONS = ITEMS.food.food!;
 
@@ -87,9 +90,13 @@ export function walkCost(g: Garden, x: number, y: number): number {
 }
 
 /** Why an item cannot be placed. The UI turns the code into text. */
-export type PlaceReason = 'notOnFence' | 'cornerPost' | 'isFence' | 'occupied';
+export type PlaceReason =
+  | 'notOnFence' | 'cornerPost' | 'isFence' | 'occupied'
+  | 'needsPond' | 'needsBank' | 'hasRamp';
 
-export function canPlace(g: Garden, x: number, y: number, type: ItemType): { ok: boolean; reason?: PlaceReason } {
+export interface PlaceCheck { ok: boolean; reason?: PlaceReason }
+
+export function canPlace(g: Garden, x: number, y: number, type: ItemType): PlaceCheck {
   const t = tileAt(g, x, y);
   if (!t) return { ok: false };
   if (ITEMS[type].onFence) {
@@ -108,6 +115,7 @@ export function placeItem(g: Garden, x: number, y: number, type: ItemType): void
   if (type === 'food') t.portions = FOOD_PORTIONS;
   const capacity = insectCapacity(type);
   if (capacity) t.insects = capacity * NEW_HABITAT_FILL;
+  if (ITEMS[type].steep) t.ramp = false;
 }
 
 export function removeItem(g: Garden, x: number, y: number): { old: ItemType; refund: number } | null {
@@ -117,7 +125,60 @@ export function removeItem(g: Garden, x: number, y: number): { old: ItemType; re
   t.type = old === 'hole' ? 'fence' : 'grass';
   delete t.portions;
   delete t.insects;
+  delete t.ramp;
   return { old, refund: Math.floor(ITEMS[old].cost / 2) };
+}
+
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+/** The tiles beside a pond tile where a hedgehog can stand, and where a ramp can lead. */
+export function banks(g: Garden, x: number, y: number): TilePos[] {
+  return SIDES.map(([dx, dy]) => ({ x: x + dx, y: y + dy }))
+    .filter((p) => walkable(g, p.x, p.y) && tileAt(g, p.x, p.y)!.type !== 'hole');
+}
+
+const isSteep = (g: Garden, x: number, y: number): boolean => {
+  const t = tileAt(g, x, y);
+  return !!t && !!def(t.type).steep;
+};
+
+/**
+ * Whether a hedgehog that falls in at this pond tile can climb out: one ramp that reaches a bank
+ * is enough for all pond tiles connected to it. Computed on demand, so that joining and splitting
+ * ponds needs no bookkeeping.
+ */
+export function pondIsSafe(g: Garden, x: number, y: number): boolean {
+  const seen = new Set([key(x, y)]);
+  const open: TilePos[] = [{ x, y }];
+  for (let p = open.pop(); p; p = open.pop()) {
+    if (tileAt(g, p.x, p.y)!.ramp && banks(g, p.x, p.y).length) return true;
+    for (const [dx, dy] of SIDES) {
+      const nx = p.x + dx, ny = p.y + dy;
+      if (seen.has(key(nx, ny)) || !isSteep(g, nx, ny)) continue;
+      seen.add(key(nx, ny));
+      open.push({ x: nx, y: ny });
+    }
+  }
+  return false;
+}
+
+export function canPlaceRamp(g: Garden, x: number, y: number): PlaceCheck {
+  if (!isSteep(g, x, y)) return { ok: false, reason: 'needsPond' };
+  if (pondIsSafe(g, x, y)) return { ok: false, reason: 'hasRamp' };
+  if (!banks(g, x, y).length) return { ok: false, reason: 'needsBank' };
+  return { ok: true };
+}
+
+export function placeRamp(g: Garden, x: number, y: number): void {
+  tileAt(g, x, y)!.ramp = true;
+}
+
+/** Takes the ramp off a pond tile and returns the refund, or null if there is none. */
+export function removeRamp(g: Garden, x: number, y: number): number | null {
+  const t = tileAt(g, x, y);
+  if (!t?.ramp) return null;
+  t.ramp = false;
+  return Math.floor(RAMP.cost / 2);
 }
 
 export function findTiles(g: Garden, pred: (t: Tile) => boolean): TileRef[] {
@@ -137,18 +198,22 @@ export function nestSites(g: Garden): (TileRef & { quality: number })[] {
   return findTiles(g, (t) => !!def(t.type).nest).map((o) => ({ ...o, quality: def(o.t.type).nest! }));
 }
 
-/** Walkable tiles where a hedgehog can drink: water dishes, and tiles next to a pond. */
-export function waterSpots(g: Garden): TilePos[] {
-  const spots = new Map<string, TilePos>();
+/**
+ * Walkable tiles where a hedgehog can drink: water dishes, and tiles next to a pond. A spot that
+ * also touches safe water counts as safe.
+ */
+export function waterSpots(g: Garden): WaterSpot[] {
+  const spots = new Map<string, WaterSpot>();
   for (const { x, y } of findTiles(g, (t) => !!def(t.type).water)) {
     if (walkable(g, x, y)) {
       spots.set(key(x, y), { x, y });
       continue;
     }
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx, ny = y + dy;
-      const nt = tileAt(g, nx, ny);
-      if (nt && walkable(g, nx, ny) && nt.type !== 'hole') spots.set(key(nx, ny), { x: nx, y: ny });
+    const safe = !isSteep(g, x, y) || pondIsSafe(g, x, y);
+    for (const b of banks(g, x, y)) {
+      const k = key(b.x, b.y);
+      if (safe) spots.set(k, b);
+      else if (!spots.has(k)) spots.set(k, { ...b, pond: { x, y } });
     }
   }
   return [...spots.values()];

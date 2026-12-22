@@ -11,7 +11,7 @@ npm run dev        # http://localhost:5173
 npm run build      # static build in dist/
 npm run typecheck
 npm test           # Vitest unit and season tests
-npm run sim        # balance report: bare vs stocked garden
+npm run sim        # balance report: bare vs stocked garden, with and without a pond ramp
 ```
 
 ## How to play
@@ -20,6 +20,8 @@ npm run sim        # balance report: bare vs stocked garden
 - **Night:** hedgehogs arrive through fence holes, follow the smell of insects,
   drink, use feeders and go home at dawn. Click a hedgehog to follow it; speed up with 2×/4×/8×.
 - **Coins** come from visits, well-fed and watered hedgehogs, new residents and hoglets.
+- **Ponds** are a trap until you add a **ramp**. A hedgehog that falls in is lifted out by a drone,
+  which costs coins, and spends a month at the rescue centre.
 - **Season:** April–November, 3 nights per month. Hedgehogs need **600 g** by the end
   of November to hibernate. Lighter ones go to a rescue centre.
 - Visitors who know the garden may move into a free **leaf pile** or **hedgehog house**.
@@ -42,6 +44,7 @@ that is the same on every load. Your saved game is not touched.
 | `http://localhost:5173/?demo` | A garden with every item, by day |
 | `http://localhost:5173/?demo&night=0.4` | The same garden at 40 % of the night, paused |
 | `http://localhost:5173/?demo&seed=7` | Another variation (also works with `night`) |
+| `http://localhost:5173/?demo&steep` | The pond without its ramp (also works with `night` and `seed`) |
 
 ## Code layout
 
@@ -56,6 +59,7 @@ that is the same on every load. Your saved game is not touched.
 | `src/render.ts` | Canvas drawing: order of the layers, lawn, shadows, night overlay, moving things |
 | `src/items-art.ts` | How the tiles look: grass, fence and all items |
 | `src/insects-art.ts` | How insects and butterflies look |
+| `src/drone-art.ts` | How the rescue drone looks |
 | `src/hedgehog-art.ts` | Sprites drawn in code once and cached (the hedgehog) |
 | `src/draw.ts` | Small drawing helpers shared by the files above |
 | `src/messages.ts` | Language-free log messages (key + parameters) |
@@ -69,3 +73,4 @@ that is the same on every load. Your saved game is not touched.
 
 Balance knobs live at the top of `night.ts` (insect rate, sniff radius, night length)
 and in `endNight()` in `game.ts` (weight gain per bug/meal, nightly metabolism, coins).
+The risk at a pond is `FALL_CHANCE` in `night.ts`; the drone's price is `DRONE_COST` in `game.ts`.

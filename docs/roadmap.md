@@ -13,14 +13,12 @@ Nothing in progress.
 Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested
 order; the design of each is still to be agreed.
 
-1. **Safe and unsafe ponds.** A new pond has steep sides until the player adds a ramp. A
-   hedgehog that falls in is rescued and misses the rest of the season; it does not die.
-2. **Realistic weights and birth months.** Heavier adults (about 900–1,500 g when well fed) and
+1. **Realistic weights and birth months.** Heavier adults (about 900–1,500 g when well fed) and
    most litters in late summer, so that late-born young are short of time before winter.
    Shifts the balance: re-tune with `npm run sim`.
-3. **More garden dangers.** Light wells, cellar stairs, robotic mowers and slug pellets, each
+2. **More garden dangers.** Light wells, cellar stairs, robotic mowers and slug pellets, each
    with its simple fix, built on the same rule as the pond.
-4. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
+3. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
    earthworms carry worms, insects are safer, and crowded or dirty feeding places spread
    disease. More insect habitat then means healthier hedgehogs. The largest step.
 
@@ -30,6 +28,8 @@ Undecided. No order, no promise.
 
 ### Simulation
 
+- **Lower the risk at ponds.** `FALL_CHANCE` starts at 25 %, so that the danger is easy to see: about
+  30 falls per season in a stocked garden without a ramp. 4 % gave about 5.
 - **Visitors react to insects.** An eaten-out garden attracts fewer hedgehogs, which gives the
   insects a break. A second feedback loop on top of the insect populations; watch for swings.
 - **Hedgehog bodies and minds.** Hunger, thirst and energy instead of weight alone;
@@ -105,3 +105,5 @@ Undecided. No order, no promise.
   Item drawings moved to `items-art.ts`; the renderer keeps a picture of each tile.
 - 2026-12-22: Demo mode for graphics checks, development only: `?demo` shows a garden with every
   item, `&night=0.4` the night paused at that point, `&seed=n` another variation.
+- 2026-12-22: Safe and unsafe ponds: a pond is a trap until it has a ramp. A hedgehog that falls in
+  is lifted out by a drone, which costs coins, and spends a month at the rescue centre.

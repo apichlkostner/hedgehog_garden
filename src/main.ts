@@ -1,9 +1,12 @@
 // UI wiring and the main loop: day (building) and night (simulation) phases.
 import './style.css';
 import { demoGame, readDemo, withSeed } from './demo';
-import { ITEMS, canPlace, isItem, parseKey, placeItem, removeItem, tileAt } from './garden';
 import {
-  type HogWeight, type NightReport, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
+  ITEMS, type PlaceCheck, RAMP, canPlace, canPlaceRamp, isItem, parseKey, placeItem, placeRamp, removeItem, removeRamp,
+  tileAt,
+} from './garden';
+import {
+  type HogWeight, type NightReport, RESCUE_NIGHTS, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
   loadGame, newGame, saveGame,
 } from './game';
 import { HIBERNATION_WEIGHT, setNamePool } from './hedgehog';
@@ -13,7 +16,9 @@ import { type Actor, Night, STEP } from './night';
 import { type Hover, Renderer, describeTile } from './render';
 import type { GameState, ItemType } from './types';
 
-type Tool = ItemType | 'inspect' | 'remove';
+/** What the player can buy and place. A ramp is not an item: it lies on a pond tile. */
+type Buildable = ItemType | 'ramp';
+type Tool = Buildable | 'inspect' | 'remove';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('canvas');
@@ -22,7 +27,7 @@ const tooltip = $('tooltip');
 /** Demo mode for graphics checks. The production build drops it. */
 const demo = import.meta.env.DEV ? readDemo(location.search) : null;
 
-let game: GameState = demo ? demoGame(demo.seed) : loadGame() ?? newGame();
+let game: GameState = demo ? demoGame(demo) : loadGame() ?? newGame();
 let night: Night | null = null;
 let tool: Tool = 'inspect';
 let speed = 1;
@@ -60,42 +65,54 @@ function renderLog(): void {
 
 // ---------------------------------------------------------------- tools
 
-const TOOL_ICON: Record<'inspect' | 'remove', string> = { inspect: '🔍', remove: '🧹' };
+/** The buttons in order: the ramp comes right after the pond it belongs to. */
+const TOOLS: Tool[] = [
+  'inspect', 'remove',
+  ...(Object.keys(ITEMS) as ItemType[]).flatMap((t): Tool[] => (t === 'pond' ? [t, 'ramp'] : [t])),
+];
+
+const TOOL_ICON = { inspect: '🔍', remove: '🧹', ramp: RAMP.icon };
 
 function toolInfo(t: Tool): { name: string; icon: string; desc: string } {
-  return isTool(t) ? { ...tr().tools[t], icon: TOOL_ICON[t] } : { ...tr().tiles[t], icon: ITEMS[t].icon };
+  return isFree(t) || t === 'ramp'
+    ? { ...tr().tools[t], icon: TOOL_ICON[t] }
+    : { ...tr().tiles[t], icon: ITEMS[t].icon };
 }
+
+const isFree = (t: Tool): t is 'inspect' | 'remove' => t === 'inspect' || t === 'remove';
+const costOf = (t: Tool): number => (isFree(t) ? 0 : t === 'ramp' ? RAMP.cost : ITEMS[t].cost);
+
+const checkPlace = (t: Buildable, x: number, y: number): PlaceCheck =>
+  t === 'ramp' ? canPlaceRamp(game.garden, x, y) : canPlace(game.garden, x, y, t);
 
 const dateLabel = (g: GameState): string => tr().date(gameDate(g));
 
-const stateLabel = (a: Actor): string => tr().states[a.state];
+const stateLabel = (a: Actor): string =>
+  a.rescued && a.state === 'gone' ? tr().hogs.atCentre({ nights: RESCUE_NIGHTS }) : tr().states[a.state];
 
 function buildTools(): void {
   const el = $('tools');
   el.innerHTML = '';
-  const tools: Tool[] = ['inspect', 'remove', ...(Object.keys(ITEMS) as ItemType[])];
-  for (const t of tools) {
+  for (const t of TOOLS) {
     const info = toolInfo(t);
     const btn = document.createElement('button');
     btn.className = 'tool';
     btn.dataset.tool = t;
     btn.innerHTML = `<span class="ic">${info.icon}</span><span class="nm">${info.name}</span>` +
-      (isTool(t) ? '' : `<span class="cost">${ITEMS[t].cost}</span>`);
+      (isFree(t) ? '' : `<span class="cost">${costOf(t)}</span>`);
     btn.addEventListener('click', () => { tool = t; refreshTools(); });
     el.appendChild(btn);
   }
   refreshTools();
 }
 
-const isTool = (t: Tool): t is 'inspect' | 'remove' => t === 'inspect' || t === 'remove';
-
 function refreshTools(): void {
   for (const btn of document.querySelectorAll<HTMLButtonElement>('.tool')) {
     const t = btn.dataset.tool as Tool;
     btn.classList.toggle('sel', t === tool);
-    btn.disabled = !isTool(t) && ITEMS[t].cost > game.coins;
+    btn.disabled = costOf(t) > game.coins;
   }
-  if (!isTool(tool) && ITEMS[tool].cost > game.coins) tool = 'inspect';
+  if (costOf(tool) > game.coins) tool = 'inspect';
   $('toolHelp').textContent = toolInfo(tool).desc;
 }
 
@@ -105,15 +122,20 @@ function applyTool(x: number, y: number): void {
   if (tool === 'remove') {
     const t = tileAt(g, x, y);
     if (!t || !isItem(t.type)) return;
-    const evicted = evictResidents(game, x, y);
-    const res = removeItem(g, x, y)!;
-    game.coins += res.refund;
-    for (const r of evicted) log(msg('evicted', { name: r.name, item: res.old }));
+    // A ramp goes first; the pond under it needs a second click.
+    const rampRefund = removeRamp(g, x, y);
+    if (rampRefund !== null) game.coins += rampRefund;
+    else {
+      const evicted = evictResidents(game, x, y);
+      const res = removeItem(g, x, y)!;
+      game.coins += res.refund;
+      for (const r of evicted) log(msg('evicted', { name: r.name, item: res.old }));
+    }
   } else {
-    const item = ITEMS[tool];
-    if (game.coins < item.cost || !canPlace(g, x, y, tool).ok) return;
-    placeItem(g, x, y, tool);
-    game.coins -= item.cost;
+    if (game.coins < costOf(tool) || !checkPlace(tool, x, y).ok) return;
+    if (tool === 'ramp') placeRamp(g, x, y);
+    else placeItem(g, x, y, tool);
+    game.coins -= costOf(tool);
   }
   renderer.dirty = true;
   persist();
@@ -135,9 +157,9 @@ function hogListHtml(): string {
   const hogs = [...game.hedgehogs].sort((a, b) => Number(!!b.nest) - Number(!!a.nest) || a.id - b.id);
   return hogs.map((r) => {
     const a = present.get(r.id);
-    const here = !night || (a && a.appeared && a.state !== 'gone');
+    const here = !r.awayNights && (!night || (a && a.appeared && a.state !== 'gone'));
     const role = r.hoglet ? m.hoglet : r.nest ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type }) : m.visitor;
-    const status = night ? (a ? stateLabel(a) : m.elsewhere) : m.visits({ n: r.visits });
+    const status = r.awayNights ? m.atCentre({ nights: r.awayNights }) : night ? (a ? stateLabel(a) : m.elsewhere) : m.visits({ n: r.visits });
     const pct = Math.min(100, (r.weight / 900) * 100);
     const mark = (HIBERNATION_WEIGHT / 900) * 100;
     const hunger = night && a && a.appeared ? ` · ${m.hunger({ pct: Math.round(a.hunger * 100) })}` : '';
@@ -247,6 +269,7 @@ function showReport(rep: NightReport): void {
     html += `<p>${s.ready.length
       ? m.ready({ min: HIBERNATION_WEIGHT, names: weights(s.ready), bonus: s.bonus })
       : m.noneReady}</p>`;
+    if (s.wintering.length) html += `<p>${m.wintering({ names: weights(s.wintering) })}</p>`;
     if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;
     html += `<p>${m.newYear({ year: game.year })}</p>`;
   }
@@ -277,9 +300,9 @@ function updateHover(): void {
   let ok: boolean | null = null;
   let reason = '';
   if (!night && tool === 'remove') ok = isItem(tile.type);
-  else if (!night && !isTool(tool)) {
-    const res = canPlace(game.garden, tx, ty, tool);
-    ok = res.ok && game.coins >= ITEMS[tool].cost;
+  else if (!night && !isFree(tool)) {
+    const res = checkPlace(tool, tx, ty);
+    ok = res.ok && game.coins >= costOf(tool);
     reason = res.reason ? tr().place[res.reason] : ok ? '' : tr().notEnoughCoins;
   }
   hover = { x: tx, y: ty, ok };

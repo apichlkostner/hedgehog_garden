@@ -52,7 +52,7 @@ flowchart LR
   8×, skip to dawn).
 - **Morning.** A report shows who came, what they ate, how their weight changed, how many
   coins the night earned, and any news (a hedgehog moved in, hoglets were born, a hoglet
-  grew up).
+  grew up, the drone had to come).
 
 The garden cannot be changed during the night. Every decision is made by day; the night
 shows its consequences.
@@ -64,8 +64,9 @@ Insects follow the season: few in spring and late autumn, most in midsummer.
 
 The season goal is the hedgehogs' **weight**. To survive hibernation a hedgehog needs
 **600 g** by the end of November. Those that reach it hibernate and come back next year;
-lighter ones are taken to a rescue centre and leave the game. Then a new year starts with
-the same garden and the hedgehogs that hibernated.
+lighter ones are taken to a rescue centre and leave the game. The exception are light ones already
+there after falling into a pond: they are fed up over the winter and return in spring. Then a new year starts with
+the same garden and these hedgehogs.
 
 ## Hedgehogs
 
@@ -102,7 +103,8 @@ properties, so a new item works without special code.
 | Log pile | ✓✓ | ✓ | | | | |
 | Leaf pile | ✓ | ✓ | basic | | | Cheapest nest site |
 | Compost heap | ✓✓✓ | a little | | | | The richest insect source |
-| Pond | | | | ✓ | | Cannot be entered; hedgehogs drink at the edge |
+| Pond | | | | ✓ | | Hedgehogs drink at the edge and may fall in. Only safe with a ramp |
+| Pond ramp | | | | | | Goes on a pond tile at the bank; one makes the whole connected pond safe |
 | Water dish | | | | ✓ | | |
 | Feeding station | | | | | ✓ | Refilled with a few portions every evening |
 | Hedgehog house | | ✓✓ | good | | | The only nest where hoglets are born |
@@ -115,6 +117,8 @@ properties, so a new item works without special code.
 - **Cover** makes hedgehogs linger: wandering hedgehogs prefer sheltered tiles.
 - **Nest** sites let hedgehogs move in. A hedgehog house is better than a leaf pile, and a
   hedgehog looking for a home picks the best free one.
+- **Ponds are a trap until they have a ramp**, as in real gardens. A hedgehog that drinks at a
+  pond without one may fall in and can't get out by itself. A water dish is always safe.
 - **Fence holes** are the garden's entrances. More holes allow more visitors per night.
 
 ## Economy
@@ -124,6 +128,9 @@ properties, so a new item works without special code.
 - Coins are earned at night: for every visit, for a hedgehog that went home well fed, for
   one that drank, for a hedgehog that moved in, and for every hoglet born. At the end of
   the season every hedgehog ready to hibernate earns a bonus.
+- A hedgehog that falls into a pond is lifted out by a **rescue drone**, which costs far more than
+  a ramp. It is paid in the morning. The drone always comes: a player with too few coins pays
+  what is there, never more.
 - Removing an item refunds half its price, so the player can rearrange the garden without
   losing everything.
 
@@ -141,7 +148,9 @@ nests, plus a capped amount for water and food) decides how many visitors come e
 - **Watching is the reward.** The night is a small nature documentary of the player's own
   making. The player can't intervene, only prepare.
 - **Gentle stakes.** A hedgehog that is too light is not killed but taken to a rescue
-  centre, and a resident whose nest is removed simply becomes a visitor again.
+  centre, and a resident whose nest is removed simply becomes a visitor again. One that fell into
+  a pond spends a month at the rescue centre, or the winter if that comes first, and returns to its
+  nest.
 
 The game is playable in English and German; more languages can be added (see
 [architecture.md](architecture.md#texts-and-languages)).

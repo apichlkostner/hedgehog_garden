@@ -1,10 +1,11 @@
 // Canvas rendering: a cached static layer for the garden tiles, plus a dynamic
 // layer for food, insects, hedgehogs, the night overlay and the cursor.
-import { DAWN, type Actor, type Night } from './night';
-import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
+import { DAWN, DRONE_SPEED, type Actor, type Night } from './night';
+import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, key, parseKey, pondIsSafe, tileAt } from './garden';
 import type { GameState, Garden, ItemType, Tile, TileType } from './types';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
+import { drawDrone, drawSearchlight } from './drone-art';
 import { drawInsect, paintButterfly } from './insects-art';
 import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import { tr } from './i18n';
@@ -138,11 +139,15 @@ export class Renderer {
       for (const ins of night.insects) drawInsect(ctx, ins, time);
       for (const a of night.actors) {
         if (a.state === 'sleeping') drawZzz(ctx, a.x, a.y, time + a.rec.id);
-        else if (a.state !== 'waiting' && a.state !== 'gone') drawHedgehog(ctx, a, time, a === selected, this.pxScale);
+        else if (a.state !== 'waiting' && a.state !== 'gone' && !a.rescued) drawHedgehog(ctx, a, time, a === selected, this.pxScale);
+      }
+      // Rescues last: the drone and what it carries fly above all others.
+      for (const a of night.actors) {
+        if (a.rescued && a.state !== 'gone') drawRescue(ctx, a, time, a === selected, this.pxScale);
       }
       drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase));
     } else {
-      const occupied = new Set(game.hedgehogs.filter((r) => r.nest).map((r) => r.nest!));
+      const occupied = new Set(game.hedgehogs.filter((r) => r.nest && !r.awayNights).map((r) => r.nest!));
       for (const k of occupied) {
         const [x, y] = parseKey(k);
         drawZzz(ctx, x + 0.5, y + 0.5, time + x);
@@ -377,12 +382,42 @@ function drawZzz(ctx: Ctx, x: number, y: number, time: number): void {
 }
 
 const STATE_ICON: Partial<Record<Actor['state'], string>> = {
-  eat: '🐛', feed: '🍽️', drink: '💧', toNest: '🏠',
+  eat: '🐛', feed: '🍽️', drink: '💧', toNest: '🏠', inPond: '🛟',
 };
+
+/** How deep a hedgehog is in the water: 0 on the bank, 1 once it swims in its pond tile. */
+function sinking(a: Actor): number {
+  if (a.state !== 'inPond') return 0;
+  const [target] = a.path;
+  return target ? 1 - Math.min(1, Math.hypot(target[0] - a.x, target[1] - a.y)) : 1;
+}
+
+/** A hedgehog that fell into a pond, and the drone: on its way for as long as the timer runs. */
+function drawRescue(ctx: Ctx, a: Actor, time: number, selected: boolean, pxScale: number): void {
+  const carried = a.state === 'airlift';
+  const x = a.x * T, droneY = (a.y - (carried ? 0 : a.timer * DRONE_SPEED)) * T;
+  drawSearchlight(ctx, x, droneY);
+  if (!carried) drawRipples(ctx, x, a.y * T, time, sinking(a));
+  drawHedgehog(ctx, a, time, selected, pxScale);
+  drawDrone(ctx, x, droneY, time, carried);
+}
+
+/** Rings spreading from a swimming hedgehog. They stay within its pond tile. */
+function drawRipples(ctx: Ctx, x: number, y: number, time: number, strength: number): void {
+  ctx.lineWidth = 0.7;
+  for (let i = 0; i < 3; i++) {
+    const f = (time * 0.7 + i / 3) % 1;
+    ctx.strokeStyle = `rgba(200,228,240,${0.55 * (1 - f) * strength})`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 6 + f * 5, 5 + f * 4.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
 
 function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean, pxScale: number): void {
   const r = a.rec;
-  const s = r.hoglet ? 0.45 + (r.weight - 150) / 900 : 0.8 + Math.min(0.35, Math.max(0, (r.weight - 300) / 1400));
+  const size = r.hoglet ? 0.45 + (r.weight - 150) / 900 : 0.8 + Math.min(0.35, Math.max(0, (r.weight - 300) / 1400));
+  const s = size * (1 - 0.3 * sinking(a)); // in the water, only its back shows
   const x = a.x * T, y = a.y * T;
 
   if (selected) {
@@ -398,8 +433,10 @@ function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean, pxSca
   const step = a.moving ? Math.sin(time * 20 + r.id) : 0;
   const sniff = a.state === 'sniff' || a.state === 'eat' || a.state === 'feed' ? Math.sin(time * 14) * 0.4 : 0;
 
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ellipse(ctx, 1, 2, 11, 8);
+  if (!a.rescued) {
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ellipse(ctx, 1, 2, 11, 8);
+  }
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(hedgehogSprite(r.hoglet, step, pxScale), sniff - HOG_SPRITE / 2, -HOG_SPRITE / 2, HOG_SPRITE, HOG_SPRITE);
   ctx.restore();
@@ -438,6 +475,7 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
   if (t.type === 'food') {
     s += `<br><i>${m.tooltip.portions({ left: night ? t.portions ?? 0 : FOOD_PORTIONS, total: FOOD_PORTIONS })}</i>`;
   }
+  if (def(t.type).steep) s += `<br><i>${pondIsSafe(game.garden, x, y) ? m.tooltip.pondSafe : m.tooltip.pondSteep}</i>`;
   const capacity = insectCapacity(t.type);
   if (capacity) {
     // The saved population changes only in the morning, so take off what was eaten tonight.

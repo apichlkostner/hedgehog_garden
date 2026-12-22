@@ -14,7 +14,7 @@ const TILES: Record<TileType, { name: string; desc: string }> = {
   logs:    { name: 'Log pile', desc: 'Rotting wood full of beetles and woodlice.' },
   leaves:  { name: 'Leaf pile', desc: 'Insects, plus a simple nest site for one hedgehog.' },
   compost: { name: 'Compost heap', desc: 'Worms and slugs: a hedgehog buffet.' },
-  pond:    { name: 'Pond', desc: 'Natural water with sloped edges. Hedgehogs drink at the side.' },
+  pond:    { name: 'Pond', desc: 'Hedgehogs drink at the edge. Only safe with a ramp as a way out.' },
   water:   { name: 'Water dish', desc: 'A shallow dish of fresh water. Never give milk!' },
   food:    { name: 'Feeding station', desc: 'Refilled every evening with 4 portions of hedgehog food.' },
   house:   { name: 'Hedgehog house', desc: 'The best nest site. Mothers raise hoglets here.' },
@@ -44,6 +44,9 @@ const log: LogTexts = {
   movedIn: (p) => `🏡 ${p.name} moved into your ${lower(p.item)}!`,
   grownUp: (p) => `🎓 ${p.name} is all grown up (${p.weight} g) and has left the nest.`,
   litter: (p) => `🍼 ${p.mother} had ${p.names.length} hoglets: ${list(p.names)}!`,
+  fellIn: (p) => `💦 ${p.name} fell into the pond and can't get out. The rescue drone is on its way!`,
+  droneRescue: (p) => `🚁 The drone took ${list(p.names)} to the rescue centre for a month. That cost 🪙 ${p.coins}. A ramp makes the pond safe.`,
+  backAgain: (p) => `💚 ${p.name} is well again and back from the rescue centre.`,
   evicted: (p) => `😟 ${p.name} lost their home when you removed the ${lower(p.item)}.`,
   dusk: (p) => `🌙 Dusk falls. ${date(p.date)}.`,
   quiet: () => '…the garden is quiet. Without a fence hole no hedgehog can get in.',
@@ -76,6 +79,7 @@ export const en = {
     toInsect: 'chasing a snack', eat: 'eating', toFood: 'heading to the feeder', feed: 'at the feeder',
     toWater: 'going for a drink', drink: 'drinking', toNest: 'going to bed', toHole: 'leaving',
     sleeping: 'asleep', gone: 'left the garden',
+    inPond: 'in the pond, waiting for the drone', airlift: 'flying to the rescue centre',
   } satisfies Record<ActorState, string>,
 
   date,
@@ -85,6 +89,9 @@ export const en = {
     cornerPost: 'Not on a corner post.',
     isFence: 'That is the fence.',
     occupied: 'Something is already here. Remove it first.',
+    needsPond: 'A ramp goes on a pond.',
+    needsBank: 'The ramp must reach the bank. Place it at the edge of the pond.',
+    hasRamp: 'This pond already has a ramp.',
   } satisfies Record<PlaceReason, string>,
 
   tooltip: {
@@ -92,6 +99,8 @@ export const en = {
     emptyNest: 'Empty: waiting for a tenant',
     hoglet: '(hoglet)',
     portions: (p: { left: number; total: number }) => `${p.left} of ${p.total} portions left`,
+    pondSafe: 'Safe: a ramp leads out',
+    pondSteep: '⚠️ Steep sides: a hedgehog that falls in is trapped. Add a ramp.',
     insects: (p: { level: InsectLevel; left: number; total: number }) =>
       `Insects: ${INSECT_LEVELS[p.level]} (${p.left} of ${p.total})`,
   },
@@ -99,6 +108,7 @@ export const en = {
   tools: {
     inspect: { name: 'Look', desc: 'Hover over anything to learn about it.' },
     remove: { name: 'Remove', desc: 'Clear a tile. You get half the cost back.' },
+    ramp: { name: 'Pond ramp', desc: 'A board to climb out of the water. One is enough for a whole pond.' },
   },
   notEnoughCoins: 'Not enough coins.',
   confirmNewGame: 'Start a new garden? Your current garden and hedgehogs will be lost.',
@@ -109,6 +119,7 @@ export const en = {
     livesIn: (p: { item: TileType }) => `🏡 lives in ${lower(p.item)}`,
     visitor: '🚶 visitor',
     elsewhere: 'elsewhere tonight',
+    atCentre: (p: { nights: number }) => `🚑 at the rescue centre for ${p.nights} more night${p.nights === 1 ? '' : 's'}`,
     visits: (p: { n: number }) => `${p.n} visit${p.n === 1 ? '' : 's'}`,
     hunger: (p: { pct: number }) => `hunger ${p.pct}%`,
   },
@@ -131,6 +142,7 @@ export const en = {
     ready: (p: { min: number; names: string; bonus: number }) =>
       `Ready to hibernate (≥ ${p.min} g): <b>${p.names}</b>. Bonus 🪙 ${p.bonus}.`,
     noneReady: 'No hedgehog was heavy enough to hibernate safely this year.',
+    wintering: (p: { names: string }) => `Still light, but safe at the rescue centre for the winter and back in spring: ${p.names}.`,
     rescued: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,
     newYear: (p: { year: number }) => `Spring arrives: welcome to year ${p.year}!`,
   },

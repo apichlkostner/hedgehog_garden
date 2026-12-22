@@ -34,6 +34,7 @@ export function newHedgehog(
     hoglet: !!opts.hoglet,
     mother: opts.mother ?? null,
     hadLitter: false,
+    awayNights: 0,
     firstSeen: game.night,
     last: null,
   };

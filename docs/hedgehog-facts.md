@@ -252,8 +252,8 @@ As of December 2026.
 | Father | Not modelled | Right: he takes no part |
 | Prey | Worms, beetles, caterpillars, slugs, woodlice, earwigs | Mostly fits. Woodlice are rarely eaten; millipedes are common prey and missing. Slugs are eaten by most, amount uncertain |
 | Fence hole | 13 cm | Fits |
-| Pond | Always safe, with sloped edges | Only safe with a way out |
-| Dangers, illness | None | Major causes of death |
+| Pond | Only safe with a ramp. A hedgehog that falls in is always rescued | Only safe with a way out; without one it drowns |
+| Other dangers, illness | None | Major causes of death |
 
 ## Evidence for disputed claims
 
