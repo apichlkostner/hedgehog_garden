@@ -5,7 +5,7 @@ import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insects
 import type { GameState, Garden, ItemType, Tile, TileType } from './types';
 import { HOG_SPRITE, hedgehogSprite } from './sprites';
 import { type Ctx, circle, ellipse, mix, rng } from './draw';
-import { drawGround, drawObject, drawPellets, drawPondWater } from './items-art';
+import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import { tr } from './i18n';
 
 export interface Hover { x: number; y: number; ok: boolean | null }
@@ -53,8 +53,7 @@ export class Renderer {
     // Three passes, so a shadow falls on the ground but never on another object.
     ctx.drawImage(lawnTexture(), 0, 0, W * T, H * T);
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawGround(ctx, g, x, y);
-    // Water after all rims, so a rim never cuts into the water of the next pond tile.
-    for (const { x, y } of findTiles(g, (t) => t.type === 'pond')) drawPondWater(ctx, g, x, y);
+    drawPonds(ctx, g);
     ctx.globalAlpha = SHADOW_ALPHA;
     ctx.drawImage(shadowLayer(g), 0, 0, W * T, H * T);
     ctx.globalAlpha = 1;

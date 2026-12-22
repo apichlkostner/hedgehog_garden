@@ -1,7 +1,7 @@
 // How the tiles look: grass, fence and everything the player can place. Called by render.ts,
 // which paints most of it only once into its cached layer. Positions are garden pixels.
-import { TILE as T, tileAt } from './garden';
-import type { Garden } from './types';
+import { TILE as T, findTiles, tileAt } from './garden';
+import type { Garden, TileRef } from './types';
 import { type Ctx, type Rgb, blob, circle, hair, mix, rng, shade } from './draw';
 
 /** Flat things, drawn first: grass blades, fences and holes, flower beds, pond rims. */
@@ -11,7 +11,7 @@ export function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
   const r = rng(t.seed);
   if (t.type === 'fence' || t.type === 'hole') {
     drawFence(ctx, px, py, x === 0 || x === g.w - 1, r);
-    if (t.type === 'hole') drawHole(ctx, px, py, x, y, g);
+    if (t.type === 'hole') drawHole(ctx, px, py, x, y, g, r);
     return;
   }
   drawGrass(ctx, px, py, r);
@@ -290,62 +290,165 @@ function pondInset(g: Garden, x: number, y: number) {
   return { l, r, t, b, radii: (rad: number) => [corner(l, t, rad), corner(r, t, rad), corner(r, b, rad), corner(l, b, rad)] };
 }
 
-/** Damp earth and the stone rim around the pond, in the ground pass. */
+/** Damp earth around the pond, in the ground pass. Water and stones follow in drawPonds(). */
 function drawPondRim(ctx: Ctx, g: Garden, x: number, y: number): void {
   const { l, r, t, b, radii } = pondInset(g, x, y);
-  const px = x * T, py = y * T;
-  ctx.fillStyle = 'rgba(55,45,25,0.22)';
+  ctx.fillStyle = 'rgba(70,62,34,0.35)';
   ctx.beginPath();
-  ctx.roundRect(px + l - 3.5, py + t - 3.5, T - l - r + 7, T - t - b + 7, radii(9));
-  ctx.fill();
-  ctx.fillStyle = '#8f8a7e';
-  ctx.beginPath();
-  ctx.roundRect(px + l - 1.5, py + t - 1.5, T - l - r + 3, T - t - b + 3, radii(6));
+  ctx.roundRect(x * T + l - 3, y * T + t - 3, T - l - r + 6, T - t - b + 6, radii(9));
   ctx.fill();
 }
 
-/** Water, the rim's shadow on it, ripples, lily pads and grass over the edge. */
-export function drawPondWater(ctx: Ctx, g: Garden, x: number, y: number): void {
-  const { l, r: rr, t, b, radii } = pondInset(g, x, y);
-  const px = x * T, py = y * T, w = T - l - rr, h = T - t - b;
-  const r = rng((tileAt(g, x, y)!.seed + 0.25) % 1);
+const POND_CORNER = 6; // radius of the water's outer corners
+
+/**
+ * All ponds in three passes, water, stones and plants, each over all tiles: so the parts
+ * can cross tile borders without the next tile cutting them off.
+ */
+export function drawPonds(ctx: Ctx, g: Garden): void {
+  const ponds = findTiles(g, (t) => t.type === 'pond');
+  if (!ponds.length) return;
+  const surface = new Path2D();
+  for (const { x, y } of ponds) {
+    const { l, r, t, b, radii } = pondInset(g, x, y);
+    // Half a pixel into the next pond tile, so that no seam shows.
+    const x0 = x * T + (l || -0.5), y0 = y * T + (t || -0.5);
+    const x1 = (x + 1) * T - (r || -0.5), y1 = (y + 1) * T - (b || -0.5);
+    surface.roundRect(x0, y0, x1 - x0, y1 - y0, radii(POND_CORNER));
+  }
   ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(px + l, py + t, w, h, radii(5));
-  ctx.fillStyle = '#2f6fa8';
-  ctx.fill();
-  ctx.clip();
-  // The rim shades the water below its top and left edges (light from the top left).
-  ctx.fillStyle = 'rgba(10,30,60,0.35)';
-  if (t) ctx.fillRect(px, py + t, T, 2.5);
-  if (l) ctx.fillRect(px + l, py, 2.5, T);
+  ctx.lineCap = 'round';
+  ctx.clip(surface);
+  ctx.fillStyle = '#3f7186';
+  ctx.fillRect(0, 0, g.w * T, g.h * T);
+  for (const { x, y, t } of ponds) drawWater(ctx, x, y, rng((t.seed + 0.25) % 1));
+  drawPondEdges(ctx, g, ponds);
   ctx.restore();
-  ctx.strokeStyle = 'rgba(200,230,255,0.4)';
-  ctx.lineWidth = 0.8;
-  for (let i = 0; i < 2; i++) {
-    const cx = px + 6 + r() * 12, cy = py + 6 + r() * 12;
-    ctx.beginPath(); ctx.arc(cx, cy, 2 + r() * 2, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  for (const { x, y, t } of ponds) drawPondStones(ctx, g, x, y, rng((t.seed + 0.35) % 1));
+  for (const { x, y, t } of ponds) drawPondPlants(ctx, g, x, y, rng((t.seed + 0.45) % 1));
+}
+
+/**
+ * The water's edges fade towards the middle: shaded by the stones at the top and left, shallow
+ * at the bottom and right. All edges of a kind are stroked as one path, wide to narrow, so the
+ * strokes add up towards the edge but don't show where two tiles meet.
+ */
+function drawPondEdges(ctx: Ctx, g: Garden, ponds: TileRef[]): void {
+  const shaded = new Path2D(), shallow = new Path2D();
+  const line = (p: Path2D, x0: number, y0: number, x1: number, y1: number): void => { p.moveTo(x0, y0); p.lineTo(x1, y1); };
+  for (const { x, y } of ponds) {
+    const { l, r, t, b } = pondInset(g, x, y);
+    const x0 = x * T + l, y0 = y * T + t, x1 = (x + 1) * T - r, y1 = (y + 1) * T - b;
+    if (t) line(shaded, x0, y0, x1, y0);
+    if (l) line(shaded, x0, y0, x0, y1);
+    if (b) line(shallow, x0, y1, x1, y1);
+    if (r) line(shallow, x1, y0, x1, y1);
   }
-  if (r() < 0.35) {
-    ctx.fillStyle = '#4c9a44';
-    ctx.beginPath();
-    const cx = px + 7 + r() * 10, cy = py + 7 + r() * 10;
-    ctx.arc(cx, cy, 3.2, 0.4, Math.PI * 2);
-    ctx.lineTo(cx, cy);
-    ctx.fill();
+  for (const [path, color, reach] of [[shallow, 'rgba(130,172,154,0.13)', 7], [shaded, 'rgba(14,38,52,0.16)', 5]] as const) {
+    ctx.strokeStyle = color;
+    for (let d = reach; d > 0; d -= 1) {
+      ctx.lineWidth = d * 2;
+      ctx.stroke(path);
+    }
   }
-  // Tufts of grass leaning over the rim on the sides that face the lawn.
-  ctx.strokeStyle = 'rgba(60,115,45,0.85)';
-  ctx.lineWidth = 0.9;
-  const tuft = (bx: number, by: number, dx: number, dy: number): void => {
-    for (let i = -1; i <= 1; i++) {
-      ctx.beginPath(); ctx.moveTo(bx + i, by); ctx.lineTo(bx + i * 1.5 + dx, by + dy); ctx.stroke();
+}
+
+/** Depth in the middle of a tile and the light on its surface. */
+function drawWater(ctx: Ctx, x: number, y: number, r: () => number): void {
+  const px = x * T, py = y * T;
+  const deep = ctx.createRadialGradient(px + 12, py + 12, 2, px + 12, py + 12, 17);
+  deep.addColorStop(0, 'rgba(28,66,92,0.75)');
+  deep.addColorStop(1, 'rgba(28,66,92,0)');
+  ctx.fillStyle = deep;
+  ctx.fillRect(px - 5, py - 5, T + 10, T + 10);
+  // Sky reflected in short, flat glints
+  for (let i = 0; i < 7; i++) {
+    const gx = px + r() * T, gy = py + r() * T;
+    hair(ctx, gx, gy, (r() - 0.5) * 0.2, 2 + r() * 4, 0.45, `rgba(214,236,242,${0.12 + r() * 0.25})`);
+  }
+}
+
+/** A row of stones along the sides that face the lawn, and one in each inner corner. */
+function drawPondStones(ctx: Ctx, g: Garden, x: number, y: number, r: () => number): void {
+  const { l, r: rr, t, b } = pondInset(g, x, y);
+  const px = x * T, py = y * T;
+  const stone = (cx: number, cy: number, ang: number): void => {
+    const long = 2.7 + r() * 0.7, wide = 1.7 + r() * 0.5, rot = ang + (r() - 0.5) * 0.4;
+    const tint: Rgb = r() < 0.3 ? [168, 154, 130] : [150, 150, 142];
+    const tone = 0.85 + r() * 0.25;
+    blob(ctx, cx + 0.4, cy + 0.6, long + 0.2, wide + 0.2, 'rgba(24,26,20,0.6)', rot);
+    blob(ctx, cx, cy, long, wide, shade(tint, tone * 0.8), rot);
+    blob(ctx, cx - 0.35, cy - 0.4, long * 0.78, wide * 0.7, shade(tint, tone * 1.08), rot);
+    if (r() < 0.25) blob(ctx, cx + (r() - 0.5) * 2, cy + 0.3, 1.1, 0.7, 'rgba(104,132,66,0.8)', rot);  // moss
+  };
+  // Five stones per side, about 1.5 px outside the water. An outer corner cuts the row short.
+  const e = 1.8, cut = POND_CORNER;
+  const row = (from: number, to: number, at: (s: number) => [number, number], ang: number): void => {
+    const n = Math.max(1, Math.round((to - from) / 5));
+    for (let i = 0; i < n; i++) {
+      const [sx, sy] = at(from + ((i + 0.5) / n) * (to - from));
+      stone(sx + (r() - 0.5) * 0.6, sy + (r() - 0.5) * 0.6, ang);
     }
   };
-  if (t && r() < 0.7) tuft(px + 4 + r() * 16, py + t - 2, 0, 3);
-  if (b && r() < 0.7) tuft(px + 4 + r() * 16, py + T - b + 2, 0, -3);
-  if (l && r() < 0.7) tuft(px + l - 2, py + 4 + r() * 16, 3, 0);
-  if (rr && r() < 0.7) tuft(px + T - rr + 2, py + 4 + r() * 16, -3, 0);
+  if (t) row(l && l + cut - 1, T - (rr && rr + cut - 1), (s) => [px + s, py + e], 0);
+  if (b) row(l && l + cut - 1, T - (rr && rr + cut - 1), (s) => [px + s, py + T - e], 0);
+  if (l) row(t && t + cut - 1, T - (b && b + cut - 1), (s) => [px + e, py + s], Math.PI / 2);
+  if (rr) row(t && t + cut - 1, T - (b && b + cut - 1), (s) => [px + T - e, py + s], Math.PI / 2);
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const side = sx < 0 ? l : rr, end = sy < 0 ? t : b;
+    const cx = px + 12 + sx * 12, cy = py + 12 + sy * 12; // the tile's corner
+    if (side && end) {
+      // Outer corner: two stones on the arc
+      const mx = cx - sx * (3 + cut), my = cy - sy * (3 + cut), rad = cut + 3 - e;
+      for (const a of [Math.PI * 0.14, Math.PI * 0.36]) {
+        stone(mx + sx * Math.cos(a) * rad, my + sy * Math.sin(a) * rad, Math.atan2(sx * Math.cos(a), -sy * Math.sin(a)));
+      }
+    } else if (!side && !end && tileAt(g, x + sx, y + sy)?.type !== 'pond') {
+      stone(cx + sx * 0.8, cy + sy * 0.8, (sx * sy * -Math.PI) / 4); // inner corner
+    }
+  }
+}
+
+/** Lily pads on the water and grass growing between the stones. */
+function drawPondPlants(ctx: Ctx, g: Garden, x: number, y: number, r: () => number): void {
+  const { l, r: rr, t, b } = pondInset(g, x, y);
+  const px = x * T, py = y * T;
+  if (r() < 0.45) {
+    const cx = px + 9 + r() * 6, cy = py + 9 + r() * 6;
+    const pads = 1 + Math.floor(r() * 3);
+    for (let i = 0; i < pads; i++) {
+      const x0 = cx + (i ? (i === 1 ? 4 : -2) : 0), y0 = cy + (i ? (i === 1 ? 1.5 : 3.8) : 0);
+      const rad = 2.9 - i * 0.5, notch = r() * 6.3;
+      const pad = (ox: number, oy: number, s: number, fill: string): void => {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(x0 + ox, y0 + oy, s, notch + 0.3, notch + Math.PI * 2 - 0.3);
+        ctx.lineTo(x0 + ox, y0 + oy);
+        ctx.fill();
+      };
+      pad(0.4, 0.6, rad, 'rgba(12,34,44,0.5)');
+      pad(0, 0, rad, '#4f8442');
+      pad(-0.2, -0.25, rad * 0.8, '#74a556');
+      for (let v = 1; v < 7; v++) hair(ctx, x0, y0, notch + (v / 7) * Math.PI * 2, rad * 0.85, 0.25, 'rgba(48,90,44,0.7)');
+    }
+    if (r() < 0.6) {                                    // water lily
+      for (const [n, len, light] of [[8, 2.6, 0.92], [6, 1.7, 1.04]]) {
+        for (let p = 0; p < n; p++) leaf(ctx, cx, cy, (p / n) * Math.PI * 2 + n, len, 0.9, shade([240, 206, 220], light));
+      }
+      blob(ctx, cx, cy, 0.7, 0.7, '#ecc04c');
+    }
+  }
+  const tuft = (bx: number, by: number, ang: number): void => {
+    for (let i = 0; i < 7; i++) {
+      hair(ctx, bx + (r() - 0.5) * 2.4, by + (r() - 0.5) * 2, ang + (r() - 0.5) * 1.5, 2.5 + r() * 2.8, 0.5,
+        shade([84, 134, 56], 0.75 + r() * 0.5));
+    }
+  };
+  const along = (): number => 5 + r() * 14;
+  if (t && r() < 0.6) tuft(px + along(), py + 1, -Math.PI / 2);
+  if (b && r() < 0.6) tuft(px + along(), py + T - 0.5, -Math.PI / 2);
+  if (l && r() < 0.6) tuft(px + 1, py + along(), -Math.PI * 0.6);
+  if (rr && r() < 0.6) tuft(px + T - 1, py + along(), -Math.PI * 0.4);
 }
 
 function drawDish(ctx: Ctx, px: number, py: number): void {
@@ -456,35 +559,56 @@ function drawHouse(ctx: Ctx, px: number, py: number, r: () => number): void {
 }
 
 function drawFence(ctx: Ctx, px: number, py: number, vertical: boolean, r: () => number): void {
-  ctx.fillStyle = shade([122, 82, 48], 0.92 + r() * 0.12);
-  ctx.fillRect(px, py, T + 0.5, T + 0.5);
-  ctx.strokeStyle = 'rgba(50,30,15,0.55)';
-  ctx.lineWidth = 1;
-  for (let i = 1; i < 4; i++) {
-    ctx.beginPath();
-    if (vertical) { ctx.moveTo(px, py + i * 6); ctx.lineTo(px + T, py + i * 6); }
-    else { ctx.moveTo(px + i * 6, py); ctx.lineTo(px + i * 6, py + T); }
-    ctx.stroke();
+  // Four boards per tile, across the fence's direction, all a little different.
+  for (let i = 0; i < 4; i++) {
+    const color = mix([120, 86, 57], [142, 104, 70], r());
+    if (vertical) board(ctx, px, py + i * 6, T + 0.3, 6.1, color, r);
+    else board(ctx, px + i * 6, py, 6.1, T + 0.3, color, r);
+    for (const s of [4, 20]) {                          // nails
+      if (vertical) blob(ctx, px + s, py + i * 6 + 3, 0.45, 0.45, '#4b3a2c');
+      else blob(ctx, px + i * 6 + 3, py + s, 0.45, 0.45, '#4b3a2c');
+    }
   }
-  ctx.fillStyle = 'rgba(255,230,190,0.12)';
-  if (vertical) ctx.fillRect(px, py, T, 1.5); else ctx.fillRect(px, py, 1.5, T);
 }
 
-function drawHole(ctx: Ctx, px: number, py: number, x: number, y: number, g: Garden): void {
-  // A dark arch opening towards the inside of the garden.
-  const cx = px + 12, cy = py + 12;
+function drawHole(ctx: Ctx, px: number, py: number, x: number, y: number, g: Garden, r: () => number): void {
+  // A gap gnawed into the boards. Drawn with the garden's inside at the bottom (+y), then turned.
   let rot = 0;
-  if (x === 0) rot = Math.PI / 2;
-  else if (x === g.w - 1) rot = -Math.PI / 2;
+  if (x === 0) rot = -Math.PI / 2;
+  else if (x === g.w - 1) rot = Math.PI / 2;
   else if (y === g.h - 1) rot = Math.PI;
   ctx.save();
-  ctx.translate(cx, cy);
+  ctx.translate(px + 12, py + 12);
   ctx.rotate(rot);
-  ctx.fillStyle = '#5a4630';
-  ctx.fillRect(-8, -12, 16, 24);
-  ctx.fillStyle = '#1a120a';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 7, 9, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Trodden earth leading into the garden
+  const path = ctx.createRadialGradient(0, 17, 3, 0, 17, 11);
+  path.addColorStop(0, 'rgba(98,74,48,0.95)');
+  path.addColorStop(1, 'rgba(98,74,48,0)');
+  ctx.save();
+  ctx.scale(1, 0.75);
+  ctx.fillStyle = path;
+  ctx.beginPath(); ctx.arc(0, 17, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // The opening with a splintered, lighter edge
+  const opening = (grow: number): void => {
+    ctx.beginPath();
+    for (let i = 0; i <= 26; i++) {
+      const a = (i / 26) * Math.PI * 2;
+      const k = grow + (i % 26 ? (r() - 0.5) * 0.9 : 0);
+      ctx.lineTo(Math.cos(a) * (6.6 + k), Math.sin(a) * (9 + k) + 2.5);
+    }
+    ctx.fill();
+  };
+  ctx.fillStyle = '#c19a6c';
+  opening(1.1);
+  const dark = ctx.createLinearGradient(0, -7, 0, 12);
+  dark.addColorStop(0, '#120b06');
+  dark.addColorStop(0.6, '#24170d');
+  dark.addColorStop(1, '#5a432b');
+  ctx.fillStyle = dark;
+  opening(0);
+  for (let i = 0; i < 14; i++) {                         // crumbs of earth
+    blob(ctx, (r() - 0.5) * 11, 9 + r() * 8, 0.4 + r() * 0.5, 0.4 + r() * 0.3, shade([120, 92, 60], 0.75 + r() * 0.5));
+  }
   ctx.restore();
 }

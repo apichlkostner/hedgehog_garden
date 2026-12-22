@@ -13,7 +13,7 @@ code, but calmer than the hedgehogs so that these stand out. The lawn stays as i
 - [x] Shrub and leaf pile (settles the style for plants).
 - [x] Logs and flowers.
 - [x] House, compost, feeder and water dish.
-- [ ] Pond, fence and hole.
+- [x] Pond, fence and hole.
 - [ ] Insects and butterflies.
 
 ## Next
@@ -53,8 +53,6 @@ Undecided. No order, no promise.
 - **Hedgehogs under cover.** At night, hide hedgehogs partly under shrubs and leaf piles,
   which shows that these give cover.
 - **Swaying grass.** Needs grass outside the cached layer, or a few animated tufts on top.
-- **Inner pond corners.** Where an L-shaped pond turns inwards the corner stays square;
-  rounding it needs drawing the pond as one outline instead of tiles.
 - **An art style.** A chosen look (for example watercolour or pixel art) with sprites drawn
   in code at startup. Collect reference pictures first.
 
