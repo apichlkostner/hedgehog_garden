@@ -58,22 +58,41 @@ function drawGrass(ctx: Ctx, px: number, py: number, r: () => number): void {
   }
 }
 
+const PETALS: Rgb[] = [[244, 206, 84], [176, 134, 214], [232, 148, 180], [124, 158, 226]];
+
 function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number): void {
-  const colors = ['#fff7e8', '#f6d33c', '#b07de0', '#ef8fb6', '#6fa8ff'];
-  // A soft patch of foliage, a little larger than the tile, so neighbouring beds merge.
-  ctx.fillStyle = 'rgba(40,95,35,0.3)';
-  for (let i = 0; i < 4; i++) circle(ctx, px + 6 + r() * 12, py + 6 + r() * 12, 6 + r() * 2.5);
-  ctx.fillStyle = '#3f7d34';
-  for (let i = 0; i < 7; i++) ellipse(ctx, px + 3 + r() * 18, py + 3 + r() * 18, 2.5, 1.3, r() * 3);
-  for (let i = 0; i < 6; i++) {
-    const x = px + 4 + r() * 16, y = py + 4 + r() * 16;
-    ctx.fillStyle = colors[Math.floor(r() * colors.length)];
-    for (let p = 0; p < 5; p++) {
-      const a = (p / 5) * Math.PI * 2;
-      circle(ctx, x + Math.cos(a) * 1.6, y + Math.sin(a) * 1.6, 1.3);
+  // A soft patch, a little larger than the tile, so neighbouring beds merge.
+  const patch = ctx.createRadialGradient(px + 12, py + 12, 3, px + 12, py + 12, 15);
+  patch.addColorStop(0, 'rgba(36,80,34,0.6)');
+  patch.addColorStop(1, 'rgba(36,80,34,0)');
+  ctx.fillStyle = patch;
+  circle(ctx, px + 12, py + 12, 15);
+  // Foliage: narrow leaves in all directions, dark below and light on top.
+  const n = 90;
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 11;
+    const color = shade(mix([44, 92, 42], [116, 160, 78], (i / n) * 0.7 + r() * 0.3));
+    leaf(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d, a + (r() - 0.5) * 2, 3 + r() * 1.8, 0.9, color);
+  }
+  for (let i = 0; i < 8; i++) {
+    // One flower per cell of a 3 x 3 grid (the last stays green), moved a little.
+    const x = px + 5 + (i % 3) * 7 + (r() - 0.5) * 4.5, y = py + 5 + Math.floor(i / 3) * 7 + (r() - 0.5) * 4.5;
+    const turn = r() * Math.PI, daisy = r() < 0.35;
+    const color = PETALS[Math.floor(r() * PETALS.length)];
+    const size = 0.85 + r() * 0.3;
+    blob(ctx, x + 0.6, y + 0.9, 2.5 * size, 2.3 * size, 'rgba(20,50,20,0.4)');
+    const petals = daisy ? 11 : 5;
+    for (let p = 0; p < petals; p++) {
+      const a = turn + (p / petals) * Math.PI * 2;
+      const light = 1 - (Math.cos(a) + Math.sin(a)) * 0.07;
+      if (daisy) leaf(ctx, x, y, a, 3 * size, 0.8, shade([246, 242, 230], light));
+      else blob(ctx, x + Math.cos(a) * 1.5 * size, y + Math.sin(a) * 1.5 * size, 1.45 * size, 1.1 * size, shade(color, light), a);
     }
-    ctx.fillStyle = '#e0a020';
-    circle(ctx, x, y, 0.9);
+    if (!daisy) for (let p = 0; p < 5; p++) {                       // darker throat
+      hair(ctx, x, y, turn + (p / 5) * Math.PI * 2, 1.6 * size, 0.3, shade(color, 0.7));
+    }
+    blob(ctx, x, y, 0.95 * size, 0.95 * size, '#c98a20');
+    blob(ctx, x - 0.2, y - 0.25, 0.5 * size, 0.5 * size, '#f0c44c');
   }
 }
 
@@ -120,27 +139,64 @@ function drawShrub(ctx: Ctx, px: number, py: number, r: () => number): void {
   }
 }
 
+const BARK_DARK: Rgb = [74, 51, 34];
+const BARK_LIGHT: Rgb = [176, 138, 98];
+
 function drawLogs(ctx: Ctx, px: number, py: number, r: () => number): void {
-  const rows = [[2, 15], [1, 9.5], [3, 4]];
-  for (const [ox, oy] of rows) {
-    const len = 17 + r() * 5;
-    const x = px + ox, y = py + oy + 2;
-    ctx.fillStyle = '#6b4526';
+  blob(ctx, px + 10, py + 12, 7.5, 7.5, '#2e2015');                 // dark gaps between the logs
+  // The upper log lies on the two others, so it comes last.
+  for (const [ox, oy, rad] of [[2, 5.6, 3.2], [1, 18.2, 3.2], [0.4 + r() * 2, 11.8, 3.6]]) {
+    const len = 17.5 + r() * 4;
+    const x = px + ox, y = py + oy;
+    blob(ctx, x + len / 2, y + 0.9, len / 2, rad + 0.5, 'rgba(26,16,10,0.55)'); // shadow on the logs below
+    ctx.save();
     ctx.beginPath();
-    ctx.roundRect(x, y - 2.8, len, 5.6, 2.8);
+    ctx.roundRect(x, y - rad, len, rad * 2, [2, rad * 0.7, rad * 0.7, 2]);
+    ctx.fillStyle = shade(BARK_DARK);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(40,20,10,0.5)';
-    ctx.lineWidth = 0.6;
-    ctx.beginPath();
-    ctx.moveTo(x + 2, y - 1); ctx.lineTo(x + len - 3, y - 1.2);
-    ctx.stroke();
-    ctx.fillStyle = '#c99a62';
-    ellipse(ctx, x + len - 1.5, y, 2, 2.8);
-    ctx.strokeStyle = '#8a6036';
-    ctx.beginPath(); ctx.ellipse(x + len - 1.5, y, 1, 1.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.clip();
+    // Bark: streaks along the log, lighter on its upper side where the light falls.
+    for (let i = 0; i < 75; i++) {
+      const v = r() * 2 - 1;
+      const lit = Math.max(0, 0.8 - Math.abs(v + 0.35) * 0.8 + (r() - 0.5) * 0.45);
+      hair(ctx, x - 1 + r() * len, y + v * rad, (r() - 0.5) * 0.12, 1.5 + r() * 4, 0.4,
+        shade(mix(BARK_DARK, BARK_LIGHT, Math.min(1, lit))));
+    }
+    if (r() < 0.6) {                                                // a knot where a branch was
+      const kx = x + 4 + r() * (len - 10);
+      blob(ctx, kx, y - 0.4, 1.5, 1, shade(BARK_DARK, 0.75));
+      blob(ctx, kx, y - 0.4, 0.8, 0.5, shade(BARK_LIGHT, 0.8));
+    }
+    ctx.restore();
+    // Cut end with rings
+    const ex = x + len - 0.8;
+    blob(ctx, ex, y, 1.9, rad, shade(BARK_DARK, 0.8));
+    blob(ctx, ex + 0.15, y, 1.55, rad - 0.5, '#c8a272');
+    ctx.strokeStyle = 'rgba(120,82,48,0.75)';
+    ctx.lineWidth = 0.3;
+    for (const k of [0.7, 0.42, 0.16]) {
+      ctx.beginPath();
+      ctx.ellipse(ex + 0.15, y, 1.55 * k, (rad - 0.5) * k, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
-  ctx.fillStyle = '#7fae4a';
-  for (let i = 0; i < 3; i++) circle(ctx, px + 4 + r() * 16, py + 4 + r() * 16, 1);
+  // Moss cushions of many small dots
+  for (let i = 0; i < 3; i++) {
+    const mx = px + 4 + r() * 13, my = py + 5 + r() * 12;
+    for (let j = 0; j < 22; j++) {
+      const a = r() * Math.PI * 2, d = Math.sqrt(r());
+      const lit = 0.75 + r() * 0.35 - Math.sin(a) * d * 0.15;
+      blob(ctx, mx + Math.cos(a) * d * 2.6, my + Math.sin(a) * d * 1.4, 0.5, 0.45, shade([110, 142, 66], lit));
+    }
+  }
+  if (r() < 0.6) {                                                  // small mushrooms
+    const mx = px + 4 + r() * 13, my = py + 5 + r() * 13;
+    for (const [dx, dy, s] of [[0, 0, 1.4], [2, 0.9, 1], [-1.4, 1.2, 0.8]]) {
+      blob(ctx, mx + dx + 0.3, my + dy + 0.5, s, s * 0.85, 'rgba(30,18,10,0.6)');
+      blob(ctx, mx + dx, my + dy, s, s * 0.85, '#c98a52');
+      blob(ctx, mx + dx - s * 0.25, my + dy - s * 0.25, s * 0.45, s * 0.35, '#ecc394');
+    }
+  }
 }
 
 const AUTUMN: Rgb[] = [[176, 104, 52], [200, 140, 66], [134, 80, 46], [190, 158, 82], [152, 74, 46], [112, 78, 52]];

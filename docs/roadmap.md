@@ -11,7 +11,7 @@ code, but calmer than the hedgehogs so that these stand out. The lawn stays as i
 
 - [x] Move the item drawings from `render.ts` to `items-art.ts`, without changing the picture.
 - [x] Shrub and leaf pile (settles the style for plants).
-- [ ] Logs and flowers.
+- [x] Logs and flowers.
 - [ ] House, compost, feeder and water dish.
 - [ ] Pond, fence and hole.
 - [ ] Insects and butterflies.
