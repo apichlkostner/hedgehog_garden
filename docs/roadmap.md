@@ -6,15 +6,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**Safe and unsafe ponds.** A new pond has steep sides until the player adds a ramp; one ramp makes
-the whole connected pond safe. A hedgehog drinking at an unsafe pond may fall in. A drone lifts it
-out, which costs coins, and it spends a month (3 nights) at the rescue centre; it does not die.
-
-1. ✓ Ramp rules in `garden.ts`; ponds in old saves get a ramp.
-2. ✓ Building the ramp: button, removal, tooltip, drawing; `?demo&steep`.
-3. ✓ Fall, rescue and morning report.
-4. The drone's drawing.
-5. Balance with `npm run sim`, and the docs.
+Nothing in progress.
 
 ## Next
 
@@ -36,6 +28,8 @@ Undecided. No order, no promise.
 
 ### Simulation
 
+- **Lower the risk at ponds.** `FALL_CHANCE` starts at 25 %, so that the danger is easy to see: about
+  30 falls per season in a stocked garden without a ramp. 4 % gave about 5.
 - **Visitors react to insects.** An eaten-out garden attracts fewer hedgehogs, which gives the
   insects a break. A second feedback loop on top of the insect populations; watch for swings.
 - **Hedgehog bodies and minds.** Hunger, thirst and energy instead of weight alone;
@@ -111,3 +105,5 @@ Undecided. No order, no promise.
   Item drawings moved to `items-art.ts`; the renderer keeps a picture of each tile.
 - 2026-12-22: Demo mode for graphics checks, development only: `?demo` shows a garden with every
   item, `&night=0.4` the night paused at that point, `&seed=n` another variation.
+- 2026-12-22: Safe and unsafe ponds: a pond is a trap until it has a ramp. A hedgehog that falls in
+  is lifted out by a drone, which costs coins, and spends a month at the rescue centre.

@@ -98,7 +98,8 @@ specific item type.
 simulation picks it up automatically. The table also documents the game design in one
 place.
 
-**Cost.** An item with truly unique behaviour would need a new property or special code.
+**Cost.** An item with truly unique behaviour would need a new property or special code. The pond
+ramp is such a case: it lies on a pond, so it is not an item of its own (decision 14).
 
 ## 8. The simulation is language-free
 
@@ -151,6 +152,7 @@ simulation.
 
 **Decision.** Nothing dies. A hedgehog too light for hibernation goes to a rescue centre
 and leaves the game; a resident whose nest is removed becomes a visitor again.
+One that falls into a pond is rescued and returns after a month.
 
 **Why.** The game is meant to be cozy. The player should care about the outcome without
 being punished harshly.
@@ -191,6 +193,21 @@ saves a few nights of regrowth, for about half its price; that is accepted, as f
 that low. The lawn, about a third of the insects eaten in a stocked garden, stays outside the
 loop. Hedgehogs don't avoid a garden with few insects; letting visitor numbers react would be a
 second loop, and two loops with a delay can swing.
+
+## 14. Pond ramps: a flag on the tile, and safety computed on demand
+
+**Decision.** A ramp is a flag on a pond tile (`Tile.ramp`), not an item type. One ramp makes the
+whole connected pond safe; this is searched for when needed and never stored. A rescue costs the
+player coins in the morning and the hedgehog three nights. Hedgehogs don't avoid unsafe ponds.
+
+**Why.** A tile has one type, and a ramp needs the pond under it. Computing safety means that joining
+and splitting ponds can't leave a wrong value behind; the grid is small enough. The coins make the
+lesson visible, since prevention is far cheaper than rescue, without a hedgehog dying (decision 11).
+Preventing the danger is the player's job, as in a real garden.
+
+**Cost.** The UI needs a few helpers, because a ramp's price and placement rule are not in `ITEMS`. A
+player without coins loses little. For the hedgehogs a rescue is mild, as they keep their weight: it is
+the coins that suffer, not the number of hedgehogs ready for winter.
 
 ---
 

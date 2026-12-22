@@ -17,7 +17,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
 | **Simulation and rules** | `night.ts`, `game.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `render.ts`, `hedgehog-art.ts`, `items-art.ts`, `insects-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
+| **UI** | `main.ts`, `render.ts`, `hedgehog-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
 (see *Verifying* in `CLAUDE.md`). The one exception is `saveGame()`/`loadGame()` in
@@ -31,7 +31,7 @@ flowchart TD
         main[main.ts<br/>UI wiring, main loop]
         render[render.ts<br/>canvas drawing]
         hogart[hedgehog-art.ts<br/>hedgehog pictures]
-        art[items-art.ts, insects-art.ts<br/>how things look]
+        art[items-art.ts, insects-art.ts,<br/>drone-art.ts<br/>how things look]
         draw[draw.ts<br/>drawing helpers]
         i18n[i18n.ts<br/>language, tr]
         lang[lang/en.ts, lang/de.ts<br/>dictionaries]
@@ -71,7 +71,7 @@ are drawn.
 | Module | Responsibility |
 | --- | --- |
 | `types.ts` | Shared data types: `Tile`, `Garden`, `TileDef`, `HedgehogRecord`, `LogEntry`, `GameState` |
-| `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items, and spatial queries (`findTiles`, `waterSpots`, `nestSites`, `attractiveness`, `insectCapacity`) |
+| `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items and pond ramps, and spatial queries (`findTiles`, `waterSpots`, `pondIsSafe`, `nestSites`, `attractiveness`, `insectCapacity`) |
 | `pathfinding.ts` | `findPath()`: A* on the tile grid |
 | `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight thresholds |
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
@@ -81,10 +81,11 @@ are drawn.
 | `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and kept in offscreen canvases |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
+| `drone-art.ts` | `drawDrone()`, `drawSearchlight()`: the rescue drone, its sling and its light |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
-| `demo.ts` | Demo mode: reads `?demo&night=&seed=` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
+| `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
 | `main.ts` | Builds the side panel, handles mouse input and buttons, runs the main loop |
 
 ## State: records and actors
@@ -108,6 +109,7 @@ classDiagram
         weight, visits
         nest: "x,y" or null
         hoglet, mother, hadLitter
+        awayNights
         last: result of last night
     }
     class Night {
@@ -121,6 +123,7 @@ classDiagram
         x, y, path, state
         hunger, thirst
         ate, bowls, drank
+        rescued
         insect: Insect
     }
     class Insect {
@@ -167,7 +170,7 @@ stateDiagram-v2
 ### Day
 
 The player picks a tool and clicks tiles. `applyTool()` in `main.ts` calls `canPlace()` and
-`placeItem()` or `removeItem()` from `garden.ts`, updates the coins, sets
+`placeItem()` or `removeItem()` from `garden.ts` (or their counterparts for a ramp), updates the coins, sets
 `renderer.dirty = true` and saves. Removing a nest also calls `evictResidents()`, so its
 residents become visitors again. `applyTool()` returns early while a night is running.
 
@@ -201,8 +204,8 @@ sequenceDiagram
    and removes eaten or expired insects. After `NIGHT_LENGTH` simulated seconds it sets
    `done = true`.
 3. **Morning.** `endNight()` in `game.ts` is the only place where a night changes
-   persistent state: weight, visits, coins, new residents, grown-up hoglets, litters, and
-   at the end of November the season result. It returns a `NightReport` for the UI.
+   persistent state: weight, visits, coins, new residents, grown-up hoglets, litters,
+   rescues, and at the end of November the season result. It returns a `NightReport` for the UI.
 
 `Night` itself only writes to the records in two small ways: it adds newly met hedgehogs
 to `game.hedgehogs`, and it sets `rec.nest` when a visitor moves into a free nest.
@@ -240,7 +243,7 @@ and lower objects overlap higher ones:
 1. **Lawn.** One texture for the whole garden from layered value noise (`lawnTexture()`), so
    light patches and darker clumps run across tile borders. Built once, never changes.
 2. **Ground** (`drawGround()`): grass blades, fence and holes, flower beds, pond rims.
-   Then all ponds together (`drawPonds()`): water, stones, plants. Each pass covers every
+   Then all ponds together (`drawPonds()`): water, stones, plants, ramps. Each pass covers every
    pond tile, so stones and lilies can cross tile borders.
 3. **Shadows** (`shadowLayer()`): every object's footprint from the `SHADOWS` table, shifted
    away from the light (top left) by its height, drawn opaque into one half-resolution layer
@@ -261,6 +264,10 @@ butterflies (by day, near flower beds) are decoration only: the simulation doesn
 them and nothing is saved. Their home tiles are picked when the layer is redrawn
 (`fliersNear()`); each frame their position and glow or wing beat are computed from the time.
 A bare lawn has none, so the view itself shows that habitat brings life.
+
+**The rescue drone.** The simulation only knows how long the flight takes. `drawRescue()` works out
+where the drone is from the hedgehog's state and timer, and draws it after all other hedgehogs, so
+that it flies above them: searchlight, ripples, hedgehog, drone with sling.
 
 **Hedgehog sprites.** A hedgehog has over a hundred spines, too many to draw every frame.
 `hedgehogSprite()` in `hedgehog-art.ts` paints each picture (adult or hoglet, five leg poses) the

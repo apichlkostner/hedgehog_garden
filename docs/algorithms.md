@@ -115,11 +115,13 @@ and drinking lower them.
 `updateActor()` does exactly one of these per step, in this order:
 
 1. **Waiting** to appear → do nothing until `spawnAt`, then appear (and log it).
-2. **Dawn** reached and not yet heading home → start going home.
-3. **Busy** (eating, drinking, feeding, sniffing) → count down the timer; when it runs out,
+2. **Rescued** (fell into a pond) → swim or be carried by the drone; see
+   [Falling into a pond](#falling-into-a-pond).
+3. **Dawn** reached and not yet heading home → start going home.
+4. **Busy** (eating, drinking, feeding, sniffing) → count down the timer; when it runs out,
    become `idle`.
-4. **Walking** → follow the path; on arrival, handle the target (see below).
-5. Otherwise → **decide** what to do next.
+5. **Walking** → follow the path; on arrival, handle the target (see below).
+6. Otherwise → **decide** what to do next.
 
 ### Deciding
 
@@ -146,7 +148,8 @@ walks to the best one. So hedgehogs drift toward habitat even when they are not 
 which is where new insects will appear.
 
 **Water spots** are water dishes, and the walkable tiles next to a pond (a pond itself
-cannot be entered). Holes do not count.
+cannot be entered). Holes do not count. A spot also names the pond tile a hedgehog can fall into
+from there, if that pond has no ramp.
 
 ### States
 
@@ -166,6 +169,9 @@ stateDiagram-v2
     toFood --> feed: arrived, portion left
     toFood --> idle: feeder empty
     toWater --> drink: arrived
+    toWater --> inPond: arrived, pond without ramp, bad luck
+    inPond --> airlift: the drone is there
+    airlift --> gone: over the top edge
     eat --> idle: timer
     feed --> idle: timer
     drink --> idle: timer
@@ -179,7 +185,24 @@ stateDiagram-v2
     gone --> [*]
 ```
 
-Dawn can interrupt any state, not just `idle`; the diagram shows it once to stay readable.
+Dawn can interrupt any state except `inPond` and `airlift`, not just `idle`; the diagram shows it once to stay readable.
+
+### Falling into a pond
+
+**Is a pond safe?** `pondIsSafe()` in `garden.ts` starts at one pond tile and searches all tiles
+connected to it, up, down, left and right. The pond is safe as soon as one of them has a ramp that
+reaches a bank, which is a neighbour a hedgehog can stand on. Nothing is stored, so the answer stays
+right when ponds are joined, split or extended around their ramp. A drinking spot that touches both
+a safe and an unsafe pond counts as safe.
+
+**The fall.** On arrival at an unsafe spot, the hedgehog falls in with the probability `FALL_CHANCE`
+instead of drinking. The random number is drawn only there, so a garden with ramps plays exactly
+as if falling did not exist.
+
+**The rescue.** The simulation has no drone, only a flight time: the distance from beyond the top
+edge at `DRONE_SPEED`, plus `DRONE_DELAY`. While that timer runs, the hedgehog is `inPond`; then
+`airlift` moves it up and out of the garden at the same speed. The renderer computes the drone's
+place from the timer. `rescued` is set at the fall, so a night that ends during the flight counts too.
 
 ### Claiming insects
 
@@ -231,6 +254,13 @@ delta = ate × weight per insect + bowls × weight per meal   (× factor for hog
 The weight is clamped to a minimum and maximum. Each visit earns coins, with extra coins
 for a hedgehog that went home well fed, one that drank, and one that moved in.
 
+**Rescued hedgehogs** gain and lose weight like the others but bring no coins. They get
+`awayNights = RESCUE_NIGHTS`. After the night's coins are added, the player pays `DRONE_COST` for
+each, at most what there is.
+
+**Hedgehogs at the rescue centre** keep their weight and nest, have no litters and don't take part in
+the night. `awayNights` drops by one each morning; at 0 they are back.
+
 **Hedgehogs that stayed away** get a small random change in weight, about zero on average.
 A hedgehog that visits a good garden gains clearly more, so habitat pays off.
 
@@ -261,5 +291,5 @@ hedgehog against `HIBERNATION_WEIGHT`:
 - heavy enough → hibernates and returns next year (a coin bonus each);
 - too light → goes to a rescue centre and is removed from the game.
 
-Then the litter flags are reset, mothers that left are unlinked, all insect populations are
+Then the litter flags and stays at the rescue centre are reset, mothers that left are unlinked, all insect populations are
 refilled (nothing hunts them over the winter), and the next year begins.

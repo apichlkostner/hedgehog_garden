@@ -17,7 +17,9 @@ const INSECT_RATE = 0.032;       // insects per second per unit of habitat
 const MAX_INSECTS = 70;
 const INSECT_LIFE = 45;
 const MAX_KNOWN = 16;
-const FALL_CHANCE = 0.04;        // per drink at a pond without a ramp
+// Per drink at a pond without a ramp. High on purpose for now, so that the danger is easy to see:
+// about 30 falls per season in the stocked garden. 0.04 gives about 5.
+const FALL_CHANCE = 0.25;
 /** Tiles per second. The drone is only drawn; its flight time decides how long a rescue takes. */
 export const DRONE_SPEED = 3;
 const DRONE_DELAY = 2;           // seconds in the water before the drone reaches the garden

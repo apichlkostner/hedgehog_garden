@@ -1,4 +1,5 @@
-// Balance report: plays seasons in a bare and a well-stocked garden and prints averages.
+// Balance report: plays seasons in a bare garden, a well-stocked one, and the same without its
+// pond ramp, and prints averages.
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
 import { stockGarden } from '../src/demo';
 import { runSeason, SETTLED_NIGHT, type SeasonResult } from './season';
@@ -14,6 +15,7 @@ const metrics: [string, (r: SeasonResult) => number][] = [
   ['ready to hibernate', (r) => r.season.ready.length],
   ['sent to rescue', (r) => r.season.rescued.length],
   ['hoglets born', (r) => r.hogletsBorn],
+  ['drone rescues', (r) => r.rescues],
   ['coins earned', (r) => r.coinsEarned],
   ['avg weight ready (g)', (r) => avg(r.season.ready.map((h) => h.weight))],
   ['insects, average (%)', (r) => 100 * avg(r.insectFill)],
@@ -23,6 +25,7 @@ const metrics: [string, (r: SeasonResult) => number][] = [
 const gardens: [string, SeasonResult[]][] = [
   ['bare', range(seeds).map((s) => runSeason(s))],
   ['stocked', range(seeds).map((s) => runSeason(s, stockGarden))],
+  ['stocked, steep pond', range(seeds).map((s) => runSeason(s, (game) => stockGarden(game, false)))],
 ];
 
 console.log(`Season averages over ${seeds} seeds (min–max in brackets)\n`);

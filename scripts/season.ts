@@ -27,6 +27,8 @@ export interface SeasonResult {
   /** Litter and other report lines, plus night events, in order. */
   messages: Msg[];
   hogletsBorn: number;
+  /** Falls into a pond without a ramp; each one is a drone flight. */
+  rescues: number;
   coinsEarned: number;
   /** insectFill() at each dusk, one value per night. */
   insectFill: number[];
@@ -52,7 +54,8 @@ export function runSeason(seed: number, setup: (game: GameState) => void = () =>
       for (const l of report.lines) if (l.key === 'litter') hogletsBorn += l.params.names.length;
       if (report.seasonEnd) {
         return {
-          game, visits, messages, hogletsBorn, coinsEarned: game.coins - startCoins, insectFill: fill,
+          game, visits, messages, hogletsBorn, rescues: messages.filter((m) => m.key === 'fellIn').length,
+          coinsEarned: game.coins - startCoins, insectFill: fill,
           season: report.seasonEnd,
         };
       }

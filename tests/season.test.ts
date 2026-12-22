@@ -60,11 +60,9 @@ describe('habitat matters', () => {
 });
 
 describe('a pond without a ramp', () => {
-  const rescues = (rs: SeasonResult[]) => sum(rs, (r) => r.messages.filter((m) => m.key === 'fellIn').length);
-
-  it('needs the drone now and then, a pond with a ramp never', () => {
-    expect(rescues(stocked)).toBe(0);
-    expect(rescues(steep)).toBeGreaterThan(0);
+  it('needs the drone, a pond with a ramp never does', () => {
+    expect(sum(stocked, (r) => r.rescues)).toBe(0);
+    expect(sum(steep, (r) => r.rescues)).toBeGreaterThan(0);
   });
 });
 
