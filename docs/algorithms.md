@@ -329,7 +329,8 @@ capacity.
 **Season end.** After `SEASON_NIGHTS` nights (end of November), `endSeason()` checks every
 hedgehog against its `hibernationWeight()`: 500 g for those born this year, 800 g for adults.
 
-- heavy enough → hibernates and returns next year (a coin bonus each), lighter by `WINTER_LOSS`;
+- heavy enough → hibernates and returns next year (a coin bonus each), lighter by `WINTER_LOSS`. One that is
+  at the rescue centre is fed there and loses nothing;
 - too light, but at the rescue centre after a fall → stays there over the winter and returns with
   exactly its `hibernationWeight()`, without a bonus. A hoglet returns as an adult without a nest;
 - otherwise too light → goes to a rescue centre and is removed from the game.

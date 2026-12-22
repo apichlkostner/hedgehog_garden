@@ -411,6 +411,12 @@ describe('endNight: end of season', () => {
     expect(h.weight).toBe(600);
   });
 
+  it('takes no weight from a heavy hedgehog that winters at the rescue centre', () => {
+    const away = hog({ weight: 1000, awayNights: 2 });
+    endNight(lastNight(away), fakeNight([]));
+    expect(away).toMatchObject({ weight: 1000, awayNights: 0 });
+  });
+
   it('brings light hedgehogs back in spring that were at the rescue centre after a fall', () => {
     const game = newGame();
     game.night = 23;
@@ -504,15 +510,21 @@ describe('save and load', () => {
     expect(loadGame()!.hedgehogs[0].awayNights).toBe(0);
   });
 
-  it('counts every home-born hedgehog as young in a save from before the year of birth', () => {
+  it.each([
+    ['a hoglet', { hoglet: true, mother: 1, firstSeen: 13, visits: 4 }, true],
+    ['a home-born one that has left the nest', { mother: 1, firstSeen: 8, visits: 9 }, true],
+    ['a home-born one from an earlier year, met later in the season', { mother: 1, firstSeen: 20, visits: 5 }, false],
+    ['a home-born one with more visits than nights since', { mother: 1, firstSeen: 8, visits: 20 }, false],
+    ['a newcomer from September', { firstSeen: 16, visits: 2 }, true],
+    ['a newcomer from August', { firstSeen: 14, visits: 2 }, false],
+    ['a visitor from an earlier autumn', { firstSeen: 16, visits: 9 }, false],
+  ])('tells the year of birth in a save from before that field: %s', (_, over, young) => {
     const game = newGame();
-    const old = [hog(), hog({ mother: 1 }), hog({ hoglet: true, mother: 1 })].map((h) => {
-      const { bornThisYear: _, ...rest } = h;
-      return rest as HedgehogRecord;
-    });
-    game.hedgehogs.push(...old);
+    game.night = 18; // October
+    const { bornThisYear: _b, ...old } = hog(over);
+    game.hedgehogs.push(old as HedgehogRecord);
     saveGame(game);
-    expect(loadGame()!.hedgehogs.map((h) => h.bornThisYear)).toEqual([false, true, true]);
+    expect(loadGame()!.hedgehogs[0].bornThisYear).toBe(young);
   });
 
   it('gives a save from before temperatures the average of its month', () => {

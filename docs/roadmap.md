@@ -36,6 +36,8 @@ Undecided. No order, no promise.
 
 - **Lower the risk at ponds.** `FALL_CHANCE` starts at 25 %, so that the danger is easy to see: about
   30 falls per season in a stocked garden without a ramp. 4 % gave about 5.
+  It should also shrink a side effect: without a ramp, more hedgehogs are ready for winter (+2.5 in the
+  first year at 25 %, +0.7 at 4 %), probably because the others find more food.
 - **Visitors react to insects.** An eaten-out garden attracts fewer hedgehogs, which gives the
   insects a break. A second feedback loop on top of the insect populations; watch for swings.
 - **Hedgehog bodies and minds.** Hunger, thirst and energy instead of weight alone;

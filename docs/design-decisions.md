@@ -208,8 +208,10 @@ rescued too, and the search and its price show that this takes effort. In nature
 manage alone, but leaving one behind felt like losing it, so the family stays together.
 
 **Cost.** The UI needs a few helpers, because a ramp's price and placement rule are not in `ITEMS`. A
-player without coins loses little. For the hedgehogs a rescue is mild, as they keep their weight: it is
-the coins that suffer, not the number of hedgehogs ready for winter.
+player without coins loses little. For the hedgehogs a rescue is mild: they keep their weight, and the
+centre feeds those that winter there. It is the coins that suffer, about half of a season's income in the
+stocked garden. The number ready for winter even rises without a ramp (about 16 instead of 14), probably
+because the rescued ones leave more food to the others.
 
 ---
 

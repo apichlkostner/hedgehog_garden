@@ -29,6 +29,10 @@ const MEAL_GRAMS = 60;
 /** How much better or worse than usual a night outside the garden can go, in grams. */
 const LUCK_ELSEWHERE = 10;
 
+/** From this month on (September), a light hedgehog nobody has seen before was born this year. */
+const YOUNG_NEWCOMERS_FROM = 5;
+export const newcomersAreYoung = (night: number): boolean => night >= YOUNG_NEWCOMERS_FROM * NIGHTS_PER_MONTH;
+
 /** A mother must weigh this much to have a litter, and it costs her some of it. */
 const MOTHER_WEIGHT = 800;
 const LITTER_COST = 120;
@@ -116,8 +120,10 @@ export function loadGame(): GameState | null {
     }
     for (const r of g.hedgehogs) {
       r.awayNights ??= 0;
-      // Saves from before this field don't tell the year of birth: every home-born one counts as young.
-      r.bornThisYear ??= r.hoglet || r.mother !== null;
+      // Saves from before this field: young are those born here or met in autumn, if that was this
+      // year. A first night still to come, or more visits than nights since, means an earlier year.
+      const thisYear = r.firstSeen < g.night && r.visits <= g.night - r.firstSeen;
+      r.bornThisYear ??= r.hoglet || (thisYear && (r.mother !== null || newcomersAreYoung(r.firstSeen)));
     }
     g.temperature ??= averageTemperature(g); // saves from before temperatures
     return g;
@@ -289,9 +295,10 @@ function endSeason(game: GameState): SeasonSummary {
     bonus: ready.length * 10,
   };
   game.coins += summary.bonus;
-  for (const r of ready) r.weight = Math.round(r.weight * (1 - WINTER_LOSS));
-  // Fed up at the centre, these don't lose weight over the winter.
-  for (const r of wintering) r.weight = hibernationWeight(r);
+  for (const r of [...ready, ...wintering]) {
+    // The rescue centre feeds its hedgehogs over the winter, so they wake up in better shape.
+    r.weight = r.awayNights ? Math.max(r.weight, hibernationWeight(r)) : Math.round(r.weight * (1 - WINTER_LOSS));
+  }
   // Other underweight hedgehogs are taken to a rescue centre and do not return.
   game.hedgehogs = game.hedgehogs.filter((r) => !rescued.includes(r));
   const ids = new Set(game.hedgehogs.map((r) => r.id));
