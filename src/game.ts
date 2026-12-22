@@ -1,6 +1,8 @@
 // Game state, season calendar, end-of-night bookkeeping and save/load.
 import { canPlaceRamp, createGarden, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
-import { ADULT_WEIGHT, FOOD_ELSEWHERE, WEANED_WEIGHT, hibernationWeight, newHedgehog, nightlyLoss } from './hedgehog';
+import {
+  ADULT_WEIGHT, FOOD_ELSEWHERE, MAX_WEIGHT, MIN_WEIGHT, WEANED_WEIGHT, hibernationWeight, newHedgehog, nightlyLoss,
+} from './hedgehog';
 import { type GameDate, type Msg, msg } from './messages';
 import type { Actor, Night } from './night';
 import type { GameState, Garden, HedgehogRecord } from './types';
@@ -24,8 +26,6 @@ const INSECT_SETTLING = 0.03;
 /** Grams a hedgehog gains per insect and per meal at a feeder. */
 const BUG_GRAMS = 25;
 const MEAL_GRAMS = 60;
-const MIN_WEIGHT = 150;
-const MAX_WEIGHT = 1500;
 /** How much better or worse than usual a night outside the garden can go, in grams. */
 const LUCK_ELSEWHERE = 10;
 
@@ -84,9 +84,11 @@ export const monthIndex = (game: GameState): number =>
   Math.min(SEASON_MONTHS - 1, Math.floor(game.night / NIGHTS_PER_MONTH));
 export const insectMultiplier = (game: GameState): number => INSECT_SEASON[monthIndex(game)];
 
+export const averageTemperature = (game: GameState): number => NIGHT_TEMPERATURE[monthIndex(game)];
+
 /** A random temperature for the coming night, in whole degrees around the month's average. */
 const drawTemperature = (game: GameState): number =>
-  NIGHT_TEMPERATURE[monthIndex(game)] + Math.round((Math.random() * 2 - 1) * TEMPERATURE_SPREAD);
+  averageTemperature(game) + Math.round((Math.random() * 2 - 1) * TEMPERATURE_SPREAD);
 
 export const gameDate = (game: GameState): GameDate => ({
   year: game.year, month: monthIndex(game), night: game.night + 1, nights: SEASON_NIGHTS,
@@ -117,7 +119,7 @@ export function loadGame(): GameState | null {
       // Saves from before this field don't tell the year of birth: every home-born one counts as young.
       r.bornThisYear ??= r.hoglet || r.mother !== null;
     }
-    g.temperature ??= NIGHT_TEMPERATURE[monthIndex(g)]; // saves from before temperatures
+    g.temperature ??= averageTemperature(g); // saves from before temperatures
     return g;
   } catch { return null; }
 }

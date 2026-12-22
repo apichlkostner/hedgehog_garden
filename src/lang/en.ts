@@ -87,6 +87,8 @@ export const en = {
   } satisfies Record<ActorState, string>,
 
   date,
+  temperature: (p: { degrees: number }) => `🌡️ ${p.degrees} °C`,
+  temperatureHint: 'Tonight\'s temperature. The colder the night, the more weight it costs the hedgehogs.',
 
   place: {
     notOnFence: 'Fence holes go on the fence.',

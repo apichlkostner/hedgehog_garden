@@ -1,6 +1,6 @@
 // Demo mode for graphics checks (?demo, development only), and the seeded randomness and
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
-import { NIGHTS_PER_MONTH, insectMultiplier, newGame } from './game';
+import { NIGHTS_PER_MONTH, averageTemperature, insectMultiplier, newGame } from './game';
 import { canPlace, holes, placeItem, placeRamp, removeItem } from './garden';
 import { newHedgehog } from './hedgehog';
 import { Night, STEP } from './night';
@@ -77,12 +77,13 @@ export function demoGame({ seed, steep, family }: Pick<Demo, 'seed' | 'steep' | 
   });
 }
 
-/** June, a mother with four hoglets in a house, and no way in for anyone else. */
+/** August, a mother with four hoglets in a house, and no way in for anyone else. */
 function addFamily(game: GameState): void {
   for (const { x, y } of holes(game.garden)) removeItem(game.garden, x, y);
-  game.night = 2 * NIGHTS_PER_MONTH;
+  game.night = 4 * NIGHTS_PER_MONTH;
+  game.temperature = averageTemperature(game);
   const nest = '8,14'; // the house further from the pond, so that the drone tries the other one first
-  const mother = newHedgehog(game, { weight: 720, nest });
+  const mother = newHedgehog(game, { weight: 900, nest });
   Object.assign(mother, { name: 'Bramble', sex: 'f', hadLitter: true });
   game.hedgehogs.push(mother);
   for (const [name, weight] of [['Pip', 200], ['Fern', 215], ['Quill', 240], ['Rowan', 340]] as const) {

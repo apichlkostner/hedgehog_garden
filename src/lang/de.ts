@@ -95,6 +95,8 @@ export const de: Messages = {
   },
 
   date,
+  temperature: (p) => `🌡️ ${p.degrees} °C`,
+  temperatureHint: 'Die Temperatur dieser Nacht. Je kälter die Nacht, desto mehr Gewicht kostet sie die Igel.',
 
   place: {
     notOnFence: 'Zaunlöcher gehören in den Zaun.',

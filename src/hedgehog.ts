@@ -9,6 +9,8 @@ export function setNamePool(names: string[]): void {
   namePool = names;
 }
 
+export const MIN_WEIGHT = 150;
+export const MAX_WEIGHT = 1500;
 /** What a hedgehog should weigh when winter begins. The young make it through with less. */
 export const YOUNG_HIBERNATION_WEIGHT = 500;
 export const ADULT_HIBERNATION_WEIGHT = 800;
