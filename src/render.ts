@@ -63,7 +63,7 @@ export class Renderer {
   }
 
   /**
-   * Draws a tile by copying its picture, which is painted first if the tile is new or changed.
+   * Draws a tile by copying its picture, which is painted first if there is none yet.
    * So placing one item doesn't repaint the thousands of leaves and boards of all the others.
    */
   private stamp(ctx: Ctx, kept: Map<string, TilePicture>, paint: TilePainter, g: Garden, x: number, y: number): void {
@@ -72,7 +72,7 @@ export class Renderer {
     // Whole screen pixels, so that copying doesn't blur the picture.
     const left = Math.floor((x * T - TILE_MARGIN) * s), top = Math.floor((y * T - TILE_MARGIN) * s);
     let pic = kept.get(key(x, y));
-    if (!pic || pic.type !== type || pic.seed !== seed) {
+    if (!pic) {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = Math.ceil((T + 2 * TILE_MARGIN) * s) + 1;
       const pctx = canvas.getContext('2d')!;
@@ -87,7 +87,18 @@ export class Renderer {
     ctx.restore();
   }
 
+  /** Drops the pictures of tiles that were changed or removed. */
+  private forgetChangedTiles(g: Garden): void {
+    for (const kept of [this.groundPictures, this.objectPictures]) {
+      for (const [k, pic] of kept) {
+        const t = tileAt(g, ...parseKey(k))!;
+        if (t.type !== pic.type || t.seed !== pic.seed) kept.delete(k);
+      }
+    }
+  }
+
   private drawStatic(g: Garden): void {
+    this.forgetChangedTiles(g);
     const ctx = this.layer.getContext('2d')!;
     ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
     ctx.clearRect(0, 0, W * T, H * T);
@@ -396,6 +407,7 @@ function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean, pxSca
   const icon = STATE_ICON[a.state];
   if (icon) {
     ctx.font = '8px sans-serif';
+    ctx.fillStyle = '#fff'; // emojis have their own colours but take over the fill's transparency
     ctx.textAlign = 'center';
     ctx.fillText(icon, x, y - 10 * s - 2);
     ctx.textAlign = 'start';

@@ -52,6 +52,7 @@ flowchart TD
     render --> night & garden & i18n & hogart & art & draw
     hogart & art --> draw
     art --> garden
+    art -. type only .-> night
     i18n --> lang & msgs
     game --> garden & hog & msgs
     game -. type only .-> night
