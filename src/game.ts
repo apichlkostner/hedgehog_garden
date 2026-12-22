@@ -153,11 +153,15 @@ export function endNight(game: GameState, night: Night): NightReport {
   // Not only those present: the drone also fetches hoglets that had not come out yet.
   const rescued = night.actors.filter((a) => a.rescued);
   const rescuedIds = new Set(rescued.map((a) => a.rec.id));
+  // A hoglet that is there already, after a fall of its own, stays until its mother goes home too.
+  const staying = game.hedgehogs.filter((r) =>
+    r.awayNights && r.hoglet && r.mother !== null && rescuedIds.has(r.mother));
+  for (const r of [...rescued.map((a) => a.rec), ...staying]) r.awayNights = RESCUE_NIGHTS;
   const back: HedgehogRecord[] = [];
 
   // Hedgehogs that did not visit fend for themselves elsewhere, less well.
   for (const r of game.hedgehogs) {
-    if (presentIds.has(r.id) || rescuedIds.has(r.id)) continue;
+    if (presentIds.has(r.id) || rescuedIds.has(r.id) || staying.includes(r)) continue;
     if (r.awayNights) { // cared for at the rescue centre: the weight stays as it is
       r.last = null;
       if (--r.awayNights === 0) back.push(r);
@@ -171,7 +175,6 @@ export function endNight(game: GameState, night: Night): NightReport {
   for (const r of back) if (r.hoglet) r.weight = Math.max(r.weight, WEANED_WEIGHT);
   if (back.length === 1) lines.push(msg('backAgain', { name: back[0].name }));
   else if (back.length) lines.push(msg('allBackAgain', { names: back.map((r) => r.name) }));
-  for (const a of rescued) a.rec.awayNights = RESCUE_NIGHTS;
 
   // Hoglets grow up and leave their mother's nest.
   for (const r of game.hedgehogs) {
@@ -252,15 +255,13 @@ function endSeason(game: GameState): SeasonSummary {
     bonus: ready.length * 10,
   };
   game.coins += summary.bonus;
-  for (const r of wintering) {
-    r.weight = HIBERNATION_WEIGHT;
-    if (r.hoglet) r.nest = null; // grown up by spring, and the nest is its mother's
-  }
+  for (const r of wintering) r.weight = HIBERNATION_WEIGHT;
   // Other underweight hedgehogs are taken to a rescue centre and do not return.
   game.hedgehogs = game.hedgehogs.filter((r) => !rescued.includes(r));
   const ids = new Set(game.hedgehogs.map((r) => r.id));
   for (const r of game.hedgehogs) {
     r.hadLitter = false;
+    if (r.hoglet) r.nest = null; // grown up by spring, and the nest is its mother's
     r.hoglet = false;
     r.awayNights = 0;
     if (r.mother !== null && !ids.has(r.mother)) r.mother = null;

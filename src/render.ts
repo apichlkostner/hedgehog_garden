@@ -403,25 +403,23 @@ function drawRescue(ctx: Ctx, a: Actor, time: number, selected: boolean, pxScale
   drawDrone(ctx, x, droneY, time, carried);
 }
 
-/** The drone on its second flight, with the hoglets in its basket once it has found them. */
+/** The drone on its second flight, with the hoglets it has found so far in its basket. */
 function drawSearch(ctx: Ctx, d: SearchDrone, time: number, selected: Actor | null, pxScale: number): void {
   const x = d.x * T, y = d.y * T;
-  // While it hovers over a house, the light circles over the roof.
+  // While it hovers over a house or a hoglet, the light circles over the spot.
   const looking = !d.leaving && d.target && d.hover < SEARCH_TIME;
   drawSearchlight(ctx, x + (looking ? Math.cos(time * 3) * 7 : 0), y + (looking ? Math.sin(time * 3) * 5 : 0));
   drawBasketInside(ctx, x, y, time);
-  if (d.leaving) {
-    d.young.forEach((a, i) => {
-      const [dx, dy] = BASKET_SEATS[i % BASKET_SEATS.length];
-      ctx.save();
-      // A little smaller than on the ground: they huddle, and up to four must fit.
-      ctx.translate(x + dx, y + dy);
-      ctx.scale(0.8, 0.8);
-      ctx.translate(-x, -y);
-      drawHedgehog(ctx, a, time, a === selected, pxScale);
-      ctx.restore();
-    });
-  }
+  d.basket.forEach((a, i) => {
+    const [dx, dy] = BASKET_SEATS[i % BASKET_SEATS.length];
+    ctx.save();
+    // A little smaller than on the ground: they huddle, and up to four must fit.
+    ctx.translate(x + dx, y + dy);
+    ctx.scale(0.8, 0.8);
+    ctx.translate(-x, -y);
+    drawHedgehog(ctx, a, time, a === selected, pxScale);
+    ctx.restore();
+  });
   drawBasketDrone(ctx, x, y, time);
 }
 

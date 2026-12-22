@@ -83,7 +83,7 @@ export const en = {
     toInsect: 'chasing a snack', eat: 'eating', toFood: 'heading to the feeder', feed: 'at the feeder',
     toWater: 'going for a drink', drink: 'drinking', toNest: 'going to bed', toHole: 'leaving',
     sleeping: 'asleep', gone: 'left the garden',
-    inPond: 'in the pond, waiting for the drone', airlift: 'flying to the rescue centre',
+    inPond: 'in the pond, waiting for the drone', airlift: 'flying to the rescue centre', curledUp: 'curled up, waiting',
   } satisfies Record<ActorState, string>,
 
   date,

@@ -91,7 +91,7 @@ export const de: Messages = {
     toInsect: 'jagt einen Happen', eat: 'frisst', toFood: 'läuft zur Futterstelle', feed: 'an der Futterstelle',
     toWater: 'geht trinken', drink: 'trinkt', toNest: 'geht schlafen', toHole: 'macht sich auf den Weg',
     sleeping: 'schläft', gone: 'hat den Garten verlassen',
-    inPond: 'im Teich, wartet auf die Drohne', airlift: 'fliegt zur Igelstation',
+    inPond: 'im Teich, wartet auf die Drohne', airlift: 'fliegt zur Igelstation', curledUp: 'eingerollt, wartet',
   },
 
   date,

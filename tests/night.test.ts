@@ -232,6 +232,38 @@ describe('searching for the young of a rescued mother', () => {
     expect(night.phase).toBeLessThan(DAWN); // sent home by the search, not by the dawn
   });
 
+  /** The player has removed their house: they are visitors now, and the hoglets have nowhere to wait. */
+  function homeless({ mother, young }: { mother: Actor; young: Actor[] }): void {
+    for (const a of [mother, ...young]) { a.rec.nest = null; a.kind = 'visitor'; }
+  }
+
+  it('fetches hoglets without a nest where they are, one after the other', () => {
+    const family = motherFalls([200, 200]);
+    const { night, mother, young: [near, far], events } = family;
+    homeless(family);
+    playUntil(night, () => mother.y < 0);
+    Object.assign(near, { x: 14.5, y: 3.5, state: 'idle', path: [], timer: 0 });
+    Object.assign(far, { x: 25.5, y: 16.5, state: 'idle', path: [], timer: 0 });
+    playUntil(night, () => near.state === 'airlift');
+    expect(far).toMatchObject({ rescued: null, moving: false });
+    playUntil(night, () => far.state === 'airlift');
+    expect([near.x, near.y]).toEqual([far.x, far.y]); // both in the basket
+    playUntil(night, () => night.drones.length === 0);
+    for (const y of [near, far]) expect(y).toMatchObject({ rescued: 'nest', state: 'gone' });
+    expect(events.filter((e) => e.key === 'foundYoung')).toHaveLength(2);
+  });
+
+  it('comes back for a hoglet that enters the garden only later that night', () => {
+    const family = motherFalls([200]);
+    const { night, mother, young: [late] } = family;
+    homeless(family);
+    Object.assign(late, { state: 'waiting', appeared: false, spawnAt: night.t + 20 });
+    playUntil(night, () => mother.state === 'gone');
+    expect(night.drones).toEqual([]);
+    playUntil(night, () => late.state === 'gone');
+    expect(late.rescued).toBe('nest');
+  });
+
   it('counts the hoglets as rescued when the morning interrupts the search', () => {
     const { night, young } = motherFalls([200, 350]);
     night.t = night.duration - STEP; // the drone has not even lifted the mother yet

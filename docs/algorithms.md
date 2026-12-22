@@ -213,7 +213,12 @@ sets off. Unlike at the pond, this drone is an object in the simulation, because
 1. Fly to the nearest house it has not checked yet, starting from the top edge.
 2. Hover over it for `SEARCH_TIME`.
 3. If it is the wrong house, go on with step 1. If it is the right one, wait until all hoglets
-   are in, then carry them out over the top edge.
+   are in, then take them on board.
+4. Carry everyone out over the top edge.
+
+**Hoglets without a nest**, because the player removed their house, are visitors. Those in the garden
+curl up where they are (`curledUp`), and after the houses the drone picks them up one by one. One that
+comes in later that night makes it fly again. One that stays elsewhere that night can't be found.
 
 It uses no random numbers. If the morning comes first, `finish()` counts the hoglets as rescued.
 
@@ -273,7 +278,8 @@ each, at most what there is. The young fetched from one nest cost one more fligh
 
 **Hedgehogs at the rescue centre** keep their weight and nest, have no litters and don't take part in
 the night. `awayNights` drops by one each morning; at 0 they are back, hoglets with at least
-`WEANED_WEIGHT`. Mother and young left on the same night, so they return together.
+`WEANED_WEIGHT`. A hoglet that was there already when its mother is rescued starts its three nights
+again, so the family returns together.
 
 **Hedgehogs that stayed away** get a small random change in weight, about zero on average.
 A hedgehog that visits a good garden gains clearly more, so habitat pays off.
