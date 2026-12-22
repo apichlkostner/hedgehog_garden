@@ -1,7 +1,41 @@
-// A well-stocked garden and seeded randomness, shared by the season simulation (scripts/)
-// and the tests.
+// Demo mode for graphics checks (?demo, development only), and the seeded randomness and
+// well-stocked garden it shares with the season simulation (scripts/) and the tests.
+import { newGame } from './game';
 import { canPlace, placeItem } from './garden';
 import type { GameState, ItemType } from './types';
+
+export interface Demo {
+  seed: number;
+  /** Fraction of the night to stop at, or null for the garden by day. */
+  night: number | null;
+}
+
+/** Reads `?demo&night=0.4&seed=7` from the URL's query; null without `demo`. */
+export function readDemo(search: string): Demo | null {
+  const params = new URLSearchParams(search);
+  if (!params.has('demo')) return null;
+  const seed = readNumber(params, 'seed') ?? 1;
+  if (!Number.isInteger(seed)) throw new Error('demo: seed must be an integer');
+  const night = readNumber(params, 'night');
+  if (night !== null && !(night >= 0 && night < 1)) throw new Error('demo: night must be from 0 to below 1');
+  return { seed, night };
+}
+
+/** A parameter as a number: null if it is missing, NaN if it is empty or not a number. */
+function readNumber(params: URLSearchParams, name: string): number | null {
+  const raw = params.get(name);
+  if (raw === null) return null;
+  return raw.trim() === '' ? NaN : Number(raw);
+}
+
+/** A new game with the stocked garden; the same seed gives the same garden. */
+export function demoGame(seed: number): GameState {
+  return withSeed(seed, () => {
+    const game = newGame();
+    stockGarden(game);
+    return game;
+  });
+}
 
 /** Small seeded generator (mulberry32): the same seed gives the same numbers. */
 export function mulberry32(seed: number): () => number {
@@ -22,7 +56,7 @@ export function withSeed<T>(seed: number, fn: () => T): T {
   try { return fn(); } finally { Math.random = original; }
 }
 
-/** A well-stocked garden: habitat, two houses, water, food and a second hole. */
+/** A well-stocked garden with every item: habitat, two houses, water, food and a second hole. */
 export function stockGarden(game: GameState): void {
   const items: [number, number, ItemType][] = [
     [5, 4, 'logs'], [6, 4, 'logs'], [5, 5, 'compost'], [6, 5, 'leaves'], [7, 5, 'leaves'],
