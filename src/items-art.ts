@@ -14,7 +14,7 @@ export function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
     if (t.type === 'hole') drawHole(ctx, px, py, x, y, g, r);
     return;
   }
-  drawGrass(ctx, px, py, r);
+  drawGrass(ctx, px, py, r, t.type === 'grass');
   if (t.type === 'flowers') drawFlowers(ctx, px, py, r);
   else if (t.type === 'pond') drawPondRim(ctx, g, x, y);
 }
@@ -38,8 +38,8 @@ export function drawObject(ctx: Ctx, g: Garden, x: number, y: number): void {
   }
 }
 
-/** Blades and the odd daisy on top of the lawn texture. */
-function drawGrass(ctx: Ctx, px: number, py: number, r: () => number): void {
+/** Blades on top of the lawn texture, and the odd daisy where nothing stands on it. */
+function drawGrass(ctx: Ctx, px: number, py: number, r: () => number, daisies: boolean): void {
   ctx.lineWidth = 1;
   for (let i = 0; i < 6; i++) {
     const x = px + 2 + r() * (T - 4), y = py + 4 + r() * (T - 5);
@@ -49,7 +49,7 @@ function drawGrass(ctx: Ctx, px: number, py: number, r: () => number): void {
     ctx.lineTo(x + (r() - 0.5) * 3, y - 2.5 - r() * 2);
     ctx.stroke();
   }
-  if (r() < 0.06) {
+  if (r() < 0.06 && daisies) {
     const x = px + 4 + r() * (T - 8), y = py + 4 + r() * (T - 8);
     ctx.fillStyle = 'rgba(255,255,245,0.9)';
     for (let a = 0; a < 5; a++) circle(ctx, x + Math.cos(a * 1.257) * 1.3, y + Math.sin(a * 1.257) * 1.3, 0.9);

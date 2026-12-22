@@ -1,12 +1,23 @@
 // Canvas rendering: a cached static layer for the garden tiles, plus a dynamic
 // layer for food, insects, hedgehogs, the night overlay and the cursor.
-import { DAWN, type Actor, type Insect, type Night, type PreyKind } from './night';
+import { DAWN, type Actor, type Night } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
 import type { GameState, Garden, ItemType, Tile, TileType } from './types';
 import { HOG_SPRITE, hedgehogSprite } from './sprites';
-import { type Ctx, circle, ellipse, mix, rng } from './draw';
+import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
+import { drawInsect, paintButterfly } from './insects-art';
 import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import { tr } from './i18n';
+
+type TilePainter = typeof drawObject;
+
+/** The finished picture of one tile, kept until the tile changes. */
+interface TilePicture { type: TileType; seed: number; canvas: HTMLCanvasElement }
+
+/** How far a drawing may reach beyond its tile, in garden pixels. */
+const TILE_MARGIN = 10;
+/** Ground that is worth keeping. Grass is quick to draw, and a pond depends on its neighbours. */
+const KEPT_GROUND: TileType[] = ['fence', 'hole', 'flowers'];
 
 export interface Hover { x: number; y: number; ok: boolean | null }
 
@@ -17,6 +28,8 @@ export class Renderer {
   /** Where the decorative fireflies live; follows the garden, so set with the static layer. */
   private fireflies: Flier[] = [];
   private butterflies: Flier[] = [];
+  private groundPictures = new Map<string, TilePicture>();
+  private objectPictures = new Map<string, TilePicture>();
   dirty = true;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -36,6 +49,8 @@ export class Renderer {
     this.canvas.width = this.layer.width = Math.round(W * T * s * dpr);
     this.canvas.height = this.layer.height = Math.round(H * T * s * dpr);
     this.pxScale = s * dpr;
+    this.groundPictures.clear();
+    this.objectPictures.clear();
     this.dirty = true;
   }
 
@@ -45,6 +60,31 @@ export class Renderer {
     return { x: ((clientX - r.left) / r.width) * W, y: ((clientY - r.top) / r.height) * H };
   }
 
+  /**
+   * Draws a tile by copying its picture, which is painted first if the tile is new or changed.
+   * So placing one item doesn't repaint the thousands of leaves and boards of all the others.
+   */
+  private stamp(ctx: Ctx, kept: Map<string, TilePicture>, paint: TilePainter, g: Garden, x: number, y: number): void {
+    const { type, seed } = tileAt(g, x, y)!;
+    const s = this.pxScale;
+    // Whole screen pixels, so that copying doesn't blur the picture.
+    const left = Math.floor((x * T - TILE_MARGIN) * s), top = Math.floor((y * T - TILE_MARGIN) * s);
+    let pic = kept.get(key(x, y));
+    if (!pic || pic.type !== type || pic.seed !== seed) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = Math.ceil((T + 2 * TILE_MARGIN) * s) + 1;
+      const pctx = canvas.getContext('2d')!;
+      pctx.setTransform(s, 0, 0, s, -left, -top);
+      paint(pctx, g, x, y);
+      pic = { type, seed, canvas };
+      kept.set(key(x, y), pic);
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(pic.canvas, left, top);
+    ctx.restore();
+  }
+
   private drawStatic(g: Garden): void {
     const ctx = this.layer.getContext('2d')!;
     ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
@@ -52,12 +92,17 @@ export class Renderer {
     ctx.imageSmoothingEnabled = true;
     // Three passes, so a shadow falls on the ground but never on another object.
     ctx.drawImage(lawnTexture(), 0, 0, W * T, H * T);
-    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawGround(ctx, g, x, y);
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
+      if (KEPT_GROUND.includes(tileAt(g, x, y)!.type)) this.stamp(ctx, this.groundPictures, drawGround, g, x, y);
+      else drawGround(ctx, g, x, y);
+    }
     drawPonds(ctx, g);
     ctx.globalAlpha = SHADOW_ALPHA;
     ctx.drawImage(shadowLayer(g), 0, 0, W * T, H * T);
     ctx.globalAlpha = 1;
-    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) drawObject(ctx, g, x, y);
+    for (const { x, y } of findTiles(g, (t) => t.type in SHADOWS)) {
+      this.stamp(ctx, this.objectPictures, drawObject, g, x, y);
+    }
     this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, MAX_FIREFLIES);
     this.butterflies = fliersNear(g, ['flowers'], 0.6, MAX_BUTTERFLIES);
     this.dirty = false;
@@ -256,7 +301,7 @@ function drawFireflies(ctx: Ctx, flies: Flier[], time: number, alpha: number): v
 
 const MAX_BUTTERFLIES = 12;
 const BUTTERFLY_SIZE = 1.3;
-const BUTTERFLY_COLORS = ['#fbf4e2', '#f2d04a', '#e8833a', '#8db8ff'];
+const BUTTERFLY_COLORS: Rgb[] = [[246, 240, 224], [240, 208, 92], [222, 130, 66], [134, 168, 226]];
 
 /** Butterflies flutter around flower beds by day; wing width follows the wing beat. */
 function drawButterflies(ctx: Ctx, flies: Flier[], time: number): void {
@@ -277,13 +322,7 @@ function drawButterflies(ctx: Ctx, flies: Flier[], time: number): void {
     ctx.translate(p.x, p.y);
     ctx.rotate(Math.atan2(ahead.y - p.y, ahead.x - p.x) + Math.PI / 2); // head first
     ctx.scale(BUTTERFLY_SIZE, BUTTERFLY_SIZE);
-    ctx.fillStyle = color;
-    for (const side of [-1, 1]) {
-      ellipse(ctx, side * 1.9 * flap, -0.7, 1.9 * flap, 1.6); // fore wing
-      ellipse(ctx, side * 1.4 * flap, 1.1, 1.3 * flap, 1.1);  // hind wing
-    }
-    ctx.fillStyle = '#2b2118';
-    ellipse(ctx, 0, 0, 0.45, 1.9);
+    paintButterfly(ctx, color, flap);
     ctx.restore();
   }
 }
@@ -313,30 +352,6 @@ function drawNightOverlay(ctx: Ctx, phase: number): void {
   grad.addColorStop(1, `rgba(0,0,10,${a * 0.5})`);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W * T, H * T);
-}
-
-const PREY_COLOR: Record<PreyKind, string> = {
-  worm: '#e89a9a', beetle: '#9fd47a', caterpillar: '#d6e05a',
-  slug: '#d8b480', woodlouse: '#b0b8c8', earwig: '#d08a50',
-};
-
-function drawInsect(ctx: Ctx, ins: Insect, time: number): void {
-  const fade = Math.min(1, ins.age * 2, (ins.life - ins.age) / 3 + (ins.claimed ? 1 : 0));
-  ctx.globalAlpha = Math.max(0.15, fade);
-  const x = ins.x * T, y = ins.y * T;
-  const wob = Math.sin(time * 3 + ins.phase);
-  ctx.fillStyle = PREY_COLOR[ins.kind];
-  if (ins.kind === 'worm' || ins.kind === 'caterpillar') {
-    ctx.strokeStyle = PREY_COLOR[ins.kind];
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(x - 2.5, y + wob * 0.6);
-    ctx.quadraticCurveTo(x, y - wob, x + 2.5, y + wob * 0.6);
-    ctx.stroke();
-  } else {
-    ellipse(ctx, x + wob * 0.4, y, 1.4, 1.0, ins.phase);
-  }
-  ctx.globalAlpha = 1;
 }
 
 function drawZzz(ctx: Ctx, x: number, y: number, time: number): void {

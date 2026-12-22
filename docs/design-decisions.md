@@ -18,8 +18,8 @@ track, no library upgrades. Any graphic can be tweaked by editing a few lines. E
 has a saved random `seed`, so drawn items vary from tile to tile but look the same every
 frame and after reloading.
 
-**Cost.** `render.ts` is the largest file, and art changes need code. Elaborate graphics
-would be slow to make this way.
+**Cost.** Art changes need code, and detailed drawings need many strokes. The renderer
+therefore keeps finished pictures of tiles and hedgehogs instead of painting them each time.
 
 ## 2. Day and night are separate phases, and the garden is frozen at night
 

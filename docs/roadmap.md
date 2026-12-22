@@ -6,15 +6,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**Garden art in the hedgehog's style.** Natural textures for everything in the garden, drawn in
-code, but calmer than the hedgehogs so that these stand out. The lawn stays as it is.
-
-- [x] Move the item drawings from `render.ts` to `items-art.ts`, without changing the picture.
-- [x] Shrub and leaf pile (settles the style for plants).
-- [x] Logs and flowers.
-- [x] House, compost, feeder and water dish.
-- [x] Pond, fence and hole.
-- [ ] Insects and butterflies.
+Nothing in progress.
 
 ## Next
 
@@ -100,3 +92,6 @@ Undecided. No order, no promise.
   grow back, shown in the tooltip and in `npm run sim`.
 - 2026-12-22: Hedgehog sprite: a European hedgehog with banded spines, drawn in code once per
   walking pose and cached (`sprites.ts`).
+- 2026-12-22: Garden art in the hedgehog's style: plants from single leaves, wood with grain,
+  ponds with stones, depth and round inner corners, recognisable insects and butterflies.
+  Item drawings moved to `items-art.ts`; the renderer keeps a picture of each tile.
