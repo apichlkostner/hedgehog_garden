@@ -1,5 +1,5 @@
 // Game state, season calendar, end-of-night bookkeeping and save/load.
-import { createGarden, findTiles, insectCapacity, key, parseKey, tileAt } from './garden';
+import { createGarden, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
 import { ADULT_WEIGHT, HIBERNATION_WEIGHT, newHedgehog } from './hedgehog';
 import { type GameDate, type Msg, msg } from './messages';
 import type { Night } from './night';
@@ -91,7 +91,7 @@ export function evictResidents(game: GameState, x: number, y: number): HedgehogR
 function regrowInsects(garden: Garden, eaten: Night['eaten']): void {
   for (const { x, y, t } of findTiles(garden, (t) => insectCapacity(t.type) > 0)) {
     const capacity = insectCapacity(t.type);
-    const left = Math.max(0, (t.insects ?? 0) - (eaten.get(key(x, y)) ?? 0));
+    const left = insectsLeft(t, eaten.get(key(x, y)));
     const born = INSECT_GROWTH * left * (1 - left / capacity);
     const settled = INSECT_SETTLING * (capacity - left);
     t.insects = Math.min(capacity, left + born + settled);

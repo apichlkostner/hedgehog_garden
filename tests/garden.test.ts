@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attractiveness, canPlace, createGarden, FOOD_PORTIONS, insectCapacity, ITEMS, placeItem, removeItem, tileAt, waterSpots,
+  attractiveness, canPlace, createGarden, FOOD_PORTIONS, insectCapacity, insectsLeft, ITEMS, placeItem, removeItem, tileAt,
+  waterSpots,
 } from '../src/garden';
 
 describe('canPlace', () => {
@@ -95,6 +96,23 @@ describe('insect populations', () => {
     placeItem(g, 5, 5, 'logs');
     removeItem(g, 5, 5);
     expect(tileAt(g, 5, 5)).not.toHaveProperty('insects');
+  });
+
+  it('takes the eaten insects off, but never below zero', () => {
+    const g = createGarden();
+    placeItem(g, 5, 5, 'logs');
+    const t = tileAt(g, 5, 5)!;
+    t.insects = 5;
+    expect(insectsLeft(t)).toBe(5);
+    expect(insectsLeft(t, 2)).toBe(3);
+    expect(insectsLeft(t, 8)).toBe(0);
+    expect(t.insects).toBe(5); // only reads the tile
+  });
+
+  it('counts no insects on a tile without a population', () => {
+    const lawn = tileAt(createGarden(), 5, 5)!;
+    expect(insectsLeft(lawn)).toBe(0);
+    expect(insectsLeft(lawn, 2)).toBe(0);
   });
 });
 

@@ -40,6 +40,9 @@ export const isItem = (type: TileType): type is ItemType => type !== 'grass' && 
 export const insectCapacity = (type: TileType): number =>
   isItem(type) ? (ITEMS[type].insects ?? 0) * INSECTS_PER_UNIT : 0;
 
+/** A tile's insects after `eaten` of them were eaten; the saved value changes only in the morning. */
+export const insectsLeft = (t: Tile, eaten = 0): number => Math.max(0, (t.insects ?? 0) - eaten);
+
 export const key = (x: number, y: number): string => `${x},${y}`;
 export function parseKey(k: string): [number, number] {
   const [x, y] = k.split(',').map(Number);
