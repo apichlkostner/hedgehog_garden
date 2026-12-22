@@ -3,7 +3,7 @@
 import { DAWN, type Actor, type Night } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
 import type { GameState, Garden, ItemType, Tile, TileType } from './types';
-import { HOG_SPRITE, hedgehogSprite } from './sprites';
+import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
 import { drawInsect, paintButterfly } from './insects-art';
 import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
@@ -48,9 +48,11 @@ export class Renderer {
     this.canvas.style.height = `${Math.round(H * T * s)}px`;
     this.canvas.width = this.layer.width = Math.round(W * T * s * dpr);
     this.canvas.height = this.layer.height = Math.round(H * T * s * dpr);
-    this.pxScale = s * dpr;
-    this.groundPictures.clear();
-    this.objectPictures.clear();
+    if (this.pxScale !== s * dpr) {
+      this.pxScale = s * dpr;
+      this.groundPictures.clear();
+      this.objectPictures.clear();
+    }
     this.dirty = true;
   }
 
@@ -364,7 +366,7 @@ function drawZzz(ctx: Ctx, x: number, y: number, time: number): void {
 }
 
 const STATE_ICON: Partial<Record<Actor['state'], string>> = {
-  eat: '😋', feed: '🍽️', drink: '💧', toNest: '🏠',
+  eat: '🐛', feed: '🍽️', drink: '💧', toNest: '🏠',
 };
 
 function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean, pxScale: number): void {

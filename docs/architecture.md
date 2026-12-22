@@ -17,7 +17,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
 | **Simulation and rules** | `night.ts`, `game.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `render.ts`, `sprites.ts`, `items-art.ts`, `insects-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
+| **UI** | `main.ts`, `render.ts`, `hedgehog-art.ts`, `items-art.ts`, `insects-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
 (see *Verifying* in `CLAUDE.md`). The one exception is `saveGame()`/`loadGame()` in
@@ -30,7 +30,7 @@ flowchart TD
     subgraph UI
         main[main.ts<br/>UI wiring, main loop]
         render[render.ts<br/>canvas drawing]
-        sprites[sprites.ts<br/>hedgehog pictures]
+        hogart[hedgehog-art.ts<br/>hedgehog pictures]
         art[items-art.ts, insects-art.ts<br/>how things look]
         draw[draw.ts<br/>drawing helpers]
         i18n[i18n.ts<br/>language, tr]
@@ -49,8 +49,8 @@ flowchart TD
     end
 
     main --> render & i18n & game & night & garden & hog & msgs
-    render --> night & garden & i18n & sprites & art & draw
-    sprites & art --> draw
+    render --> night & garden & i18n & hogart & art & draw
+    hogart & art --> draw
     art --> garden
     i18n --> lang & msgs
     game --> garden & hog & msgs
@@ -75,7 +75,7 @@ are drawn.
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
 | `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, save and load |
 | `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
-| `sprites.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and kept in offscreen canvases |
+| `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and kept in offscreen canvases |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
@@ -254,7 +254,7 @@ them and nothing is saved. Their home tiles are picked when the layer is redrawn
 A bare lawn has none, so the view itself shows that habitat brings life.
 
 **Hedgehog sprites.** A hedgehog has over a hundred spines, too many to draw every frame.
-`hedgehogSprite()` in `sprites.ts` paints each picture (adult or hoglet, five leg poses) the
+`hedgehogSprite()` in `hedgehog-art.ts` paints each picture (adult or hoglet, five leg poses) the
 first time it is needed and keeps it; `drawHedgehog()` picks the pose, then moves, rotates and
 scales the picture by position, direction and weight. The pictures are painted for the current
 screen scale, so a resize clears them.

@@ -46,7 +46,7 @@ Concept, architecture, algorithms and design decisions are in [`docs/`](docs/REA
 | `src/items-art.ts` | How the tiles look: grass, fence and all items |
 | `src/insects-art.ts` | How insects and butterflies look |
 | `src/draw.ts` | Small drawing helpers shared by the files above |
-| `src/sprites.ts` | Sprites drawn in code once and cached (the hedgehog) |
+| `src/hedgehog-art.ts` | Sprites drawn in code once and cached (the hedgehog) |
 | `src/messages.ts` | Language-free log messages (key + parameters) |
 | `src/i18n.ts` | Language selection, `tr()` and message formatting |
 | `src/lang/*.ts` | Dictionaries: all texts per language (`en.ts` is the reference) |

@@ -1,5 +1,5 @@
-// Sprites: pictures that are drawn in code once, kept in small offscreen canvases and then
-// only copied to the screen. So far the European hedgehog, seen from above and facing right.
+// How the hedgehog looks: a European hedgehog, seen from above and facing right. Its pictures
+// (sprites) are drawn in code once, kept in small offscreen canvases and then only copied.
 // Units are the garden's pixels (TILE = 24) with the origin at the hedgehog's centre.
 
 import { type Ctx, blob, hair, mix, rng, shade } from './draw';
