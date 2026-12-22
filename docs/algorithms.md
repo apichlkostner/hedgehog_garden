@@ -102,7 +102,7 @@ so more fence holes allow more visitors, up to a fixed maximum.
 
 The places are filled first by known hedgehogs without a nest (in random order, each with a
 fixed chance of coming), then by new hedgehogs while the garden knows fewer than
-`MAX_KNOWN`.
+`MAX_KNOWN`. From September on (`YOUNG_NEWCOMERS_FROM`), new ones count as born this year.
 
 ## Hedgehog AI
 

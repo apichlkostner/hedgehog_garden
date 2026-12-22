@@ -4,6 +4,7 @@ import {
   FOOD_PORTIONS, attractiveness, def, findTiles, holes, insectCapacity, key, nestSites, parseKey,
   tileAt, walkCost, walkable, waterSpots,
 } from './garden';
+import { monthIndex } from './game';
 import { newHedgehog } from './hedgehog';
 import { findPath } from './pathfinding';
 import { type Msg, msg } from './messages';
@@ -17,6 +18,8 @@ const INSECT_RATE = 0.032;       // insects per second per unit of habitat
 const MAX_INSECTS = 70;
 const INSECT_LIFE = 45;
 const MAX_KNOWN = 16;
+/** From September on, a light hedgehog nobody has seen before was born this year. */
+const YOUNG_NEWCOMERS_FROM = 5;
 // Per drink at a pond without a ramp. High on purpose for now, so that the danger is easy to see:
 // about 30 falls per season in the stocked garden. 0.04 gives about 5.
 const FALL_CHANCE = 0.25;
@@ -175,7 +178,7 @@ export class Night {
       if (Math.random() < 0.75) { this.addVisitor(r, false); n--; }
     }
     while (n > 0 && game.hedgehogs.length < MAX_KNOWN) {
-      const r = newHedgehog(game);
+      const r = newHedgehog(game, { bornThisYear: monthIndex(game) >= YOUNG_NEWCOMERS_FROM });
       game.hedgehogs.push(r);
       this.addVisitor(r, true);
       n--;

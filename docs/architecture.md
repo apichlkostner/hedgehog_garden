@@ -51,7 +51,7 @@ flowchart TD
 
     main --> render & i18n & game & night & garden & hog & msgs & demo
     demo --> game & garden
-    render --> night & garden & i18n & hogart & art & draw
+    render --> night & garden & hog & i18n & hogart & art & draw
     hogart & art --> draw
     art --> garden
     art -. type only .-> night
@@ -59,6 +59,7 @@ flowchart TD
     game --> garden & hog & msgs
     game -. type only .-> night
     night --> garden & path & hog & msgs
+    night -->|month| game
     path --> garden
     garden --> types
     hog --> types

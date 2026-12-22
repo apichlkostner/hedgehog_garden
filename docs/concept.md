@@ -78,7 +78,7 @@ every hedgehog it has met, up to a limit.
 | Role | How it gets there | At night |
 | --- | --- | --- |
 | **Visitor** | A hedgehog the garden knows but that has no nest here | May come in through a fence hole; leaves at dawn |
-| **New hedgehog** | Meets the garden for the first time | Comes in through a fence hole |
+| **New hedgehog** | Meets the garden for the first time. From September on it is a young one born this year | Comes in through a fence hole |
 | **Resident** | A visitor that came back and moved into a free nest | Wakes up in its nest and always appears |
 | **Hoglet** | Born in a hedgehog house | Lives in its mother's nest until it is heavy enough to leave |
 

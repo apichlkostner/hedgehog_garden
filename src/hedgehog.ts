@@ -57,7 +57,7 @@ function pickName(game: GameState): string {
 
 export function newHedgehog(
   game: GameState,
-  opts: { weight?: number; nest?: string | null; hoglet?: boolean; mother?: number | null } = {},
+  opts: { weight?: number; nest?: string | null; hoglet?: boolean; bornThisYear?: boolean; mother?: number | null } = {},
 ): HedgehogRecord {
   return {
     id: game.nextId++,
@@ -67,7 +67,7 @@ export function newHedgehog(
     visits: 0,
     nest: opts.nest ?? null,
     hoglet: !!opts.hoglet,
-    bornThisYear: !!opts.hoglet,
+    bornThisYear: opts.bornThisYear ?? !!opts.hoglet,
     mother: opts.mother ?? null,
     hadLitter: false,
     awayNights: 0,

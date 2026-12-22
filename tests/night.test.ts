@@ -29,6 +29,18 @@ function fill(game: GameState, fraction: number): void {
   }
 }
 
+describe('new hedgehogs', () => {
+  it.each([['April', 0, false], ['August', 14, false], ['September', 15, true], ['November', 23, true]])(
+    'met in %s: born this year or not', (_, night, young) => {
+      seedRandom(1);
+      const game = newGame();
+      game.night = night;
+      const met = new Night(game).actors.map((a) => a.rec);
+      expect(met.length).toBeGreaterThan(0);
+      for (const r of met) expect(r).toMatchObject({ bornThisYear: young, hoglet: false, mother: null });
+    });
+});
+
 describe('surfacing', () => {
   /** Ten log piles and no fence hole, so nobody eats anything. */
   function surfacedAt(fraction: number): Insect[] {
