@@ -1,6 +1,6 @@
 // UI wiring and the main loop: day (building) and night (simulation) phases.
 import './style.css';
-import { demoGame, readDemo } from './demo';
+import { demoGame, readDemo, withSeed } from './demo';
 import { ITEMS, canPlace, isItem, parseKey, placeItem, removeItem, tileAt } from './garden';
 import {
   type HogWeight, type NightReport, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
@@ -248,6 +248,17 @@ function showReport(rep: NightReport): void {
   $('modal').hidden = false;
 }
 
+/** Demo: play the night up to the given fraction of it, then pause. */
+function showDemoNight(seed: number, until: number): void {
+  withSeed(seed, () => {
+    startNight();
+    // Rounded down, so that a value just below 1 does not end the night.
+    const steps = Math.floor((until * night!.duration) / STEP);
+    for (let i = 0; i < steps; i++) night!.update(STEP);
+  });
+  frozen = true;
+}
+
 // ---------------------------------------------------------------- input
 
 function updateHover(): void {
@@ -388,4 +399,5 @@ if (!game.log.length) {
   log(msg('tip', {}));
 }
 refreshAll();
+if (demo && demo.night !== null) showDemoNight(demo.seed, demo.night);
 requestAnimationFrame(frame);
