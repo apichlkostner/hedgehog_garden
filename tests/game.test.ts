@@ -94,7 +94,7 @@ describe('endNight: rescue by drone', () => {
     const [a, b, c] = [hog({ name: 'A', nest: '8,8' }), hog({ name: 'B' }), hog({ name: 'C' })];
     game.hedgehogs.push(a, b, c);
     game.coins = 100;
-    const rep = endNight(game, fakeNight([[a, { rescued: true, hunger: 0 }], [b, { rescued: true }], [c, {}]]));
+    const rep = endNight(game, fakeNight([[a, { rescued: 'pond', hunger: 0 }], [b, { rescued: 'pond' }], [c, {}]]));
     expect(rep.coins).toBe(2); // only for C's visit
     expect(game.coins).toBe(100 + 2 - 30);
     expect(rep.lines).toContainEqual({ key: 'droneRescue', params: { names: ['A', 'B'], coins: 30 } });
@@ -107,7 +107,7 @@ describe('endNight: rescue by drone', () => {
     const [a, b] = [hog(), hog()];
     game.hedgehogs.push(a, b);
     game.coins = 5;
-    const rep = endNight(game, fakeNight([[a, { rescued: true }], [b, {}]]));
+    const rep = endNight(game, fakeNight([[a, { rescued: 'pond' }], [b, {}]]));
     expect(game.coins).toBe(0);
     expect(rep.lines).toContainEqual({ key: 'droneRescue', params: { names: ['Test'], coins: 7 } });
   });
@@ -121,12 +121,75 @@ describe('endNight: rescue by drone', () => {
     expect(r).toMatchObject({ awayNights: 0, weight: 500 });
   });
 
+  it('charges one more flight for a mother\'s young, also if they had not come out yet', () => {
+    const game = newGame();
+    const mum = hog({ name: 'Mum', sex: 'f', nest: '8,8' });
+    const [a, b] = ['A', 'B'].map((name) => hog({ name, weight: 200, hoglet: true, mother: mum.id, nest: '8,8' }));
+    game.hedgehogs.push(mum, a, b);
+    game.coins = 100;
+    const rep = endNight(game, fakeNight([
+      [mum, { rescued: 'pond' }], [a, { rescued: 'nest' }], [b, { rescued: 'nest', appeared: false }],
+    ]));
+    expect(game.coins).toBe(100 - 15 - 15);
+    expect(rep.lines).toEqual([
+      { key: 'droneRescue', params: { names: ['Mum'], coins: 15 } },
+      { key: 'youngRescue', params: { mother: 'Mum', names: ['A', 'B'], coins: 15 } },
+    ]);
+    expect([mum, a, b].map((r) => r.awayNights)).toEqual([3, 3, 3]);
+    expect(b.visits).toBe(0);
+  });
+
+  it('brings mother and young back together, the young no longer in need of nursing', () => {
+    const game = newGame();
+    const mum = hog({ name: 'Mum', sex: 'f', nest: '8,8', awayNights: 1 });
+    const young = hog({ name: 'A', weight: 200, hoglet: true, mother: mum.id, nest: '8,8', awayNights: 1 });
+    game.hedgehogs.push(mum, young);
+    const rep = endNight(game, fakeNight([]));
+    expect(rep.lines).toEqual([{ key: 'allBackAgain', params: { names: ['Mum', 'A'] } }]);
+    expect(young).toMatchObject({ weight: 300, nest: '8,8', hoglet: true, awayNights: 0 });
+  });
+
+  // The hoglet fell in one or two nights earlier. With one night left it would be back this morning.
+  it.each([2, 1])('keeps a hoglet with %i nights left at the centre until its mother is back', (left) => {
+    const game = newGame();
+    const mum = hog({ name: 'Mum', sex: 'f', nest: '8,8' });
+    const young = hog({ name: 'A', weight: 250, hoglet: true, mother: mum.id, nest: '8,8', awayNights: left });
+    const other = hog({ name: 'B', awayNights: 2 });
+    game.hedgehogs.push(mum, young, other);
+    const rep = endNight(game, fakeNight([[mum, { rescued: 'pond' }]]));
+    expect(rep.lines.map((l) => l.key)).toEqual(['droneRescue']); // no second flight, nobody is back
+    expect([mum, young, other].map((r) => r.awayNights)).toEqual([3, 3, 1]);
+  });
+
+  it('gives a heavy hoglet at the centre no claim to its mother\'s nest after the winter', () => {
+    const game = newGame();
+    game.night = 23;
+    const mum = hog({ name: 'Mum', sex: 'f', weight: 800, nest: '8,14' });
+    const young = hog({ name: 'A', weight: 445, hoglet: true, mother: mum.id, nest: '8,14' });
+    game.hedgehogs.push(mum, young);
+    const { seasonEnd } = endNight(game, fakeNight([
+      [mum, { rescued: 'pond' }], [young, { rescued: 'nest', ate: 15, bowls: 4 }],
+    ]));
+    expect(seasonEnd!.ready.map((h) => h.name)).toEqual(['Mum', 'A']);
+    expect(young).toMatchObject({ hoglet: false, nest: null });
+    expect(mum.nest).toBe('8,14');
+  });
+
+  it('lets a hoglet grow up only after it is back', () => {
+    const game = newGame();
+    const r = hog({ weight: 460, hoglet: true, nest: '8,8', awayNights: 2 });
+    game.hedgehogs.push(r);
+    expect(endNight(game, fakeNight([])).lines).toEqual([]);
+    expect(r).toMatchObject({ hoglet: true, nest: '8,8' });
+    expect(endNight(game, fakeNight([])).lines.map((l) => l.key)).toEqual(['backAgain', 'grownUp']);
+  });
+
   it('ends with the winter', () => {
     const game = newGame();
     game.night = 23;
     const r = hog({ weight: 700 });
     game.hedgehogs.push(r);
-    endNight(game, fakeNight([[r, { rescued: true }]]));
+    endNight(game, fakeNight([[r, { rescued: 'pond' }]]));
     expect(game).toMatchObject({ night: 0, year: 2 });
     expect(r.awayNights).toBe(0);
   });
@@ -260,7 +323,7 @@ describe('endNight: end of season', () => {
     const hoglet = hog({ name: 'Hoglet', weight: 300, hoglet: true, mother: mum.id, nest: '8,8', awayNights: 2 });
     game.hedgehogs.push(mum, away, tonight, hoglet);
 
-    const { seasonEnd } = endNight(game, fakeNight([[mum, {}], [tonight, { rescued: true }]]));
+    const { seasonEnd } = endNight(game, fakeNight([[mum, {}], [tonight, { rescued: 'pond' }]]));
 
     expect(seasonEnd!.wintering).toEqual([
       { name: 'Away', weight: 560 }, { name: 'Tonight', weight: 500 }, { name: 'Hoglet', weight: 300 },

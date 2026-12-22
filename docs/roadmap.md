@@ -18,9 +18,12 @@ order; the design of each is still to be agreed.
    Shifts the balance: re-tune with `npm run sim`.
 2. **More garden dangers.** Light wells, cellar stairs, robotic mowers and slug pellets, each
    with its simple fix, built on the same rule as the pond.
+   A mother who has to go to the rescue centre for any reason: search for her hoglets as after a
+   fall (`searchYoung()` in `night.ts`). The same holds for illness.
 3. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
    earthworms carry worms, insects are safer, and crowded or dirty feeding places spread
    disease. More insect habitat then means healthier hedgehogs. The largest step.
+   Idea: a trained search dog finds sick hedgehogs that hide in the garden.
 
 ## Ideas
 
@@ -107,3 +110,5 @@ Undecided. No order, no promise.
   item, `&night=0.4` the night paused at that point, `&seed=n` another variation.
 - 2026-12-22: Safe and unsafe ponds: a pond is a trap until it has a ramp. A hedgehog that falls in
   is lifted out by a drone, which costs coins, and spends a month at the rescue centre.
+- 2026-12-22: When a mother is rescued, the drone flies again and searches the houses for her
+  hoglets. They stay at the rescue centre with her and come back together. `?demo&family` shows it.

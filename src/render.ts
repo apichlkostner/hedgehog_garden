@@ -1,11 +1,11 @@
 // Canvas rendering: a cached static layer for the garden tiles, plus a dynamic
 // layer for food, insects, hedgehogs, the night overlay and the cursor.
-import { DAWN, DRONE_SPEED, type Actor, type Night } from './night';
+import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDrone } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, key, parseKey, pondIsSafe, tileAt } from './garden';
 import type { GameState, Garden, ItemType, Tile, TileType } from './types';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
-import { drawDrone, drawSearchlight } from './drone-art';
+import { BASKET_SEATS, drawBasketDrone, drawBasketInside, drawDrone, drawSearchlight } from './drone-art';
 import { drawInsect, paintButterfly } from './insects-art';
 import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import { tr } from './i18n';
@@ -143,8 +143,9 @@ export class Renderer {
       }
       // Rescues last: the drone and what it carries fly above all others.
       for (const a of night.actors) {
-        if (a.rescued && a.state !== 'gone') drawRescue(ctx, a, time, a === selected, this.pxScale);
+        if (a.rescued === 'pond' && a.state !== 'gone') drawRescue(ctx, a, time, a === selected, this.pxScale);
       }
+      for (const d of night.drones) drawSearch(ctx, d, time, selected, this.pxScale);
       drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase));
     } else {
       const occupied = new Set(game.hedgehogs.filter((r) => r.nest && !r.awayNights).map((r) => r.nest!));
@@ -400,6 +401,26 @@ function drawRescue(ctx: Ctx, a: Actor, time: number, selected: boolean, pxScale
   if (!carried) drawRipples(ctx, x, a.y * T, time, sinking(a));
   drawHedgehog(ctx, a, time, selected, pxScale);
   drawDrone(ctx, x, droneY, time, carried);
+}
+
+/** The drone on its second flight, with the hoglets it has found so far in its basket. */
+function drawSearch(ctx: Ctx, d: SearchDrone, time: number, selected: Actor | null, pxScale: number): void {
+  const x = d.x * T, y = d.y * T;
+  // While it hovers over a house or a hoglet, the light circles over the spot.
+  const looking = !d.leaving && d.target && d.hover < SEARCH_TIME;
+  drawSearchlight(ctx, x + (looking ? Math.cos(time * 3) * 7 : 0), y + (looking ? Math.sin(time * 3) * 5 : 0));
+  drawBasketInside(ctx, x, y, time);
+  d.basket.forEach((a, i) => {
+    const [dx, dy] = BASKET_SEATS[i % BASKET_SEATS.length];
+    ctx.save();
+    // A little smaller than on the ground: they huddle, and up to four must fit.
+    ctx.translate(x + dx, y + dy);
+    ctx.scale(0.8, 0.8);
+    ctx.translate(-x, -y);
+    drawHedgehog(ctx, a, time, a === selected, pxScale);
+    ctx.restore();
+  });
+  drawBasketDrone(ctx, x, y, time);
 }
 
 /** Rings spreading from a swimming hedgehog. They stay within its pond tile. */

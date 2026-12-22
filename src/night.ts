@@ -20,9 +20,10 @@ const MAX_KNOWN = 16;
 // Per drink at a pond without a ramp. High on purpose for now, so that the danger is easy to see:
 // about 30 falls per season in the stocked garden. 0.04 gives about 5.
 const FALL_CHANCE = 0.25;
-/** Tiles per second. The drone is only drawn; its flight time decides how long a rescue takes. */
+/** Tiles per second. At a pond the drone is only drawn: its flight time decides how long a rescue takes. */
 export const DRONE_SPEED = 3;
 const DRONE_DELAY = 2;           // seconds in the water before the drone reaches the garden
+export const SEARCH_TIME = 2.5;  // seconds the drone hovers over each house
 
 export type PreyKind = 'worm' | 'beetle' | 'caterpillar' | 'slug' | 'woodlouse' | 'earwig';
 
@@ -52,7 +53,7 @@ export type ActorState =
   | 'waiting' | 'idle' | 'wander' | 'sniff'
   | 'toInsect' | 'eat' | 'toFood' | 'feed' | 'toWater' | 'drink'
   | 'toNest' | 'toHole' | 'sleeping' | 'gone'
-  | 'inPond' | 'airlift';
+  | 'inPond' | 'airlift' | 'curledUp';
 
 export interface Actor {
   rec: HedgehogRecord;
@@ -78,8 +79,28 @@ export interface Actor {
   goingHome: boolean;
   claimNest: string | null;
   newResident: boolean;
-  /** Fell into a pond tonight. From then on the drone decides where it goes. */
-  rescued: boolean;
+  /** Fell into a pond tonight, or was fetched from the nest because its mother did. */
+  rescued: 'pond' | 'nest' | null;
+}
+
+/** A place the drone looks at: a house, or the spot where a hoglet without a nest has curled up. */
+interface SearchStop extends TilePos { hoglet?: Actor }
+
+/** The drone on its second flight: it looks for the hoglets of a mother it has rescued. */
+export interface SearchDrone {
+  /** Its spot above the ground, in tiles. */
+  x: number;
+  y: number;
+  /** Houses it has not looked at yet, the current one included. */
+  houses: TilePos[];
+  target: SearchStop | null;
+  hover: number;
+  /** Hoglets still to be found. */
+  young: Actor[];
+  /** Hoglets on board. */
+  basket: Actor[];
+  /** On the way out, with everyone found. */
+  leaving: boolean;
 }
 
 /** A tile that produces insects, with the night's own count of its population. */
@@ -101,6 +122,7 @@ export class Night {
   done = false;
   insects: Insect[] = [];
   actors: Actor[] = [];
+  drones: SearchDrone[] = [];
   /** Insects eaten per habitat item, by tile key. Lawn worms are not counted. */
   readonly eaten = new Map<string, number>();
 
@@ -178,7 +200,7 @@ export class Night {
       insect: null, feeder: null, drinkAt: null,
       facing: Math.random() * Math.PI * 2, moving: false,
       appeared: false, goingHome: false, claimNest: null, newResident: false,
-      rescued: false,
+      rescued: null,
     };
   }
 
@@ -189,6 +211,8 @@ export class Night {
     this.t += dt;
     this.spawnInsects(dt);
     for (const a of this.actors) this.updateActor(a, dt);
+    for (const d of this.drones) this.updateSearch(d, dt);
+    this.drones = this.drones.filter((d) => !d.leaving || d.y >= -1);
     this.insects = this.insects.filter((i) => {
       i.age += dt;
       return !i.dead && (i.claimed !== null || i.age < i.life);
@@ -226,7 +250,7 @@ export class Night {
       if (this.t < a.spawnAt) return;
       this.appear(a);
     }
-    if (a.state === 'gone' || a.state === 'sleeping') return;
+    if (a.state === 'gone' || a.state === 'sleeping' || a.state === 'curledUp') return;
     // Before the dawn check: a hedgehog in the water can't go home.
     if (a.rescued) { this.updateRescue(a, dt); return; }
 
@@ -251,7 +275,7 @@ export class Night {
 
   /** The hedgehog can't get out by itself, so the drone sets off. */
   private fallIn(a: Actor, pond: TilePos): void {
-    a.rescued = true;
+    a.rescued = 'pond';
     a.state = 'inPond';
     a.path = [[pond.x + 0.5, pond.y + 0.5]];
     a.timer = DRONE_DELAY + (pond.y + 1) / DRONE_SPEED; // it comes from beyond the top edge
@@ -260,6 +284,7 @@ export class Night {
 
   /** Swim until the drone is there, then be carried out over the top edge. */
   private updateRescue(a: Actor, dt: number): void {
+    if (a.rescued === 'nest') return; // in the basket: moved by updateSearch()
     a.moving = false;
     if (a.state === 'inPond') {
       if (a.path.length) this.follow(a, dt);
@@ -269,7 +294,83 @@ export class Night {
       return;
     }
     a.y -= DRONE_SPEED * dt;
-    if (a.y < -1) a.state = 'gone';
+    if (a.y >= -1) return;
+    a.state = 'gone';
+    this.searchYoung(a);
+  }
+
+  /**
+   * This mother's hoglets in the garden, whatever their weight: the family stays together. Those
+   * without a nest count too, if they are here tonight.
+   */
+  private youngOf(mother: Actor): Actor[] {
+    return this.actors.filter(({ rec, rescued, appeared, state }) =>
+      rec.hoglet && rec.mother === mother.rec.id && !rescued && (rec.nest || (appeared && state !== 'gone')));
+  }
+
+  /** The drone comes back for the rescued mother's hoglets, which go home and wait there. */
+  private searchYoung(mother: Actor): void {
+    const young = this.youngOf(mother);
+    if (!young.length) return;
+    for (const y of young) {
+      if (!y.rec.nest) this.curlUp(y);
+      else if (y.state === 'waiting') y.state = 'sleeping'; // not out yet
+      else if (y.state !== 'sleeping') this.goHome(y);
+    }
+    // Litters are only born in houses, so it need not look into other nests.
+    const houses = nestSites(this.g).filter((n) => n.quality >= 2).map(({ x, y }) => ({ x, y }));
+    this.drones.push({ x: mother.x, y: -1, houses, target: null, hover: 0, young, basket: [], leaving: false });
+    this.onEvent(msg('searchYoung', { mother: mother.rec.name }));
+  }
+
+  /** A hoglet without a nest to go to stays where it is until the drone finds it. */
+  private curlUp(a: Actor): void {
+    this.release(a);
+    a.path = [];
+    a.timer = 0;
+    a.moving = false;
+    a.state = 'curledUp';
+  }
+
+  /** Fly from stop to stop, the nearest first, and hover over each until everyone is on board. */
+  private updateSearch(d: SearchDrone, dt: number): void {
+    if (d.leaving) d.y -= DRONE_SPEED * dt;
+    else this.search(d, dt);
+    for (const y of d.basket) {
+      y.x = d.x;
+      y.y = d.y;
+      if (d.y < -1) y.state = 'gone';
+    }
+  }
+
+  private search(d: SearchDrone, dt: number): void {
+    if (!d.target) {
+      d.target = this.nextStop(d);
+      d.hover = SEARCH_TIME;
+      if (!d.target) { d.leaving = true; return; }
+    }
+    const { target } = d;
+    const dx = target.x + 0.5 - d.x, dy = target.y + 0.5 - d.y;
+    const dist = Math.hypot(dx, dy), step = DRONE_SPEED * dt;
+    if (dist > step) { d.x += (dx / dist) * step; d.y += (dy / dist) * step; return; }
+    d.x += dx; d.y += dy;
+    d.hover -= dt;
+    if (d.hover > 0) return;
+    const here = target.hoglet ? [target.hoglet] : d.young.filter((y) => y.rec.nest === key(target.x, target.y));
+    if (here.some((y) => y.state !== 'sleeping' && y.state !== 'curledUp')) return; // still on their way home
+    d.houses = d.houses.filter((h) => h !== target);
+    d.target = null;
+    if (!here.length) return;
+    for (const y of here) { y.rescued = 'nest'; y.state = 'airlift'; }
+    d.young = d.young.filter((y) => !here.includes(y));
+    d.basket.push(...here);
+    this.onEvent(msg('foundYoung', { names: here.map((y) => y.rec.name) }));
+  }
+
+  /** The nearest unchecked house while hoglets are missing from a nest, then those out in the open. */
+  private nextStop(d: SearchDrone): SearchStop | null {
+    if (d.young.some((y) => y.rec.nest)) return nearestOf(d, d.houses);
+    return nearestOf(d, d.young.map((hoglet) => ({ x: hoglet.x - 0.5, y: hoglet.y - 0.5, hoglet })));
   }
 
   private appear(a: Actor): void {
@@ -280,6 +381,9 @@ export class Night {
     else if (a.kind === 'visitor') this.onEvent(msg('visitor', { name: r.name }));
     else if (r.hoglet) this.onEvent(msg('hogletOut', { name: r.name }));
     else this.onEvent(msg('wakesUp', { name: r.name, item: tileAt(this.g, ...parseKey(r.nest!))!.type }));
+    // A hoglet without a nest may come in after its mother was carried off: the drone returns for it.
+    const mother = r.hoglet && this.actors.find((m) => m.rec.id === r.mother);
+    if (mother && mother.rescued && mother.state === 'gone') this.searchYoung(mother);
   }
 
   // ------------------------------------------------------------------ AI
@@ -473,16 +577,20 @@ export class Night {
 
   private finish(): void {
     this.done = true;
+    // A search that the morning interrupts still finds the young.
     for (const a of this.actors) {
-      if (a.state === 'gone' || a.state === 'sleeping' || a.state === 'waiting') continue;
+      if (a.rescued === 'pond') for (const y of this.youngOf(a)) y.rescued = 'nest';
+    }
+    for (const a of this.actors) {
       if (a.rescued) { a.state = 'gone'; continue; }
+      if (a.state === 'gone' || a.state === 'sleeping' || a.state === 'waiting') continue;
       if (a.claimNest) { a.rec.nest = a.claimNest; a.newResident = true; }
       a.state = a.rec.nest ? 'sleeping' : 'gone';
     }
   }
 }
 
-function nearestOf<T extends TilePos>(a: Actor, list: T[]): T | null {
+function nearestOf<T extends TilePos>(a: { x: number; y: number }, list: T[]): T | null {
   let best: T | null = null;
   let bd = Infinity;
   for (const o of list) {

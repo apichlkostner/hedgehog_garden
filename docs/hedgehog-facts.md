@@ -249,6 +249,7 @@ As of December 2026.
 | Litters | June and July, 2–4 young | June to September, mostly late summer in Germany; 4–5 on average |
 | Place of birth | Only in a hedgehog house | Any good, undisturbed nest |
 | Hoglets leave | At 450 g | At 6 weeks, about 300 g |
+| Mother and young | Hoglets find their own food from the first night. If the mother is rescued, they are all fetched too | She nurses them for about 6 weeks, up to about 300 g. After that the young manage alone |
 | Father | Not modelled | Right: he takes no part |
 | Prey | Worms, beetles, caterpillars, slugs, woodlice, earwigs | Mostly fits. Woodlice are rarely eaten; millipedes are common prey and missing. Slugs are eaten by most, amount uncertain |
 | Fence hole | 13 cm | Fits |

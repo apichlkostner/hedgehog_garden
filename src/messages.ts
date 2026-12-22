@@ -14,9 +14,16 @@ export interface LogMessages {
   grownUp: { name: string; weight: number };
   litter: { mother: string; names: string[] };
   fellIn: { name: string };
+  /** The drone comes back to look for the young of a mother it has just rescued. */
+  searchYoung: { mother: string };
+  foundYoung: { names: string[] };
   /** `coins` is what the player paid, which may be less than the drone costs. */
   droneRescue: { names: string[]; coins: number };
+  /** The second flight, for the young of a rescued mother. */
+  youngRescue: { mother: string; names: string[]; coins: number };
   backAgain: { name: string };
+  /** Several come back on the same morning, such as a mother and her young. */
+  allBackAgain: { names: string[] };
   evicted: { name: string; item: TileType };
   dusk: { date: GameDate };
   quiet: Record<string, never>;
