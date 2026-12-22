@@ -225,7 +225,8 @@ The panels (hedgehog list, selected hedgehog, night progress bar) refresh only e
 
 In demo mode (`?demo`, development only) the loop starts `frozen`: no simulation steps and a
 constant animation time, so the picture stands still while hover and resizing still work.
-`&night=` first plays the night up to that point. Starting a night or a new game ends the freeze.
+`&night=` first plays the night up to that point. Starting a night, choosing a speed, *Skip to
+dawn* or a new game ends the freeze.
 
 ## Rendering
 

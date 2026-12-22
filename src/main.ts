@@ -161,6 +161,13 @@ function refreshAll(): void {
   $('nightPanel').hidden = !night;
 }
 
+/** Choosing a speed also continues a night that the demo paused. */
+function setSpeed(s: number): void {
+  speed = s;
+  frozen = false;
+  buildSpeedButtons();
+}
+
 function buildSpeedButtons(): void {
   const el = $('speedBtns');
   el.innerHTML = '';
@@ -168,7 +175,7 @@ function buildSpeedButtons(): void {
     const b = document.createElement('button');
     b.className = 'ghost' + (s === speed ? ' sel' : '');
     b.textContent = `${s}×`;
-    b.addEventListener('click', () => { speed = s; buildSpeedButtons(); });
+    b.addEventListener('click', () => setSpeed(s));
     el.appendChild(b);
   }
 }
@@ -322,7 +329,7 @@ canvas.addEventListener('mousedown', (e) => {
 window.addEventListener('mouseup', () => { painting = false; });
 
 $('startNightBtn').addEventListener('click', startNight);
-$('skipBtn').addEventListener('click', () => { speed = 200; buildSpeedButtons(); });
+$('skipBtn').addEventListener('click', () => setSpeed(200));
 $('modalOk').addEventListener('click', () => { $('modal').hidden = true; openReport = null; });
 $('newGameBtn').addEventListener('click', () => {
   if (!confirm(tr().confirmNewGame)) return;
