@@ -80,16 +80,15 @@ Undecided. No order, no promise.
 
 ## Done
 
-- 2026-12-21: First version: day building, night simulation, season, save (`d7c4c06`).
+- 2026-12-21: First version: day building, night simulation, season, save.
 - 2026-12-21: All texts in a dictionary, language-free log messages, German translation
-  and language switch (`9a7323d` to `76e9016`).
-- 2026-12-21: Documentation in `docs/` (`87a9887`).
-- 2026-12-21: Vitest suite and seeded season report, `npm run sim` (`752ffc9`).
+  and language switch.
+- 2026-12-21: Documentation in `docs/`.
+- 2026-12-21: Vitest suite and seeded season report, `npm run sim`.
 - 2026-12-21: Code review fixes: New game during a night resets the night state;
-  `clearSave()` tolerates blocked storage (`ef78d36`).
-- 2026-12-21: Roadmap and the game's goals in `concept.md` (`14d6511`).
+  `clearSave()` tolerates blocked storage.
+- 2026-12-21: Roadmap and the game's goals in `concept.md`.
 - 2026-12-21: Nicer graphics: seamless noise lawn, soft shadows from one light, objects
-  spilling over their tile, soft pond and bed edges, golden dusk, fireflies and butterflies
-  (`d14f20e` and following).
+  spilling over their tile, soft pond and bed edges, golden dusk, fireflies and butterflies.
 - 2026-12-21: Living ecosystem: insect populations per habitat item that are eaten down and
   grow back, shown in the tooltip and in `npm run sim`.
