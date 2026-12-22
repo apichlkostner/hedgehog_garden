@@ -204,6 +204,19 @@ edge at `DRONE_SPEED`, plus `DRONE_DELAY`. While that timer runs, the hedgehog i
 `airlift` moves it up and out of the garden at the same speed. The renderer computes the drone's
 place from the timer. `rescued` is set at the fall, so a night that ends during the flight counts too.
 
+### Searching for a mother's young
+
+Once a rescued mother is out of the garden, `searchYoung()` looks for her hoglets under
+`WEANED_WEIGHT`. If there are any, they go back to their nest and wait there, and a `SearchDrone`
+sets off. Unlike at the pond, this drone is an object in the simulation, because it has a route:
+
+1. Fly to the nearest house it has not checked yet, starting from the top edge.
+2. Hover over it for `SEARCH_TIME`.
+3. If it is the wrong house, go on with step 1. If it is the right one, wait until all the small ones
+   are in, then carry them out over the top edge.
+
+It uses no random numbers. If the morning comes first, `finish()` counts the small ones as rescued.
+
 ### Claiming insects
 
 When a hedgehog picks an insect, it sets `insect.claimed` to itself. Other hedgehogs skip
@@ -256,10 +269,11 @@ for a hedgehog that went home well fed, one that drank, and one that moved in.
 
 **Rescued hedgehogs** gain and lose weight like the others but bring no coins. They get
 `awayNights = RESCUE_NIGHTS`. After the night's coins are added, the player pays `DRONE_COST` for
-each, at most what there is.
+each, at most what there is. The young fetched from one nest cost one more flight together.
 
 **Hedgehogs at the rescue centre** keep their weight and nest, have no litters and don't take part in
-the night. `awayNights` drops by one each morning; at 0 they are back.
+the night. `awayNights` drops by one each morning; at 0 they are back, hoglets with at least
+`WEANED_WEIGHT`. Mother and young left on the same night, so they return together.
 
 **Hedgehogs that stayed away** get a small random change in weight, about zero on average.
 A hedgehog that visits a good garden gains clearly more, so habitat pays off.

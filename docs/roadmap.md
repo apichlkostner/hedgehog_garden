@@ -6,15 +6,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**The drone searches for hoglets.** When a mother is rescued from a pond, her young under 300 g go
-back to the nest, and the drone returns to look for them: from house to house, until it finds them.
-The second flight costs as much as the first. Mother and young come back together after a month, the
-young weighing at least 300 g.
-
-1. ✓ The search in `night.ts`.
-2. The morning: cost, return, report.
-3. Drawing the searching drone and its basket.
-4. Balance and docs.
+Nothing in progress.
 
 ## Next
 
@@ -29,6 +21,7 @@ order; the design of each is still to be agreed.
 3. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
    earthworms carry worms, insects are safer, and crowded or dirty feeding places spread
    disease. More insect habitat then means healthier hedgehogs. The largest step.
+   Idea: a trained search dog finds sick hedgehogs that hide in the garden.
 
 ## Ideas
 
@@ -115,3 +108,5 @@ Undecided. No order, no promise.
   item, `&night=0.4` the night paused at that point, `&seed=n` another variation.
 - 2026-12-22: Safe and unsafe ponds: a pond is a trap until it has a ramp. A hedgehog that falls in
   is lifted out by a drone, which costs coins, and spends a month at the rescue centre.
+- 2026-12-22: When a mother is rescued, the drone flies again and searches the houses for her hoglets
+  under 300 g. They stay at the rescue centre with her and come back together.

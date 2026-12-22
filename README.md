@@ -21,7 +21,8 @@ npm run sim        # balance report: bare vs stocked garden, with and without a 
   drink, use feeders and go home at dawn. Click a hedgehog to follow it; speed up with 2×/4×/8×.
 - **Coins** come from visits, well-fed and watered hedgehogs, new residents and hoglets.
 - **Ponds** are a trap until you add a **ramp**. A hedgehog that falls in is lifted out by a drone,
-  which costs coins, and spends a month at the rescue centre.
+  which costs coins, and spends a month at the rescue centre. If it is a mother, the drone also
+  searches the houses for her small hoglets.
 - **Season:** April–November, 3 nights per month. Hedgehogs need **600 g** by the end
   of November to hibernate. Lighter ones go to a rescue centre.
 - Visitors who know the garden may move into a free **leaf pile** or **hedgehog house**.

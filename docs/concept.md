@@ -131,6 +131,9 @@ properties, so a new item works without special code.
 - A hedgehog that falls into a pond is lifted out by a **rescue drone**, which costs far more than
   a ramp. It is paid in the morning. The drone always comes: a player with too few coins pays
   what is there, never more.
+- If the rescued hedgehog is a **mother with small hoglets** (under 300 g), the drone flies a second
+  time, for the same price: it searches the hedgehog houses until it finds them. Larger hoglets
+  manage alone.
 - Removing an item refunds half its price, so the player can rearrange the garden without
   losing everything.
 
@@ -150,7 +153,7 @@ nests, plus a capped amount for water and food) decides how many visitors come e
 - **Gentle stakes.** A hedgehog that is too light is not killed but taken to a rescue
   centre, and a resident whose nest is removed simply becomes a visitor again. One that fell into
   a pond spends a month at the rescue centre, or the winter if that comes first, and returns to its
-  nest.
+  nest. Small hoglets go with their mother and come back with her.
 
 The game is playable in English and German; more languages can be added (see
 [architecture.md](architecture.md#texts-and-languages)).

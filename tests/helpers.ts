@@ -16,7 +16,7 @@ export function hog(over: Partial<HedgehogRecord> = {}): HedgehogRecord {
 }
 
 /** What endNight reads from an actor. */
-export type ActorResult = Pick<Actor, 'ate' | 'bowls' | 'drank' | 'hunger' | 'newResident' | 'rescued'>;
+export type ActorResult = Pick<Actor, 'ate' | 'bowls' | 'drank' | 'appeared' | 'hunger' | 'newResident' | 'rescued'>;
 
 /**
  * A finished night in which the given hedgehogs appeared. endNight only reads night.actors

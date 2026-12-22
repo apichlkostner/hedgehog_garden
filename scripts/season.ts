@@ -3,7 +3,7 @@
 import { endNight, newGame, NIGHTS_PER_MONTH, SEASON_NIGHTS, insectMultiplier, type SeasonSummary } from '../src/game';
 import { withSeed } from '../src/demo';
 import { insectCapacity } from '../src/garden';
-import type { Msg } from '../src/messages';
+import type { Msg, MsgKey } from '../src/messages';
 import { Night, STEP } from '../src/night';
 import type { GameState } from '../src/types';
 
@@ -29,11 +29,15 @@ export interface SeasonResult {
   hogletsBorn: number;
   /** Falls into a pond without a ramp; each one is a drone flight. */
   rescues: number;
+  /** Second flights, for the young of a rescued mother. */
+  searches: number;
   coinsEarned: number;
   /** insectFill() at each dusk, one value per night. */
   insectFill: number[];
   season: SeasonSummary;
 }
+
+const count = (messages: Msg[], key: MsgKey): number => messages.filter((m) => m.key === key).length;
 
 /** Plays one season (24 nights) from a new game, with Math.random seeded. */
 export function runSeason(seed: number, setup: (game: GameState) => void = () => {}): SeasonResult {
@@ -54,7 +58,8 @@ export function runSeason(seed: number, setup: (game: GameState) => void = () =>
       for (const l of report.lines) if (l.key === 'litter') hogletsBorn += l.params.names.length;
       if (report.seasonEnd) {
         return {
-          game, visits, messages, hogletsBorn, rescues: messages.filter((m) => m.key === 'fellIn').length,
+          game, visits, messages, hogletsBorn, rescues: count(messages, 'fellIn'),
+          searches: count(messages, 'searchYoung'),
           coinsEarned: game.coins - startCoins, insectFill: fill,
           season: report.seasonEnd,
         };

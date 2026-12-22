@@ -81,7 +81,7 @@ are drawn.
 | `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and kept in offscreen canvases |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
-| `drone-art.ts` | `drawDrone()`, `drawSearchlight()`: the rescue drone, its sling and its light |
+| `drone-art.ts` | The rescue drone with its sling (`drawDrone()`) or basket (`drawBasketDrone()`), and its light |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
@@ -116,6 +116,7 @@ classDiagram
         t, done
         actors: Actor[]
         insects: Insect[]
+        drones: SearchDrone[]
         eaten: per habitat tile
     }
     class Actor {
@@ -265,9 +266,11 @@ them and nothing is saved. Their home tiles are picked when the layer is redrawn
 (`fliersNear()`); each frame their position and glow or wing beat are computed from the time.
 A bare lawn has none, so the view itself shows that habitat brings life.
 
-**The rescue drone.** The simulation only knows how long the flight takes. `drawRescue()` works out
+**The rescue drone.** At a pond, the simulation only knows how long the flight takes. `drawRescue()` works out
 where the drone is from the hedgehog's state and timer, and draws it after all other hedgehogs, so
-that it flies above them: searchlight, ripples, hedgehog, drone with sling.
+that it flies above them: searchlight, ripples, hedgehog, drone with sling. The drone that searches
+for hoglets has a route, so it is part of the simulation (`night.drones`); `drawSearch()` draws it
+where it is, with the hoglets in a basket.
 
 **Hedgehog sprites.** A hedgehog has over a hundred spines, too many to draw every frame.
 `hedgehogSprite()` in `hedgehog-art.ts` paints each picture (adult or hoglet, five leg poses) the

@@ -17,6 +17,7 @@ const metrics: [string, (r: SeasonResult) => number][] = [
   ['sent to rescue', (r) => r.season.rescued.length],
   ['hoglets born', (r) => r.hogletsBorn],
   ['drone rescues', (r) => r.rescues],
+  ['searches for young', (r) => r.searches],
   ['coins earned', (r) => r.coinsEarned],
   ['avg weight ready (g)', (r) => avg(r.season.ready.map((h) => h.weight))],
   ['insects, average (%)', (r) => 100 * avg(r.insectFill)],

@@ -23,7 +23,7 @@ const FALL_CHANCE = 0.25;
 /** Tiles per second. At a pond the drone is only drawn: its flight time decides how long a rescue takes. */
 export const DRONE_SPEED = 3;
 const DRONE_DELAY = 2;           // seconds in the water before the drone reaches the garden
-const SEARCH_TIME = 2.5;         // seconds the drone hovers over each house
+export const SEARCH_TIME = 2.5;  // seconds the drone hovers over each house
 
 export type PreyKind = 'worm' | 'beetle' | 'caterpillar' | 'slug' | 'woodlouse' | 'earwig';
 
