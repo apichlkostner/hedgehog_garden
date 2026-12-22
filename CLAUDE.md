@@ -17,9 +17,10 @@ After a change, run `npm run typecheck` and `npm test`. For a change to the simu
 - **Records vs actors.** A `HedgehogRecord` (in `types.ts`, kept in `GameState`) is persistent and saved. An `Actor` (in `night.ts`) holds per-night state and wraps a record. Only `GameState` is serialized. Never put actors or insects into it: they hold circular references (`insect.claimed`).
 - **The garden is frozen during the night.** `Night` caches food tiles, water spots, holes and habitat in its constructor. Placing and removing items is only allowed by day (`applyTool` returns early while a night is running).
 - **Insect populations.** `Tile.insects` (habitat items only, not the lawn) is saved. `Night` works on its own copy and records what was eaten in `night.eaten`; only `endNight()` changes the saved value (eaten, then growth). Capacity is computed by `insectCapacity()`, never stored.
-- **Render cache.** `Renderer` draws the garden once to an offscreen layer: lawn texture, ground, shadows, objects. After any change to the garden, set `renderer.dirty = true`. Food pellets are drawn every frame, because portions change during the night.
-- **Ambient life is decoration.** Fireflies and butterflies exist only in `render.ts`: their positions are functions of time, anchored to habitat tiles. Never move them into the simulation or `GameState`; animals the hedgehogs interact with belong in `night.ts`.
-- **Coordinates.** The simulation uses tile units as floats; a tile's centre is `x + 0.5`. Pixels (`TILE = 24`) appear only in `render.ts`.
+- **Render cache.** `Renderer` draws the garden once to an offscreen layer: lawn texture, ground, shadows, objects. After any change to the garden, set `renderer.dirty = true`. `Renderer.stamp()` keeps a picture per tile, repainted when its type or `seed` changes: a drawing that depends on anything else (neighbours, populations) must not go through it, and none may reach more than `TILE_MARGIN` beyond its tile. Food pellets are drawn every frame, because portions change during the night.
+- **Sprites.** `hedgehog-art.ts` paints the hedgehog in code once per walking pose and caches it for the current screen scale; `drawHedgehog()` in `render.ts` only places it. Judge changes at game size (about 45 px), not in close-up: fine detail turns into noise. Items are calmer than the hedgehogs, so that these stand out.
+- **Ambient life is decoration.** Fireflies and butterflies are known only to the drawing code: `render.ts` computes their positions as functions of time, anchored to habitat tiles (`insects-art.ts` only paints the butterfly). Never move them into the simulation or `GameState`; animals the hedgehogs interact with belong in `night.ts`.
+- **Coordinates.** The simulation uses tile units as floats; a tile's centre is `x + 0.5`. Pixels (`TILE = 24`) appear only in `render.ts` and the art files (`items-art.ts`, `insects-art.ts`, `hedgehog-art.ts`; helpers in `draw.ts`).
 - **Texts and languages.** All player-facing text lives in `src/lang/` (`en.ts` is the reference; every other language is typed as `Messages`, so a missing key is a type error). Only UI code (`main.ts`, `render.ts`) calls `tr()`. The simulation and game logic stay language-free: they return codes (`PlaceReason`) or messages built with `msg(key, params)` from `messages.ts`, with ids and numbers as params, never translated words. Hedgehog names come from the dictionary via `setNamePool()`. The language preference is stored under `hedgehog-garden-lang`, outside `GameState`.
 - **Save format.** It lives in `localStorage` under `hedgehog-garden-save-v1` with `version: 1`. If you change the shape of `GameState`, `Tile` or `HedgehogRecord`, handle old saves in `loadGame()` or bump the version.
 
@@ -27,8 +28,8 @@ After a change, run `npm run typecheck` and `npm test`. For a change to the simu
 
 1. Add it to the `ItemType` union in `types.ts`.
 2. Add an entry to `ITEMS` in `garden.ts` (mechanics only), and its name and description to `tiles` in every file in `src/lang/` (in `de.ts` with its grammatical gender). Its properties (`insects`, `cover`, `nest`, `water`, `food`, `walkCost`, `walkable`, `onFence`) drive both the AI and the attractiveness score.
-3. Draw it in `render.ts`: a `case` in `drawGround()` if it is flat (drawn under the shadows), or in `drawObject()` if it stands on the ground, plus its footprint and height in `SHADOWS`.
-4. If it produces prey, add its prey kinds to `PREY` in `night.ts`.
+3. Draw it in `items-art.ts`: a `case` in `drawGround()` if it is flat (drawn under the shadows), or in `drawObject()` if it stands on the ground, plus its footprint and height in `SHADOWS` in `render.ts` (objects without an entry there are not drawn).
+4. If it produces prey, add its prey kinds to `PREY` in `night.ts`; a new kind also needs a drawing in `PREY_ART` in `insects-art.ts`.
 
 ## Adding a language
 
@@ -55,4 +56,4 @@ Simulation constants are at the top of `night.ts`. Weight gain per bug and per m
 
 - Go step by step. For a new feature, first agree on the design and where it fits in the architecture. Then build it in small steps, explaining each one and checking in before the next. Don't deliver large finished pieces at once: the user wants to understand and shape the code.
 - Keep [docs/roadmap.md](docs/roadmap.md) current: when a feature is agreed, put it under *Now* with its steps; when it is finished, move it to *Done* with the date, in the same commit as the work. Read it at the start of a session to see where things stand.
-- Commit only when asked.
+- Commit, push or open a pull request only when the user tells you to, each one separately: being asked to commit is not permission to push, and being asked to build a feature or create a branch is not permission to commit. When work is finished, leave it uncommitted, say what changed and wait.

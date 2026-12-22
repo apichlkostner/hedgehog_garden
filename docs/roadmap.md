@@ -45,10 +45,9 @@ Undecided. No order, no promise.
 - **Hedgehogs under cover.** At night, hide hedgehogs partly under shrubs and leaf piles,
   which shows that these give cover.
 - **Swaying grass.** Needs grass outside the cached layer, or a few animated tufts on top.
-- **Inner pond corners.** Where an L-shaped pond turns inwards the corner stays square;
-  rounding it needs drawing the pond as one outline instead of tiles.
-- **An art style.** A chosen look (for example watercolour or pixel art) with sprites drawn
-  in code at startup. Collect reference pictures first.
+- **Own icons instead of emojis.** Emojis look different on every system and don't match the
+  garden. Show the item drawings on the tool buttons, and small drawn signs above the
+  hedgehogs: a beetle (eating an insect), a bowl, a water drop, a house. No faces.
 
 ### Tooling and cloud agents
 
@@ -92,3 +91,8 @@ Undecided. No order, no promise.
   spilling over their tile, soft pond and bed edges, golden dusk, fireflies and butterflies.
 - 2026-12-21: Living ecosystem: insect populations per habitat item that are eaten down and
   grow back, shown in the tooltip and in `npm run sim`.
+- 2026-12-22: Hedgehog sprite: a European hedgehog with banded spines, drawn in code once per
+  walking pose and cached (`hedgehog-art.ts`).
+- 2026-12-22: Garden art in the hedgehog's style: plants from single leaves, wood with grain,
+  ponds with stones, depth and round inner corners, recognisable insects and butterflies.
+  Item drawings moved to `items-art.ts`; the renderer keeps a picture of each tile.
