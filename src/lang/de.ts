@@ -93,6 +93,9 @@ export const de: Messages = {
     cornerPost: 'Nicht auf einen Eckpfosten.',
     isFence: 'Das ist der Zaun.',
     occupied: 'Hier ist schon etwas. Entferne es zuerst.',
+    needsPond: 'Eine Rampe gehört an einen Teich.',
+    needsBank: 'Die Rampe muss ans Ufer reichen. Setze sie an den Rand des Teichs.',
+    hasRamp: 'Dieser Teich hat schon eine Rampe.',
   },
 
   tooltip: {

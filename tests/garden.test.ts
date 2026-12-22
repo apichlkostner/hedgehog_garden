@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attractiveness, canPlace, createGarden, FOOD_PORTIONS, insectCapacity, insectsLeft, ITEMS, placeItem, removeItem, tileAt,
-  waterSpots,
+  attractiveness, canPlace, canPlaceRamp, createGarden, FOOD_PORTIONS, insectCapacity, insectsLeft, ITEMS, placeItem,
+  placeRamp, pondIsSafe, removeItem, removeRamp, tileAt, waterSpots,
 } from '../src/garden';
+import type { Garden } from '../src/types';
 
 describe('canPlace', () => {
   it('allows an item on free grass', () => {
@@ -159,6 +160,89 @@ describe('waterSpots', () => {
   it('never makes a fence hole a drinking spot', () => {
     const g = createGarden();
     placeItem(g, 1, 10, 'pond'); // next to the starting hole at (0,10)
-    expect(waterSpots(g)).not.toContainEqual({ x: 0, y: 10 });
+    expect(waterSpots(g).map(({ x, y }) => `${x},${y}`)).not.toContain('0,10');
+  });
+
+  it('names the pond tile to fall into, unless the pond has a ramp', () => {
+    const g = createGarden();
+    pond(g, [5, 5]);
+    expect(waterSpots(g)).toContainEqual({ x: 4, y: 5, pond: { x: 5, y: 5 } });
+    placeRamp(g, 5, 5);
+    expect(waterSpots(g).every((s) => !s.pond)).toBe(true);
+  });
+
+  // Both orders, since the tiles are read from left to right.
+  it.each([[4, 6], [6, 4]])('is safe between a steep pond at x=%i and safe water at x=%i', (steep, safe) => {
+    for (const water of ['pond', 'water'] as const) {
+      const g = createGarden();
+      pond(g, [steep, 5]);
+      const x = water === 'water' ? 5 : safe; // a dish is drunk from on its own tile
+      placeItem(g, x, 5, water);
+      if (water === 'pond') placeRamp(g, x, 5);
+      expect(waterSpots(g)).toContainEqual({ x: 5, y: 5 });
+    }
   });
 });
+
+describe('ramps', () => {
+  it('are missing from a new pond, which is unsafe', () => {
+    const g = createGarden();
+    pond(g, [5, 5]);
+    expect(tileAt(g, 5, 5)!.ramp).toBe(false);
+    expect(pondIsSafe(g, 5, 5)).toBe(false);
+  });
+
+  it('make all connected pond tiles safe, but not a pond that only touches at a corner', () => {
+    const g = createGarden();
+    pond(g, [5, 5], [6, 5], [6, 6], [7, 7]);
+    placeRamp(g, 5, 5);
+    expect(pondIsSafe(g, 6, 6)).toBe(true);
+    expect(pondIsSafe(g, 7, 7)).toBe(false);
+  });
+
+  it('count for both ponds when these are joined, and for one when they are split again', () => {
+    const g = createGarden();
+    pond(g, [5, 5], [7, 5]);
+    placeRamp(g, 5, 5);
+    expect(pondIsSafe(g, 7, 5)).toBe(false);
+    pond(g, [6, 5]);
+    expect(pondIsSafe(g, 7, 5)).toBe(true);
+    removeItem(g, 6, 5);
+    expect(pondIsSafe(g, 7, 5)).toBe(false);
+  });
+
+  it('go only on a pond that is still unsafe', () => {
+    const g = createGarden();
+    pond(g, [5, 5], [6, 5]);
+    expect(canPlaceRamp(g, 4, 5)).toEqual({ ok: false, reason: 'needsPond' });
+    expect(canPlaceRamp(g, 5, 5)).toEqual({ ok: true });
+    placeRamp(g, 5, 5);
+    expect(canPlaceRamp(g, 6, 5)).toEqual({ ok: false, reason: 'hasRamp' });
+  });
+
+  it('need a bank, and stop working when the pond grows around them', () => {
+    const g = createGarden();
+    pond(g, [5, 5]);
+    placeRamp(g, 5, 5);
+    pond(g, [4, 5], [6, 5], [5, 4], [5, 6]);
+    expect(pondIsSafe(g, 5, 5)).toBe(false);
+    expect(canPlaceRamp(g, 5, 5)).toEqual({ ok: false, reason: 'needsBank' });
+    expect(canPlaceRamp(g, 4, 5)).toEqual({ ok: true });
+  });
+
+  it('refund half their cost, and go when the pond is removed', () => {
+    const g = createGarden();
+    pond(g, [5, 5]);
+    expect(removeRamp(g, 5, 5)).toBeNull();
+    placeRamp(g, 5, 5);
+    expect(removeRamp(g, 5, 5)).toBe(2);
+    expect(pondIsSafe(g, 5, 5)).toBe(false);
+    placeRamp(g, 5, 5);
+    removeItem(g, 5, 5);
+    expect(tileAt(g, 5, 5)).not.toHaveProperty('ramp');
+  });
+});
+
+function pond(g: Garden, ...tiles: [number, number][]): void {
+  for (const [x, y] of tiles) placeItem(g, x, y, 'pond');
+}

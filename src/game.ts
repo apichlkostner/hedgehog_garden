@@ -1,5 +1,5 @@
 // Game state, season calendar, end-of-night bookkeeping and save/load.
-import { createGarden, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
+import { canPlaceRamp, createGarden, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
 import { ADULT_WEIGHT, HIBERNATION_WEIGHT, newHedgehog } from './hedgehog';
 import { type GameDate, type Msg, msg } from './messages';
 import type { Night } from './night';
@@ -70,6 +70,11 @@ export function loadGame(): GameState | null {
     for (const t of g.garden.tiles) {
       const capacity = insectCapacity(t.type);
       if (capacity) t.insects ??= capacity;
+    }
+    // Saves from before ramps: ponds were always safe, so each gets one. The first tile with a
+    // bank takes it; the pond's other tiles are then safe and get none.
+    for (const { x, y, t } of findTiles(g.garden, (t) => !!def(t.type).steep)) {
+      t.ramp ??= canPlaceRamp(g.garden, x, y).ok;
     }
     return g;
   } catch { return null; }

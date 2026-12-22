@@ -85,6 +85,9 @@ export const en = {
     cornerPost: 'Not on a corner post.',
     isFence: 'That is the fence.',
     occupied: 'Something is already here. Remove it first.',
+    needsPond: 'A ramp goes on a pond.',
+    needsBank: 'The ramp must reach the bank. Place it at the edge of the pond.',
+    hasRamp: 'This pond already has a ramp.',
   } satisfies Record<PlaceReason, string>,
 
   tooltip: {

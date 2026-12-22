@@ -249,6 +249,25 @@ describe('save and load', () => {
     expect(tileAt(loadGame()!.garden, 5, 5)!.insects).toBe(0);
   });
 
+  it('gives each pond of a save from before ramps one ramp', () => {
+    const game = newGame();
+    const ponds = [[5, 5], [6, 5], [7, 5], [12, 5]];
+    for (const [x, y] of ponds) {
+      placeItem(game.garden, x, y, 'pond');
+      delete tileAt(game.garden, x, y)!.ramp;
+    }
+    saveGame(game);
+    const g = loadGame()!.garden;
+    expect(ponds.map(([x, y]) => tileAt(g, x, y)!.ramp)).toEqual([true, false, false, true]);
+  });
+
+  it('gives no ramp to a pond that was saved without one', () => {
+    const game = newGame();
+    placeItem(game.garden, 5, 5, 'pond');
+    saveGame(game);
+    expect(tileAt(loadGame()!.garden, 5, 5)!.ramp).toBe(false);
+  });
+
   it('ignores a save with another version', () => {
     store.set('hedgehog-garden-save-v1', JSON.stringify({ ...newGame(), version: 2 }));
     expect(loadGame()).toBeNull();
