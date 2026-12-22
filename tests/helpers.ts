@@ -26,7 +26,7 @@ export function fakeNight(
   visits: [HedgehogRecord, Partial<ActorResult>][], eaten: Record<string, number> = {},
 ): Night {
   const actors = visits.map(([rec, r]) => ({
-    rec, appeared: true, ate: 0, bowls: 0, drank: false, hunger: 0.6, newResident: false, rescued: false, ...r,
+    rec, appeared: true, ate: 0, bowls: 0, drank: false, hunger: 0.6, newResident: false, rescued: null, ...r,
   }));
   return { actors, eaten: new Map(Object.entries(eaten)) } as unknown as Night;
 }

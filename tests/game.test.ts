@@ -94,7 +94,7 @@ describe('endNight: rescue by drone', () => {
     const [a, b, c] = [hog({ name: 'A', nest: '8,8' }), hog({ name: 'B' }), hog({ name: 'C' })];
     game.hedgehogs.push(a, b, c);
     game.coins = 100;
-    const rep = endNight(game, fakeNight([[a, { rescued: true, hunger: 0 }], [b, { rescued: true }], [c, {}]]));
+    const rep = endNight(game, fakeNight([[a, { rescued: 'pond', hunger: 0 }], [b, { rescued: 'pond' }], [c, {}]]));
     expect(rep.coins).toBe(2); // only for C's visit
     expect(game.coins).toBe(100 + 2 - 30);
     expect(rep.lines).toContainEqual({ key: 'droneRescue', params: { names: ['A', 'B'], coins: 30 } });
@@ -107,7 +107,7 @@ describe('endNight: rescue by drone', () => {
     const [a, b] = [hog(), hog()];
     game.hedgehogs.push(a, b);
     game.coins = 5;
-    const rep = endNight(game, fakeNight([[a, { rescued: true }], [b, {}]]));
+    const rep = endNight(game, fakeNight([[a, { rescued: 'pond' }], [b, {}]]));
     expect(game.coins).toBe(0);
     expect(rep.lines).toContainEqual({ key: 'droneRescue', params: { names: ['Test'], coins: 7 } });
   });
@@ -126,7 +126,7 @@ describe('endNight: rescue by drone', () => {
     game.night = 23;
     const r = hog({ weight: 700 });
     game.hedgehogs.push(r);
-    endNight(game, fakeNight([[r, { rescued: true }]]));
+    endNight(game, fakeNight([[r, { rescued: 'pond' }]]));
     expect(game).toMatchObject({ night: 0, year: 2 });
     expect(r.awayNights).toBe(0);
   });
@@ -260,7 +260,7 @@ describe('endNight: end of season', () => {
     const hoglet = hog({ name: 'Hoglet', weight: 300, hoglet: true, mother: mum.id, nest: '8,8', awayNights: 2 });
     game.hedgehogs.push(mum, away, tonight, hoglet);
 
-    const { seasonEnd } = endNight(game, fakeNight([[mum, {}], [tonight, { rescued: true }]]));
+    const { seasonEnd } = endNight(game, fakeNight([[mum, {}], [tonight, { rescued: 'pond' }]]));
 
     expect(seasonEnd!.wintering).toEqual([
       { name: 'Away', weight: 560 }, { name: 'Tonight', weight: 500 }, { name: 'Hoglet', weight: 300 },

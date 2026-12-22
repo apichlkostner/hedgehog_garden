@@ -90,6 +90,20 @@ describe('eating', () => {
   });
 });
 
+function playUntil(night: Night, reached: () => boolean): void {
+  while (!reached()) {
+    if (night.done) throw new Error('the night ended first');
+    night.update(STEP);
+  }
+}
+
+/** Plays on until the hedgehog has reached the water, with every random roll at `roll`. */
+function drink(night: Night, a: Actor, roll: number): void {
+  fixRandom(roll);
+  playUntil(night, () => a.state !== 'toWater');
+  seedRandom(2);
+}
+
 describe('falling into a pond', () => {
   /** A garden with one pond, played until a thirsty hedgehog walks to it. */
   function atThePond(ramp: boolean) {
@@ -105,24 +119,10 @@ describe('falling into a pond', () => {
     return { game, night, a, events };
   }
 
-  function playUntil(night: Night, reached: () => boolean): void {
-    while (!reached()) {
-      if (night.done) throw new Error('the night ended first');
-      night.update(STEP);
-    }
-  }
-
-  /** Plays on until the hedgehog has reached the water, with every random roll at `roll`. */
-  function drink(night: Night, a: Actor, roll: number): void {
-    fixRandom(roll);
-    playUntil(night, () => a.state !== 'toWater');
-    seedRandom(2);
-  }
-
   it('happens by chance while drinking, and the drone carries the hedgehog out of the garden', () => {
     const { night, a, events } = atThePond(false);
     drink(night, a, 0);
-    expect(a).toMatchObject({ state: 'inPond', rescued: true, drank: false });
+    expect(a).toMatchObject({ state: 'inPond', rescued: 'pond', drank: false });
     expect(events).toContainEqual({ key: 'fellIn', params: { name: a.rec.name } });
     playUntil(night, () => a.state === 'airlift');
     expect([a.x, a.y]).toEqual([5.5, 10.5]); // in the middle of the pond tile
@@ -134,13 +134,13 @@ describe('falling into a pond', () => {
   it('does not happen when the roll is lucky', () => {
     const { night, a } = atThePond(false);
     drink(night, a, 0.5);
-    expect(a).toMatchObject({ state: 'drink', rescued: false, drank: true });
+    expect(a).toMatchObject({ state: 'drink', rescued: null, drank: true });
   });
 
   it('never happens at a pond with a ramp', () => {
     const { night, a } = atThePond(true);
     drink(night, a, 0);
-    expect(a).toMatchObject({ state: 'drink', rescued: false });
+    expect(a).toMatchObject({ state: 'drink', rescued: null });
   });
 
   it('is not interrupted by dawn', () => {
@@ -158,7 +158,7 @@ describe('falling into a pond', () => {
     night.t = night.duration - STEP;
     night.update(STEP);
     expect(night.done).toBe(true);
-    expect(a).toMatchObject({ state: 'gone', rescued: true });
+    expect(a).toMatchObject({ state: 'gone', rescued: 'pond' });
   });
 
   it('keeps hedgehogs at the rescue centre away, and their nests taken', () => {
@@ -172,5 +172,79 @@ describe('falling into a pond', () => {
     expect(night.actors.length).toBeGreaterThan(0);
     for (const r of away) expect(night.actors.some((a) => a.rec === r)).toBe(false);
     expect(game.hedgehogs.filter((r) => r.nest === '3,10')).toEqual([away[0]]);
+  });
+});
+
+describe('searching for the young of a rescued mother', () => {
+  const NEST = { x: 20, y: 15 };
+
+  /**
+   * A mother with hoglets of the given weights falls into a pond near an empty house; her own house
+   * is further away. Without a fence hole nobody else comes.
+   */
+  function motherFalls(weights: number[]) {
+    seedRandom(1);
+    const game = newGame();
+    removeItem(game.garden, 0, 10);
+    placeItem(game.garden, 10, 5, 'pond');
+    placeItem(game.garden, 12, 3, 'house');
+    placeItem(game.garden, NEST.x, NEST.y, 'house');
+    const nest = `${NEST.x},${NEST.y}`;
+    const mum = hog({ name: 'Mum', sex: 'f', nest });
+    game.hedgehogs.push(mum, ...weights.map((weight, i) =>
+      hog({ name: `H${i}`, weight, hoglet: true, mother: mum.id, nest })));
+    const events: Msg[] = [];
+    const night = new Night(game, (m) => events.push(m));
+    const [mother, ...young] = night.actors;
+    Object.assign(mother, { spawnAt: 0, thirst: 1, hunger: 0 });
+    for (const y of young) Object.assign(y, { spawnAt: 0, thirst: 0 });
+    playUntil(night, () => mother.state === 'toWater');
+    drink(night, mother, 0);
+    expect(mother.state).toBe('inPond');
+    return { night, mother, young, events };
+  }
+
+  it('looks at the nearer house first and takes only the small ones', () => {
+    const { night, young: [small, tiny, big], events } = motherFalls([250, 200, 300]);
+    playUntil(night, () => night.drones.length > 0);
+    expect(events).toContainEqual({ key: 'searchYoung', params: { mother: 'Mum' } });
+    const stops = new Set<string>();
+    playUntil(night, () => {
+      for (const d of night.drones) if (d.hover < 2) stops.add(`${d.x},${d.y}`);
+      return small.state === 'airlift';
+    });
+    expect([...stops]).toEqual(['12.5,3.5', '20.5,15.5']);
+    expect(events).toContainEqual({ key: 'foundYoung', params: { names: ['H0', 'H1'] } });
+    playUntil(night, () => night.drones.length === 0);
+    for (const y of [small, tiny]) expect(y).toMatchObject({ rescued: 'nest', state: 'gone' });
+    expect(big.rescued).toBeNull();
+  });
+
+  it('waits over the nest until all small ones are home', () => {
+    const { night, mother, young: [near, far] } = motherFalls([200, 200]);
+    playUntil(night, () => mother.y < 0);
+    Object.assign(far, { x: 2.5, y: 3.5, state: 'idle', path: [] }); // far away when the search starts
+    playUntil(night, () => night.drones.length > 0);
+    expect(far.state).toBe('toNest');
+    playUntil(night, () => near.state === 'sleeping' && night.drones[0].hover <= 0 && night.drones[0].y > 15);
+    expect(far.state).not.toBe('sleeping');
+    playUntil(night, () => far.state === 'airlift');
+    expect([far.x, far.y]).toEqual([near.x, near.y]);
+    expect(night.phase).toBeLessThan(DAWN); // sent home by the search, not by the dawn
+  });
+
+  it('counts the small ones as rescued when the morning interrupts the search', () => {
+    const { night, young: [small, big] } = motherFalls([200, 350]);
+    night.t = night.duration - STEP; // the drone has not even lifted the mother yet
+    night.update(STEP);
+    expect(small).toMatchObject({ rescued: 'nest', state: 'gone' });
+    expect(big.rescued).toBeNull();
+  });
+
+  it('does not happen when all her young are weaned', () => {
+    const { night, mother, events } = motherFalls([320]);
+    playUntil(night, () => mother.state === 'gone');
+    expect(night.drones).toEqual([]);
+    expect(events.some((e) => e.key === 'searchYoung')).toBe(false);
   });
 });

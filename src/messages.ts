@@ -14,6 +14,9 @@ export interface LogMessages {
   grownUp: { name: string; weight: number };
   litter: { mother: string; names: string[] };
   fellIn: { name: string };
+  /** The drone comes back to look for the young of a mother it has just rescued. */
+  searchYoung: { mother: string };
+  foundYoung: { names: string[] };
   /** `coins` is what the player paid, which may be less than the drone costs. */
   droneRescue: { names: string[]; coins: number };
   backAgain: { name: string };

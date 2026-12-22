@@ -6,7 +6,15 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-Nothing in progress.
+**The drone searches for hoglets.** When a mother is rescued from a pond, her young under 300 g go
+back to the nest, and the drone returns to look for them: from house to house, until it finds them.
+The second flight costs as much as the first. Mother and young come back together after a month, the
+young weighing at least 300 g.
+
+1. ✓ The search in `night.ts`.
+2. The morning: cost, return, report.
+3. Drawing the searching drone and its basket.
+4. Balance and docs.
 
 ## Next
 
