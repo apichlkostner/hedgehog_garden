@@ -123,9 +123,13 @@ matters more [15].
 
 | Problem | How they catch it | What it does | How common |
 | --- | --- | --- | --- |
-| **Lungworm** (*Crenosoma striatum*) | Eating slugs and snails, in which the larvae develop. Also through the mother's milk [22] | Rattling cough, breathlessness; can kill [22] | Very common: 45 % in central Italy, 79 % in Finland [16] |
+| **Lungworm** (*Crenosoma striatum*) | Eating slugs and snails, in which the larvae develop. Also through the mother's milk [22] | Rattling cough, breathlessness; can kill [22] | Very common: 45 % in central Italy, 79 % in Finland [16], 78 % in German rescue centres [37] |
 | **Hairworms** in lungs and gut (*Capillaria*) | Eggs in droppings, or earthworms that carry them [22] [23] | Lung kind: cough. Gut kind: diarrhoea, weight loss [23] | Common: the gut kind in 42.5 % in central Italy [16] |
-| **Tapeworms** | Eating beetles that carry them [23] | Not covered by our sources | No figures found |
+| **Intestinal fluke** (*Brachylaemus erinacei*) | Eating slugs and snails that carry it [23] [37] | Restlessness or apathy, weight loss, bloody diarrhoea, anaemia [23]. Sick animals rarely survive untreated [41] | Differs a lot by region: 5 % in Lower Saxony, 22 % in Berlin in 1999 [37], 11 % in north-west France [44] |
+| **Coccidia** (*Isospora*, single-celled gut parasites) | Directly from droppings, with no other animal needed [23]. Probably also from the mother [23] [38] | Often harmless in small numbers. A heavy load causes bloody diarrhoea, weight loss and sometimes paralysed hind legs [23] [38]; can kill [37] | 13 % of 531 animals in German rescue centres [37], 5 % in central Italy [16], 2.5 % in Denmark [39] |
+| **Cryptosporidium** (single-celled gut parasite) | Directly from droppings [37] | Often no signs. Can cause slimy or watery diarrhoea and wasting; can kill, above all young animals [37] [42]. People can catch some types [37] | 12 % in German rescue centres: 21 % of the young, 6 % of adults [37]. 5 % in Denmark [39] |
+| **Giardia** (single-celled gut parasite) | Directly from droppings [37] | Not clear whether it makes hedgehogs ill [42]. People can catch some types [37] | Rare: 1.3 % in German rescue centres, 6 % in an older German study [37], none in Denmark [39] |
+| **Tapeworms** | Eating beetles that carry them [23] | Diarrhoea, weight loss despite a good appetite [23] | No figures found |
 | **Fleas** | Live in nests as well as on the animal [16] | Mostly harmless in small numbers [16] | Most animals have some [16], though carers see many without [20] |
 | **Ticks** | Picked up while foraging, and in nests | Many ticks cause anaemia; sick animals have more | Most animals have a few [16] |
 | **Mites** (mange) | Often found in nests [24] | Loss of spines and hair; can kill [16] | About 10 % in Britain [16] |
@@ -134,8 +138,9 @@ matters more [15].
 | **Fly strike** | Flies lay eggs in wounds and body openings | The maggots eat the animal | Common [16] |
 | **Balloon syndrome** | Not catching: follows an injury | Gas collects under the skin; can kill | No figures found [16] |
 
-**Food and worms.** Slugs and snails carry the lungworm, and earthworms carry hairworms [22].
-Insects are the safer food, but not free of worms: beetles can carry tapeworms [23].
+**Food and worms.** Slugs and snails carry the lungworm [22] and the intestinal fluke [23], and
+earthworms carry hairworms [22]. Insects are the safer food, but not free of worms: beetles can carry
+tapeworms [23].
 
 - *Slugs and snails* are eaten by most hedgehogs, but supply only about 1–6 % of the energy [14].
 - *Earthworms* are a normal part of the diet: about 35 % of the energy in one English study [14].
@@ -146,7 +151,20 @@ it, and one critic doubts that slugs matter that much [25]. A light worm load is
 animals [16] [25]; it becomes dangerous when it is heavy or bacteria join in [16] [22].
 
 **Crowding** spreads disease as well: many hedgehogs at one feeding place share droppings. Clean
-bowls and changing the feeding place help [22].
+bowls and changing the feeding place help [22]. Coccidia are a good example. They pass straight from
+droppings to the next hedgehog, and their eggs (oocysts) survive for a long time outside, which
+makes reinfection a known problem in rescue centres [37]. A hedgehog group in Dortmund names feeding
+places as a main route [40], and the Igelzentrum warns of parasites there in general [40]. We found
+no study that measures this at garden feeding places. In rescue care, stress and keeping animals in
+groups often trigger the disease [38]. *Cryptosporidium* and *Giardia* spread through droppings too,
+and also survive for a long time outside [37].
+
+**Finding the cause.** One clean sample of droppings does not prove that a hedgehog is healthy. The
+eggs of the intestinal fluke are tiny and easily missed [37], and they are not shed all the time, so
+Pro Igel advises collecting droppings over three days [41]. *Cryptosporidium* is hard to see under
+the microscope without special methods [42], which is why rescues use quick test kits. In one
+comparison 9 of 11 positive kit results were confirmed by finding the parasite itself [45]. Since
+many carriers show no signs, a positive test does not prove that it is the cause of the illness.
 
 Post-mortem studies find infections and injuries to be the leading causes of death in animals
 brought to rescue centres [17]. Among dead hedgehogs collected by the public in Denmark, road
@@ -250,6 +268,7 @@ What the sources say on the points most likely to be questioned, and how firm th
 | Rat poison reaches most hedgehogs | Residues in 62 of 100 animals in England and in all 128 in Belgium [30] | Firm for exposure. No signs of deadly bleeding were found in the English animals |
 | Slug pellets harm hedgehogs | Three deaths suspected in the UK between 1976 and 1986; in a trial, animals ate up to 200 poisoned slugs without signs; no slug poison found in 100 English animals [30] | Weak. The case against pellets rests on lost prey and on caution |
 | Starving hedgehogs must be fed slowly at first | Pro Igel advises very small portions because of the circulation [35]. The Igelzentrum gives "refeeding syndrome" as the reason, a dangerous shift of blood salts, but cites only studies on people and a dog [36] | Fair for the advice, open for the reason: we found no study on hedgehogs. Being a predator does not rule it out, since it is documented in starved cats [36]. A diet low in carbohydrates may lower the risk [36] |
+| The intestinal fluke kills if untreated | Pro Igel: sick animals mostly do not survive without treatment [41]. Some carers say practically all die, sometimes within hours, and that warming can speed this up, though they still call warmth essential [43] | Fair that it is dangerous, but this is experience from rescue care: we found no study of untreated animals. In the French study only the lungworm was reported to raise the risk of dying in care [44] |
 | Few survive the first winter | "As few as 30 %" of young in one estimate; 66–100 % survival in Scandinavian studies [10]. Another estimate: 70 % die within their first year, half of those in the first winter [34] | Wide range, and the Danish samples were small (18 and 6 animals) |
 | Numbers are falling | Red List category Near Threatened [21]; 16–33 % nationally in ten years [33] | Firm for the direction. The figures come from Hedgehog Street; we could not open the full assessment |
 
@@ -258,7 +277,8 @@ What the sources say on the points most likely to be questioned, and how firm th
 Checked on 22 December 2026 against the pages themselves, except where noted. For [3], [10]
 (Wildpro) and [12] (Dorsten) we read archived copies, which are linked too, because the sites did
 not answer. **Not read in full:** Yalden 1976 (cited second-hand); the abstract only for [11], the
-DNA study in [14], the English and Belgian studies in [30] and the cat studies in [36]; the summary page only for [21].
+DNA study in [14], the English and Belgian studies in [30], the cat studies in [36] and the French
+study in [44]; the summary page only for [21].
 
 1. [Plazi: *Erinaceus europaeus*](https://tb.plazi.org/GgServer/html/038787D0FFD2FFC4FF75FDD4F8377719/5), from the *Handbook of the Mammals of the World*, vol. 8 (2018)
 2. Igelzentrum Zürich: [Beurteilung des Igels](https://www.igelzentrum.ch/50-igel_gefunden/beurteilung_des_igels)
@@ -296,3 +316,12 @@ DNA study in [14], the English and Belgian studies in [30] and the cat studies i
 34. Wildlife Online: [Mortality](https://www.wildlifeonline.me.uk/animals/article/european-hedgehog-mortality-introduction)
 35. Pro Igel: [Ernährung hilfsbedürftiger Igel](https://www.pro-igel.de/template/elemente/395/original/IWK4.5_Ernaehrung.pdf) (PDF, leaflet 4.5) and [1 × 1 der Igelpflege](https://www.pro-igel.de/kurative-igelhilfe/1-x-1-der-igelpflege/) (small portions, warming, fly eggs); igelverein.de: [Notfallplan](https://www.igelverein.de/igel-gefunden-notfallplan.html) (food only after warming)
 36. Refeeding syndrome: [Igelzentrum](https://igelzentrum.ch/images/Doc/refeeding-syndrom.pdf) (PDF); [11 starved cats, 2021](https://doi.org/10.1177/1098612X20979706) and [one cat, 2016](https://doi.org/10.1111/vec.12456) (low-carbohydrate diet), abstracts only
+37. Germany, 2025: [Endoparasites of 531 hedgehogs](https://pmc.ncbi.nlm.nih.gov/articles/PMC12145657/) from rescue centres in Lower Saxony. Many were ill when they came in, so wild hedgehogs may carry fewer
+38. Pro Igel: [Igel-Bulletin 44, 2010](https://www.pro-igel.de/template/userfiles/table/pdfs/bulletin44.pdf) (PDF; article on coccidia). It notes that they are not shed all the time, so a single sample can miss them
+39. Denmark, 2021: [Endoparasites, mostly of road kills](https://pmc.ncbi.nlm.nih.gov/articles/PMC8524744/)
+40. Feeding places: [Igelschutz Dortmund](https://www.igelschutz-do.de/unser-igel/parasiten) (coccidia), [Igelzentrum: Zufütterung](https://www.igelzentrum.ch/images/Doc/zufuetterung-freilebender-igel.pdf) (PDF; parasites and bacteria in general)
+41. Pro Igel: [Igel-Bulletin 42](https://www.pro-igel.de/template/userfiles/table/pdfs/bulletin42.pdf) (PDF; article on the intestinal fluke)
+42. exomed: [Die wichtigsten Endoparasiten von Igeln](https://www.exomed.de/die-wichtigsten-endoparasiten-von-igeln/) (a commercial laboratory, citing veterinary textbooks)
+43. Parasitenfotos für Päppler: [Der Darmsaugwurm](https://parasitenfotos-fuer-paeppler.de/parasiten-portraits/der-darmsaugwurm-brachylaemus-erinacei-fluke/) (carers' experience, not a study)
+44. North-west France, 2026: [Endoparasites of 300 hedgehogs in rescue centres](https://doi.org/10.1016/j.rvsc.2025.106034) (abstract only)
+45. Kuhnert et al. 2007: [Tests for *Cryptosporidium* in hedgehogs](https://www.megacor.at/useruploads/files/kuhnert_crypto_igel_2007_web.pdf) (PDF, on the website of the kit's manufacturer)
