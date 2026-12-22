@@ -92,3 +92,5 @@ Undecided. No order, no promise.
   spilling over their tile, soft pond and bed edges, golden dusk, fireflies and butterflies.
 - 2026-12-21: Living ecosystem: insect populations per habitat item that are eaten down and
   grow back, shown in the tooltip and in `npm run sim`.
+- 2026-12-22: Hedgehog sprite: a European hedgehog with banded spines, drawn in code once per
+  walking pose and cached (`sprites.ts`).

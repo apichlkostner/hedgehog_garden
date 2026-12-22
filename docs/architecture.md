@@ -17,7 +17,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
 | **Simulation and rules** | `night.ts`, `game.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `render.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
+| **UI** | `main.ts`, `render.ts`, `sprites.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
 (see *Verifying* in `CLAUDE.md`). The one exception is `saveGame()`/`loadGame()` in
@@ -30,6 +30,7 @@ flowchart TD
     subgraph UI
         main[main.ts<br/>UI wiring, main loop]
         render[render.ts<br/>canvas drawing]
+        sprites[sprites.ts<br/>cached pictures]
         i18n[i18n.ts<br/>language, tr]
         lang[lang/en.ts, lang/de.ts<br/>dictionaries]
     end
@@ -46,7 +47,7 @@ flowchart TD
     end
 
     main --> render & i18n & game & night & garden & hog & msgs
-    render --> night & garden & i18n
+    render --> night & garden & i18n & sprites
     i18n --> lang & msgs
     game --> garden & hog & msgs
     game -. type only .-> night
@@ -70,6 +71,7 @@ are drawn.
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
 | `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, save and load |
 | `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
+| `sprites.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and kept in offscreen canvases |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
 | `main.ts` | Builds the side panel, handles mouse input and buttons, runs the main loop |
@@ -238,6 +240,12 @@ them and nothing is saved. Their home tiles are picked when the layer is redrawn
 (`fliersNear()`); each frame their position and glow or wing beat are computed from the time.
 A bare lawn has none, so the view itself shows that habitat brings life.
 
+**Hedgehog sprites.** A hedgehog has over a hundred spines, too many to draw every frame.
+`hedgehogSprite()` in `sprites.ts` paints each picture (adult or hoglet, five leg poses) the
+first time it is needed and keeps it; `drawHedgehog()` picks the pose, then moves, rotates and
+scales the picture by position, direction and weight. The pictures are painted for the current
+screen scale, so a resize clears them.
+
 The night overlay blends from golden dusk light into night blue and warms up again at dawn
 (`DUSK_TINT`, `NIGHT_TINT`, `DAWN_TINT`).
 
@@ -254,7 +262,7 @@ the same seed, so a change to the grass doesn't change how a shrub looks.
 
 - The simulation works in **tile units** as floats. Tile `(x, y)` covers `x … x+1`, and its
   centre is `x + 0.5`. Actors and insects have float positions; `Math.floor()` gives the tile.
-- **Pixels** appear only in `render.ts`. One tile is `TILE = 24` logical pixels; the
+- **Pixels** appear only in `render.ts` and `sprites.ts`. One tile is `TILE = 24` logical pixels; the
   renderer scales this to the window size and the device pixel ratio.
   `Renderer.toTile()` converts a mouse position back to tile units.
 - Positions in saved data (a hedgehog's nest) are stored as a string key `"x,y"`

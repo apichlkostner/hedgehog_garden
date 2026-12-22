@@ -3,6 +3,7 @@
 import { DAWN, type Actor, type Insect, type Night, type PreyKind } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
 import type { GameState, Garden, ItemType, Tile, TileType } from './types';
+import { HOG_SPRITE, hedgehogSprite } from './sprites';
 import { tr } from './i18n';
 
 type Ctx = CanvasRenderingContext2D;
@@ -80,7 +81,7 @@ export class Renderer {
       for (const ins of night.insects) drawInsect(ctx, ins, time);
       for (const a of night.actors) {
         if (a.state === 'sleeping') drawZzz(ctx, a.x, a.y, time + a.rec.id);
-        else if (a.state !== 'waiting' && a.state !== 'gone') drawHedgehog(ctx, a, time, a === selected);
+        else if (a.state !== 'waiting' && a.state !== 'gone') drawHedgehog(ctx, a, time, a === selected, this.pxScale);
       }
       drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase));
     } else {
@@ -683,7 +684,7 @@ const STATE_ICON: Partial<Record<Actor['state'], string>> = {
   eat: '😋', feed: '🍽️', drink: '💧', toNest: '🏠',
 };
 
-export function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean): void {
+function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean, pxScale: number): void {
   const r = a.rec;
   const s = r.hoglet ? 0.45 + (r.weight - 150) / 900 : 0.8 + Math.min(0.35, Math.max(0, (r.weight - 300) / 1400));
   const x = a.x * T, y = a.y * T;
@@ -698,64 +699,13 @@ export function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean
   ctx.translate(x, y);
   ctx.rotate(a.facing);
   ctx.scale(s, s);
-  const bob = a.moving ? Math.sin(time * 20 + r.id) : 0;
-  const sniff = a.state === 'sniff' || a.state === 'eat' || a.state === 'feed' ? Math.sin(time * 14) * 0.8 : 0;
+  const step = a.moving ? Math.sin(time * 20 + r.id) : 0;
+  const sniff = a.state === 'sniff' || a.state === 'eat' || a.state === 'feed' ? Math.sin(time * 14) * 0.4 : 0;
 
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ellipse(ctx, 1, 2, 11, 8);
-
-  // Feet peeking out while walking.
-  if (a.moving) {
-    ctx.fillStyle = '#8a6448';
-    for (const [fx, fy, ph] of [[4, 6, 0], [4, -6, Math.PI], [-5, 6, Math.PI], [-5, -6, 0]]) {
-      circle(ctx, fx + Math.sin(time * 20 + r.id + ph) * 1.2, fy, 1.4);
-    }
-  }
-
-  // Spiky body.
-  ctx.fillStyle = '#5b4632';
-  ctx.strokeStyle = '#3a2b1d';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  const N = 30;
-  for (let i = 0; i <= N; i++) {
-    const ang = (i / N) * Math.PI * 2;
-    const rr = i % 2 ? 1 : 1.2;
-    const px = Math.cos(ang) * 8.5 * rr - 1.5;
-    const py = Math.sin(ang) * 6.6 * rr + bob * 0.15;
-    if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
-  }
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#7d634b';
-  ellipse(ctx, -2, 0, 6.5, 4.6);
-  ctx.strokeStyle = 'rgba(230,210,180,0.55)';
-  ctx.lineWidth = 0.6;
-  for (let i = 0; i < 9; i++) {
-    const ang = (i / 9) * Math.PI * 2 + 0.3;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(ang) * 3 - 2, Math.sin(ang) * 2.2);
-    ctx.lineTo(Math.cos(ang) * 6.5 - 2, Math.sin(ang) * 4.8);
-    ctx.stroke();
-  }
-
-  // Face.
-  const fx = 6.5 + sniff * 0.5;
-  ctx.fillStyle = '#a57b55';
-  circle(ctx, fx - 1, 3.2, 1.3);
-  circle(ctx, fx - 1, -3.2, 1.3);
-  ctx.fillStyle = '#caa47c';
-  ellipse(ctx, fx, 0, 4.4, 3.5);
-  ctx.fillStyle = '#b8906a';
-  ellipse(ctx, fx + 3.2, 0, 2.3, 1.6);
-  ctx.fillStyle = '#140d08';
-  circle(ctx, fx + 5.2, 0, 1.05);
-  circle(ctx, fx + 1, 1.8, 0.8);
-  circle(ctx, fx + 1, -1.8, 0.8);
-  ctx.fillStyle = 'rgba(255,255,230,0.8)';
-  circle(ctx, fx + 1.2, 1.6, 0.3);
-  circle(ctx, fx + 1.2, -2, 0.3);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(hedgehogSprite(r.hoglet, step, pxScale), sniff - HOG_SPRITE / 2, -HOG_SPRITE / 2, HOG_SPRITE, HOG_SPRITE);
   ctx.restore();
 
   const icon = STATE_ICON[a.state];
