@@ -204,23 +204,22 @@ describe('searching for the young of a rescued mother', () => {
     return { night, mother, young, events };
   }
 
-  it('looks at the nearer house first and takes only the small ones', () => {
-    const { night, young: [small, tiny, big], events } = motherFalls([250, 200, 300]);
+  it('looks at the nearer house first and takes all her hoglets', () => {
+    const { night, young, events } = motherFalls([200, 250, 400]);
     playUntil(night, () => night.drones.length > 0);
     expect(events).toContainEqual({ key: 'searchYoung', params: { mother: 'Mum' } });
     const stops = new Set<string>();
     playUntil(night, () => {
       for (const d of night.drones) if (d.hover < 2) stops.add(`${d.x},${d.y}`);
-      return small.state === 'airlift';
+      return young[0].state === 'airlift';
     });
     expect([...stops]).toEqual(['12.5,3.5', '20.5,15.5']);
-    expect(events).toContainEqual({ key: 'foundYoung', params: { names: ['H0', 'H1'] } });
+    expect(events).toContainEqual({ key: 'foundYoung', params: { names: ['H0', 'H1', 'H2'] } });
     playUntil(night, () => night.drones.length === 0);
-    for (const y of [small, tiny]) expect(y).toMatchObject({ rescued: 'nest', state: 'gone' });
-    expect(big.rescued).toBeNull();
+    for (const y of young) expect(y).toMatchObject({ rescued: 'nest', state: 'gone' });
   });
 
-  it('waits over the nest until all small ones are home', () => {
+  it('waits over the nest until all hoglets are home', () => {
     const { night, mother, young: [near, far] } = motherFalls([200, 200]);
     playUntil(night, () => mother.y < 0);
     Object.assign(far, { x: 2.5, y: 3.5, state: 'idle', path: [] }); // far away when the search starts
@@ -233,16 +232,16 @@ describe('searching for the young of a rescued mother', () => {
     expect(night.phase).toBeLessThan(DAWN); // sent home by the search, not by the dawn
   });
 
-  it('counts the small ones as rescued when the morning interrupts the search', () => {
-    const { night, young: [small, big] } = motherFalls([200, 350]);
+  it('counts the hoglets as rescued when the morning interrupts the search', () => {
+    const { night, young } = motherFalls([200, 350]);
     night.t = night.duration - STEP; // the drone has not even lifted the mother yet
     night.update(STEP);
-    expect(small).toMatchObject({ rescued: 'nest', state: 'gone' });
-    expect(big.rescued).toBeNull();
+    for (const y of young) expect(y).toMatchObject({ rescued: 'nest', state: 'gone' });
   });
 
-  it('does not happen when all her young are weaned', () => {
-    const { night, mother, events } = motherFalls([320]);
+  it('does not happen when the hoglets in the garden are not hers', () => {
+    const { night, mother, young, events } = motherFalls([200]);
+    young[0].rec.mother = null;
     playUntil(night, () => mother.state === 'gone');
     expect(night.drones).toEqual([]);
     expect(events.some((e) => e.key === 'searchYoung')).toBe(false);

@@ -4,7 +4,7 @@ import {
   FOOD_PORTIONS, attractiveness, def, findTiles, holes, insectCapacity, key, nestSites, parseKey,
   tileAt, walkCost, walkable, waterSpots,
 } from './garden';
-import { WEANED_WEIGHT, newHedgehog } from './hedgehog';
+import { newHedgehog } from './hedgehog';
 import { findPath } from './pathfinding';
 import { type Msg, msg } from './messages';
 import type { GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType, WaterSpot } from './types';
@@ -83,7 +83,7 @@ export interface Actor {
   rescued: 'pond' | 'nest' | null;
 }
 
-/** The drone on its second flight: it looks for the small young of a mother it has rescued. */
+/** The drone on its second flight: it looks for the hoglets of a mother it has rescued. */
 export interface SearchDrone {
   /** Its spot above the ground, in tiles. */
   x: number;
@@ -292,15 +292,15 @@ export class Night {
     if (a.rescued === 'pond') this.searchYoung(a);
   }
 
-  /** The hoglets in the garden that still need this mother. */
-  private smallYoung(mother: Actor): Actor[] {
+  /** This mother's hoglets in the garden, whatever their weight: the family stays together. */
+  private youngOf(mother: Actor): Actor[] {
     return this.actors.filter(({ rec, rescued }) =>
-      rec.hoglet && rec.mother === mother.rec.id && rec.weight < WEANED_WEIGHT && rec.nest && !rescued);
+      rec.hoglet && rec.mother === mother.rec.id && rec.nest && !rescued);
   }
 
   /** The drone comes back for the rescued mother's young, which go home and wait there. */
   private searchYoung(mother: Actor): void {
-    const young = this.smallYoung(mother);
+    const young = this.youngOf(mother);
     if (!young.length) return;
     for (const y of young) {
       if (y.state === 'waiting') y.state = 'sleeping'; // not out yet
@@ -541,7 +541,7 @@ export class Night {
     this.done = true;
     // A search that the morning interrupts still finds the young.
     for (const a of this.actors) {
-      if (a.rescued === 'pond') for (const y of this.smallYoung(a)) y.rescued = 'nest';
+      if (a.rescued === 'pond') for (const y of this.youngOf(a)) y.rescued = 'nest';
     }
     for (const a of this.actors) {
       if (a.rescued) { a.state = 'gone'; continue; }

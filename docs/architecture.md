@@ -85,7 +85,7 @@ are drawn.
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
-| `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
+| `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep&family` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
 | `main.ts` | Builds the side panel, handles mouse input and buttons, runs the main loop |
 
 ## State: records and actors

@@ -11,7 +11,7 @@ export function setNamePool(names: string[]): void {
 
 export const HIBERNATION_WEIGHT = 600;
 export const ADULT_WEIGHT = 450;
-/** Hoglets below this weight are still nursed and can't manage without their mother. */
+/** Hoglets below this weight are still nursed. The rescue centre feeds them up to it. */
 export const WEANED_WEIGHT = 300;
 
 function pickName(game: GameState): string {

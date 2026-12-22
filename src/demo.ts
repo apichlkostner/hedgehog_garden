@@ -1,7 +1,9 @@
 // Demo mode for graphics checks (?demo, development only), and the seeded randomness and
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
-import { newGame } from './game';
-import { canPlace, placeItem, placeRamp } from './garden';
+import { NIGHTS_PER_MONTH, insectMultiplier, newGame } from './game';
+import { canPlace, holes, placeItem, placeRamp, removeItem } from './garden';
+import { newHedgehog } from './hedgehog';
+import { Night, STEP } from './night';
 import type { GameState, ItemType } from './types';
 
 export interface Demo {
@@ -10,9 +12,11 @@ export interface Demo {
   night: number | null;
   /** Leaves out the pond's ramp, so that hedgehogs can fall in. */
   steep: boolean;
+  /** A mother with hoglets instead of visitors; she falls into the pond. See openDemo(). */
+  family: boolean;
 }
 
-/** Reads `?demo&night=0.4&seed=7&steep` from the URL's query; null without `demo`. */
+/** Reads `?demo&night=0.4&seed=7&steep&family` from the URL's query; null without `demo`. */
 export function readDemo(search: string): Demo | null {
   const params = new URLSearchParams(search);
   if (!params.has('demo')) return null;
@@ -20,7 +24,40 @@ export function readDemo(search: string): Demo | null {
   if (!Number.isInteger(seed)) throw new Error('demo: seed must be an integer');
   const night = readNumber(params, 'night');
   if (night !== null && !(night >= 0 && night < 1)) throw new Error('demo: night must be from 0 to below 1');
-  return { seed, night, steep: params.has('steep') };
+  return { seed, night, steep: params.has('steep'), family: params.has('family') };
+}
+
+/**
+ * The demo for a URL. For `&family` it takes the first seed whose night shows the whole story, and
+ * without `&night=` it stops where the mother has just fallen in. Falls happen by chance, so a fixed
+ * seed would show something else after every change to the simulation.
+ */
+export function openDemo(search: string): Demo | null {
+  const demo = readDemo(search);
+  if (!demo?.family) return demo;
+  for (let seed = demo.seed; seed < demo.seed + 1000; seed++) {
+    const fall = fallOfMother({ ...demo, seed });
+    if (fall !== null) return { ...demo, seed, night: demo.night ?? fall };
+  }
+  throw new Error('demo: no night found in which the mother falls into the pond');
+}
+
+/** When the mother falls in, as a fraction of the night; null unless the drone also finds her young. */
+function fallOfMother(demo: Demo): number | null {
+  const game = demoGame(demo);
+  return withSeed(demo.seed, () => {
+    let found = false;
+    const night = new Night(game, (m) => { found ||= m.key === 'foundYoung'; }, insectMultiplier(game));
+    const mother = night.actors.find((a) => !a.rec.hoglet)!;
+    let fall: number | null = null;
+    while (!night.done && !found) {
+      night.update(STEP);
+      // Early enough to watch the search even if the rest of the night goes differently.
+      if (night.phase > 0.5 && fall === null) return null;
+      if (mother.rescued) fall ??= night.phase + STEP / night.duration;
+    }
+    return found ? fall : null;
+  });
 }
 
 /** A parameter as a number: null if it is missing, NaN if it is empty or not a number. */
@@ -31,12 +68,27 @@ function readNumber(params: URLSearchParams, name: string): number | null {
 }
 
 /** A new game with the stocked garden; the same settings give the same garden. */
-export function demoGame({ seed, steep }: Pick<Demo, 'seed' | 'steep'>): GameState {
+export function demoGame({ seed, steep, family }: Pick<Demo, 'seed' | 'steep' | 'family'>): GameState {
   return withSeed(seed, () => {
     const game = newGame();
-    stockGarden(game, !steep);
+    stockGarden(game, !steep && !family);
+    if (family) addFamily(game);
     return game;
   });
+}
+
+/** June, a mother with four hoglets in a house, and no way in for anyone else. */
+function addFamily(game: GameState): void {
+  for (const { x, y } of holes(game.garden)) removeItem(game.garden, x, y);
+  game.night = 2 * NIGHTS_PER_MONTH;
+  const nest = '8,14'; // the house further from the pond, so that the drone tries the other one first
+  const mother = newHedgehog(game, { weight: 720, nest });
+  Object.assign(mother, { name: 'Bramble', sex: 'f', hadLitter: true });
+  game.hedgehogs.push(mother);
+  for (const [name, weight] of [['Pip', 200], ['Fern', 215], ['Quill', 240], ['Rowan', 340]] as const) {
+    const hoglet = newHedgehog(game, { weight, nest, hoglet: true, mother: mother.id });
+    game.hedgehogs.push(Object.assign(hoglet, { name }));
+  }
 }
 
 /** Small seeded generator (mulberry32): the same seed gives the same numbers. */

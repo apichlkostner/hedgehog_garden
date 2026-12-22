@@ -175,7 +175,7 @@ export function endNight(game: GameState, night: Night): NightReport {
 
   // Hoglets grow up and leave their mother's nest.
   for (const r of game.hedgehogs) {
-    if (r.hoglet && r.weight >= ADULT_WEIGHT) {
+    if (r.hoglet && !r.awayNights && r.weight >= ADULT_WEIGHT) {
       r.hoglet = false;
       r.nest = null;
       lines.push(msg('grownUp', { name: r.name, weight: r.weight }));

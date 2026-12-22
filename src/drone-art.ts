@@ -15,7 +15,7 @@ export function drawDrone(ctx: Ctx, x: number, y: number, time: number, loaded: 
 }
 
 /** Where hoglets sit in the basket, relative to the point below the drone; the rear ones first. */
-export const BASKET_SEATS = [[-4.5, -4], [4.5, -4], [-4, 0], [4.5, 0.5]];
+export const BASKET_SEATS = [[-4.5, -4.5], [4.5, -4.5], [-4, -1.5], [4.5, -1]];
 const BASKET_RX = 12.5;
 const BASKET_RY = 7.5;
 const BASKET_Y = ALTITUDE - 1; // its rim, below the drone

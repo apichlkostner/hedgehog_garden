@@ -206,16 +206,16 @@ place from the timer. `rescued` is set at the fall, so a night that ends during 
 
 ### Searching for a mother's young
 
-Once a rescued mother is out of the garden, `searchYoung()` looks for her hoglets under
-`WEANED_WEIGHT`. If there are any, they go back to their nest and wait there, and a `SearchDrone`
+Once a rescued mother is out of the garden, `searchYoung()` looks for her hoglets, whatever
+their weight. If there are any, they go back to their nest and wait there, and a `SearchDrone`
 sets off. Unlike at the pond, this drone is an object in the simulation, because it has a route:
 
 1. Fly to the nearest house it has not checked yet, starting from the top edge.
 2. Hover over it for `SEARCH_TIME`.
-3. If it is the wrong house, go on with step 1. If it is the right one, wait until all the small ones
+3. If it is the wrong house, go on with step 1. If it is the right one, wait until all hoglets
    are in, then carry them out over the top edge.
 
-It uses no random numbers. If the morning comes first, `finish()` counts the small ones as rescued.
+It uses no random numbers. If the morning comes first, `finish()` counts the hoglets as rescued.
 
 ### Claiming insects
 

@@ -203,8 +203,9 @@ player coins in the morning and the hedgehog three nights. Hedgehogs don't avoid
 **Why.** A tile has one type, and a ramp needs the pond under it. Computing safety means that joining
 and splitting ponds can't leave a wrong value behind; the grid is small enough. The coins make the
 lesson visible, since prevention is far cheaper than rescue, without a hedgehog dying (decision 11).
-Preventing the danger is the player's job, as in a real garden. A mother's small hoglets would not
-survive without her, so they are rescued too, and the search and its price show that this takes effort.
+Preventing the danger is the player's job, as in a real garden. A mother's hoglets are
+rescued too, and the search and its price show that this takes effort. In nature the bigger ones would
+manage alone, but leaving one behind felt like losing it, so the family stays together.
 
 **Cost.** The UI needs a few helpers, because a ramp's price and placement rule are not in `ITEMS`. A
 player without coins loses little. For the hedgehogs a rescue is mild, as they keep their weight: it is

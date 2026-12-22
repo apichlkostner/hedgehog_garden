@@ -1,6 +1,6 @@
 // UI wiring and the main loop: day (building) and night (simulation) phases.
 import './style.css';
-import { demoGame, readDemo, withSeed } from './demo';
+import { demoGame, openDemo, withSeed } from './demo';
 import {
   ITEMS, type PlaceCheck, RAMP, canPlace, canPlaceRamp, isItem, parseKey, placeItem, placeRamp, removeItem, removeRamp,
   tileAt,
@@ -25,7 +25,7 @@ const canvas = $<HTMLCanvasElement>('canvas');
 const tooltip = $('tooltip');
 
 /** Demo mode for graphics checks. The production build drops it. */
-const demo = import.meta.env.DEV ? readDemo(location.search) : null;
+const demo = import.meta.env.DEV ? openDemo(location.search) : null;
 
 let game: GameState = demo ? demoGame(demo) : loadGame() ?? newGame();
 let night: Night | null = null;

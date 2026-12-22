@@ -149,6 +149,15 @@ describe('endNight: rescue by drone', () => {
     expect(young).toMatchObject({ weight: 300, nest: '8,8', hoglet: true, awayNights: 0 });
   });
 
+  it('lets a hoglet grow up only after it is back', () => {
+    const game = newGame();
+    const r = hog({ weight: 460, hoglet: true, nest: '8,8', awayNights: 2 });
+    game.hedgehogs.push(r);
+    expect(endNight(game, fakeNight([])).lines).toEqual([]);
+    expect(r).toMatchObject({ hoglet: true, nest: '8,8' });
+    expect(endNight(game, fakeNight([])).lines.map((l) => l.key)).toEqual(['backAgain', 'grownUp']);
+  });
+
   it('ends with the winter', () => {
     const game = newGame();
     game.night = 23;

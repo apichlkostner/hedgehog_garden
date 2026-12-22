@@ -414,7 +414,10 @@ function drawSearch(ctx: Ctx, d: SearchDrone, time: number, selected: Actor | nu
     d.young.forEach((a, i) => {
       const [dx, dy] = BASKET_SEATS[i % BASKET_SEATS.length];
       ctx.save();
-      ctx.translate(dx, dy);
+      // A little smaller than on the ground: they huddle, and up to four must fit.
+      ctx.translate(x + dx, y + dy);
+      ctx.scale(0.8, 0.8);
+      ctx.translate(-x, -y);
       drawHedgehog(ctx, a, time, a === selected, pxScale);
       ctx.restore();
     });
