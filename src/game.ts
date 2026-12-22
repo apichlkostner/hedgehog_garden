@@ -29,7 +29,14 @@ export interface VisitorSummary {
 }
 
 export interface HogWeight { name: string; weight: number }
-export interface SeasonSummary { ready: HogWeight[]; rescued: HogWeight[]; bonus: number }
+export interface SeasonSummary {
+  ready: HogWeight[];
+  /** Too light, but already at the rescue centre after a fall: fed up there, back in spring. */
+  wintering: HogWeight[];
+  /** Too light: they leave the game. */
+  rescued: HogWeight[];
+  bonus: number;
+}
 
 export interface NightReport {
   /** The night that just ended, counted from 1. */
@@ -220,12 +227,21 @@ export function endNight(game: GameState, night: Night): NightReport {
 function endSeason(game: GameState): SeasonSummary {
   const ready = game.hedgehogs.filter((r) => r.weight >= HIBERNATION_WEIGHT);
   const light = game.hedgehogs.filter((r) => r.weight < HIBERNATION_WEIGHT);
-  const bonus = ready.length * 10;
-  game.coins += bonus;
-  // Underweight hedgehogs spend the winter at a rescue centre and do not return.
-  game.hedgehogs = ready;
-  const ids = new Set(ready.map((r) => r.id));
-  for (const r of ready) {
+  const wintering = light.filter((r) => r.awayNights);
+  const rescued = light.filter((r) => !r.awayNights);
+  const summary: SeasonSummary = {
+    ready: ready.map(hogWeight), wintering: wintering.map(hogWeight), rescued: rescued.map(hogWeight),
+    bonus: ready.length * 10,
+  };
+  game.coins += summary.bonus;
+  for (const r of wintering) {
+    r.weight = HIBERNATION_WEIGHT;
+    if (r.hoglet) r.nest = null; // grown up by spring, and the nest is its mother's
+  }
+  // Other underweight hedgehogs are taken to a rescue centre and do not return.
+  game.hedgehogs = game.hedgehogs.filter((r) => !rescued.includes(r));
+  const ids = new Set(game.hedgehogs.map((r) => r.id));
+  for (const r of game.hedgehogs) {
     r.hadLitter = false;
     r.hoglet = false;
     r.awayNights = 0;
@@ -234,11 +250,9 @@ function endSeason(game: GameState): SeasonSummary {
   refillInsects(game.garden);
   game.night = 0;
   game.year++;
-  return {
-    ready: ready.map((r) => ({ name: r.name, weight: r.weight })),
-    rescued: light.map((r) => ({ name: r.name, weight: r.weight })),
-    bonus,
-  };
+  return summary;
 }
+
+const hogWeight = (r: HedgehogRecord): HogWeight => ({ name: r.name, weight: r.weight });
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));

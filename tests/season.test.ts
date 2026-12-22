@@ -26,7 +26,8 @@ describe('a whole season', () => {
 
   it.each([['bare', bare], ['stocked', stocked], ['steep pond', steep]] as const)('leaves a consistent state (%s garden)', (_, results) => {
     for (const { game, season } of results) {
-      expect(game.hedgehogs.map((h) => h.name)).toEqual(season.ready.map((h) => h.name));
+      const stayed = [...season.ready, ...season.wintering].map((h) => h.name);
+      expect(game.hedgehogs.map((h) => h.name).sort()).toEqual(stayed.sort());
       const ids = new Set(game.hedgehogs.map((h) => h.id));
       for (const h of game.hedgehogs) {
         expect(h.weight).toBeGreaterThanOrEqual(600);

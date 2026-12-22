@@ -64,8 +64,9 @@ Insects follow the season: few in spring and late autumn, most in midsummer.
 
 The season goal is the hedgehogs' **weight**. To survive hibernation a hedgehog needs
 **600 g** by the end of November. Those that reach it hibernate and come back next year;
-lighter ones are taken to a rescue centre and leave the game. Then a new year starts with
-the same garden and the hedgehogs that hibernated.
+lighter ones are taken to a rescue centre and leave the game. The exception are light ones already
+there after falling into a pond: they are fed up over the winter and return in spring. Then a new year starts with
+the same garden and these hedgehogs.
 
 ## Hedgehogs
 
@@ -148,7 +149,8 @@ nests, plus a capped amount for water and food) decides how many visitors come e
   making. The player can't intervene, only prepare.
 - **Gentle stakes.** A hedgehog that is too light is not killed but taken to a rescue
   centre, and a resident whose nest is removed simply becomes a visitor again. One that fell into
-  a pond spends a month at the rescue centre and returns with its weight and its nest.
+  a pond spends a month at the rescue centre, or the winter if that comes first, and returns to its
+  nest.
 
 The game is playable in English and German; more languages can be added (see
 [architecture.md](architecture.md#texts-and-languages)).

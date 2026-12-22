@@ -269,6 +269,7 @@ function showReport(rep: NightReport): void {
     html += `<p>${s.ready.length
       ? m.ready({ min: HIBERNATION_WEIGHT, names: weights(s.ready), bonus: s.bonus })
       : m.noneReady}</p>`;
+    if (s.wintering.length) html += `<p>${m.wintering({ names: weights(s.wintering) })}</p>`;
     if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;
     html += `<p>${m.newYear({ year: game.year })}</p>`;
   }

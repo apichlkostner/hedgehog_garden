@@ -13,6 +13,7 @@ if (!Number.isInteger(seeds) || seeds < 1) throw new Error(`seeds must be a posi
 const metrics: [string, (r: SeasonResult) => number][] = [
   ['visits', (r) => r.visits],
   ['ready to hibernate', (r) => r.season.ready.length],
+  ['wintering at centre', (r) => r.season.wintering.length],
   ['sent to rescue', (r) => r.season.rescued.length],
   ['hoglets born', (r) => r.hogletsBorn],
   ['drone rescues', (r) => r.rescues],

@@ -289,7 +289,9 @@ capacity.
 hedgehog against `HIBERNATION_WEIGHT`:
 
 - heavy enough → hibernates and returns next year (a coin bonus each);
-- too light → goes to a rescue centre and is removed from the game.
+- too light, but at the rescue centre after a fall → stays there over the winter and returns with
+  exactly `HIBERNATION_WEIGHT`, without a bonus. A hoglet returns as an adult without a nest;
+- otherwise too light → goes to a rescue centre and is removed from the game.
 
-Then the litter flags and stays at the rescue centre are reset, mothers that left are unlinked, all insect populations are
-refilled (nothing hunts them over the winter), and the next year begins.
+Then the litter flags and stays at the rescue centre are reset, mothers that left are unlinked, all
+insect populations are refilled (nothing hunts them over the winter), and the next year begins.

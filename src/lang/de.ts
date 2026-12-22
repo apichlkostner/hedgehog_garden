@@ -148,6 +148,7 @@ export const de: Messages = {
     winter: '❄️ Der Winter naht',
     ready: (p) => `Bereit für den Winterschlaf (≥ ${p.min} g): <b>${p.names}</b>. Bonus 🪙 ${p.bonus}.`,
     noneReady: 'Dieses Jahr war kein Igel schwer genug für einen sicheren Winterschlaf.',
+    wintering: (p) => `Noch zu leicht, aber den Winter über sicher in der Igelstation und im Frühling zurück: ${p.names}.`,
     rescued: (p) => `Zu leicht für den Winter, in eine Igelstation gebracht: ${p.names}.`,
     newYear: (p) => `Der Frühling kommt: Willkommen im Jahr ${p.year}!`,
   },

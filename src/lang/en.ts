@@ -142,6 +142,7 @@ export const en = {
     ready: (p: { min: number; names: string; bonus: number }) =>
       `Ready to hibernate (≥ ${p.min} g): <b>${p.names}</b>. Bonus 🪙 ${p.bonus}.`,
     noneReady: 'No hedgehog was heavy enough to hibernate safely this year.',
+    wintering: (p: { names: string }) => `Still light, but safe at the rescue centre for the winter and back in spring: ${p.names}.`,
     rescued: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,
     newYear: (p: { year: number }) => `Spring arrives: welcome to year ${p.year}!`,
   },

@@ -241,6 +241,7 @@ describe('endNight: end of season', () => {
 
     expect(report.seasonEnd).toEqual({
       ready: [{ name: ready.name, weight: 695 }, { name: child.name, weight: 645 }],
+      wintering: [],
       rescued: [{ name: light.name, weight: 585 }],
       bonus: 20,
     });
@@ -248,6 +249,35 @@ describe('endNight: end of season', () => {
     expect(ready.hadLitter).toBe(false);
     expect(child.mother).toBeNull(); // the mother did not stay
     expect(game).toMatchObject({ night: 0, year: 2, coins: 60 + 20 });
+  });
+
+  it('brings light hedgehogs back in spring that were at the rescue centre after a fall', () => {
+    const game = newGame();
+    game.night = 23;
+    const mum = hog({ name: 'Mum', sex: 'f', weight: 700, nest: '8,8' });
+    const away = hog({ name: 'Away', weight: 560, nest: '9,9', awayNights: 2 });
+    const tonight = hog({ name: 'Tonight', weight: 512 });
+    const hoglet = hog({ name: 'Hoglet', weight: 300, hoglet: true, mother: mum.id, nest: '8,8', awayNights: 2 });
+    game.hedgehogs.push(mum, away, tonight, hoglet);
+
+    const { seasonEnd } = endNight(game, fakeNight([[mum, {}], [tonight, { rescued: true }]]));
+
+    expect(seasonEnd!.wintering).toEqual([
+      { name: 'Away', weight: 560 }, { name: 'Tonight', weight: 500 }, { name: 'Hoglet', weight: 300 },
+    ]);
+    expect(seasonEnd).toMatchObject({ rescued: [], bonus: 10 }); // no bonus for those the centre fed up
+    expect(game.hedgehogs).toEqual([mum, away, tonight, hoglet]);
+    for (const r of [away, tonight, hoglet]) expect(r).toMatchObject({ weight: 600, awayNights: 0, hoglet: false });
+    expect(away.nest).toBe('9,9');
+    expect(hoglet.nest).toBeNull(); // its mother's nest
+  });
+
+  it('sends a light hedgehog away for good if it came back from the centre that morning', () => {
+    const game = newGame();
+    game.night = 23;
+    game.hedgehogs.push(hog({ weight: 560, awayNights: 1 }));
+    expect(endNight(game, fakeNight([])).seasonEnd).toMatchObject({ wintering: [], rescued: [{ weight: 560 }] });
+    expect(game.hedgehogs).toEqual([]);
   });
 });
 
