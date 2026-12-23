@@ -42,10 +42,24 @@ let hover: Hover | null = null;
 interface Pointer { x: number; y: number; vx: number; vy: number; touch: boolean }
 let pointer: Pointer | null = null;
 let selected: Actor | null = null;
-/** While the player drags with a tool: the last tile it reached. */
-let painting: TilePos | null = null;
-/** Whether the tool did its work on that tile. */
-let built = false;
+/** A press on the garden, from pointerdown until it is lifted or cancelled. Only one at a time. */
+interface Gesture {
+  /** The mouse, pen or finger it belongs to. */
+  id: number;
+  /** Whether a tool was active when it began. The tool may change on the way, when the coins run out. */
+  building: boolean;
+  /** The last tile it reached. */
+  tile: TilePos;
+  /** A finger's first tile waits until the finger moves on or lifts: it could be the start of a zoom. */
+  waiting: boolean;
+  /** Whether the tool did its work on the last tile. */
+  built: boolean;
+  /** The hedgehog that was pressed, at night. It may have walked on by the time of the release. */
+  hog: Actor | null;
+}
+let gesture: Gesture | null = null;
+/** The fingers on the garden, also those that belong to no gesture. */
+const fingers = new Set<number>();
 /** The morning report while its window is open, so it can be redrawn in another language. */
 let openReport: NightReport | null = null;
 
@@ -322,8 +336,8 @@ function updateHover(): void {
     reason = res.reason ? tr().place[res.reason] : ok ? '' : tr().notEnoughCoins;
   }
   // While a finger builds, the tooltip would hide much of a small garden. It only says what is wrong.
-  const fingerBuilds = pointer.touch && painting && (built || tool !== 'inspect');
-  if (fingerBuilds && built) { ok = true; reason = ''; }
+  const fingerBuilds = pointer.touch && gesture?.building;
+  if (fingerBuilds && gesture?.built) { ok = true; reason = ''; }
   hover = { x: tx, y: ty, ok };
   if (fingerBuilds && !reason) { tooltip.hidden = true; return; }
 
@@ -374,52 +388,74 @@ function setPointer(e: PointerEvent): void {
   };
 }
 
+/** Ends the gesture without a result, and hides marker and tooltip. */
 function clearPointer(): void {
   pointer = null;
-  painting = null;
+  gesture = null;
   updateHover();
 }
 
 const pointerTile = (p: { x: number; y: number }): TilePos => ({ x: Math.floor(p.x), y: Math.floor(p.y) });
 
-// One path for mouse, pen and finger. Further fingers are not primary: they belong to the browser's zoom.
+/** Uses the tool on the first tile, if that is still to be done. */
+function buildFirst(g: Gesture): void {
+  if (!g.waiting) return;
+  g.waiting = false;
+  g.built = applyTool(g.tile.x, g.tile.y);
+}
+
+// One path for mouse, pen and finger. A gesture is known by its pointerId, not by isPrimary: that is the
+// first finger on the whole page, which may be the thumb that holds the phone.
 canvas.addEventListener('pointerdown', (e) => {
-  if (!e.isPrimary || e.button !== 0) return;
-  setPointer(e); // a finger sends no move before it touches
-  if (!night) {
-    painting = pointerTile(pointer!);
-    built = applyTool(painting.x, painting.y);
+  if (e.button !== 0) return;
+  if (e.pointerType === 'touch') {
+    fingers.add(e.pointerId);
+    // Two fingers on the garden zoom.
+    if (fingers.size > 1) { clearPointer(); return; }
   }
+  setPointer(e); // a finger sends no move before it touches
+  gesture = {
+    id: e.pointerId, building: !night && tool !== 'inspect', tile: pointerTile(pointer!), waiting: true, built: false,
+    hog: actorAt(pointer!.x, pointer!.y),
+  };
+  if (!pointer!.touch) buildFirst(gesture);
   updateHover();
 });
 canvas.addEventListener('pointermove', (e) => {
-  if (!e.isPrimary) return;
+  // Without a gesture, a mouse or pen still points at things; a finger doesn't.
+  if (gesture ? gesture.id !== e.pointerId : e.pointerType === 'touch') return;
   setPointer(e);
-  if (painting) {
+  // While another mouse button is held, releasing the left one sends no pointerup.
+  if (gesture && !(e.buttons & 1)) gesture = null;
+  if (gesture) {
     const to = pointerTile(pointer!);
-    for (const t of tilesBetween(painting, to)) built = applyTool(t.x, t.y);
-    painting = to;
+    const path = tilesBetween(gesture.tile, to);
+    if (path.length) buildFirst(gesture);
+    for (const t of path) gesture.built = applyTool(t.x, t.y);
+    gesture.tile = to;
   }
   updateHover();
 });
 // A finger always "leaves" when it is lifted; what remains visible then is decided in pointerup.
-canvas.addEventListener('pointerleave', (e) => { if (e.isPrimary && e.pointerType !== 'touch') clearPointer(); });
+canvas.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') clearPointer(); });
 // The browser took over the gesture, to scroll or to zoom.
-canvas.addEventListener('pointercancel', (e) => { if (e.isPrimary) clearPointer(); });
+window.addEventListener('pointercancel', (e) => {
+  fingers.delete(e.pointerId);
+  if (gesture?.id === e.pointerId) clearPointer();
+});
 window.addEventListener('pointerup', (e) => {
-  if (!e.isPrimary) return;
+  fingers.delete(e.pointerId);
+  if (gesture?.id !== e.pointerId) return;
+  buildFirst(gesture);
+  // Chosen on release, so that scrolling the page across the garden doesn't change who is followed.
+  if (night) { selected = gesture.hog; refreshSelected(); }
   // After building, the marked tile goes with the finger. After a tap to look, the tooltip stays.
-  if (pointer?.touch && canvas.classList.contains('building')) clearPointer();
-  painting = null;
+  if (pointer?.touch && gesture.building) clearPointer();
+  gesture = null;
 });
 // A tap anywhere else closes a tooltip that a finger left open.
-window.addEventListener('pointerdown', (e) => { if (pointer?.touch && e.target !== canvas) clearPointer(); });
-// A click rather than pointerdown: scrolling the page across the garden must not change who is followed.
-canvas.addEventListener('click', (e) => {
-  if (!night) return;
-  const p = renderer.toTile(e.clientX, e.clientY);
-  selected = actorAt(p.x, p.y);
-  refreshSelected();
+window.addEventListener('pointerdown', (e) => {
+  if (pointer?.touch && !gesture && e.target !== canvas) clearPointer();
 });
 
 $('startNightBtn').addEventListener('click', startNight);
