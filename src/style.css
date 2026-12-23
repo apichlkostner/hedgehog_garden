@@ -186,7 +186,7 @@ footer { padding: 0 0.75rem 0.75rem; }
   #date { flex: 1 0 calc(100% - 72px); font-size: 0.72rem; line-height: 1.2; }
   #coins { white-space: nowrap; font-size: 0.9rem; }
   header .ghost { min-height: 36px; padding: 0.1rem 0.3rem; font-size: 0.8rem; white-space: nowrap; }
-  header select.ghost { flex: 1; min-width: 0; }
+  header select.ghost { flex: 1; min-width: 64px; }
   #side { grid-area: 2 / 2; width: auto; max-height: none; padding: 6px; }
   footer { grid-area: 3 / 1 / 4 / 3; padding: 0; }
   #tools { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; }
