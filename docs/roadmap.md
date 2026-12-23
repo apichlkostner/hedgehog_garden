@@ -6,7 +6,13 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-Nothing in progress.
+**Several gardens.** A list of named gardens that each save themselves, instead of one saved game. For
+players, and for testing: copy a garden, try something, go back.
+
+1. Storage for several gardens (`saves.ts`).
+2. The window *Gardens*, which replaces *New game*: open, new, rename, duplicate, delete.
+3. Export to a file and import, with a check of the file.
+4. Documentation.
 
 ## Next
 

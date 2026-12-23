@@ -6,14 +6,14 @@ import {
   tileAt, tilesBetween,
 } from './garden';
 import {
-  type HogWeight, type NightReport, RESCUE_NIGHTS, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
-  loadGame, newGame, saveGame,
+  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, insectMultiplier, newGame,
 } from './game';
 import { ADULT_HIBERNATION_WEIGHT, MAX_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hibernationWeight, setNamePool } from './hedgehog';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
 import { type Actor, Night, STEP } from './night';
 import { type Hover, Renderer, describeTile } from './render';
+import { openCurrent, saveGarden } from './saves';
 import type { GameState, ItemType, TilePos } from './types';
 
 /** What the player can buy and place. A ramp is not an item: it lies on a pond tile. */
@@ -29,7 +29,8 @@ const FINGER = 28;
 /** Demo mode for graphics checks. The production build drops it. */
 const demo = import.meta.env.DEV ? openDemo(location.search) : null;
 
-let game: GameState = demo ? demoGame(demo) : loadGame() ?? newGame();
+/** The garden being played, and its id in the list of saved ones. The demo has none. */
+let { id: gardenId, game } = demo ? { id: null, game: demoGame(demo) } : openCurrent();
 let night: Night | null = null;
 let tool: Tool = 'inspect';
 let speed = 1;
@@ -65,9 +66,9 @@ let openReport: NightReport | null = null;
 
 const renderer = new Renderer(canvas);
 
-/** Saves the game, except in the demo, which never touches the player's save. */
+/** Saves the garden, except in the demo, which never touches the player's saves. */
 function persist(): void {
-  if (!demo) saveGame(game);
+  if (gardenId !== null) saveGarden(gardenId, game);
 }
 
 // ---------------------------------------------------------------- log
@@ -471,8 +472,8 @@ $('fullBtn').addEventListener('click', () => {
 });
 $('newGameBtn').addEventListener('click', () => {
   if (!confirm(tr().confirmNewGame)) return;
-  if (!demo) clearSave();
   game = newGame();
+  persist();
   leaveNight();
   $('modal').hidden = true;
   openReport = null;

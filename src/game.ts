@@ -1,4 +1,4 @@
-// Game state, season calendar, end-of-night bookkeeping and save/load.
+// Game state, season calendar, end-of-night bookkeeping and reading saves.
 import { canPlaceRamp, createGarden, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
 import {
   ADULT_WEIGHT, FOOD_ELSEWHERE, MAX_WEIGHT, MIN_WEIGHT, WEANED_WEIGHT, hibernationWeight, newHedgehog, nightlyLoss,
@@ -43,8 +43,6 @@ const WINTER_LOSS = 0.25;
 const DRONE_COST = 15;
 /** How long a rescued hedgehog stays at the rescue centre: a month. */
 export const RESCUE_NIGHTS = NIGHTS_PER_MONTH;
-
-const SAVE_KEY = 'hedgehog-garden-save-v1';
 
 export interface VisitorSummary {
   name: string; ate: number; bowls: number; drank: boolean;
@@ -98,15 +96,10 @@ export const gameDate = (game: GameState): GameDate => ({
   year: game.year, month: monthIndex(game), night: game.night + 1, nights: SEASON_NIGHTS,
 });
 
-export function saveGame(game: GameState): void {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(game)); } catch { /* storage full or disabled */ }
-}
-
-export function loadGame(): GameState | null {
+/** Reads a saved game and brings an old one up to date. Null if it can't be read. Storage is in saves.ts. */
+export function parseGame(text: string): GameState | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const g = JSON.parse(raw) as GameState;
+    const g = JSON.parse(text) as GameState;
     if (!g || g.version !== 1) return null;
     // Saves from before insect populations: that habitat is established, so it is full.
     for (const t of g.garden.tiles) {
@@ -128,10 +121,6 @@ export function loadGame(): GameState | null {
     g.temperature ??= averageTemperature(g); // saves from before temperatures
     return g;
   } catch { return null; }
-}
-
-export function clearSave(): void {
-  try { localStorage.removeItem(SAVE_KEY); } catch { /* storage disabled */ }
 }
 
 /** Residents of a nest that was removed during the day lose their home. */
