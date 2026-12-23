@@ -129,7 +129,7 @@ footer { padding: 0 0.75rem 0.75rem; }
 }
 
 /* Two header rows: title and controls, then date and coins. */
-@media (max-width: 600px) {
+@media (max-width: 820px) {
   header { flex-wrap: wrap; gap: 0.4rem 0.5rem; padding: 0.4rem 0.75rem; }
   header h1 { flex: 1; min-width: 0; font-size: clamp(0.8rem, 3.9vw, 1.05rem); white-space: normal; }
   /* Wide enough to start the second row. */
