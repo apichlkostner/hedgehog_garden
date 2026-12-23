@@ -25,7 +25,7 @@ function fill(): void {
     ...section(m.storage),
     ...section(m.hosting, github),
     ...section(m.mail),
-    ...section(m.rights),
+    ...section(m.rights, m.rights.others),
     paragraph(m.asOf),
   );
 }

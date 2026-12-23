@@ -159,29 +159,30 @@ export const de: Messages = {
   about: {
     maker: {
       heading: 'Wer das Spiel macht',
-      text: `Igelgarten ist ein kostenloses Hobbyprojekt. Verantwortlich für das Spiel und den Datenschutz: ${CONTACT.name}.`,
+      text: `Igelgarten ist ein kostenloses Hobbyprojekt von ${CONTACT.name}.`,
     },
-    contact: 'Kontakt:',
+    contact: 'Fragen, auch zum Datenschutz, gern an:',
     ai: {
       heading: 'Mit KI entwickelt',
-      text: 'Dieses Spiel wurde mit Hilfe von KI (Claude von Anthropic) entwickelt.',
+      text: 'Dieses Spiel wurde mit Hilfe von KI entwickelt. Im Spiel selbst läuft keine KI.',
     },
     storage: {
       heading: 'Die Gärten bleiben im Browser',
-      text: 'Das Spiel speichert die Gärten und die gewählte Sprache in diesem Browser (Local Storage), weil sie sonst nicht erhalten bleiben. Beim ersten Start liest es die Sprache des Browsers, um seine eigene zu wählen. Nichts davon wird an mich oder andere gesendet. Importierte Dateien werden nur im Browser gelesen. Es gibt keine Cookies, keine Werbung und kein Tracking. Die Gärten bleiben gespeichert, bis sie unter „Gärten“ gelöscht werden; das Löschen der Websitedaten im Browser entfernt alles.',
+      text: 'Gärten und gewählte Sprache werden nur in diesem Browser gespeichert und nirgendwohin gesendet. Es gibt keine Cookies, keine Werbung und kein Tracking. Löschen geht unter „Gärten“ oder über die Websitedaten im Browser.',
     },
     hosting: {
       heading: 'Beim Aufruf der Seite',
-      text: 'Die Seite liegt bei GitHub (GitHub B.V., Niederlande, und GitHub, Inc., USA). Beim Öffnen erhält GitHub die IP-Adresse und technische Angaben wie Browser und Uhrzeit und speichert die IP-Adresse aus Sicherheitsgründen. Ich kann diese Protokolle nicht sehen und weiß nicht, wie lange GitHub sie aufbewahrt. Rechtsgrundlage ist das berechtigte Interesse, die Seite zuverlässig und sicher bereitzustellen (Art. 6 Abs. 1 lit. f DSGVO). Daten können in den USA verarbeitet werden; GitHub stützt sich dafür auf das EU-U.S. Data Privacy Framework und auf Standardvertragsklauseln.',
+      text: 'Die Seite liegt bei GitHub. Beim Öffnen speichert GitHub aus Sicherheitsgründen die IP-Adresse, möglicherweise auch in den USA. Ich habe darauf keinen Zugriff. Mehr dazu, auch zur Speicherdauer:',
     },
     githubPrivacy: 'Datenschutzerklärung von GitHub (englisch)',
     mail: {
-      heading: 'Bei Kontakt per E-Mail',
-      text: 'Ich verwende die Adresse und den Inhalt der Nachricht nur, um zu antworten, und lösche beides, wenn es nicht mehr gebraucht wird (Art. 6 Abs. 1 lit. f DSGVO).',
+      heading: 'E-Mails',
+      text: 'Nachrichten verwende ich nur zum Antworten und lösche sie, wenn sie nicht mehr gebraucht werden. Das Postfach liegt bei GMX.',
     },
     rights: {
-      heading: 'Rechte beim Datenschutz',
-      text: 'Es besteht das Recht auf Auskunft über die eigenen Daten, auf Berichtigung, Löschung und Einschränkung der Verarbeitung sowie auf Widerspruch gegen die Verarbeitung. Für die Server-Protokolle ist GitHub zuständig. Außerdem ist eine Beschwerde bei einer Datenschutz-Aufsichtsbehörde möglich.',
+      heading: 'Rechte bei IP-Adressen und E-Mails',
+      text: 'Der Verarbeitung kann jederzeit widersprochen werden, eine kurze Mail genügt. Bei den IP-Adressen geht das am besten direkt bei GitHub.',
+      others: 'Außerdem gibt es ein Recht auf Auskunft, Berichtigung, Löschung und Einschränkung sowie auf Beschwerde bei einer Datenschutzbehörde. Rechtsgrundlage ist das berechtigte Interesse, die Seite sicher bereitzustellen und Mails zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).',
     },
     asOf: 'Stand: Dezember 2026',
   },

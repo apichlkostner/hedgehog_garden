@@ -153,29 +153,31 @@ export const en = {
   about: {
     maker: {
       heading: 'Who made this',
-      text: `Hedgehog Garden is a free hobby project by ${CONTACT.name}, who is also responsible for data protection here.`,
+      text: `Hedgehog Garden is a free hobby project by ${CONTACT.name}.`,
     },
-    contact: 'Contact:',
+    contact: 'Questions, also about privacy, are welcome at:',
     ai: {
       heading: 'Made with AI',
-      text: 'This game was developed with the help of AI (Claude by Anthropic).',
+      text: 'This game was developed with the help of AI. No AI runs in the game itself.',
     },
     storage: {
-      heading: 'Your gardens stay with you',
-      text: 'The game saves your gardens and your language in this browser (local storage), because it can\'t keep them otherwise. On the first start it reads your browser\'s language to choose its own. None of this is sent to me or anyone else. Files you import are only read in your browser. There are no cookies, no ads and no tracking. Your gardens stay until you delete them under “Gardens”; clearing this site\'s data in your browser removes everything.',
+      heading: 'Your gardens stay in your browser',
+      text: 'Your gardens and the language you choose are saved only in this browser and sent nowhere. There are no cookies, no ads and no tracking. You can delete them under “Gardens” or by clearing this site\'s data in your browser.',
     },
     hosting: {
       heading: 'Visiting this page',
-      text: 'The page is hosted by GitHub (GitHub B.V., Netherlands, and GitHub, Inc., USA). When you open it, GitHub receives your IP address and technical details such as the browser and the time, and stores the IP address for security. I can\'t see these logs and don\'t know how long GitHub keeps them. The legal basis is the legitimate interest in delivering the page reliably and securely (Art. 6 (1) (f) GDPR). Data may be processed in the USA; GitHub relies on the EU-U.S. Data Privacy Framework and standard contractual clauses.',
+      text: 'The page is hosted by GitHub. When you open it, GitHub stores your IP address for security, possibly also in the USA. I have no access to it. More about this, including how long it is kept:',
     },
     githubPrivacy: 'GitHub\'s privacy statement',
     mail: {
-      heading: 'If you write to me',
-      text: 'I use your address and message only to answer you, and delete them when they are no longer needed (Art. 6 (1) (f) GDPR).',
+      heading: 'Emails',
+      text: 'I use messages only to answer them, and delete them when they are no longer needed. The mailbox is hosted by GMX.',
     },
     rights: {
-      heading: 'Your rights',
-      text: 'You can ask for access to your data, and for correction, deletion or restriction, and you can object to its use. For the server logs, GitHub is the right contact. You can also complain to a data protection authority.',
+      heading: 'Your rights for IP addresses and emails',
+      /** The right to object stands in a paragraph of its own: Art. 21 (4) GDPR. */
+      text: 'You can object to their use at any time; a short email is enough. For IP addresses, it is best to ask GitHub directly.',
+      others: 'You also have the right to access, correction, deletion and restriction, and to complain to a data protection authority. The legal basis is the legitimate interest in providing the page securely and answering emails (Art. 6 (1) (f) GDPR).',
     },
     /** When the text last changed. */
     asOf: 'As of December 2026',

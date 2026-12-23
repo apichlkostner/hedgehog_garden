@@ -45,11 +45,11 @@ start as many as you like, switch between them, and duplicate one before you try
 it safe or to import it on another device. Opening a garden during a night loses that night.
 
 The game is available in English and German
-(switch in the header; the first start follows the browser language).
+(switch in the header; until you choose one, it follows the browser language).
 
 ## AI and privacy
 
-This game was developed with the help of AI (Claude by Anthropic).
+This game was developed with the help of AI.
 
 The game sends no data and uses no cookies or tracking; gardens and language stay in the browser. The published
 page is hosted by GitHub, which logs visitors' IP addresses. The full text is in the game, under **Contact & privacy** below the log.
