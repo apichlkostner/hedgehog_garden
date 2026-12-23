@@ -3,6 +3,8 @@
 A cozy browser game: by **day** you design a wildlife-friendly garden, by **night**
 you watch hedgehogs visit, forage, drink and, if you're lucky, move in.
 
+**Play it in the browser:** https://apichlkostner.github.io/hedgehog_garden/
+
 ## Run
 
 ```bash
@@ -36,7 +38,7 @@ On a phone, drag a finger to build and use two fingers to zoom (browsers don't z
 a finger scrolls the page and a tap shows what is there. The game is best played with the phone held sideways, in full screen (button next to **New game**; not on iPhones).
 To try it, run `npm run dev -- --host` and open the network address it prints on a phone in the same Wi-Fi.
 
-Progress is saved in `localStorage`. The game is available in English and German
+Progress is saved in the browser (`localStorage`), so every device has its own garden. The game is available in English and German
 (switch in the header; the first start follows the browser language).
 
 ## Documentation
