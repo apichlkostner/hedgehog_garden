@@ -9,6 +9,8 @@ export interface LogMessages {
   newHog: { name: string; sex: 'f' | 'm' };
   visitor: { name: string };
   hogletOut: { name: string };
+  /** A mother leaves the nest, and her young follow her. */
+  familyOut: { mother: string; names: string[] };
   wakesUp: { name: string; item: TileType };
   movedIn: { name: string; item: TileType };
   grownUp: { name: string; weight: number };

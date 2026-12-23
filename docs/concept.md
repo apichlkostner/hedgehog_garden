@@ -80,7 +80,7 @@ every hedgehog it has met, up to a limit.
 | **Visitor** | A hedgehog the garden knows but that has no nest here | May come in through a fence hole; leaves at dawn |
 | **New hedgehog** | Meets the garden for the first time. From September on it is a young one born this year | Comes in through a fence hole |
 | **Resident** | A visitor that came back and moved into a free nest | Wakes up in its nest and always appears |
-| **Hoglet** | Born in a hedgehog house | Lives in its mother's nest until it is heavy enough to leave |
+| **Hoglet** | Born in a hedgehog house | Goes foraging with its mother until 350 g, then alone. Lives in her nest until it weighs 450 g |
 
 A hedgehog's needs are **food** and **water**. Food comes mainly from insects, which live in
 the garden's habitat; feeding stations are a backup that a hungry hedgehog uses when it
@@ -93,6 +93,12 @@ if the night is cold. So its weight levels off by itself, higher the better the 
 **Hoglets.** From June to September, a well-fed female living in a hedgehog house may have a
 litter. Most come in August and September, as in nature. Early hoglets have months to grow, late ones
 must hurry: of those born in September only about half reach 500 g before winter.
+
+**Family walks.** The young move like a small swarm, with their mother as the leader. A litter appears at
+120–160 g, the age of the first walks; the weeks in the nest before that are left out. Small hoglets leave the
+house right after their mother, stay loosely around her, eat what they find and trail behind her on the way
+home. She walks at their pace and waits for them. The heavier a hoglet, the further it strays, and from 350 g
+on it goes out alone. Until then it only drinks where it can't fall in. Below 300 g it also gets her milk.
 
 ## Garden items
 

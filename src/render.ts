@@ -27,6 +27,8 @@ export class Renderer {
   private ctx: Ctx;
   private layer = document.createElement('canvas');
   private pxScale = 1;
+  /** Draws over everything else at night. Only set on the dev server; see debug.ts. */
+  debug: ((ctx: Ctx, night: Night) => void) | null = null;
   /** Where the decorative fireflies live; follows the garden, so set with the static layer. */
   private fireflies: Flier[] = [];
   private butterflies: Flier[] = [];
@@ -161,6 +163,8 @@ export class Renderer {
       }
       drawButterflies(ctx, this.butterflies, time);
     }
+
+    if (night) this.debug?.(ctx, night);
 
     if (hover && hover.ok !== null) {
       ctx.fillStyle = hover.ok ? 'rgba(255,255,255,0.25)' : 'rgba(255,60,60,0.3)';

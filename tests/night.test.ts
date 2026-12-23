@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stockGarden } from '../src/demo';
 import { newGame } from '../src/game';
 import { insectCapacity, parseKey, placeItem, placeRamp, removeItem, tileAt } from '../src/garden';
-import { type Actor, DAWN, type Insect, Night, STEP } from '../src/night';
+import { type Actor, DAWN, type Insect, Night, STEP, leash } from '../src/night';
 import type { Msg } from '../src/messages';
 import type { GameState } from '../src/types';
 import { fixRandom, hog, seedRandom } from './helpers';
@@ -289,5 +289,279 @@ describe('searching for the young of a rescued mother', () => {
     playUntil(night, () => mother.state === 'gone');
     expect(night.drones).toEqual([]);
     expect(events.some((e) => e.key === 'searchYoung')).toBe(false);
+  });
+});
+
+describe('a family walk', () => {
+  const NEST = '16,10';
+  const FIRST = 12; // seconds after dusk that the mother leaves
+
+  /** A mother and hoglets of the given weights in a house. Without a fence hole nobody else comes. */
+  function family(weights: number[], prepare: (game: GameState) => void = () => {}, seed = 1) {
+    seedRandom(seed);
+    const game = newGame();
+    removeItem(game.garden, 0, 10);
+    placeItem(game.garden, 16, 10, 'house');
+    prepare(game);
+    const mum = hog({ name: 'Mum', sex: 'f', weight: 900, nest: NEST });
+    game.hedgehogs.push(mum, ...weights.map((weight, i) =>
+      hog({ name: `H${i}`, weight, hoglet: true, mother: mum.id, nest: NEST })));
+    const events: Msg[] = [];
+    const night = new Night(game, (m) => events.push(m));
+    const [mother, ...young] = night.actors;
+    return { night, mother, young, events };
+  }
+
+  const away = (a: Actor, b: Actor) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  /** The average and the greatest distance to the mother until dawn, over a few seeded nights. */
+  function distances(weight: number) {
+    const all: number[] = [];
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const { night, mother, young } = family([weight, weight], undefined, seed);
+      playUntil(night, () => young.every((y) => y.appeared));
+      while (night.phase < DAWN) {
+        night.update(STEP);
+        for (const y of young) all.push(away(y, mother));
+      }
+    }
+    return { mean: all.reduce((a, b) => a + b, 0) / all.length, max: Math.max(...all) };
+  }
+
+  it('starts together, with one log line', () => {
+    const { night, mother, young, events } = family([200, 250, 300]);
+    playUntil(night, () => young.every((y) => y.appeared));
+    for (const y of young) {
+      expect(y.spawnAt).toBeGreaterThanOrEqual(mother.spawnAt);
+      expect(y.spawnAt).toBeLessThan(mother.spawnAt + 3);
+    }
+    expect(Math.hypot(mother.x - 16.5, mother.y - 10.5)).toBeLessThan(0.1); // she waited until all were out
+    expect(events).toEqual([{ key: 'familyOut', params: { mother: 'Mum', names: ['H0', 'H1', 'H2'] } }]);
+  });
+
+  it('is only for small hoglets: from 350 g on they go out alone', () => {
+    const { night, mother, young: [small, big], events } = family([349, 350]);
+    expect(small.mother).toBe(mother);
+    expect(big.mother).toBeNull();
+    playUntil(night, () => big.appeared && small.appeared);
+    expect(events).toContainEqual({ key: 'familyOut', params: { mother: 'Mum', names: ['H0'] } });
+    expect(events).toContainEqual({ key: 'hogletOut', params: { name: 'H1' } });
+  });
+
+  it('does not happen without the mother', () => {
+    seedRandom(1);
+    const game = newGame();
+    placeItem(game.garden, 16, 10, 'house');
+    const mum = hog({ sex: 'f', nest: NEST, awayNights: 2 });
+    game.hedgehogs.push(mum, hog({ name: 'Alone', weight: 200, hoglet: true, mother: mum.id, nest: NEST }));
+    const events: Msg[] = [];
+    const night = new Night(game, (m) => events.push(m));
+    while (!night.done) night.update(STEP);
+    expect(night.actors[0].mother).toBeNull();
+    expect(events).toContainEqual({ key: 'hogletOut', params: { name: 'Alone' } });
+  });
+
+  it('keeps hoglets near their mother, the light ones closer than the heavy ones', () => {
+    const light = distances(200), heavy = distances(340);
+    expect(light.mean).toBeLessThan(leash(200));
+    expect(light.max).toBeLessThan(leash(200) + 4);
+    expect(heavy.max).toBeLessThan(leash(340) + 4);
+    expect(heavy.mean).toBeGreaterThan(light.mean + 0.5);
+  });
+
+  it('sets off together: a hoglet follows a walking mother sooner than a resting one', () => {
+    const { night, mother, young: [y] } = family([200]);
+    playUntil(night, () => y.appeared);
+    /** What the hoglet does next, 3 tiles from her: within its leash, but only just. */
+    const next = (path: [number, number][]) => {
+      Object.assign(mother, { x: 16.5, y: 13.5, timer: path.length ? 0 : 5, state: path.length ? 'wander' : 'sniff', path });
+      Object.assign(y, { x: 19.5, y: 13.5, timer: 0, state: 'idle', path: [], hunger: 0 });
+      night.update(STEP);
+      return y.state;
+    };
+    expect(leash(200)).toBeGreaterThan(3);
+    expect(next([])).not.toBe('follow');
+    expect(next([[10.5, 13.5]])).toBe('follow');
+  });
+
+  it('is a group: the hoglets stay close to each other', () => {
+    let near = 0, all = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const { night, young } = family([150, 150, 150], undefined, seed);
+      playUntil(night, () => young.every((y) => y.appeared));
+      while (night.phase < DAWN) {
+        night.update(STEP);
+        for (const y of young) {
+          all++;
+          if (young.every((o) => away(y, o) < 4)) near++;
+        }
+      }
+    }
+    expect(near / all).toBeGreaterThan(0.9);
+  });
+
+  it('makes room: hoglets on the same spot step apart, also from their mother', () => {
+    const { night, mother, young } = family([150, 150, 150]);
+    playUntil(night, () => young.every((y) => y.appeared));
+    // All on one spot, looking the same way and standing still.
+    for (const a of [mother, ...young]) Object.assign(a, { x: 12.5, y: 12.5, facing: 0, state: 'sniff', timer: 5, path: [] });
+    const until = night.t + 3;
+    playUntil(night, () => night.t >= until);
+    const [a, b, c] = young;
+    for (const [p, q] of [[a, b], [a, c], [b, c]]) expect(away(p, q)).toBeGreaterThan(0.5);
+    for (const y of young) expect(away(y, mother)).toBeGreaterThan(0.8);
+  });
+
+  it('does not push a hoglet into a pond', () => {
+    const { night, mother, young: [y] } = family([150], (game) => { placeItem(game.garden, 13, 12, 'pond'); });
+    playUntil(night, () => y.appeared);
+    Object.assign(mother, { x: 12.5, y: 12.5, state: 'sniff', timer: 5, path: [] });
+    Object.assign(y, { x: 12.95, y: 12.5, state: 'sniff', timer: 5, path: [] });
+    const until = night.t + 3;
+    playUntil(night, () => night.t >= until);
+    expect(y.x).toBeLessThan(13);
+  });
+
+  it('waits for a hoglet that is far behind, which then catches up', () => {
+    const { night, mother, young: [y] } = family([200]);
+    playUntil(night, () => y.appeared && mother.state === 'wander');
+    Object.assign(y, { x: 3.5, y: 3.5, path: [], timer: 0, state: 'idle' });
+    playUntil(night, () => mother.path.length === 0); // she finishes the way she is on
+    const { x, y: my } = mother;
+    playUntil(night, () => away(y, mother) < leash(200) + 2);
+    expect([mother.x, mother.y]).toEqual([x, my]);
+    playUntil(night, () => mother.path.length > 0);
+    expect(night.phase).toBeLessThan(DAWN);
+  });
+
+  it('lets a hoglet eat what it finds on the way', () => {
+    const { night, mother, young: [y] } = family([300]);
+    playUntil(night, () => y.appeared && y.state === 'follow');
+    night.insects = [];
+    Object.assign(mother, { x: 20.5, y: 12.5, hunger: 0, timer: 5, state: 'sniff', path: [] });
+    Object.assign(y, { x: 14.5, y: 12.5, path: [[15.5, 12.5]] }); // behind, and following
+    const home = { x: 0, y: 0, t: tileAt(night.g, 5, 5)!, capacity: 0, insects: 0 };
+    expect(away(y, mother)).toBeGreaterThan(leash(300)); // too far to smell what lies at her feet
+    night.insects.push({
+      x: (mother.x + y.x) / 2, y: (mother.y + y.y) / 2, home, kind: 'worm', age: 0, life: 99, dead: false, claimed: null, phase: 0,
+    });
+    Object.assign(y, { hunger: 0.9, thinkT: 0 });
+    night.update(STEP);
+    expect(y).toMatchObject({ state: 'toInsect', insect: night.insects[0] });
+  });
+
+  it('goes home behind the mother: the hoglets go in after her', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const { night, mother, young } = family([200, 340], undefined, seed);
+      playUntil(night, () => mother.state === 'toNest');
+      while (mother.state === 'toNest') {
+        for (const y of young) expect(y.state).toBe('follow');
+        night.update(STEP);
+      }
+      expect(mother.state).toBe('sleeping');
+      for (const y of young) expect(away(y, mother)).toBeLessThan(leash(y.rec.weight) + 1);
+      playUntil(night, () => young.every((y) => y.state === 'sleeping'));
+      expect(night.done).toBe(false);
+    }
+  });
+
+  it('lets a hoglet that is far behind finish its hunt before it follows on', () => {
+    const { night, mother, young: [y] } = family([200]);
+    playUntil(night, () => y.appeared);
+    const insect: Insect = {
+      x: 16.5, y: 12.5, home: { x: 16, y: 12, t: tileAt(night.g, 16, 12)!, capacity: 0, insects: 0 },
+      kind: 'worm', age: 0, life: 99, dead: false, claimed: null, phase: 0,
+    };
+    night.insects = [insect];
+    // The insect lies within the leash around her, the hoglet is still well outside.
+    Object.assign(mother, { x: 19.5, y: 12.5, hunger: 0, timer: 20, state: 'sniff', path: [] });
+    Object.assign(y, { x: 12.5, y: 12.5, hunger: 0.9, state: 'follow', path: [[13.5, 12.5]], timer: 0, thinkT: 0 });
+    night.update(STEP);
+    expect(y.state).toBe('toInsect');
+    playUntil(night, () => y.state !== 'toInsect');
+    expect(y).toMatchObject({ state: 'eat', ate: 1 });
+  });
+
+  it('lets a hoglet give up an insect when its mother has moved on', () => {
+    const { night, mother, young: [y] } = family([200]);
+    playUntil(night, () => y.appeared);
+    const insect: Insect = {
+      x: 12.5, y: 12.5, home: { x: 12, y: 12, t: tileAt(night.g, 12, 12)!, capacity: 0, insects: 0 },
+      kind: 'worm', age: 0, life: 99, dead: false, claimed: y, phase: 0,
+    };
+    night.insects = [insect];
+    Object.assign(mother, { x: 20.5, y: 12.5, hunger: 0, timer: 20, state: 'sniff', path: [] });
+    // Still near her: it may fetch the insect. Too far away as well: it follows.
+    Object.assign(y, { x: 17.5, y: 12.5, state: 'toInsect', insect, path: [[12.5, 12.5]], timer: 0, thinkT: 0 });
+    night.update(STEP);
+    expect(y).toMatchObject({ state: 'toInsect', insect });
+    Object.assign(y, { x: 15.5, thinkT: 0 });
+    night.update(STEP);
+    expect(y).toMatchObject({ state: 'follow', insect: null });
+    expect(insect.claimed).toBeNull();
+  });
+
+  it('ends together in the nest', () => {
+    const { night, mother, young } = family([200, 340]);
+    while (!night.done) night.update(STEP);
+    for (const a of [mother, ...young]) {
+      expect(a).toMatchObject({ state: 'sleeping', x: 16.5, y: 10.5 });
+    }
+  });
+
+  describe('at a pond without a ramp', () => {
+    /** Everybody is thirsty next to a pond. */
+    function thirsty(weight: number) {
+      const f = family([weight], (game) => { placeItem(game.garden, 18, 10, 'pond'); });
+      for (const a of f.night.actors) Object.assign(a, { spawnAt: FIRST, hunger: 0 });
+      f.mother.thirst = 0;
+      f.young[0].thirst = 1;
+      return f;
+    }
+
+    it('a small hoglet drinks from a dish instead, also when it is out alone', () => {
+      for (const alone of [false, true]) {
+        const f = family([200], (game) => {
+          placeItem(game.garden, 18, 10, 'pond');
+          placeItem(game.garden, 16, 12, 'water');
+        });
+        for (const a of f.night.actors) Object.assign(a, { spawnAt: FIRST, hunger: 0, thirst: 1 });
+        const [y] = f.young;
+        if (alone) { y.mother = null; f.mother.young = []; }
+        playUntil(f.night, () => y.state === 'drink');
+        expect([Math.floor(y.x), Math.floor(y.y)]).toEqual([16, 12]);
+      }
+    });
+
+    it('a small hoglet does not drink there, so it cannot fall in', () => {
+      const { night, young: [y] } = thirsty(349);
+      while (!night.done) {
+        night.update(STEP);
+        expect(y.state).not.toBe('toWater');
+      }
+      expect(y).toMatchObject({ drank: false, rescued: null });
+    });
+
+    it('one that goes out alone does, and can', () => {
+      const { night, young: [y] } = thirsty(350);
+      playUntil(night, () => y.state === 'toWater');
+      drink(night, y, 0);
+      expect(y).toMatchObject({ state: 'inPond', rescued: 'pond' });
+    });
+
+    it('the young stay near while their mother waits for the drone, then the search begins', () => {
+      const { night, mother, young: [y] } = thirsty(200);
+      mother.thirst = 1;
+      playUntil(night, () => mother.state === 'toWater');
+      drink(night, mother, 0);
+      expect(mother.state).toBe('inPond');
+      playUntil(night, () => y.path.length === 0 && y.state === 'sniff');
+      const spot = [y.x, y.y];
+      playUntil(night, () => mother.state === 'gone');
+      expect(Math.hypot(y.x - spot[0], y.y - spot[1])).toBeLessThan(0.1); // one step on its way home
+      expect(night.drones).toHaveLength(1);
+      playUntil(night, () => y.state === 'gone');
+      expect(y.rescued).toBe('nest');
+    });
   });
 });

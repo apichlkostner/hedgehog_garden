@@ -89,7 +89,7 @@ Other studies of winter survival are more hopeful: 66 % in southern Sweden and 8
 | Birth | 12–25 g, blind and deaf, about 100 white spines [9] |
 | From 2 weeks | Eyes and ears open [9] |
 | 3 weeks | Milk teeth [9] |
-| About 25 days | First trips out of the nest, first solid food [9] |
+| About 25 days | First trips out of the nest, first solid food [9]. About 100–130 g at 3 weeks and 140–180 g at 4 weeks, but it varies a lot [50] |
 | 6 weeks | Weaned and independent [9], at about 300 g [12] |
 
 **Disturbed nests.** Within the first days after birth a disturbed mother may desert or even eat her
@@ -260,7 +260,7 @@ As of December 2026.
 | Litters | June to September, about 70 % of the young from August on; 2–4 young | Months fit Germany, where it is about 80 %; 4–5 young on average |
 | Place of birth | Only in a hedgehog house | Any good, undisturbed nest |
 | Hoglets leave | At 450 g | At 6 weeks, about 300 g |
-| Mother and young | Hoglets go out alone and find their own food from the first night. If the mother is rescued, they are all fetched too | She nurses them for about 6 weeks, up to about 300 g, and takes them foraging for the last 10 days or so. After that they manage alone |
+| Mother and young | She nurses them up to 300 g. They forage with her from their first night up to 350 g, which takes about 3 game nights, then alone. A litter appears at 120–160 g; the weeks before are left out. If the mother is rescued, they are all fetched too | She nurses them for about 6 weeks, up to about 300 g, and takes them foraging for the last 10 days or so. After that they manage alone |
 | Father | Not modelled | Right: he takes no part |
 | Prey | Worms, beetles, caterpillars, slugs, woodlice, earwigs | Mostly fits. Woodlice are rarely eaten; millipedes are common prey and missing. Slugs are eaten by most, amount uncertain |
 | Fence hole | 13 cm | Fits |
@@ -342,3 +342,4 @@ study in [44]; the summary page only for [21].
 47. [Metabolism and thermoregulation in the eastern hedgehog](https://link.springer.com/article/10.1007/BF00714589) (abstract only)
 48. Wikipedia: [Fürstenzell](https://en.wikipedia.org/wiki/F%C3%BCrstenzell) (average daily minimum 1991–2020, from the World Meteorological Organization)
 49. Hedgehog Street: [Hoglets](https://www.hedgehogstreet.org/about-hedgehogs/hoglets/) and [The hedgehog lifecycle](https://www.hedgehogstreet.org/hedgehog-lifecycle/)
+50. Igelstation Heiden: [Der Jungigel](https://www.igelstation-heiden.ch/der_igel/der_jungigel) (weight by age; first regular trips at about 3.5 weeks; read on 23 December 2026)

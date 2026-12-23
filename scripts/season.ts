@@ -82,9 +82,13 @@ function hogLogs(before: { rec: HedgehogRecord; during: HedgehogRecord }[], seas
   }));
 }
 
-/** Plays one season (24 nights) from a new game, with Math.random seeded. `onNight` is called after each night. */
+/**
+ * Plays one season (24 nights) from a new game, with Math.random seeded. `onNight` is called after each
+ * night, `onStep` after each update of a night, for what happens in between. It must not change anything.
+ */
 export function runSeason(
   seed: number, setup: (game: GameState) => void = () => {}, onNight?: (log: NightLog) => void,
+  onStep?: (night: Night) => void,
 ): SeasonResult {
   return withSeed(seed, () => {
     const game = newGame();
@@ -98,7 +102,10 @@ export function runSeason(
       fill.push(insectFill(game));
       const firstMessage = messages.length;
       const night = new Night(game, (m) => messages.push(m), insectMultiplier(game));
-      while (!night.done) night.update(STEP);
+      while (!night.done) {
+        night.update(STEP);
+        onStep?.(night);
+      }
       // Copied before endNight(): in November it also plays the winter, which resets the flags
       // and removes hedgehogs that are too light.
       const before = game.hedgehogs.map((rec) => ({ rec, during: { ...rec } }));

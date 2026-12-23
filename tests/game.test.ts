@@ -34,11 +34,11 @@ describe('endNight: weight', () => {
     expect(heavy.last!.delta).toBeLessThan(0);
   });
 
-  it('keeps weight between 150 g and 1500 g', () => {
-    const fat = hog({ weight: 1495 }), thin = hog({ weight: 155 });
+  it('keeps weight between 100 g and 1500 g', () => {
+    const fat = hog({ weight: 1495 }), thin = hog({ weight: 105 });
     endNight(at(10, fat, thin), fakeNight([[fat, { ate: 10 }], [thin, {}]]));
     expect(fat.weight).toBe(1500);
-    expect(thin.weight).toBe(150);
+    expect(thin.weight).toBe(100);
   });
 
   it('keeps an absent hedgehog of 800 g within 10 g on a night of 10 °C and clears its last visit', () => {
@@ -57,6 +57,17 @@ describe('endNight: weight', () => {
     endNight(at(10, light, heavy), fakeNight([]));
     expect(light.weight).toBeGreaterThan(400);
     expect(heavy.weight).toBeLessThan(1300);
+  });
+
+  it('gives a hoglet below 300 g milk, if its mother is there', () => {
+    const mum = hog({ sex: 'f', weight: 900 });
+    const [nursed, weaned, alone] = [[299, mum.id], [300, mum.id], [299, 1]].map(([weight, mother]) =>
+      hog({ weight, mother, hoglet: true, bornThisYear: true, nest: '8,8' }));
+    endNight(at(10, mum, nursed, weaned, alone), fakeNight([[mum, {}], [nursed, {}], [weaned, {}], [alone, {}]]));
+    const loss = Math.round(nightlyLoss(299, 10));
+    expect(nursed.last!.delta).toBe(85 - loss);
+    expect(alone.last!.delta).toBe(-loss);
+    expect(weaned.last!.delta).toBeLessThan(0);
   });
 
   it('lets a hoglet that reaches 450 g grow up and leave the nest', () => {
@@ -275,14 +286,14 @@ describe('endNight: litters', () => {
   }
 
   it('gives a well-fed mother in a house a litter in August', () => {
-    fixRandom(0); // litter check passes; 2 hoglets of 180 g
+    fixRandom(0); // litter check passes; 2 hoglets of 120 g
     const { game, mum } = august();
     const report = endNight(game, fakeNight([[mum, { ate: 4 }]])); // 100 g eaten, 90 g burned
     expect(mum).toMatchObject({ hadLitter: true, weight: 1000 + 10 - 120 });
     const hoglets = game.hedgehogs.filter((h) => h.mother === mum.id);
     expect(hoglets).toHaveLength(2);
     for (const h of hoglets) {
-      expect(h).toMatchObject({ hoglet: true, bornThisYear: true, nest: '8,14', weight: 180 });
+      expect(h).toMatchObject({ hoglet: true, bornThisYear: true, nest: '8,14', weight: 120 });
     }
     expect(report.lines).toContainEqual({ key: 'litter', params: { mother: mum.name, names: hoglets.map((h) => h.name) } });
   });

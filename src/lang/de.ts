@@ -51,6 +51,7 @@ const log: LogTexts = {
   newHog: (p) => `🦔 Ein neuer Igel ist durch den Zaun geschlüpft. Wir nennen ${p.sex === 'f' ? 'sie' : 'ihn'} ${p.name}.`,
   visitor: (p) => `🦔 ${p.name} kommt wieder zu Besuch.`,
   hogletOut: (p) => `🍼 Igelbaby ${p.name} tapst aus dem Nest.`,
+  familyOut: (p) => `🍼 ${p.mother} führt ${list(p.names)} hinaus in den Garten.`,
   wakesUp: (p) => `🌙 ${p.name} wacht ${inThe(p.item)} auf.`,
   movedIn: (p) => `🏡 ${p.name} ist in ${yourAcc(p.item)} eingezogen!`,
   grownUp: (p) => `🎓 ${p.name} ist erwachsen (${p.weight} g) und hat das Nest verlassen.`,
@@ -99,7 +100,7 @@ export const de: Messages = {
   states: {
     waiting: 'noch nicht da', idle: 'schaut sich um', wander: 'erkundet', sniff: 'schnuppert',
     toInsect: 'jagt einen Happen', eat: 'frisst', toFood: 'läuft zur Futterstelle', feed: 'an der Futterstelle',
-    toWater: 'geht trinken', drink: 'trinkt', toNest: 'geht schlafen', toHole: 'macht sich auf den Weg',
+    toWater: 'geht trinken', drink: 'trinkt', follow: 'folgt der Mutter', toNest: 'geht schlafen', toHole: 'macht sich auf den Weg',
     sleeping: 'schläft', gone: 'hat den Garten verlassen',
     inPond: 'im Teich, wartet auf die Drohne', airlift: 'fliegt zur Igelstation', curledUp: 'eingerollt, wartet',
   },

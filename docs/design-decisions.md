@@ -243,6 +243,21 @@ evening can be played again.
 **Cost.** A snapshot must be made before trying something, not after. A file can come from anybody, so an
 import needs a check that has to follow every change of the data's shape (`isSound()` in `saves.ts`).
 
+## 17. Families kept together by a leash, and milk to make up for it
+
+**Decision.** A small hoglet decides like any hedgehog, but only among goals near its mother. The distance
+grows with its weight, and from 350 g on it goes out alone. Below 300 g it gains a fixed amount of milk.
+
+**Why.** One limit on the existing AI gives a loose group without a second AI for families, and nothing has
+to be saved. Two rules make it look like a swarm with a leader, as in videos of real families: the young set
+off when she does, and prefer spots near each other. Full flocking (matching speed and direction) would be
+more code, and suits birds better than animals that stop to sniff. A family searches one small area, though: without any help only about one in ten young reached
+500 g. Looser leashes and a mother who leaves insects to them brought that to half at most, and left her
+almost nothing. Milk is what nature does, and following until 450 g needed much more of it.
+
+**Cost.** The amount of milk is tuned, not measured. More milk also makes them grow faster, so they walk with
+their mother for fewer nights.
+
 ---
 
 ## Known limitations
