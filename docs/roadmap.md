@@ -61,6 +61,14 @@ Undecided. No order, no promise.
   UI. Later, gather the tuning values into one `Rules` object, store the mode in
   `GameState` (old saves load as simulation mode) and pass it to `Night` and `endNight()`.
 
+### Phones and tablets
+
+- **Camera.** Zoom and pan the garden with two fingers, done by the game instead of the browser, which
+  doesn't zoom in full screen. Only the garden grows, the tools stay in place, and the game becomes
+  playable with the phone held upright (tiles are only about 11 px there). At night the view could follow
+  the chosen hedgehog. Needs a camera in `render.ts` (`toTile()`, and redrawing the cached layer per zoom
+  level) and two-finger gestures in `main.ts`.
+
 ### Graphics
 
 - **Hedgehogs under cover.** At night, hide hedgehogs partly under shrubs and leaf piles,

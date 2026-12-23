@@ -307,8 +307,10 @@ the same seed, so a change to the grass doesn't change how a shrub looks.
   `tilesBetween()` (`garden.ts`) fills in the tiles that a fast movement skips.
 - Whether a finger builds or scrolls the page is up to the browser, through `touch-action` in
   `style.css`. `refreshTools()` sets the canvas class `building` while a tool is active: then one finger
-  builds and two zoom. Otherwise the finger scrolls, and the browser ends the gesture with
-  `pointercancel`.
+  builds and two zoom, except in full screen, where browsers don't zoom. Otherwise the finger scrolls. When
+  the browser takes over, it ends the gesture with `pointercancel`.
+- `main.ts` follows one `Gesture` at a time, from press to release, by its `pointerId`. A finger's first tile
+  is built when the finger moves on or lifts, because it could be the start of a zoom.
 - `style.css` has four layouts: garden beside the panel (desktop), garden above the panel (narrow windows,
   the page scrolls), and for phones an upright one, with the tools in a row to swipe, and a sideways one,
   where garden, header and panel share one screen in a grid. `--reserved` is the height each leaves free around the garden;
