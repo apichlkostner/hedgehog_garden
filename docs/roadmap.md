@@ -6,13 +6,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**Playing on a phone.** The whole garden stays visible, and one finger paints like the mouse.
-
-1. Header in two rows, layout for phones held upright and sideways, larger buttons for fingers.
-2. The garden fits any screen width, and uses the full height where the page scrolls.
-3. Pointer events instead of mouse events; dragging builds a row without gaps.
-4. The tooltip appears above the finger.
-5. Tests and docs.
+Nothing in progress.
 
 ## Next
 
@@ -130,3 +124,5 @@ Undecided. No order, no promise.
   800 g for adults, a quarter lost over the winter, and most litters in August and September.
 - 2026-12-23: Simulation data for plots: `npm run sim:csv` writes one row per night and one per
   hedgehog and night as CSV files.
+- 2026-12-23: Playing on a phone: a header in two rows, a garden that fits the screen upright and
+  sideways, building by dragging a finger, and tooltips above the finger.

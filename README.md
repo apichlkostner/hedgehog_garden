@@ -32,6 +32,10 @@ npm run sim:csv    # the same seasons night by night, as CSV files for plotting
   Well-fed mothers (≥ 800 g) in a hedgehog house can have **hoglets** from June to September,
   mostly in the last two months.
 
+On a phone, drag a finger to build and use two fingers to zoom. With **Look** selected, and at night,
+a finger scrolls the page and a tap shows what is there. Held sideways, the garden is larger.
+To try it, run `npm run dev -- --host` and open the network address it prints on a phone in the same Wi-Fi.
+
 Progress is saved in `localStorage`. The game is available in English and German
 (switch in the header; the first start follows the browser language).
 

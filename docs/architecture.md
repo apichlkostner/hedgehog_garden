@@ -87,7 +87,7 @@ are drawn.
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
 | `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep&family` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
-| `main.ts` | Builds the side panel, handles mouse input and buttons, runs the main loop |
+| `main.ts` | Builds the side panel, handles input (mouse, pen and finger) and buttons, runs the main loop |
 
 ## State: records and actors
 
@@ -299,7 +299,18 @@ the same seed, so a change to the grass doesn't change how a shrub looks.
   centre is `x + 0.5`. Actors and insects have float positions; `Math.floor()` gives the tile.
 - **Pixels** appear only in `render.ts` and the art files. One tile is `TILE = 24` logical pixels; the
   renderer scales this to the window size and the device pixel ratio.
-  `Renderer.toTile()` converts a mouse position back to tile units.
+  `Renderer.toTile()` converts a screen position back to tile units.
+
+## Input and small screens
+
+- The garden takes **pointer events**, one path for mouse, pen and finger. While a tool is dragged,
+  `tilesBetween()` (`garden.ts`) fills in the tiles that a fast movement skips.
+- Whether a finger builds or scrolls the page is up to the browser, through `touch-action` in
+  `style.css`. `refreshTools()` sets the canvas class `building` while a tool is active: then one finger
+  builds and two zoom. Otherwise the finger scrolls, and the browser ends the gesture with
+  `pointercancel`.
+- In narrow or low windows the garden stands above the panel and the page scrolls. The media query
+  exists twice, in `style.css` and as `STACKED` in `render.ts`, which sizes the canvas: change both.
 - Positions in saved data (a hedgehog's nest) are stored as a string key `"x,y"`
   (`key()` and `parseKey()` in `garden.ts`).
 
