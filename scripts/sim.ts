@@ -3,6 +3,8 @@
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
 import { stockGarden } from '../src/demo';
 import { type HogWeight, NIGHTS_PER_MONTH } from '../src/game';
+import type { GameState } from '../src/types';
+import { type FamilyFigures, familyRecorder } from './family';
 import { runSeason, SETTLED_NIGHT, type SeasonResult } from './season';
 
 // Node global; declared here instead of adding @types/node, which would also leak into src/.
@@ -11,6 +13,14 @@ declare const process: { argv: string[] };
 const seeds = Number(process.argv[2] ?? 10);
 if (!Number.isInteger(seeds) || seeds < 1) throw new Error(`seeds must be a positive integer, got ${process.argv[2]}`);
 
+interface Result extends SeasonResult { family: FamilyFigures }
+
+function play(seed: number, setup?: (game: GameState) => void): Result {
+  const { onStep, figures } = familyRecorder();
+  const result = runSeason(seed, setup, undefined, onStep);
+  return { ...result, family: figures() };
+}
+
 /** Those on the list that were born this season. */
 const young = (r: SeasonResult, hogs: HogWeight[]) => hogs.filter((h) => r.born.some((b) => b.name === h.name));
 /** November weights of this season's young; empty in a season without a litter. */
@@ -18,7 +28,7 @@ const youngWeights = (r: SeasonResult) =>
   young(r, [...r.season.ready, ...r.season.wintering, ...r.season.rescued]).map((h) => h.weight);
 const AUGUST = 4 * NIGHTS_PER_MONTH;
 
-const metrics: [string, (r: SeasonResult) => number][] = [
+const metrics: [string, (r: Result) => number][] = [
   ['visits', (r) => r.visits],
   ['ready to hibernate', (r) => r.season.ready.length],
   ['wintering at centre', (r) => r.season.wintering.length],
@@ -32,18 +42,22 @@ const metrics: [string, (r: SeasonResult) => number][] = [
   ['avg weight ready (g)', (r) => avg(r.season.ready.map((h) => h.weight))],
   ['avg weight young (g)', (r) => avg(youngWeights(r))],
   ['heaviest young (g)', (r) => Math.max(...youngWeights(r))],
+  ['hoglet to mother (tiles)', (r) => r.family.toMother],
+  ['  to next sibling', (r) => r.family.toNearestSibling],
+  ['  siblings together (%)', (r) => 100 * r.family.together],
+  ['  overlapping (%)', (r) => 100 * r.family.overlapping],
   ['insects, average (%)', (r) => 100 * avg(r.insectFill)],
   ['lowest from June (%)', (r) => 100 * Math.min(...r.insectFill.slice(SETTLED_NIGHT))],
 ];
 
-const gardens: [string, SeasonResult[]][] = [
-  ['bare', range(seeds).map((s) => runSeason(s))],
-  ['stocked', range(seeds).map((s) => runSeason(s, stockGarden))],
-  ['stocked, steep pond', range(seeds).map((s) => runSeason(s, (game) => stockGarden(game, false)))],
+const gardens: [string, Result[]][] = [
+  ['bare', range(seeds).map((s) => play(s))],
+  ['stocked', range(seeds).map((s) => play(s, stockGarden))],
+  ['stocked, steep pond', range(seeds).map((s) => play(s, (game) => stockGarden(game, false)))],
 ];
 
 console.log(`Season averages over ${seeds} seeds (min–max in brackets)\n`);
-const col = 22;
+const col = 24;
 console.log(''.padEnd(col) + gardens.map(([name]) => name.padStart(col)).join(''));
 for (const [label, f] of metrics) {
   const cells = gardens.map(([, rs]) => {

@@ -1,6 +1,7 @@
 // UI wiring and the main loop: day (building) and night (simulation) phases.
 import './style.css';
 import { aboutOpen, setupAbout } from './about-window';
+import { drawDebug } from './debug';
 import { demoGame, openDemo, withSeed } from './demo';
 import {
   ITEMS, type PlaceCheck, RAMP, canPlace, canPlaceRamp, isItem, parseKey, placeItem, placeRamp, removeItem, removeRamp,
@@ -38,7 +39,7 @@ let tool: Tool = 'inspect';
 let speed = 1;
 /** Simulation time not yet stepped, in seconds (see frame()). */
 let acc = 0;
-/** The demo opens as a still picture: no simulation, animations stopped. Playing on ends it. */
+/** No simulation, animations stopped: how the demo opens, or paused with a debug key. Playing on ends it. */
 let frozen = demo !== null;
 let hover: Hover | null = null;
 /** Where the mouse, pen or finger is: in tiles, and in pixels within #view, which scrolls with the page. */
@@ -532,6 +533,25 @@ $('gardensBtn').hidden = demo !== null; // the demo never touches the player's s
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !windowOpen()) { tool = 'inspect'; refreshTools(); }
 });
+
+// Debugging on the dev server; the production build drops it. D shows or hides the debug view (?debug
+// starts with it), P pauses and plays on, N pauses and runs a single step of the simulation.
+if (import.meta.env.DEV) {
+  const toggleDebug = () => { renderer.debug = renderer.debug ? null : drawDebug; };
+  if (new URLSearchParams(location.search).has('debug')) toggleDebug();
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || windowOpen()) return;
+    if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
+    const key = e.key.toLowerCase();
+    if (key === 'd') toggleDebug();
+    else if (key === 'p') frozen = !frozen;
+    else if (key === 'n' && night) {
+      frozen = true;
+      acc = STEP; // frame() runs it
+      uiTimer = 0;
+    }
+  });
+}
 
 // ---------------------------------------------------------------- language
 

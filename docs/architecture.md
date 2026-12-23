@@ -17,7 +17,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
 | **Simulation and rules** | `night.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, `hedgehog-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
+| **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, `debug.ts`, `hedgehog-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
 (see *Verifying* in `CLAUDE.md`). The one exception is `saves.ts`,
@@ -98,6 +98,8 @@ are drawn.
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
+| `debug.ts` | Debug view, dev server only: draws goals, states and leashes over the night. `main.ts` hands it to the renderer |
+| `family.ts` | `measureFamily()`: the distances within a family, read by `debug.ts` and `npm run sim` |
 | `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep&family` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
 | `main.ts` | Builds the side panel, handles input (mouse, pen and finger) and buttons, runs the main loop |
 
@@ -310,7 +312,7 @@ the same seed, so a change to the grass doesn't change how a shrub looks.
 
 - The simulation works in **tile units** as floats. Tile `(x, y)` covers `x … x+1`, and its
   centre is `x + 0.5`. Actors and insects have float positions; `Math.floor()` gives the tile.
-- **Pixels** appear only in `render.ts` and the art files. One tile is `TILE = 24` logical pixels; the
+- **Pixels** appear only in `render.ts`, `debug.ts` and the art files. One tile is `TILE = 24` logical pixels; the
   renderer scales this to the window size and the device pixel ratio.
   `Renderer.toTile()` converts a screen position back to tile units.
 

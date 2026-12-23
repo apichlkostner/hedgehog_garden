@@ -71,6 +71,25 @@ that is the same on every load. Your saved gardens are not touched.
 | `http://localhost:5173/?demo&steep` | The pond without its ramp (also works with `night` and `seed`) |
 | `http://localhost:5173/?demo&family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets (also works with `night` and `seed`). With `&night=0.2` the family is out foraging |
 
+## Debug view
+
+On the dev server you can look into a running night, in your own garden and in the demo. Add `debug` to the
+address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or use the keys:
+
+| Key | Does |
+| --- | --- |
+| `D` | Shows or hides the debug view |
+| `P` | Pauses the night and plays on |
+| `N` | Pauses, then runs a single step (1/20 s) each time. Hold it for slow motion |
+
+- **Lines** lead to where a hedgehog is going, with a dot at the goal. The word next to it is its state.
+- **Circles** around a mother show how far each of her hoglets may stray, in the hoglet's colour. A dashed circle
+  appears while she walks: from there on the hoglet follows. A circle turns red when its hoglet is too far away.
+- **The table** has a line per hoglet: its state, its distance to the mother / the distance from which it follows,
+  and to the nearest sibling. The line is red while it overlaps with a sibling.
+
+`npm run sim` prints the same distances as averages over whole seasons.
+
 ## Code layout
 
 | File | Purpose |
@@ -90,6 +109,8 @@ that is the same on every load. Your saved gardens are not touched.
 | `src/insects-art.ts` | How insects and butterflies look |
 | `src/drone-art.ts` | How the rescue drone looks |
 | `src/hedgehog-art.ts` | Sprites drawn in code once and cached (the hedgehog) |
+| `src/debug.ts` | The debug view of a night (dev server only) |
+| `src/family.ts` | Measures how a family moves, for the debug view and `npm run sim` |
 | `src/draw.ts` | Small drawing helpers shared by the files above |
 | `src/messages.ts` | Language-free log messages (key + parameters) |
 | `src/i18n.ts` | Language selection, `tr()` and message formatting |
@@ -97,6 +118,7 @@ that is the same on every load. Your saved gardens are not touched.
 | `src/demo.ts` | Demo mode for graphics checks, the stocked garden and seeded randomness |
 | `src/main.ts` | UI wiring and main loop |
 | `tests/*.test.ts` | Vitest tests; `helpers.ts` has test builders and random stubs |
+| `scripts/family.ts` | Averages those figures over a season |
 | `scripts/season.ts` | Runs seeded seasons in Node (used by tests, `npm run sim` and `npm run sim:csv`) |
 | `scripts/sim.ts` | Balance report printed by `npm run sim` |
 | `scripts/export.ts` | Writes the seasons as CSV files (`npm run sim:csv`) |

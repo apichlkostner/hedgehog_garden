@@ -134,3 +134,5 @@ Undecided. No order, no promise.
 - 2026-12-23: Family walks. Hoglets leave the house with their mother, move with her like a small swarm, eat
   what they find on the way and go home with her, up to 350 g. They don't drink meanwhile, so they can't fall into
   a pond. Below 300 g they get milk.
+- 2026-12-23: Debug view on the dev server (keys D, P and N): goals, states and leashes over the running night.
+  `npm run sim` reports how closely families keep together.

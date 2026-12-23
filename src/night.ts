@@ -141,16 +141,16 @@ interface HabitatTile extends TileRef {
 }
 
 /** Walking about in the garden: not still to come, asleep, gone or with the drone. */
-const isOut = (a: Actor): boolean =>
+export const isOut = (a: Actor): boolean =>
   !a.rescued && a.state !== 'waiting' && a.state !== 'sleeping' && a.state !== 'gone' && a.state !== 'curledUp';
 
 /** Whether they share a nest. Not if the player removed it: then they come and go one by one. */
 const sameNest = (a: Actor, b: Actor): boolean => a.rec.nest !== null && a.rec.nest === b.rec.nest;
 
-const distance = (a: Actor, b: Actor): number => Math.hypot(a.x - b.x, a.y - b.y);
+export const distance = (a: Actor, b: Actor): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** The distance at which a hoglet starts to follow. It is shorter while its mother walks, so the young set off with her. */
-const followFrom = (a: Actor, mother: Actor): number =>
+export const followFrom = (a: Actor, mother: Actor): number =>
   leash(a.rec.weight) * (mother.path.length ? SET_OFF : 1);
 
 /** How strongly a tile produces insects now: its `insects` value, scaled by how full it is. */
