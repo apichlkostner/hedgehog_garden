@@ -120,6 +120,9 @@ footer { padding: 0 0.75rem 0.75rem; }
 /* Garden above the panel, and the page scrolls: narrow windows and phones held sideways.
    The renderer uses the same condition (STACKED in render.ts). */
 @media (max-width: 900px), (max-height: 500px) {
+  /* If space is short, only the date wraps. */
+  header { gap: 0.75rem; }
+  header h1, #coins, header button { white-space: nowrap; }
   main { flex-direction: column; }
   #view { flex: none; }
   #side { width: auto; max-height: none; }
@@ -128,11 +131,11 @@ footer { padding: 0 0.75rem 0.75rem; }
 /* Two header rows: title and controls, then date and coins. */
 @media (max-width: 600px) {
   header { flex-wrap: wrap; gap: 0.4rem 0.5rem; padding: 0.4rem 0.75rem; }
-  header h1 { flex: 1; min-width: 0; font-size: 1.05rem; }
+  header h1 { flex: 1; min-width: 0; font-size: clamp(0.8rem, 3.9vw, 1.05rem); white-space: normal; }
   /* Wide enough to start the second row. */
   #date { order: 1; flex: 1 0 70%; font-size: 0.85rem; }
   #coins { order: 2; }
   header .ghost { padding: 0.3rem 0.45rem; font-size: 0.85rem; }
   /* iOS zooms into the page when a field with smaller text gets the focus. */
-  header select.ghost { font-size: 1rem; }
+  header select.ghost { font-size: 1rem; padding: 0.3rem 0.1rem; }
 }
