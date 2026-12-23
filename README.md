@@ -5,6 +5,8 @@ you watch hedgehogs visit, forage, drink and, if you're lucky, move in.
 
 **Play it in the browser:** https://apichlkostner.github.io/hedgehog_garden/
 
+Found a bug or have an idea? Please [open an issue](https://github.com/apichlkostner/hedgehog_garden/issues).
+
 ## Run
 
 ```bash
