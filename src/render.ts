@@ -43,13 +43,18 @@ export class Renderer {
   resize(): void {
     const parent = this.canvas.parentElement!;
     const maxW = parent.clientWidth - 8;
-    const maxH = window.innerHeight - 190;
-    const s = Math.max(0.5, Math.min(maxW / (W * T), maxH / (H * T)));
+    // Depends on the layout, so style.css knows it.
+    const reserved = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--reserved'));
+    // Unlike innerHeight, this stays the same while a phone's address bar slides in and out.
+    const maxH = document.documentElement.clientHeight - reserved;
+    const s = Math.max(0.1, Math.min(maxW / (W * T), maxH / (H * T)));
     const dpr = window.devicePixelRatio || 1;
+    const width = Math.round(W * T * s * dpr), height = Math.round(H * T * s * dpr);
+    if (this.pxScale === s * dpr && this.canvas.width === width && this.canvas.height === height) return;
     this.canvas.style.width = `${Math.round(W * T * s)}px`;
     this.canvas.style.height = `${Math.round(H * T * s)}px`;
-    this.canvas.width = this.layer.width = Math.round(W * T * s * dpr);
-    this.canvas.height = this.layer.height = Math.round(H * T * s * dpr);
+    this.canvas.width = this.layer.width = width;
+    this.canvas.height = this.layer.height = height;
     if (this.pxScale !== s * dpr) {
       this.pxScale = s * dpr;
       this.groundPictures.clear();
@@ -58,7 +63,7 @@ export class Renderer {
     this.dirty = true;
   }
 
-  /** Converts a mouse position to tile coordinates (floats). */
+  /** Converts a screen position (mouse or finger) to tile coordinates (floats). */
   toTile(clientX: number, clientY: number): { x: number; y: number } {
     const r = this.canvas.getBoundingClientRect();
     return { x: ((clientX - r.left) / r.width) * W, y: ((clientY - r.top) / r.height) * H };

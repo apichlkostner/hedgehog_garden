@@ -87,7 +87,7 @@ are drawn.
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
 | `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep&family` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
-| `main.ts` | Builds the side panel, handles mouse input and buttons, runs the main loop |
+| `main.ts` | Builds the side panel, handles input (mouse, pen and finger) and buttons, runs the main loop |
 
 ## State: records and actors
 
@@ -299,7 +299,22 @@ the same seed, so a change to the grass doesn't change how a shrub looks.
   centre is `x + 0.5`. Actors and insects have float positions; `Math.floor()` gives the tile.
 - **Pixels** appear only in `render.ts` and the art files. One tile is `TILE = 24` logical pixels; the
   renderer scales this to the window size and the device pixel ratio.
-  `Renderer.toTile()` converts a mouse position back to tile units.
+  `Renderer.toTile()` converts a screen position back to tile units.
+
+## Input and small screens
+
+- The garden takes **pointer events**, one path for mouse, pen and finger. While a tool is dragged,
+  `tilesBetween()` (`garden.ts`) fills in the tiles that a fast movement skips.
+- Whether a finger builds or scrolls the page is up to the browser, through `touch-action` in
+  `style.css`. `refreshTools()` sets the canvas class `building` while a tool is active: then one finger
+  builds and two zoom, except in full screen, where browsers don't zoom. Otherwise the finger scrolls. When
+  the browser takes over, it ends the gesture with `pointercancel`.
+- `main.ts` follows one `Gesture` at a time, from press to release, by its `pointerId`. A finger's first tile
+  is built when the finger moves on or lifts, because it could be the start of a zoom.
+- `style.css` has four layouts: garden beside the panel (desktop), garden above the panel (narrow windows,
+  the page scrolls), and for phones an upright one, with the tools in a row to swipe, and a sideways one,
+  where garden, header and panel share one screen in a grid. `--reserved` is the height each leaves free around the garden;
+  `Renderer.resize()` reads it.
 - Positions in saved data (a hedgehog's nest) are stored as a string key `"x,y"`
   (`key()` and `parseKey()` in `garden.ts`).
 

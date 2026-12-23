@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   attractiveness, canPlace, canPlaceRamp, createGarden, FOOD_PORTIONS, insectCapacity, insectsLeft, ITEMS, placeItem,
-  placeRamp, pondIsSafe, removeItem, removeRamp, tileAt, waterSpots,
+  placeRamp, pondIsSafe, removeItem, removeRamp, tileAt, tilesBetween,
+  waterSpots,
 } from '../src/garden';
 import type { Garden } from '../src/types';
 
@@ -246,3 +247,26 @@ describe('ramps', () => {
 function pond(g: Garden, ...tiles: [number, number][]): void {
   for (const [x, y] of tiles) placeItem(g, x, y, 'pond');
 }
+
+describe('tilesBetween', () => {
+  it('fills a straight line, without the first tile', () => {
+    expect(tilesBetween({ x: 2, y: 5 }, { x: 5, y: 5 })).toEqual([{ x: 3, y: 5 }, { x: 4, y: 5 }, { x: 5, y: 5 }]);
+  });
+
+  it('works backwards and upwards', () => {
+    expect(tilesBetween({ x: 3, y: 3 }, { x: 1, y: 1 })).toEqual([{ x: 2, y: 2 }, { x: 1, y: 1 }]);
+  });
+
+  it('leaves no gap on a slanted line', () => {
+    const from = { x: 1, y: 2 }, to = { x: 12, y: 6 };
+    const line = [from, ...tilesBetween(from, to)];
+    expect(line.at(-1)).toEqual(to);
+    for (let i = 1; i < line.length; i++) {
+      expect(Math.max(Math.abs(line[i].x - line[i - 1].x), Math.abs(line[i].y - line[i - 1].y))).toBe(1);
+    }
+  });
+
+  it('is empty while the pointer stays on its tile', () => {
+    expect(tilesBetween({ x: 4, y: 4 }, { x: 4, y: 4 })).toEqual([]);
+  });
+});

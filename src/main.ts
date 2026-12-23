@@ -3,7 +3,7 @@ import './style.css';
 import { demoGame, openDemo, withSeed } from './demo';
 import {
   ITEMS, type PlaceCheck, RAMP, canPlace, canPlaceRamp, isItem, parseKey, placeItem, placeRamp, removeItem, removeRamp,
-  tileAt,
+  tileAt, tilesBetween,
 } from './garden';
 import {
   type HogWeight, type NightReport, RESCUE_NIGHTS, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
@@ -14,7 +14,7 @@ import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, 
 import { type Msg, msg } from './messages';
 import { type Actor, Night, STEP } from './night';
 import { type Hover, Renderer, describeTile } from './render';
-import type { GameState, ItemType } from './types';
+import type { GameState, ItemType, TilePos } from './types';
 
 /** What the player can buy and place. A ramp is not an item: it lies on a pond tile. */
 type Buildable = ItemType | 'ramp';
@@ -23,6 +23,8 @@ type Tool = Buildable | 'inspect' | 'remove';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('canvas');
 const tooltip = $('tooltip');
+/** Distance between a finger and its tooltip, in pixels. */
+const FINGER = 28;
 
 /** Demo mode for graphics checks. The production build drops it. */
 const demo = import.meta.env.DEV ? openDemo(location.search) : null;
@@ -36,9 +38,28 @@ let acc = 0;
 /** The demo opens as a still picture: no simulation, animations stopped. Playing on ends it. */
 let frozen = demo !== null;
 let hover: Hover | null = null;
-let mouse: { x: number; y: number; cx: number; cy: number } | null = null;
+/** Where the mouse, pen or finger is: in tiles, and in pixels within #view, which scrolls with the page. */
+interface Pointer { x: number; y: number; vx: number; vy: number; touch: boolean }
+let pointer: Pointer | null = null;
 let selected: Actor | null = null;
-let painting = false;
+/** A press on the garden, from pointerdown until it is lifted or cancelled. Only one at a time. */
+interface Gesture {
+  /** The mouse, pen or finger it belongs to. */
+  id: number;
+  /** Whether a tool was active when it began. The tool may change on the way, when the coins run out. */
+  building: boolean;
+  /** The last tile it reached. */
+  tile: TilePos;
+  /** A finger's first tile waits until the finger moves on or lifts: it could be the start of a zoom. */
+  waiting: boolean;
+  /** Whether the tool did its work on the last tile. */
+  built: boolean;
+  /** The hedgehog that was pressed, at night. It may have walked on by the time of the release. */
+  hog: Actor | null;
+}
+let gesture: Gesture | null = null;
+/** The fingers on the garden, also those that belong to no gesture. */
+const fingers = new Set<number>();
 /** The morning report while its window is open, so it can be redrawn in another language. */
 let openReport: NightReport | null = null;
 
@@ -98,6 +119,7 @@ function buildTools(): void {
     const btn = document.createElement('button');
     btn.className = 'tool';
     btn.dataset.tool = t;
+    btn.setAttribute('aria-label', isFree(t) ? info.name : `${info.name}, ${costOf(t)}`); // phones show no name
     btn.innerHTML = `<span class="ic">${info.icon}</span><span class="nm">${info.name}</span>` +
       (isFree(t) ? '' : `<span class="cost">${costOf(t)}</span>`);
     btn.addEventListener('click', () => { tool = t; refreshTools(); });
@@ -113,15 +135,19 @@ function refreshTools(): void {
     btn.disabled = costOf(t) > game.coins;
   }
   if (costOf(tool) > game.coins) tool = 'inspect';
-  $('toolHelp').textContent = toolInfo(tool).desc;
+  const { name, desc } = toolInfo(tool);
+  $('toolHelp').innerHTML = `<b>${name}:</b> ${desc}`; // the name is only visible on phones
+  // Decides whether a finger on the garden builds or scrolls the page (touch-action in style.css).
+  canvas.classList.toggle('building', !night && tool !== 'inspect');
 }
 
-function applyTool(x: number, y: number): void {
-  if (night || tool === 'inspect') return;
+/** Uses the tool on a tile. False if nothing could be done there. */
+function applyTool(x: number, y: number): boolean {
+  if (night || tool === 'inspect') return false;
   const g = game.garden;
   if (tool === 'remove') {
     const t = tileAt(g, x, y);
-    if (!t || !isItem(t.type)) return;
+    if (!t || !isItem(t.type)) return false;
     // A ramp goes first; the pond under it needs a second click.
     const rampRefund = removeRamp(g, x, y);
     if (rampRefund !== null) game.coins += rampRefund;
@@ -132,7 +158,7 @@ function applyTool(x: number, y: number): void {
       for (const r of evicted) log(msg('evicted', { name: r.name, item: res.old }));
     }
   } else {
-    if (game.coins < costOf(tool) || !checkPlace(tool, x, y).ok) return;
+    if (game.coins < costOf(tool) || !checkPlace(tool, x, y).ok) return false;
     if (tool === 'ramp') placeRamp(g, x, y);
     else placeItem(g, x, y, tool);
     game.coins -= costOf(tool);
@@ -140,6 +166,7 @@ function applyTool(x: number, y: number): void {
   renderer.dirty = true;
   persist();
   refreshAll();
+  return true;
 }
 
 // ---------------------------------------------------------------- panels
@@ -295,8 +322,8 @@ function showDemoNight(seed: number, until: number): void {
 // ---------------------------------------------------------------- input
 
 function updateHover(): void {
-  if (!mouse) { hover = null; tooltip.hidden = true; return; }
-  const tx = Math.floor(mouse.x), ty = Math.floor(mouse.y);
+  if (!pointer) { hover = null; tooltip.hidden = true; return; }
+  const tx = Math.floor(pointer.x), ty = Math.floor(pointer.y);
   const tile = tileAt(game.garden, tx, ty);
   if (!tile) { hover = null; tooltip.hidden = true; return; }
 
@@ -308,17 +335,37 @@ function updateHover(): void {
     ok = res.ok && game.coins >= costOf(tool);
     reason = res.reason ? tr().place[res.reason] : ok ? '' : tr().notEnoughCoins;
   }
+  // While a finger builds, the tooltip would hide much of a small garden. It only says what is wrong.
+  const fingerBuilds = pointer.touch && gesture?.building;
+  if (fingerBuilds && gesture?.built) { ok = true; reason = ''; }
   hover = { x: tx, y: ty, ok };
+  if (fingerBuilds && !reason) { tooltip.hidden = true; return; }
 
   let html = describeTile(game, tx, ty, night);
-  const hog = night ? actorAt(mouse.x, mouse.y) : null;
+  const hog = night ? actorAt(pointer.x, pointer.y) : null;
   if (hog) html = `<b>🦔 ${hog.rec.name}</b> (${hog.rec.weight} g)<br>${stateLabel(hog)}`;
-  if (reason) html += `<br><span style="color:var(--bad)">${reason}</span>`;
+  const problem = `<span style="color:var(--bad)">${reason}</span>`;
+  if (fingerBuilds) html = problem;
+  else if (reason) html += `<br>${problem}`;
   tooltip.innerHTML = html;
   tooltip.hidden = false;
-  const view = $('view').getBoundingClientRect();
-  tooltip.style.left = `${Math.min(mouse.cx - view.left + 14, view.width - 250)}px`;
-  tooltip.style.top = `${mouse.cy - view.top + 14}px`;
+  placeTooltip(pointer);
+}
+
+/** Beside the mouse, but above a finger, which would cover it. */
+function placeTooltip(p: Pointer): void {
+  const view = $('view');
+  let left = p.vx + 14, top = p.vy + 14, room = 250;
+  if (p.touch) {
+    tooltip.style.left = '0'; // measure it at its full width, not squeezed against the edge
+    const { width, height } = tooltip.getBoundingClientRect();
+    left = p.vx - width / 2;
+    room = width;
+    const above = p.vy - height - FINGER;
+    top = view.getBoundingClientRect().top + above >= 0 ? above : p.vy + FINGER;
+  }
+  tooltip.style.left = `${Math.max(0, Math.min(left, view.clientWidth - room))}px`;
+  tooltip.style.top = `${top}px`;
 }
 
 function actorAt(x: number, y: number): Actor | null {
@@ -333,30 +380,95 @@ function actorAt(x: number, y: number): Actor | null {
   return best;
 }
 
-canvas.addEventListener('mousemove', (e) => {
-  const p = renderer.toTile(e.clientX, e.clientY);
-  const prev = hover;
-  mouse = { ...p, cx: e.clientX, cy: e.clientY };
+function setPointer(e: PointerEvent): void {
+  const view = $('view').getBoundingClientRect();
+  pointer = {
+    ...renderer.toTile(e.clientX, e.clientY),
+    vx: e.clientX - view.left, vy: e.clientY - view.top, touch: e.pointerType === 'touch',
+  };
+}
+
+/** Ends the gesture without a result, and hides marker and tooltip. */
+function clearPointer(): void {
+  pointer = null;
+  gesture = null;
   updateHover();
-  if (painting && hover && (!prev || prev.x !== hover.x || prev.y !== hover.y)) applyTool(hover.x, hover.y);
-});
-canvas.addEventListener('mouseleave', () => { mouse = null; painting = false; updateHover(); });
-canvas.addEventListener('mousedown', (e) => {
-  if (e.button !== 0 || !mouse) return;
-  if (night) {
-    selected = actorAt(mouse.x, mouse.y);
-    refreshSelected();
-    return;
+}
+
+const pointerTile = (p: { x: number; y: number }): TilePos => ({ x: Math.floor(p.x), y: Math.floor(p.y) });
+
+/** Uses the tool on the first tile, if that is still to be done. */
+function buildFirst(g: Gesture): void {
+  if (!g.waiting) return;
+  g.waiting = false;
+  g.built = applyTool(g.tile.x, g.tile.y);
+}
+
+// One path for mouse, pen and finger. A gesture is known by its pointerId, not by isPrimary: that is the
+// first finger on the whole page, which may be the thumb that holds the phone.
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  if (e.pointerType === 'touch') {
+    fingers.add(e.pointerId);
+    // Two fingers on the garden zoom.
+    if (fingers.size > 1) { clearPointer(); return; }
   }
-  painting = true;
-  applyTool(Math.floor(mouse.x), Math.floor(mouse.y));
+  setPointer(e); // a finger sends no move before it touches
+  gesture = {
+    id: e.pointerId, building: !night && tool !== 'inspect', tile: pointerTile(pointer!), waiting: true, built: false,
+    hog: actorAt(pointer!.x, pointer!.y),
+  };
+  if (!pointer!.touch) buildFirst(gesture);
   updateHover();
 });
-window.addEventListener('mouseup', () => { painting = false; });
+canvas.addEventListener('pointermove', (e) => {
+  // Without a gesture, a mouse or pen still points at things; a finger doesn't.
+  if (gesture ? gesture.id !== e.pointerId : e.pointerType === 'touch') return;
+  setPointer(e);
+  // While another mouse button is held, releasing the left one sends no pointerup.
+  if (gesture && !(e.buttons & 1)) gesture = null;
+  if (gesture) {
+    const to = pointerTile(pointer!);
+    const path = tilesBetween(gesture.tile, to);
+    if (path.length) buildFirst(gesture);
+    for (const t of path) gesture.built = applyTool(t.x, t.y);
+    gesture.tile = to;
+  }
+  updateHover();
+});
+// A finger always "leaves" when it is lifted; what remains visible then is decided in pointerup.
+canvas.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') clearPointer(); });
+// The browser took over the gesture, to scroll or to zoom.
+window.addEventListener('pointercancel', (e) => {
+  fingers.delete(e.pointerId);
+  if (gesture?.id === e.pointerId) clearPointer();
+});
+window.addEventListener('pointerup', (e) => {
+  fingers.delete(e.pointerId);
+  if (gesture?.id !== e.pointerId) return;
+  buildFirst(gesture);
+  // Chosen on release, so that scrolling the page across the garden doesn't change who is followed.
+  if (night) { selected = gesture.hog; refreshSelected(); }
+  // After building, the marked tile goes with the finger. After a tap to look, the tooltip stays.
+  if (pointer?.touch && gesture.building) clearPointer();
+  gesture = null;
+});
+// A tap anywhere else closes a tooltip that a finger left open.
+window.addEventListener('pointerdown', (e) => {
+  if (pointer?.touch && !gesture && e.target !== canvas) clearPointer();
+});
 
 $('startNightBtn').addEventListener('click', startNight);
 $('skipBtn').addEventListener('click', () => setSpeed(200));
 $('modalOk').addEventListener('click', () => { $('modal').hidden = true; openReport = null; });
+// Hides the browser's own bars. iPhones can't do this for a page.
+$('fullBtn').hidden = !document.fullscreenEnabled;
+$('fullBtn').addEventListener('click', () => {
+  const change = document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+  change.catch(() => {}); // refused by the browser: the game simply stays as it is
+});
 $('newGameBtn').addEventListener('click', () => {
   if (!confirm(tr().confirmNewGame)) return;
   if (!demo) clearSave();
@@ -378,6 +490,7 @@ window.addEventListener('keydown', (e) => {
 /** Redraw every text after the language changed (and once at start-up). */
 function applyLanguage(): void {
   translatePage();
+  $('fullBtn').title = tr().page.fullscreen;
   setNamePool(tr().hogNames);
   buildTools();
   renderLog();

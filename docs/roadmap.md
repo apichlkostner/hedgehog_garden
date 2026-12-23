@@ -61,6 +61,14 @@ Undecided. No order, no promise.
   UI. Later, gather the tuning values into one `Rules` object, store the mode in
   `GameState` (old saves load as simulation mode) and pass it to `Night` and `endNight()`.
 
+### Phones and tablets
+
+- **Camera.** Zoom and pan the garden with two fingers, done by the game instead of the browser, which
+  doesn't zoom in full screen. Only the garden grows, the tools stay in place, and the game becomes
+  playable with the phone held upright (tiles are only about 11 px there). At night the view could follow
+  the chosen hedgehog. Needs a camera in `render.ts` (`toTile()`, and redrawing the cached layer per zoom
+  level) and two-finger gestures in `main.ts`.
+
 ### Graphics
 
 - **Hedgehogs under cover.** At night, hide hedgehogs partly under shrubs and leaf piles,
@@ -124,3 +132,5 @@ Undecided. No order, no promise.
   800 g for adults, a quarter lost over the winter, and most litters in August and September.
 - 2026-12-23: Simulation data for plots: `npm run sim:csv` writes one row per night and one per
   hedgehog and night as CSV files.
+- 2026-12-23: Playing on a phone: a header in two rows, building by dragging a finger, tooltips
+  above the finger, and tools as small tiles. Sideways, garden and tools share one screen.

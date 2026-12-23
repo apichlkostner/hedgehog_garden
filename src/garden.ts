@@ -79,6 +79,19 @@ export function tileAt(g: Garden, x: number, y: number): Tile | null {
   return g.tiles[y * g.w + x];
 }
 
+/**
+ * The tiles on a straight line, without the first and with the last one. A fast drag reports only
+ * some of the tiles it crosses; this fills the gaps. The ends may lie outside the garden.
+ */
+export function tilesBetween(from: TilePos, to: TilePos): TilePos[] {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const steps = Math.max(Math.abs(dx), Math.abs(dy));
+  return Array.from({ length: steps }, (_, i) => ({
+    x: from.x + Math.round((dx * (i + 1)) / steps),
+    y: from.y + Math.round((dy * (i + 1)) / steps),
+  }));
+}
+
 export function walkable(g: Garden, x: number, y: number): boolean {
   const t = tileAt(g, x, y);
   return !!t && def(t.type).walkable !== false;
