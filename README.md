@@ -34,7 +34,7 @@ npm run sim:csv    # the same seasons night by night, as CSV files for plotting
   is shown next to the date.
 - Visitors who know the garden may move into a free **leaf pile** or **hedgehog house**.
   Well-fed mothers (≥ 800 g) in a hedgehog house can have **hoglets** from June to September,
-  mostly in the last two months.
+  mostly in the last two months. Small hoglets follow their mother through the garden at night.
 
 On a phone, drag a finger to build and use two fingers to zoom (browsers don't zoom in full screen). With **Look** selected, and at night,
 a finger scrolls the page and a tap shows what is there. The game is best played with the phone held sideways, in full screen (button next to **Gardens**; not on iPhones).
@@ -69,7 +69,7 @@ that is the same on every load. Your saved gardens are not touched.
 | `http://localhost:5173/?demo&night=0.4` | The same garden at 40 % of the night, paused |
 | `http://localhost:5173/?demo&seed=7` | Another variation (also works with `night`) |
 | `http://localhost:5173/?demo&steep` | The pond without its ramp (also works with `night` and `seed`) |
-| `http://localhost:5173/?demo&family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets (also works with `night` and `seed`) |
+| `http://localhost:5173/?demo&family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets (also works with `night` and `seed`). With `&night=0.2` the family is out foraging |
 
 ## Code layout
 

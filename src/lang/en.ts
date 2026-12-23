@@ -41,6 +41,7 @@ const log: LogTexts = {
   newHog: (p) => `🦔 A new hedgehog squeezed through the fence. Let's call ${p.sex === 'f' ? 'her' : 'him'} ${p.name}.`,
   visitor: (p) => `🦔 ${p.name} is back for a visit.`,
   hogletOut: (p) => `🍼 Hoglet ${p.name} toddles out of the nest.`,
+  familyOut: (p) => `🍼 ${p.mother} leads ${list(p.names)} out into the garden.`,
   wakesUp: (p) => `🌙 ${p.name} wakes up in the ${lower(p.item)}.`,
   movedIn: (p) => `🏡 ${p.name} moved into your ${lower(p.item)}!`,
   grownUp: (p) => `🎓 ${p.name} is all grown up (${p.weight} g) and has left the nest.`,
@@ -91,7 +92,7 @@ export const en = {
   states: {
     waiting: 'not here yet', idle: 'looking around', wander: 'exploring', sniff: 'sniffing',
     toInsect: 'chasing a snack', eat: 'eating', toFood: 'heading to the feeder', feed: 'at the feeder',
-    toWater: 'going for a drink', drink: 'drinking', toNest: 'going to bed', toHole: 'leaving',
+    toWater: 'going for a drink', drink: 'drinking', follow: 'following its mother', toNest: 'going to bed', toHole: 'leaving',
     sleeping: 'asleep', gone: 'left the garden',
     inPond: 'in the pond, waiting for the drone', airlift: 'flying to the rescue centre', curledUp: 'curled up, waiting',
   } satisfies Record<ActorState, string>,

@@ -13,17 +13,11 @@ Nothing in progress.
 Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested
 order; the design of each is still to be agreed.
 
-1. **Family walks.** Hoglets leave the house with their mother, stay within a few tiles of her, eat what
-   they find on the way and go home with her. Loosely, not in single file. Today they go out alone from
-   the first night. Goes into the AI in `night.ts`, with nothing new to save.
-   To decide: up to which weight they follow (300 g is the end of nursing, but larger ones are seen
-   following too, also at night), and what happens at a pond without a ramp. Check the balance: a family
-   shares the insects around it.
-2. **More garden dangers.** Light wells, cellar stairs, robotic mowers and slug pellets, each
+1. **More garden dangers.** Light wells, cellar stairs, robotic mowers and slug pellets, each
    with its simple fix, built on the same rule as the pond.
    A mother who has to go to the rescue centre for any reason: search for her hoglets as after a
    fall (`searchYoung()` in `night.ts`). The same holds for illness.
-3. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
+2. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
    earthworms carry worms, insects are safer, and crowded or dirty feeding places spread
    disease. More insect habitat then means healthier hedgehogs. The largest step.
    Idea: a trained search dog finds sick hedgehogs that hide in the garden.
@@ -137,3 +131,6 @@ Undecided. No order, no promise.
 - 2026-12-23: Several gardens: a window to start, switch, rename, duplicate and delete them, instead of one
   saved game. Export to a file and import, for backups, other devices and testing.
 - 2026-12-23: *Contact & privacy* window: who made the game, that AI helped, and which data is processed.
+- 2026-12-23: Family walks. Hoglets leave the house with their mother, move with her like a small swarm, eat
+  what they find on the way and go home with her, up to 350 g. They don't drink meanwhile, so they can't fall into
+  a pond. Below 300 g they get milk.

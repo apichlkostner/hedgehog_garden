@@ -9,14 +9,22 @@ export function setNamePool(names: string[]): void {
   namePool = names;
 }
 
-export const MIN_WEIGHT = 150;
+export const MIN_WEIGHT = 100;
 export const MAX_WEIGHT = 1500;
 /** What a hedgehog should weigh when winter begins. The young make it through with less. */
 export const YOUNG_HIBERNATION_WEIGHT = 500;
 export const ADULT_HIBERNATION_WEIGHT = 800;
 export const ADULT_WEIGHT = 450;
+/**
+ * A hoglet's weight on its first night out, at about 25 days: this, or up to HOGLET_WEIGHT_SPREAD more.
+ * The game leaves out the weeks before, so a litter is announced at this age.
+ */
+export const HOGLET_WEIGHT = 120;
+export const HOGLET_WEIGHT_SPREAD = 40;
 /** Hoglets below this weight are still nursed. The rescue centre feeds them up to it. */
 export const WEANED_WEIGHT = 300;
+/** Up to this weight a hoglet follows its mother at night. Then it goes out alone, from the same nest. */
+export const INDEPENDENT_WEIGHT = 350;
 
 /** Grams a hedgehog of 1,000 g burns in a night at REFERENCE_TEMPERATURE. */
 const NIGHTLY_LOSS = 90;

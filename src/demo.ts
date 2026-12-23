@@ -86,7 +86,7 @@ function addFamily(game: GameState): void {
   const mother = newHedgehog(game, { weight: 900, nest });
   Object.assign(mother, { name: 'Bramble', sex: 'f', hadLitter: true });
   game.hedgehogs.push(mother);
-  for (const [name, weight] of [['Pip', 200], ['Fern', 215], ['Quill', 240], ['Rowan', 340]] as const) {
+  for (const [name, weight] of [['Pip', 125], ['Fern', 135], ['Quill', 145], ['Rowan', 160]] as const) {
     const hoglet = newHedgehog(game, { weight, nest, hoglet: true, mother: mother.id });
     game.hedgehogs.push(Object.assign(hoglet, { name }));
   }

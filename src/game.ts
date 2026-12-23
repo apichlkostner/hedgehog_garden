@@ -1,7 +1,8 @@
 // Game state, season calendar, end-of-night bookkeeping and reading saves.
 import { canPlaceRamp, createGarden, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
 import {
-  ADULT_WEIGHT, FOOD_ELSEWHERE, MAX_WEIGHT, MIN_WEIGHT, WEANED_WEIGHT, hibernationWeight, newHedgehog, nightlyLoss,
+  ADULT_WEIGHT, FOOD_ELSEWHERE, HOGLET_WEIGHT, HOGLET_WEIGHT_SPREAD, MAX_WEIGHT, MIN_WEIGHT, WEANED_WEIGHT,
+  hibernationWeight, newHedgehog, nightlyLoss,
 } from './hedgehog';
 import { type GameDate, type Msg, msg } from './messages';
 import type { Actor, Night } from './night';
@@ -26,6 +27,11 @@ const INSECT_SETTLING = 0.03;
 /** Grams a hedgehog gains per insect and per meal at a feeder. */
 const BUG_GRAMS = 25;
 const MEAL_GRAMS = 60;
+/**
+ * Grams a hoglet that is still nursed gains from its mother's milk per night. Tuned: a family searches
+ * one small area together, so without milk most of the young would be too light for the winter.
+ */
+const MILK_GRAMS = 85;
 /** How much better or worse than usual a night outside the garden can go, in grams. */
 const LUCK_ELSEWHERE = 10;
 
@@ -160,7 +166,8 @@ export function endNight(game: GameState, night: Night): NightReport {
   for (const a of present) {
     const r = a.rec;
     r.visits++;
-    const gain = a.ate * BUG_GRAMS + a.bowls * MEAL_GRAMS;
+    const nursed = r.hoglet && r.weight < WEANED_WEIGHT && r.mother !== null && presentIds.has(r.mother);
+    const gain = a.ate * BUG_GRAMS + a.bowls * MEAL_GRAMS + (nursed ? MILK_GRAMS : 0);
     // "+ 0" turns a rounded -0 into 0: a save can't hold -0.
     const delta = Math.round(gain - nightlyLoss(r.weight, game.temperature, r.bornThisYear)) + 0;
     r.weight = clamp(r.weight + delta, MIN_WEIGHT, MAX_WEIGHT);
@@ -226,7 +233,8 @@ export function endNight(game: GameState, night: Night): NightReport {
       const names: string[] = [];
       for (let i = 0; i < n; i++) {
         const h = newHedgehog(game, {
-          weight: 180 + Math.round(Math.random() * 50), hoglet: true, mother: mum.id, nest: mum.nest,
+          weight: HOGLET_WEIGHT + Math.round(Math.random() * HOGLET_WEIGHT_SPREAD),
+          hoglet: true, mother: mum.id, nest: mum.nest,
         });
         game.hedgehogs.push(h);
         names.push(h.name);

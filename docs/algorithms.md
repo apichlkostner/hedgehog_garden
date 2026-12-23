@@ -79,7 +79,8 @@ hedgehog gets there.
 `setupActors()` in the `Night` constructor decides who appears.
 
 **Residents** (records with a nest) always come. Before that, any record whose nest tile no
-longer exists loses its nest. Residents wake up in their nest early in the night.
+longer exists loses its nest. Residents wake up in their nest early in the night. A hoglet that follows
+its mother comes out within `FAMILY_DELAY` after her; see [Family walks](#family-walks).
 
 **Visitors** enter through a random fence hole at a random time in the first part of the
 night. With no fence hole there are no visitors at all. Their number depends on the
@@ -130,6 +131,8 @@ and drinking lower them.
 | Priority | Condition | Action | State |
 | --- | --- | --- | --- |
 | 1 | Dawn | Go home | `toNest` / `toHole` |
+| | A mother whose hoglet is far behind; a hoglet whose mother is in a pond | Wait a moment | `sniff` |
+| | A hoglet too far from its mother | Walk to her | `follow` |
 | 2 | Thirsty and water exists | Walk to the nearest water spot | `toWater` |
 | 3 | Hungry | Hunt the nearest unclaimed insect within `SNIFF` tiles | `toInsect` |
 | 4 | Very hungry | Walk to the nearest feeder with portions left | `toFood` |
@@ -161,7 +164,10 @@ stateDiagram-v2
     idle --> toInsect: hungry, insect smelled
     idle --> toFood: very hungry, feeder
     idle --> wander
-    idle --> sniff: nowhere to go
+    idle --> sniff: nowhere to go, or waiting for the family
+    idle --> follow: hoglet too far from its mother
+    follow --> idle: caught up
+    follow --> toInsect: insect smelled on the way
     wander --> toInsect: insect smelled on the way
     wander --> sniff: arrived
     toInsect --> eat: arrived, insect still there
@@ -186,6 +192,40 @@ stateDiagram-v2
 ```
 
 Dawn can interrupt any state except `inPond` and `airlift`, not just `idle`; the diagram shows it once to stay readable.
+
+### Family walks
+
+A hoglet below `INDEPENDENT_WEIGHT` follows its mother. `linkFamilies()` connects the two actors for the
+night (`mother` and `young`); nothing about it is saved. Heavier hoglets still live in the nest, but go out
+alone at their own time.
+
+**The leash.** `leash(weight)` is the distance a hoglet strays from her. It grows in a straight line from
+`LEASH_NEWBORN` to `LEASH_GROWN`. It works in three ways:
+
+- Within the leash a hoglet decides like any hedgehog, but `reach()` allows only insects, water, feeders and
+  wandering goals that lie within the leash around its mother. So the family spreads out loosely.
+- Wandering goals score higher the closer they are to the mother and the siblings (`FAMILY_PULL`), so the
+  young stay together like a small swarm.
+- Beyond it, the hoglet walks to a tile next to her (`follow`), faster than usual, until it is within half the
+  leash. The gap between the two limits stops it from switching back and forth, like the hysteresis of a
+  thermostat. It eats insects it smells on the way.
+
+She is the leader: while she walks, the young follow from `SET_OFF` times the leash on, so they set off
+together with her. When she stops, they may spread out to the full leash.
+
+**Keeping apart.** Paths lead through the centres of tiles, so without help hoglets with the same goal would
+stand on one spot. Each hoglet of a family therefore walks through its own place in a tile (`PLACES`). In
+addition, `makeRoom()` moves those that are still too close to each other or to their mother slowly apart
+(`HOGLET_GAP`, `MOTHER_GAP`), slower than they walk, so it never stops anyone.
+
+**The mother** walks at her hoglets' pace while they are out. Before she chooses a new goal, she waits for
+those still in the nest or more than `WAIT_SLACK` beyond their leash.
+
+**At a pond,** a hoglet below `INDEPENDENT_WEIGHT` doesn't drink, and so can't fall in: with its mother it
+is safe, alone it is not. If the mother falls in, her followers wait where they are until she is out; then the search below sends them home.
+
+**Without a nest,** because the player removed the house, mother and hoglets come in one by one as visitors.
+A small hoglet joins her once both are in the garden. If there is no way to her, it is on its own that night.
 
 ### Falling into a pond
 
@@ -234,13 +274,16 @@ notices at its next re-think and gives up.
 A path is not followed blindly. About once a second while walking, the hedgehog checks:
 
 - heading for an insect that is gone → stop and decide again;
-- wandering and hungry → look for an insect nearby and switch to it.
+- wandering and hungry → look for an insect nearby and switch to it;
+- a hoglet whose mother has moved on → drop the goal and follow her; if it follows already, find a new way
+  to where she is now.
 
 ### Going home and moving in
 
 At `DAWN` (a fraction of the night length) every hedgehog heads home and walks faster:
 
-- A **resident** walks to its nest and falls asleep there.
+- A **resident** walks to its nest and falls asleep there. A hoglet that follows its mother trails behind
+  her, trotting to catch up, until she is in the house, and then goes in too.
 - A **visitor** that has been here before, is not a hoglet and is not too hungry may
   **claim a free nest**: free nests are sorted by quality (a hedgehog house beats a leaf
   pile), then by distance, and the first reachable one is taken. The claim is reserved for
@@ -265,8 +308,12 @@ where a night changes weights, visits and coins.
 **Hedgehogs that came.**
 
 ```
-delta = ate × BUG_GRAMS + bowls × MEAL_GRAMS − nightlyLoss(weight, temperature)
+delta = ate × BUG_GRAMS + bowls × MEAL_GRAMS + milk − nightlyLoss(weight, temperature)
 ```
+
+**Milk.** A hoglet below `WEANED_WEIGHT` gains `MILK_GRAMS` if its mother was there that night. The amount is
+tuned, not measured: a family shares the insects of one small area, so without milk most young stay too
+light for the winter.
 
 **What a night costs.** `nightlyLoss()` in `hedgehog.ts`:
 
