@@ -82,7 +82,7 @@ are drawn.
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
 | `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, `parseGame()` (reads a save and brings an old one up to date) |
-| `saves.ts` | The list of gardens and each garden in `localStorage`; `exportGarden()` and `parseImport()` for files |
+| `saves.ts` | The list of gardens and each garden in `localStorage`; `exportText()` and `parseImport()` for files |
 | `gardens-window.ts` | The window that lists the gardens. It knows the running game only through `GardensHost` |
 | `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
 | `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and kept in offscreen canvases |
@@ -376,7 +376,11 @@ Nothing is saved during the night. Reloading mid-night returns to the evening be
 `HedgehogRecord` must either be handled there or bump the version. For example, saves from
 before insect populations have no `Tile.insects`; `parseGame()` fills such habitat to capacity.
 
-**Files.** `exportGarden()` returns `{ app, name, game }` as text, made from the save and not from the live
+If a save fails (storage full or disabled, or the garden was deleted in another tab), `saveGarden()` returns
+false. `main.ts` then shows a warning and keeps `latest`, a copy of the garden from the last `persist()`.
+The window offers to save it again or export it, and asks before leaving it.
+
+**Files.** `exportText()` returns `{ app, name, game }` as text, made from the save and not from the live
 game, which a running night changes. `parseImport()` treats a file as untrusted: names and log texts reach
 the page through `innerHTML`, so it removes `<`, `>`, `&` and `"` from every text, and `isSound()` refuses
-a game that would break the rest of the code. An import always adds a garden.
+a game whose shape or numbers would break the rest of the code. An import always adds a garden.

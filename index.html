@@ -54,8 +54,17 @@
     </div>
   </div>
 
+  <button id="saveWarning" role="alert" data-i18n="saveWarning" hidden>⚠️ Your garden is not being saved!</button>
+
   <dialog id="gardens" class="card" aria-labelledby="gardensTitle">
     <h2 id="gardensTitle" data-i18n="yourGardens">Your gardens</h2>
+    <div id="unsavedBox" hidden>
+      <p id="unsavedNote" class="note error"></p>
+      <div class="row">
+        <button id="gardenSave" class="ghost" data-i18n="saveAgain">💾 Save again</button>
+        <button id="gardenRescue" class="ghost" data-i18n="exportUnsaved">Export this garden</button>
+      </div>
+    </div>
     <p id="gardensNote" class="note"></p>
     <div id="gardenList"></div>
     <p id="gardensError" class="note error" role="alert"></p>

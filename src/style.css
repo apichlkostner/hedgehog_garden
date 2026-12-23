@@ -102,6 +102,15 @@ footer { padding: 0 0.75rem 0.75rem; }
   background: var(--panel); border-radius: 12px; padding: 1.2rem 1.4rem; width: min(460px, 92vw);
   max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 40px #000a;
 }
+/* Lies over the garden, so that no layout has to make room for it. */
+#saveWarning {
+  position: fixed; top: 0.75rem; left: 50%; transform: translateX(-50%); z-index: 5; max-width: 92vw;
+  background: var(--bad); color: #2a0d08; font-weight: 700; border: none; border-radius: 8px;
+  padding: 0.5rem 0.9rem; cursor: pointer; box-shadow: 0 4px 16px #000a;
+}
+#gardensBtn.unsaved { border-color: var(--bad); }
+#gardensBtn.unsaved::before { content: '⚠️ '; }
+
 dialog.card { border: none; color: inherit; width: min(560px, 92vw); }
 dialog.card::backdrop { background: #000a; }
 #modal h2, dialog h2 { margin-top: 0; }

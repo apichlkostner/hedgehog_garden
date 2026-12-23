@@ -14,7 +14,7 @@ import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, 
 import { type Msg, msg } from './messages';
 import { type Actor, Night, STEP } from './night';
 import { type Hover, Renderer, describeTile } from './render';
-import { type OpenGarden, openCurrent, saveGarden } from './saves';
+import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
 import type { GameState, ItemType, TilePos } from './types';
 
 /** What the player can buy and place. A ramp is not an item: it lies on a pond tile. */
@@ -67,9 +67,40 @@ let openReport: NightReport | null = null;
 
 const renderer = new Renderer(canvas);
 
+/** A copy of the garden from the last persist(). Never from the middle of a night, unlike `game`. */
+let latest: GameState = game;
+/** Whether `latest` is in the storage. */
+let saved = true;
+
 /** Saves the garden, except in the demo, which never touches the player's saves. */
 function persist(): void {
-  if (gardenId !== null) saveGarden(gardenId, game);
+  if (demo) return;
+  latest = structuredClone(game);
+  store();
+}
+
+function store(): boolean {
+  const before = saved;
+  saved = gardenId !== null && saveGarden(gardenId, latest);
+  showSaved(before);
+  return saved;
+}
+
+/** The warning appears once; the mark on the button stays until the garden is saved. */
+function showSaved(before: boolean): void {
+  $('gardensBtn').classList.toggle('unsaved', !saved);
+  if (saved !== before) $('saveWarning').hidden = saved;
+}
+
+/** Tries once more, after the player made room. A garden that is no longer in the list is added again. */
+function saveAgain(): boolean {
+  if (store()) return true;
+  if (gardenId !== null && hasGarden(gardenId)) return false;
+  const id = addGarden(latest);
+  if (id === null) return false;
+  gardenId = id;
+  setCurrent(id);
+  return store();
 }
 
 // ---------------------------------------------------------------- log
@@ -480,14 +511,18 @@ function playGarden(next: OpenGarden): void {
   openReport = null;
   clearPointer();
   renderer.dirty = true;
-  if (!game.log.length) {
-    log(msg('freshGarden', {}));
-    persist();
-  }
+  if (!game.log.length) log(msg('freshGarden', {}));
+  persist();
   renderLog();
   refreshAll();
 }
-setupGardens({ current: () => gardenId, atNight: () => night !== null, play: playGarden });
+setupGardens({
+  current: () => gardenId, atNight: () => night !== null, unsaved: () => (saved ? null : latest), saveAgain, play: playGarden,
+});
+$('gardensBtn').addEventListener('click', () => { $('saveWarning').hidden = true; });
+$('saveWarning').addEventListener('click', () => $('gardensBtn').click());
+// The browser asks before the page is closed.
+window.addEventListener('beforeunload', (e) => { if (!saved) e.preventDefault(); });
 $('gardensBtn').hidden = demo !== null; // the demo never touches the player's saves
 
 window.addEventListener('keydown', (e) => {
@@ -553,6 +588,7 @@ if (!game.log.length) {
   log(msg('welcome', {}));
   log(msg('tip', {}));
 }
+persist(); // shows at once if nothing can be saved
 refreshAll();
 if (demo && demo.night !== null) showDemoNight(demo.seed, demo.night);
 requestAnimationFrame(frame);

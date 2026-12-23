@@ -3,7 +3,7 @@ import { demoGame } from '../src/demo';
 import { newGame, parseGame } from '../src/game';
 import { insectCapacity, placeItem, tileAt } from '../src/garden';
 import {
-  addGarden, deleteGarden, duplicateGarden, exportGarden, openCurrent, openNew, parseImport, readGarden, readList,
+  addGarden, deleteGarden, duplicateGarden, exportText, openCurrent, openNew, parseImport, readGarden, readList,
   renameGarden, saveGarden, setCurrent,
 } from '../src/saves';
 import type { GameState, HedgehogRecord } from '../src/types';
@@ -160,7 +160,7 @@ describe('several gardens', () => {
     openCurrent();
     const { id, game } = openNew();
     deleteGarden(id!);
-    saveGarden(id!, game);
+    expect(saveGarden(id!, game)).toBe(false);
     expect(readGarden(id!)).toBeNull();
     expect(readList().current).toBe(1);
     expect(addGarden(newGame())).toBe(id! + 1); // the id is not used again
@@ -177,7 +177,7 @@ describe('several gardens', () => {
     const before = new Map(store);
     localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
     expect(addGarden(newGame())).toBeNull();
-    expect(() => saveGarden(id, newGame())).not.toThrow();
+    expect(saveGarden(id, newGame())).toBe(false);
     expect(store).toEqual(before);
   });
 
@@ -186,9 +186,7 @@ describe('several gardens', () => {
     placeItem(game.garden, 5, 5, 'house');
     game.hedgehogs.push(hog({ id: 1, nest: '5,5' }));
     game.nextId = 2;
-    const id = addGarden(game, 'Tom & "Pond"')!;
-    expect(parseImport(exportGarden(id)!)).toEqual({ name: 'Tom & "Pond"', game });
-    expect(exportGarden(99)).toBeNull();
+    expect(parseImport(exportText(game, 'Tom & "Pond"'))).toEqual({ name: 'Tom & "Pond"', game });
   });
 
   it('stays playable when storage is disabled', () => {
@@ -228,9 +226,19 @@ describe('importing a file', () => {
     ['a hedgehog id that would be given again', (g) => { g.nextId = g.hedgehogs[0].id; }],
     ['a nest outside the garden', (g) => { g.hedgehogs[0].nest = '99,99'; }],
     ['a nest on the lawn', (g) => { g.hedgehogs[0].nest = '3,3'; g.garden.tiles[3 * 32 + 3] = { type: 'grass', seed: 0 }; }],
+    ['a seed outside 0 to 1, which would stop the drawing', (g) => { g.garden.tiles[40].seed = 1e300; }],
+    ['a weight no hedgehog can have', (g) => { g.hedgehogs[0].weight = 1e300; }],
+    ['an impossible temperature', (g) => { g.temperature = 1e300; }],
+    ['a count too large to count on', (g) => { g.nextId = 2 ** 53; }],
+    ['two hedgehogs with one id', (g) => { g.hedgehogs.push({ ...g.hedgehogs[0] }); }],
     ['a broken log', (g) => { g.log = [null]; }],
   ])('refuses %s', (_, spoil) => {
     expect(parseImport(file(spoil))).toBeNull();
+  });
+
+  it('limits the insects, so that a night can\'t run forever', () => {
+    const { game } = parseImport(file((g) => { for (const t of g.garden.tiles) t.insects = 1e300; }))!;
+    for (const t of game.garden.tiles) expect(t.insects).toBe(insectCapacity(t.type));
   });
 
   it('removes HTML from names and log', () => {

@@ -2,15 +2,20 @@
 import { gameDate } from './game';
 import { tr } from './i18n';
 import {
-  type GardenEntry, type OpenGarden, addGarden, deleteGarden, duplicateGarden, exportGarden, openCurrent, openNew,
+  type GardenEntry, type OpenGarden, addGarden, deleteGarden, duplicateGarden, exportText, openCurrent, openNew,
   parseImport, readGarden, readList, renameGarden, setCurrent,
 } from './saves';
+import type { GameState } from './types';
 
 /** What the window needs from the running game. */
 export interface GardensHost {
   /** The id of the garden being played, or null if it can't be saved. */
   current(): number | null;
   atNight(): boolean;
+  /** The garden being played as it was before the night, if it could not be saved; otherwise null. */
+  unsaved(): GameState | null;
+  /** Tries once more to save it. False if that failed again. */
+  saveAgain(): boolean;
   /** Plays another garden, or the same one again as it was last saved. */
   play(garden: OpenGarden): void;
 }
@@ -27,6 +32,11 @@ export function setupGardens(h: GardensHost): void {
   $('gardensBtn').addEventListener('click', () => { refresh(); dialog.showModal(); });
   $('gardensClose').addEventListener('click', () => dialog.close());
   $('gardenNew').addEventListener('click', startNew);
+  $('gardenSave').addEventListener('click', () => refresh(host.saveAgain() ? '' : tr().gardens.full));
+  $('gardenRescue').addEventListener('click', () => {
+    const game = host.unsaved();
+    if (game) download(game, readList().gardens.find((g) => g.id === host.current()));
+  });
   const input = $<HTMLInputElement>('gardenFile');
   $('gardenImport').addEventListener('click', () => input.click());
   input.addEventListener('change', () => {
@@ -43,7 +53,10 @@ function refresh(error = ''): void {
   const m = tr().gardens;
   const { gardens } = readList();
   $('gardenList').replaceChildren(...gardens.map(gardenCard));
-  $('gardensNote').textContent = !gardens.length ? m.noStorage : host.atNight() ? m.nightNote : '';
+  const unsaved = host.unsaved() !== null;
+  $('unsavedBox').hidden = !unsaved;
+  $('unsavedNote').textContent = gardens.length ? m.unsaved : m.noStorage;
+  $('gardensNote').textContent = host.atNight() ? m.nightNote : '';
   $('gardensError').textContent = error;
 }
 
@@ -68,7 +81,8 @@ function gardenCard(g: GardenEntry): HTMLElement {
     else if (host.atNight()) button(m.backToEvening, () => open(g.id));
   }
   button(m.rename, () => rename(g));
-  if (game) {
+  // The save of a garden that could not be saved is out of date.
+  if (game && !(current && host.unsaved())) {
     button(m.duplicate, () => duplicate(g));
     button(m.exportFile, () => exportFile(g));
   }
@@ -84,16 +98,21 @@ function element(tag: string, className: string, text = ''): HTMLElement {
   return el;
 }
 
+/** Asks before leaving a garden that could not be saved. */
+const mayLeave = (): boolean => !host.unsaved() || confirm(tr().gardens.confirmLeave);
+
 function open(id: number): void {
-  const game = readGarden(id);
+  const again = id === host.current();
+  const game = (again && host.unsaved()) || readGarden(id);
   if (!game) { refresh(); return; } // deleted in another tab
+  if (!again && !mayLeave()) return;
   setCurrent(id);
   host.play({ id, game });
   dialog.close();
 }
 
 function startNew(): void {
-  playAdded(openNew());
+  if (mayLeave()) playAdded(openNew());
 }
 
 function playAdded(garden: OpenGarden): void {
@@ -118,11 +137,16 @@ function duplicate(g: GardenEntry): void {
 
 /** Offers the garden as a download. */
 function exportFile(g: GardenEntry): void {
-  const text = exportGarden(g.id);
-  if (text === null) { refresh(); return; } // deleted in another tab
+  const game = readGarden(g.id);
+  if (game) download(game, g);
+  else refresh(); // deleted in another tab
+}
+
+function download(game: GameState, g?: GardenEntry): void {
+  const text = exportText(game, g?.name);
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  link.download = `hedgehog-garden-${nameOf(g).replace(/[^\p{L}\p{N}]+/gu, '-')}.json`;
+  link.download = `hedgehog-garden${g ? `-${nameOf(g).replace(/[^\p{L}\p{N}]+/gu, '-')}` : ''}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000); // some browsers read it only after a while
 }
@@ -131,6 +155,7 @@ function exportFile(g: GardenEntry): void {
 async function importFile(file: File): Promise<void> {
   const garden = parseImport(await file.text().catch(() => ''));
   if (!garden) { refresh(tr().gardens.badFile); return; }
+  if (!mayLeave()) return;
   const id = addGarden(garden.game, garden.name);
   if (id !== null) setCurrent(id);
   playAdded({ id, game: garden.game });
