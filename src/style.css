@@ -27,6 +27,9 @@ header h1 { font-size: 1.25rem; margin: 0; }
 main { flex: 1; display: flex; gap: 0.75rem; padding: 0.75rem; min-height: 0; }
 #view { flex: 1; position: relative; display: flex; justify-content: center; align-items: flex-start; min-width: 0; }
 canvas { display: block; border-radius: 8px; box-shadow: 0 6px 24px #0008; cursor: crosshair; }
+/* With a tool, one finger builds and two zoom. Otherwise the finger scrolls the page. */
+canvas { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+canvas.building { touch-action: pinch-zoom; }
 
 #tooltip {
   position: absolute; pointer-events: none; max-width: 240px;

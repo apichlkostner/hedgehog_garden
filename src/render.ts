@@ -66,7 +66,7 @@ export class Renderer {
     this.dirty = true;
   }
 
-  /** Converts a mouse position to tile coordinates (floats). */
+  /** Converts a screen position (mouse or finger) to tile coordinates (floats). */
   toTile(clientX: number, clientY: number): { x: number; y: number } {
     const r = this.canvas.getBoundingClientRect();
     return { x: ((clientX - r.left) / r.width) * W, y: ((clientY - r.top) / r.height) * H };

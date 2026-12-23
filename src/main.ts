@@ -3,7 +3,7 @@ import './style.css';
 import { demoGame, openDemo, withSeed } from './demo';
 import {
   ITEMS, type PlaceCheck, RAMP, canPlace, canPlaceRamp, isItem, parseKey, placeItem, placeRamp, removeItem, removeRamp,
-  tileAt,
+  tileAt, tilesBetween,
 } from './garden';
 import {
   type HogWeight, type NightReport, RESCUE_NIGHTS, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
@@ -14,7 +14,7 @@ import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, 
 import { type Msg, msg } from './messages';
 import { type Actor, Night, STEP } from './night';
 import { type Hover, Renderer, describeTile } from './render';
-import type { GameState, ItemType } from './types';
+import type { GameState, ItemType, TilePos } from './types';
 
 /** What the player can buy and place. A ramp is not an item: it lies on a pond tile. */
 type Buildable = ItemType | 'ramp';
@@ -36,9 +36,11 @@ let acc = 0;
 /** The demo opens as a still picture: no simulation, animations stopped. Playing on ends it. */
 let frozen = demo !== null;
 let hover: Hover | null = null;
-let mouse: { x: number; y: number; cx: number; cy: number } | null = null;
+/** Where the mouse, pen or finger is: in tiles, and in screen pixels. */
+let pointer: { x: number; y: number; cx: number; cy: number; touch: boolean } | null = null;
 let selected: Actor | null = null;
-let painting = false;
+/** While the player drags with a tool: the last tile it reached. */
+let painting: TilePos | null = null;
 /** The morning report while its window is open, so it can be redrawn in another language. */
 let openReport: NightReport | null = null;
 
@@ -114,6 +116,8 @@ function refreshTools(): void {
   }
   if (costOf(tool) > game.coins) tool = 'inspect';
   $('toolHelp').textContent = toolInfo(tool).desc;
+  // Decides whether a finger on the garden builds or scrolls the page (touch-action in style.css).
+  canvas.classList.toggle('building', !night && tool !== 'inspect');
 }
 
 function applyTool(x: number, y: number): void {
@@ -295,8 +299,8 @@ function showDemoNight(seed: number, until: number): void {
 // ---------------------------------------------------------------- input
 
 function updateHover(): void {
-  if (!mouse) { hover = null; tooltip.hidden = true; return; }
-  const tx = Math.floor(mouse.x), ty = Math.floor(mouse.y);
+  if (!pointer) { hover = null; tooltip.hidden = true; return; }
+  const tx = Math.floor(pointer.x), ty = Math.floor(pointer.y);
   const tile = tileAt(game.garden, tx, ty);
   if (!tile) { hover = null; tooltip.hidden = true; return; }
 
@@ -311,14 +315,14 @@ function updateHover(): void {
   hover = { x: tx, y: ty, ok };
 
   let html = describeTile(game, tx, ty, night);
-  const hog = night ? actorAt(mouse.x, mouse.y) : null;
+  const hog = night ? actorAt(pointer.x, pointer.y) : null;
   if (hog) html = `<b>🦔 ${hog.rec.name}</b> (${hog.rec.weight} g)<br>${stateLabel(hog)}`;
   if (reason) html += `<br><span style="color:var(--bad)">${reason}</span>`;
   tooltip.innerHTML = html;
   tooltip.hidden = false;
   const view = $('view').getBoundingClientRect();
-  tooltip.style.left = `${Math.min(mouse.cx - view.left + 14, view.width - 250)}px`;
-  tooltip.style.top = `${mouse.cy - view.top + 14}px`;
+  tooltip.style.left = `${Math.min(pointer.cx - view.left + 14, view.width - 250)}px`;
+  tooltip.style.top = `${pointer.cy - view.top + 14}px`;
 }
 
 function actorAt(x: number, y: number): Actor | null {
@@ -333,26 +337,57 @@ function actorAt(x: number, y: number): Actor | null {
   return best;
 }
 
-canvas.addEventListener('mousemove', (e) => {
-  const p = renderer.toTile(e.clientX, e.clientY);
-  const prev = hover;
-  mouse = { ...p, cx: e.clientX, cy: e.clientY };
+function setPointer(e: PointerEvent): void {
+  pointer = { ...renderer.toTile(e.clientX, e.clientY), cx: e.clientX, cy: e.clientY, touch: e.pointerType === 'touch' };
+}
+
+function clearPointer(): void {
+  pointer = null;
+  painting = null;
   updateHover();
-  if (painting && hover && (!prev || prev.x !== hover.x || prev.y !== hover.y)) applyTool(hover.x, hover.y);
-});
-canvas.addEventListener('mouseleave', () => { mouse = null; painting = false; updateHover(); });
-canvas.addEventListener('mousedown', (e) => {
-  if (e.button !== 0 || !mouse) return;
-  if (night) {
-    selected = actorAt(mouse.x, mouse.y);
-    refreshSelected();
-    return;
+}
+
+const pointerTile = (p: { x: number; y: number }): TilePos => ({ x: Math.floor(p.x), y: Math.floor(p.y) });
+
+// One path for mouse, pen and finger. Further fingers are not primary: they belong to the browser's zoom.
+canvas.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary || e.button !== 0) return;
+  setPointer(e); // a finger sends no move before it touches
+  if (!night) {
+    painting = pointerTile(pointer!);
+    applyTool(painting.x, painting.y);
   }
-  painting = true;
-  applyTool(Math.floor(mouse.x), Math.floor(mouse.y));
   updateHover();
 });
-window.addEventListener('mouseup', () => { painting = false; });
+canvas.addEventListener('pointermove', (e) => {
+  if (!e.isPrimary) return;
+  setPointer(e);
+  if (painting) {
+    const to = pointerTile(pointer!);
+    for (const t of tilesBetween(painting, to)) applyTool(t.x, t.y);
+    painting = to;
+  }
+  updateHover();
+});
+// A finger always "leaves" when it is lifted; what remains visible then is decided in pointerup.
+canvas.addEventListener('pointerleave', (e) => { if (e.isPrimary && e.pointerType !== 'touch') clearPointer(); });
+// The browser took over the gesture, to scroll or to zoom.
+canvas.addEventListener('pointercancel', (e) => { if (e.isPrimary) clearPointer(); });
+window.addEventListener('pointerup', (e) => {
+  if (!e.isPrimary) return;
+  // After building, the marked tile goes with the finger. After a tap to look, the tooltip stays.
+  if (pointer?.touch && canvas.classList.contains('building')) clearPointer();
+  painting = null;
+});
+// A tap anywhere else closes a tooltip that a finger left open.
+window.addEventListener('pointerdown', (e) => { if (pointer?.touch && e.target !== canvas) clearPointer(); });
+// A click rather than pointerdown: scrolling the page across the garden must not change who is followed.
+canvas.addEventListener('click', (e) => {
+  if (!night) return;
+  const p = renderer.toTile(e.clientX, e.clientY);
+  selected = actorAt(p.x, p.y);
+  refreshSelected();
+});
 
 $('startNightBtn').addEventListener('click', startNight);
 $('skipBtn').addEventListener('click', () => setSpeed(200));
