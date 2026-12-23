@@ -67,6 +67,7 @@ export const en = {
   page: {
     appTitle: 'Hedgehog Garden',
     newGame: 'New game',
+    fullscreen: 'Full screen',
     dayHeading: '☀️ Daytime: tend your garden',
     startNight: '🌙 Start the night',
     nightHeading: '🌙 Night',

@@ -415,6 +415,14 @@ canvas.addEventListener('click', (e) => {
 $('startNightBtn').addEventListener('click', startNight);
 $('skipBtn').addEventListener('click', () => setSpeed(200));
 $('modalOk').addEventListener('click', () => { $('modal').hidden = true; openReport = null; });
+// Hides the browser's own bars. iPhones can't do this for a page.
+$('fullBtn').hidden = !document.fullscreenEnabled;
+$('fullBtn').addEventListener('click', () => {
+  const change = document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+  change.catch(() => {}); // refused by the browser: the game simply stays as it is
+});
 $('newGameBtn').addEventListener('click', () => {
   if (!confirm(tr().confirmNewGame)) return;
   if (!demo) clearSave();
@@ -436,6 +444,7 @@ window.addEventListener('keydown', (e) => {
 /** Redraw every text after the language changed (and once at start-up). */
 function applyLanguage(): void {
   translatePage();
+  $('fullBtn').title = tr().page.fullscreen;
   setNamePool(tr().hogNames);
   buildTools();
   renderLog();

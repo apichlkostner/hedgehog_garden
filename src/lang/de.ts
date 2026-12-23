@@ -76,6 +76,7 @@ export const de: Messages = {
   page: {
     appTitle: 'Igelgarten',
     newGame: 'Neues Spiel',
+    fullscreen: 'Vollbild',
     dayHeading: '☀️ Tagsüber: Pflege deinen Garten',
     startNight: '🌙 Nacht beginnen',
     nightHeading: '🌙 Nacht',

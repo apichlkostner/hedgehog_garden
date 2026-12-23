@@ -311,7 +311,7 @@ the same seed, so a change to the grass doesn't change how a shrub looks.
   `pointercancel`.
 - `style.css` has four layouts: garden beside the panel (desktop), garden above the panel (narrow windows,
   the page scrolls), and for phones an upright one, with the tools in a row to swipe, and a sideways one,
-  where garden and panel share one screen. `--reserved` is the height each leaves free around the garden;
+  where garden, header and panel share one screen in a grid. `--reserved` is the height each leaves free around the garden;
   `Renderer.resize()` reads it.
 - Positions in saved data (a hedgehog's nest) are stored as a string key `"x,y"`
   (`key()` and `parseKey()` in `garden.ts`).
