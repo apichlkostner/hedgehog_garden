@@ -6,14 +6,15 @@ import {
   tileAt, tilesBetween,
 } from './garden';
 import {
-  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, insectMultiplier, newGame,
+  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, insectMultiplier,
 } from './game';
+import { gardensOpen, setupGardens } from './gardens-window';
 import { ADULT_HIBERNATION_WEIGHT, MAX_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hibernationWeight, setNamePool } from './hedgehog';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
 import { type Actor, Night, STEP } from './night';
 import { type Hover, Renderer, describeTile } from './render';
-import { openCurrent, saveGarden } from './saves';
+import { type OpenGarden, openCurrent, saveGarden } from './saves';
 import type { GameState, ItemType, TilePos } from './types';
 
 /** What the player can buy and place. A ramp is not an item: it lies on a pond tile. */
@@ -470,20 +471,27 @@ $('fullBtn').addEventListener('click', () => {
     : document.documentElement.requestFullscreen({ navigationUI: 'hide' });
   change.catch(() => {}); // refused by the browser: the game simply stays as it is
 });
-$('newGameBtn').addEventListener('click', () => {
-  if (!confirm(tr().confirmNewGame)) return;
-  game = newGame();
-  persist();
+
+/** Continues with another garden, or with the same one as it was last saved. A running night is lost. */
+function playGarden(next: OpenGarden): void {
+  ({ id: gardenId, game } = next);
   leaveNight();
   $('modal').hidden = true;
   openReport = null;
+  clearPointer();
   renderer.dirty = true;
+  if (!game.log.length) {
+    log(msg('freshGarden', {}));
+    persist();
+  }
   renderLog();
-  log(msg('freshGarden', {}));
   refreshAll();
-});
+}
+setupGardens({ current: () => gardenId, atNight: () => night !== null, play: playGarden });
+$('gardensBtn').hidden = demo !== null; // the demo never touches the player's saves
+
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { tool = 'inspect'; refreshTools(); }
+  if (e.key === 'Escape' && !gardensOpen()) { tool = 'inspect'; refreshTools(); }
 });
 
 // ---------------------------------------------------------------- language
@@ -517,7 +525,7 @@ const FROZEN_TIME = 10;
 function frame(now: number): void {
   const dt = frozen ? 0 : Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (night) {
+  if (night && !gardensOpen()) {
     acc += dt * speed;
     let steps = 0;
     while (acc >= STEP && steps < 4000) {

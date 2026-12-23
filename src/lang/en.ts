@@ -66,7 +66,7 @@ export const en = {
   /** Static texts in index.html, filled by translatePage(). */
   page: {
     appTitle: 'Hedgehog Garden',
-    newGame: 'New game',
+    gardens: 'Gardens',
     fullscreen: 'Full screen',
     dayHeading: '☀️ Daytime: tend your garden',
     startNight: '🌙 Start the night',
@@ -74,6 +74,9 @@ export const en = {
     skip: '⏩ Skip to dawn',
     yourHedgehogs: 'Your hedgehogs',
     goodMorning: 'Good morning! ☀️',
+    yourGardens: 'Your gardens',
+    newGarden: '🌱 New garden',
+    close: 'Close',
   },
 
   tiles: TILES,
@@ -118,7 +121,23 @@ export const en = {
     ramp: { name: 'Pond ramp', desc: 'A board to climb out of the water. One is enough for a whole pond.' },
   },
   notEnoughCoins: 'Not enough coins.',
-  confirmNewGame: 'Start a new garden? Your current garden and hedgehogs will be lost.',
+
+  /** The window with all saved gardens. */
+  gardens: {
+    unnamed: (p: { id: number }) => `Garden ${p.id}`,
+    copyOf: (p: { name: string }) => `${p.name} (copy)`,
+    open: 'Open',
+    backToEvening: 'Back to the evening',
+    rename: 'Rename',
+    duplicate: 'Duplicate',
+    remove: 'Delete',
+    newName: 'Name of the garden:',
+    confirmRemove: (p: { name: string }) => `Delete “${p.name}”? The garden and its hedgehogs will be lost.`,
+    nightNote: 'The night is paused. If you open a garden now, this night is lost, and this garden goes back to the evening before.',
+    unreadable: '⚠️ This garden can\'t be read.',
+    noStorage: 'This browser doesn\'t let the game save anything. Your garden is lost when you close the page.',
+    full: 'That didn\'t work: the browser has no room for another garden. Delete one first.',
+  },
 
   hogs: {
     none: 'No hedgehogs yet. Make the garden inviting and start the night!',

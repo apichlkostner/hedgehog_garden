@@ -75,7 +75,7 @@ export const de: Messages = {
 
   page: {
     appTitle: 'Igelgarten',
-    newGame: 'Neues Spiel',
+    gardens: 'Gärten',
     fullscreen: 'Vollbild',
     dayHeading: '☀️ Tagsüber: Pflege deinen Garten',
     startNight: '🌙 Nacht beginnen',
@@ -83,6 +83,9 @@ export const de: Messages = {
     skip: '⏩ Bis zum Morgen vorspulen',
     yourHedgehogs: 'Deine Igel',
     goodMorning: 'Guten Morgen! ☀️',
+    yourGardens: 'Deine Gärten',
+    newGarden: '🌱 Neuer Garten',
+    close: 'Schließen',
   },
 
   tiles: TILES,
@@ -125,7 +128,22 @@ export const de: Messages = {
     ramp: { name: 'Teich\u00ADrampe', desc: 'Ein Brett, um aus dem Wasser zu klettern. Eine reicht für den ganzen Teich.' },
   },
   notEnoughCoins: 'Nicht genug Münzen.',
-  confirmNewGame: 'Einen neuen Garten anlegen? Dein jetziger Garten und deine Igel gehen verloren.',
+
+  gardens: {
+    unnamed: (p) => `Garten ${p.id}`,
+    copyOf: (p) => `${p.name} (Kopie)`,
+    open: 'Öffnen',
+    backToEvening: 'Zurück zum Abend',
+    rename: 'Umbenennen',
+    duplicate: 'Kopieren',
+    remove: 'Löschen',
+    newName: 'Name des Gartens:',
+    confirmRemove: (p) => `„${p.name}“ löschen? Der Garten und seine Igel gehen verloren.`,
+    nightNote: 'Die Nacht ist angehalten. Wenn du jetzt einen Garten öffnest, geht sie verloren, und dieser Garten ist wieder am Abend davor.',
+    unreadable: '⚠️ Dieser Garten lässt sich nicht lesen.',
+    noStorage: 'In diesem Browser kann das Spiel nichts speichern. Dein Garten geht verloren, wenn du die Seite schließt.',
+    full: 'Das hat nicht geklappt: Der Browser hat keinen Platz für einen weiteren Garten. Lösche zuerst einen.',
+  },
 
   hogs: {
     none: 'Noch keine Igel. Mach den Garten einladend und beginne die Nacht!',
