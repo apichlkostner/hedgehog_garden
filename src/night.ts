@@ -457,10 +457,10 @@ export class Night {
     if (mother && distance(a, mother) > followFrom(a, mother) && this.followMother(a, mother)) return;
 
     const inReach = this.reach(a);
-    // Small hoglets leave the drinking to their mother, so that they can't fall into a pond.
-    const small = a.rec.hoglet && a.rec.weight < INDEPENDENT_WEIGHT;
-    if (a.thirst > 0.6 && !small) {
-      const w = nearestOf(a, this.water.filter((w) => inReach(w.x + 0.5, w.y + 0.5)));
+    if (a.thirst > 0.6) {
+      // Small hoglets only drink where they can't fall in, with their mother or alone.
+      const small = a.rec.hoglet && a.rec.weight < INDEPENDENT_WEIGHT;
+      const w = nearestOf(a, this.water.filter((w) => inReach(w.x + 0.5, w.y + 0.5) && !(small && w.pond)));
       if (w && this.goTo(a, w.x, w.y)) { a.state = 'toWater'; a.drinkAt = w; return; }
     }
     if (a.hunger > 0.25) {
@@ -693,9 +693,11 @@ export class Night {
       if (!mother || distance(a, mother) < max / 2 || !this.followMother(a, mother)) { a.path = []; a.state = 'idle'; }
       return true;
     }
-    // It may finish hunting an insect further away than it would wander.
-    const limit = a.state === 'wander' && mother ? followFrom(a, mother) : max;
-    if (!mother || distance(a, mother) <= limit + LEASH_SLACK) return false;
+    if (!mother) return false;
+    const limit = (a.state === 'wander' ? followFrom(a, mother) : max) + LEASH_SLACK;
+    if (distance(a, mother) <= limit) return false;
+    // It may have smelled an insect on its way to her: then it is far behind, but the insect is near her.
+    if (a.insect && Math.hypot(a.insect.x - mother.x, a.insect.y - mother.y) <= limit) return false;
     this.release(a);
     return this.followMother(a, mother);
   }

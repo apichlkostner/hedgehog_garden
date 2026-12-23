@@ -94,11 +94,11 @@ if the night is cold. So its weight levels off by itself, higher the better the 
 litter. Most come in August and September, as in nature. Early hoglets have months to grow, late ones
 must hurry: of those born in September only about half reach 500 g before winter.
 
-**Family walks.** The young move like a small swarm, with their mother as the leader. A litter appears at 120–160 g, the age of the first walks; the weeks in the nest before
-that are left out. Small hoglets leave the house right after their mother, stay loosely around her, eat what they
-find and trail behind her on the way home. The heavier a hoglet, the further it strays, and from 350 g on it goes out alone. She
-walks at their pace and waits for them. As long as they follow her, they
-don't drink and so can't fall into a pond. Below 300 g they also get her milk.
+**Family walks.** The young move like a small swarm, with their mother as the leader. A litter appears at
+120–160 g, the age of the first walks; the weeks in the nest before that are left out. Small hoglets leave the
+house right after their mother, stay loosely around her, eat what they find and trail behind her on the way
+home. She walks at their pace and waits for them. The heavier a hoglet, the further it strays, and from 350 g
+on it goes out alone. Until then it only drinks where it can't fall in. Below 300 g it also gets her milk.
 
 ## Garden items
 

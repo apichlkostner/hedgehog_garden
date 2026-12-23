@@ -208,7 +208,8 @@ alone at their own time.
   young stay together like a small swarm.
 - Beyond it, the hoglet walks to a tile next to her (`follow`), faster than usual, until it is within half the
   leash. The gap between the two limits stops it from switching back and forth, like the hysteresis of a
-  thermostat. It eats insects it smells on the way.
+  thermostat. It eats insects it smells on the way, and gives one up only if she has moved away from it and
+  the hoglet is too far behind as well.
 
 She is the leader: while she walks, the young follow from `SET_OFF` times the leash on, so they set off
 together with her. When she stops, they may spread out to the full leash.
@@ -221,8 +222,9 @@ addition, `makeRoom()` moves those that are still too close to each other or to 
 **The mother** walks at her hoglets' pace while they are out. Before she chooses a new goal, she waits for
 those still in the nest or more than `WAIT_SLACK` beyond their leash.
 
-**At a pond,** a hoglet below `INDEPENDENT_WEIGHT` doesn't drink, and so can't fall in: with its mother it
-is safe, alone it is not. If the mother falls in, her followers wait where they are until she is out; then the search below sends them home.
+**At a pond,** a hoglet below `INDEPENDENT_WEIGHT` can't fall in, with its mother or alone: it only drinks at
+dishes and at ponds with a ramp. If the mother falls in, her followers wait where they are until she is out;
+then the search below sends them home.
 
 **Without a nest,** because the player removed the house, mother and hoglets come in one by one as visitors.
 A small hoglet joins her once both are in the garden. If there is no way to her, it is on its own that night.
