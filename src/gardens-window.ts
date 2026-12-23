@@ -1,9 +1,9 @@
-// The window with the player's gardens: open, start, rename, copy and delete them.
+// The window with the player's gardens: open, start, rename, copy, export, import and delete them.
 import { gameDate } from './game';
 import { tr } from './i18n';
 import {
-  type GardenEntry, type OpenGarden, deleteGarden, duplicateGarden, openCurrent, openNew, readGarden, readList,
-  renameGarden, setCurrent,
+  type GardenEntry, type OpenGarden, addGarden, deleteGarden, duplicateGarden, exportGarden, openCurrent, openNew,
+  parseImport, readGarden, readList, renameGarden, setCurrent,
 } from './saves';
 
 /** What the window needs from the running game. */
@@ -27,6 +27,13 @@ export function setupGardens(h: GardensHost): void {
   $('gardensBtn').addEventListener('click', () => { refresh(); dialog.showModal(); });
   $('gardensClose').addEventListener('click', () => dialog.close());
   $('gardenNew').addEventListener('click', startNew);
+  const input = $<HTMLInputElement>('gardenFile');
+  $('gardenImport').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    if (file) void importFile(file);
+    input.value = ''; // so that the same file can be chosen again
+  });
 }
 
 const nameOf = (g: GardenEntry): string => g.name ?? tr().gardens.unnamed({ id: g.id });
@@ -61,7 +68,10 @@ function gardenCard(g: GardenEntry): HTMLElement {
     else if (host.atNight()) button(m.backToEvening, () => open(g.id));
   }
   button(m.rename, () => rename(g));
-  if (game) button(m.duplicate, () => duplicate(g));
+  if (game) {
+    button(m.duplicate, () => duplicate(g));
+    button(m.exportFile, () => exportFile(g));
+  }
   button(m.remove, () => remove(g));
   card.append(row);
   return card;
@@ -83,7 +93,10 @@ function open(id: number): void {
 }
 
 function startNew(): void {
-  const garden = openNew();
+  playAdded(openNew());
+}
+
+function playAdded(garden: OpenGarden): void {
   // Don't leave a garden that is saved for one that can't be.
   if (garden.id === null && host.current() !== null) { refresh(tr().gardens.full); return; }
   host.play(garden);
@@ -101,6 +114,26 @@ function rename(g: GardenEntry): void {
 function duplicate(g: GardenEntry): void {
   const m = tr().gardens;
   refresh(duplicateGarden(g.id, m.copyOf({ name: nameOf(g) })) === null ? m.full : '');
+}
+
+/** Offers the garden as a download. */
+function exportFile(g: GardenEntry): void {
+  const text = exportGarden(g.id);
+  if (text === null) { refresh(); return; } // deleted in another tab
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  link.download = `hedgehog-garden-${nameOf(g).replace(/[^\p{L}\p{N}]+/gu, '-')}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000); // some browsers read it only after a while
+}
+
+/** Always adds a garden, so an import can't overwrite anything. */
+async function importFile(file: File): Promise<void> {
+  const garden = parseImport(await file.text().catch(() => ''));
+  if (!garden) { refresh(tr().gardens.badFile); return; }
+  const id = addGarden(garden.game, garden.name);
+  if (id !== null) setCurrent(id);
+  playAdded({ id, game: garden.game });
 }
 
 function remove(g: GardenEntry): void {

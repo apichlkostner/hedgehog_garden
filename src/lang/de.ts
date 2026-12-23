@@ -85,6 +85,7 @@ export const de: Messages = {
     goodMorning: 'Guten Morgen! ☀️',
     yourGardens: 'Deine Gärten',
     newGarden: '🌱 Neuer Garten',
+    importGarden: '📂 Datei importieren',
     close: 'Schließen',
   },
 
@@ -136,12 +137,14 @@ export const de: Messages = {
     backToEvening: 'Zurück zum Abend',
     rename: 'Umbenennen',
     duplicate: 'Kopieren',
+    exportFile: 'Exportieren',
     remove: 'Löschen',
     newName: 'Name des Gartens:',
     confirmRemove: (p) => `„${p.name}“ löschen? Der Garten und seine Igel gehen verloren.`,
     nightNote: 'Die Nacht ist angehalten. Wenn du jetzt einen Garten öffnest, geht sie verloren, und dieser Garten ist wieder am Abend davor.',
     unreadable: '⚠️ Dieser Garten lässt sich nicht lesen.',
     noStorage: 'In diesem Browser kann das Spiel nichts speichern. Dein Garten geht verloren, wenn du die Seite schließt.',
+    badFile: 'Diese Datei ist kein Garten, den das Spiel lesen kann.',
     full: 'Das hat nicht geklappt: Der Browser hat keinen Platz für einen weiteren Garten. Lösche zuerst einen.',
   },
 

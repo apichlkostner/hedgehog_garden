@@ -35,10 +35,10 @@ export const getLang = (): Lang => lang;
 /** The messages of the current language. */
 export const tr = (): Messages => DICTS[lang];
 
-/** Turn a language-free message into text in the current language. */
+/** Turn a language-free message into text in the current language. Empty if an imported log has a broken one. */
 export function formatMsg(m: Msg): string {
   // TypeScript cannot pair the key with its params type through a union; Msg guarantees they match.
-  return (tr().log[m.key] as (p: Msg['params']) => string)(m.params);
+  try { return (tr().log[m.key] as (p: Msg['params']) => string)(m.params); } catch { return ''; }
 }
 
 /** A language's own name ("Deutsch"), for the switcher. */

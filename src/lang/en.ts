@@ -76,6 +76,7 @@ export const en = {
     goodMorning: 'Good morning! ☀️',
     yourGardens: 'Your gardens',
     newGarden: '🌱 New garden',
+    importGarden: '📂 Import a file',
     close: 'Close',
   },
 
@@ -130,12 +131,14 @@ export const en = {
     backToEvening: 'Back to the evening',
     rename: 'Rename',
     duplicate: 'Duplicate',
+    exportFile: 'Export',
     remove: 'Delete',
     newName: 'Name of the garden:',
     confirmRemove: (p: { name: string }) => `Delete “${p.name}”? The garden and its hedgehogs will be lost.`,
     nightNote: 'The night is paused. If you open a garden now, this night is lost, and this garden goes back to the evening before.',
     unreadable: '⚠️ This garden can\'t be read.',
     noStorage: 'This browser doesn\'t let the game save anything. Your garden is lost when you close the page.',
+    badFile: 'This file is not a garden that the game can read.',
     full: 'That didn\'t work: the browser has no room for another garden. Delete one first.',
   },
 

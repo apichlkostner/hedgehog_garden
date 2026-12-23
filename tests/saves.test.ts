@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { demoGame } from '../src/demo';
 import { newGame, parseGame } from '../src/game';
 import { insectCapacity, placeItem, tileAt } from '../src/garden';
 import {
-  addGarden, deleteGarden, duplicateGarden, openCurrent, openNew, readGarden, readList, renameGarden, saveGarden, setCurrent,
+  addGarden, deleteGarden, duplicateGarden, exportGarden, openCurrent, openNew, parseImport, readGarden, readList,
+  renameGarden, saveGarden, setCurrent,
 } from '../src/saves';
 import type { GameState, HedgehogRecord } from '../src/types';
 import { hog } from './helpers';
@@ -179,10 +181,65 @@ describe('several gardens', () => {
     expect(store).toEqual(before);
   });
 
+  it('exports a garden with its name, and imports the same one', () => {
+    const game = withCoins(42);
+    placeItem(game.garden, 5, 5, 'house');
+    game.hedgehogs.push(hog({ id: 1, nest: '5,5' }));
+    game.nextId = 2;
+    const id = addGarden(game, 'Tom & "Pond"')!;
+    expect(parseImport(exportGarden(id)!)).toEqual({ name: 'Tom & "Pond"', game });
+    expect(exportGarden(99)).toBeNull();
+  });
+
   it('stays playable when storage is disabled', () => {
     const blocked = () => { throw new Error('SecurityError'); };
     vi.stubGlobal('localStorage', { get length() { return blocked(); }, key: blocked, getItem: blocked, setItem: blocked, removeItem: blocked });
     expect(openCurrent()).toMatchObject({ id: null, game: { coins: 60 } });
     expect(() => deleteGarden(1)).not.toThrow();
+  });
+});
+
+describe('importing a file', () => {
+  /** A file whose game was changed by `spoil`. */
+  const file = (spoil: (g: any) => void = () => {}) => {
+    const game = demoGame({ seed: 1, steep: false, family: false });
+    game.hedgehogs.push(hog({ id: game.nextId++ }));
+    spoil(game);
+    return JSON.stringify({ app: 'hedgehog-garden', game });
+  };
+
+  it('accepts the stocked garden', () => {
+    expect(parseImport(file())).not.toBeNull();
+  });
+
+  it.each(['', '{not json', 'null', '[]', '{}', '{"app":"hedgehog-garden"}', JSON.stringify(newGame())])(
+    'refuses a file that is no exported garden: %.30s', (text) => { expect(parseImport(text)).toBeNull(); });
+
+  it.each<[string, (g: any) => void]>([
+    ['another version', (g) => { g.version = 2; }],
+    ['another garden size', (g) => { g.garden.w = 10; }],
+    ['missing tiles', (g) => { g.garden.tiles.pop(); }],
+    ['an unknown tile', (g) => { g.garden.tiles[40].type = 'volcano'; }],
+    ['a tile named like an object method', (g) => { g.garden.tiles[40].type = 'constructor'; }],
+    ['text instead of coins', (g) => { g.coins = 'many'; }],
+    ['a night after the season', (g) => { g.night = 24; }],
+    ['no hedgehog list', (g) => { delete g.hedgehogs; }],
+    ['a hedgehog without weight', (g) => { delete g.hedgehogs[0].weight; }],
+    ['a hedgehog id that would be given again', (g) => { g.nextId = g.hedgehogs[0].id; }],
+    ['a nest outside the garden', (g) => { g.hedgehogs[0].nest = '99,99'; }],
+    ['a nest on the lawn', (g) => { g.hedgehogs[0].nest = '3,3'; g.garden.tiles[3 * 32 + 3] = { type: 'grass', seed: 0 }; }],
+    ['a broken log', (g) => { g.log = [null]; }],
+  ])('refuses %s', (_, spoil) => {
+    expect(parseImport(file(spoil))).toBeNull();
+  });
+
+  it('removes HTML from names and log', () => {
+    const evil = '<img src=x onerror="alert(1)">';
+    const { game } = parseImport(file((g) => {
+      g.hedgehogs[0].name = evil;
+      g.log = [{ night: 0, year: 1, msg: evil }, { night: 0, year: 1, message: { key: 'visitor', params: { name: evil } } }];
+    }))!;
+    expect(JSON.stringify([game.hedgehogs, game.log])).not.toMatch(/[<>&]/);
+    expect(game.hedgehogs[0].name).toBe('img src=x onerror=alert(1)');
   });
 });
