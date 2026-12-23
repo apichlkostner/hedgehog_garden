@@ -21,9 +21,6 @@ const TILE_MARGIN = 10;
 /** Ground that is worth keeping. Grass is quick to draw, and a pond depends on its neighbours. */
 const KEPT_GROUND: TileType[] = ['fence', 'hole', 'flowers'];
 
-/** The page scrolls, with the garden above the panel. The same condition as in style.css. */
-const STACKED = '(max-width: 900px), (max-height: 500px)';
-
 export interface Hover { x: number; y: number; ok: boolean | null }
 
 export class Renderer {
@@ -46,8 +43,8 @@ export class Renderer {
   resize(): void {
     const parent = this.canvas.parentElement!;
     const maxW = parent.clientWidth - 8;
-    // Beside the panel, header and log must fit on the screen too. Where the page scrolls they needn't.
-    const reserved = window.matchMedia(STACKED).matches ? 16 : 190;
+    // Depends on the layout, so style.css knows it.
+    const reserved = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--reserved'));
     // Unlike innerHeight, this stays the same while a phone's address bar slides in and out.
     const maxH = document.documentElement.clientHeight - reserved;
     const s = Math.max(0.1, Math.min(maxW / (W * T), maxH / (H * T)));

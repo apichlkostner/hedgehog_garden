@@ -1,4 +1,6 @@
+/* --reserved: the height that the garden leaves free on the screen, read by resize() in render.ts. */
 :root {
+  --reserved: 190px;
   --bg: #1f2a1e;
   --panel: #2b3a29;
   --panel2: #344632;
@@ -59,6 +61,8 @@ canvas.building { touch-action: pinch-zoom; }
 
 .help { font-size: 0.8rem; color: var(--muted); min-height: 2.4em; margin: 0.5rem 0; }
 
+#toolHelp b { display: none; }
+
 button { font: inherit; }
 .big {
   width: 100%; padding: 0.6rem; border: none; border-radius: 6px; cursor: pointer;
@@ -117,9 +121,9 @@ footer { padding: 0 0.75rem 0.75rem; }
   .row .ghost { flex: 1; }
 }
 
-/* Garden above the panel, and the page scrolls: narrow windows and phones held sideways.
-   The renderer uses the same condition (STACKED in render.ts). */
-@media (max-width: 900px), (max-height: 500px) {
+/* Garden above the panel, and the page scrolls: narrow windows and phones held upright. */
+@media (max-width: 900px) and (min-height: 501px), (max-width: 559px) {
+  :root { --reserved: 16px; }
   /* If space is short, only the date wraps. */
   header { gap: 0.75rem; }
   header h1, #coins, header button { white-space: nowrap; }
@@ -129,13 +133,52 @@ footer { padding: 0 0.75rem 0.75rem; }
 }
 
 /* Two header rows: title and controls, then date and coins. */
-@media (max-width: 820px) {
+@media (max-width: 820px) and (min-height: 501px), (max-width: 559px) {
   header { flex-wrap: wrap; gap: 0.4rem 0.5rem; padding: 0.4rem 0.75rem; }
   header h1 { flex: 1; min-width: 0; font-size: clamp(0.8rem, 3.9vw, 1.05rem); white-space: normal; }
   /* Wide enough to start the second row. */
-  #date { order: 1; flex: 1 0 70%; font-size: 0.85rem; }
+  #date { order: 1; flex: 1 0 78%; font-size: 0.85rem; }
   #coins { order: 2; }
   header .ghost { padding: 0.3rem 0.45rem; font-size: 0.85rem; }
   /* iOS zooms into the page when a field with smaller text gets the focus. */
   header select.ghost { font-size: 1rem; padding: 0.3rem 0.1rem; }
+}
+
+/* Phones, both ways round: tools are small tiles with icon and price; the name is in the help text. */
+@media (max-width: 559px), (max-height: 500px) {
+  #side { padding: 0.5rem; }
+  #side h2 { display: none; }
+  .tool { flex-direction: column; justify-content: center; gap: 0; height: 48px; padding: 0; }
+  .tool .nm { display: none; }
+  .tool .cost { margin: 0; line-height: 1.1; }
+  .help { margin: 0.4rem 0; }
+  #toolHelp b { display: inline; }
+}
+
+/* Upright: one row to swipe. The width cuts a tile in half at the edge, which shows that there are more. */
+@media (max-width: 559px) {
+  #tools { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .tool { flex: 0 0 16.5%; }
+}
+
+/* Sideways: the garden fills the height, the panel takes the rest of the width and scrolls by itself. */
+@media (min-width: 560px) and (max-height: 500px) {
+  :root { --reserved: 58px; } /* header, and the padding of main */
+  header { height: 44px; gap: 0.75rem; padding: 0 0.75rem; white-space: nowrap; }
+  header h1 { font-size: 1.05rem; }
+  #date { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; }
+  header .ghost { min-height: 36px; padding: 0.2rem 0.5rem; }
+  main { flex: none; height: calc(100svh - 44px); gap: 6px; padding: 6px; }
+  /* The garden is 32 by 20 tiles, plus the 8 px that resize() leaves free. */
+  #view { flex: none; width: min((100svh - var(--reserved)) * 1.6 + 8px, 100% - 150px); }
+  #side { flex: 1; width: auto; min-width: 0; max-height: none; }
+  #tools { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); }
+  #startNightBtn { position: sticky; bottom: 0; }
+}
+@media (max-width: 819px) and (max-height: 500px) and (min-width: 560px) {
+  header h1 { display: none; }
+  /* The tiles fill the panel here, so the chosen tool's name goes above them, on one line. */
+  #dayPanel { display: flex; flex-direction: column; }
+  #toolHelp { order: -1; min-height: 0; margin: 0 0 0.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #startNightBtn { margin-top: 0.4rem; }
 }

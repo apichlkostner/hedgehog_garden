@@ -33,7 +33,7 @@ npm run sim:csv    # the same seasons night by night, as CSV files for plotting
   mostly in the last two months.
 
 On a phone, drag a finger to build and use two fingers to zoom. With **Look** selected, and at night,
-a finger scrolls the page and a tap shows what is there. Held sideways, the garden is larger.
+a finger scrolls the page and a tap shows what is there. The game is best played with the phone held sideways.
 To try it, run `npm run dev -- --host` and open the network address it prints on a phone in the same Wi-Fi.
 
 Progress is saved in `localStorage`. The game is available in English and German

@@ -124,5 +124,5 @@ Undecided. No order, no promise.
   800 g for adults, a quarter lost over the winter, and most litters in August and September.
 - 2026-12-23: Simulation data for plots: `npm run sim:csv` writes one row per night and one per
   hedgehog and night as CSV files.
-- 2026-12-23: Playing on a phone: a header in two rows, a garden that fits the screen upright and
-  sideways, building by dragging a finger, and tooltips above the finger.
+- 2026-12-23: Playing on a phone: a header in two rows, building by dragging a finger, tooltips
+  above the finger, and tools as small tiles. Sideways, garden and tools share one screen.

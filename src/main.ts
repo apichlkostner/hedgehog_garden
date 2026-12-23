@@ -103,6 +103,7 @@ function buildTools(): void {
     const btn = document.createElement('button');
     btn.className = 'tool';
     btn.dataset.tool = t;
+    btn.setAttribute('aria-label', isFree(t) ? info.name : `${info.name}, ${costOf(t)}`); // phones show no name
     btn.innerHTML = `<span class="ic">${info.icon}</span><span class="nm">${info.name}</span>` +
       (isFree(t) ? '' : `<span class="cost">${costOf(t)}</span>`);
     btn.addEventListener('click', () => { tool = t; refreshTools(); });
@@ -118,7 +119,8 @@ function refreshTools(): void {
     btn.disabled = costOf(t) > game.coins;
   }
   if (costOf(tool) > game.coins) tool = 'inspect';
-  $('toolHelp').textContent = toolInfo(tool).desc;
+  const { name, desc } = toolInfo(tool);
+  $('toolHelp').innerHTML = `<b>${name}:</b> ${desc}`; // the name is only visible on phones
   // Decides whether a finger on the garden builds or scrolls the page (touch-action in style.css).
   canvas.classList.toggle('building', !night && tool !== 'inspect');
 }
