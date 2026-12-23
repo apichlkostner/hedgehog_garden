@@ -23,6 +23,8 @@ type Tool = Buildable | 'inspect' | 'remove';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('canvas');
 const tooltip = $('tooltip');
+/** Distance between a finger and its tooltip, in pixels. */
+const FINGER = 28;
 
 /** Demo mode for graphics checks. The production build drops it. */
 const demo = import.meta.env.DEV ? openDemo(location.search) : null;
@@ -36,8 +38,9 @@ let acc = 0;
 /** The demo opens as a still picture: no simulation, animations stopped. Playing on ends it. */
 let frozen = demo !== null;
 let hover: Hover | null = null;
-/** Where the mouse, pen or finger is: in tiles, and in screen pixels. */
-let pointer: { x: number; y: number; cx: number; cy: number; touch: boolean } | null = null;
+/** Where the mouse, pen or finger is: in tiles, and in pixels within #view, which scrolls with the page. */
+interface Pointer { x: number; y: number; vx: number; vy: number; touch: boolean }
+let pointer: Pointer | null = null;
 let selected: Actor | null = null;
 /** While the player drags with a tool: the last tile it reached. */
 let painting: TilePos | null = null;
@@ -320,9 +323,23 @@ function updateHover(): void {
   if (reason) html += `<br><span style="color:var(--bad)">${reason}</span>`;
   tooltip.innerHTML = html;
   tooltip.hidden = false;
-  const view = $('view').getBoundingClientRect();
-  tooltip.style.left = `${Math.min(pointer.cx - view.left + 14, view.width - 250)}px`;
-  tooltip.style.top = `${pointer.cy - view.top + 14}px`;
+  placeTooltip(pointer);
+}
+
+/** Beside the mouse, but above a finger, which would cover it. */
+function placeTooltip(p: Pointer): void {
+  const view = $('view');
+  let left = p.vx + 14, top = p.vy + 14, room = 250;
+  if (p.touch) {
+    tooltip.style.left = '0'; // measure it at its full width, not squeezed against the edge
+    const { width, height } = tooltip.getBoundingClientRect();
+    left = p.vx - width / 2;
+    room = width;
+    const above = p.vy - height - FINGER;
+    top = view.getBoundingClientRect().top + above >= 0 ? above : p.vy + FINGER;
+  }
+  tooltip.style.left = `${Math.max(0, Math.min(left, view.clientWidth - room))}px`;
+  tooltip.style.top = `${top}px`;
 }
 
 function actorAt(x: number, y: number): Actor | null {
@@ -338,7 +355,11 @@ function actorAt(x: number, y: number): Actor | null {
 }
 
 function setPointer(e: PointerEvent): void {
-  pointer = { ...renderer.toTile(e.clientX, e.clientY), cx: e.clientX, cy: e.clientY, touch: e.pointerType === 'touch' };
+  const view = $('view').getBoundingClientRect();
+  pointer = {
+    ...renderer.toTile(e.clientX, e.clientY),
+    vx: e.clientX - view.left, vy: e.clientY - view.top, touch: e.pointerType === 'touch',
+  };
 }
 
 function clearPointer(): void {
