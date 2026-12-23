@@ -37,10 +37,14 @@ npm run sim:csv    # the same seasons night by night, as CSV files for plotting
   mostly in the last two months.
 
 On a phone, drag a finger to build and use two fingers to zoom (browsers don't zoom in full screen). With **Look** selected, and at night,
-a finger scrolls the page and a tap shows what is there. The game is best played with the phone held sideways, in full screen (button next to **New game**; not on iPhones).
+a finger scrolls the page and a tap shows what is there. The game is best played with the phone held sideways, in full screen (button next to **Gardens**; not on iPhones).
 To try it, run `npm run dev -- --host` and open the network address it prints on a phone in the same Wi-Fi.
 
-Progress is saved in the browser (`localStorage`), so every device has its own garden. The game is available in English and German
+Progress is saved in the browser (`localStorage`), so every device has its own gardens. **Gardens** in the header lists them:
+start as many as you like, switch between them, and duplicate one before you try something. Export a garden to a file to keep
+it safe or to import it on another device. Opening a garden during a night loses that night.
+
+The game is available in English and German
 (switch in the header; the first start follows the browser language).
 
 ## Documentation
@@ -50,7 +54,7 @@ Concept, architecture, algorithms and design decisions are in [`docs/`](docs/REA
 ## Demo mode
 
 For checking graphics, the dev server (`npm run dev`) shows a prepared garden as a still picture
-that is the same on every load. Your saved game is not touched.
+that is the same on every load. Your saved gardens are not touched.
 
 | URL | Shows |
 | --- | --- |
@@ -69,7 +73,9 @@ that is the same on every load. Your saved game is not touched.
 | `src/pathfinding.ts` | A* on the tile grid |
 | `src/hedgehog.ts` | Persistent hedgehog records and names |
 | `src/night.ts` | Night simulation: insects and hedgehog AI (state machine) |
-| `src/game.ts` | Calendar, end-of-night results, litters, season end, save/load |
+| `src/game.ts` | Calendar, end-of-night results, litters, season end, reading old saves |
+| `src/saves.ts` | The saved gardens in `localStorage`, export and import |
+| `src/gardens-window.ts` | The window that lists the gardens |
 | `src/render.ts` | Canvas drawing: order of the layers, lawn, shadows, night overlay, moving things |
 | `src/items-art.ts` | How the tiles look: grass, fence and all items |
 | `src/insects-art.ts` | How insects and butterflies look |

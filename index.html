@@ -12,7 +12,7 @@
     <div id="date"></div>
     <div id="coins"></div>
     <select id="langSelect" class="ghost" aria-label="Language"></select>
-    <button id="newGameBtn" class="ghost" data-i18n="newGame">New game</button>
+    <button id="gardensBtn" class="ghost" data-i18n="gardens">Gardens</button>
     <button id="fullBtn" class="ghost">
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4" /></svg>
     </button>
@@ -53,6 +53,28 @@
       <button id="modalOk" class="big" data-i18n="goodMorning">Good morning! ☀️</button>
     </div>
   </div>
+
+  <button id="saveWarning" role="alert" data-i18n="saveWarning" hidden>⚠️ Your garden is not being saved!</button>
+
+  <dialog id="gardens" class="card" aria-labelledby="gardensTitle">
+    <h2 id="gardensTitle" data-i18n="yourGardens">Your gardens</h2>
+    <div id="unsavedBox" hidden>
+      <p id="unsavedNote" class="note error"></p>
+      <div class="row">
+        <button id="gardenSave" class="ghost" data-i18n="saveAgain">💾 Save again</button>
+        <button id="gardenRescue" class="ghost" data-i18n="exportUnsaved">Export this garden</button>
+      </div>
+    </div>
+    <p id="gardensNote" class="note"></p>
+    <div id="gardenList"></div>
+    <p id="gardensError" class="note error" role="alert"></p>
+    <div class="row">
+      <button id="gardenNew" class="ghost" data-i18n="newGarden">🌱 New garden</button>
+      <button id="gardenImport" class="ghost" data-i18n="importGarden">📂 Import a file</button>
+      <input id="gardenFile" type="file" accept=".json,application/json" hidden />
+    </div>
+    <button id="gardensClose" class="big" data-i18n="close">Close</button>
+  </dialog>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

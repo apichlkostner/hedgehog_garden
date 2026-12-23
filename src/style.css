@@ -98,15 +98,37 @@ footer { padding: 0 0.75rem 0.75rem; }
 #log div { margin: 1px 0; }
 
 #modal { position: fixed; inset: 0; background: #000a; display: flex; align-items: center; justify-content: center; z-index: 10; }
-#modal .card {
+#modal .card, dialog.card {
   background: var(--panel); border-radius: 12px; padding: 1.2rem 1.4rem; width: min(460px, 92vw);
   max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 40px #000a;
 }
-#modal h2 { margin-top: 0; }
+/* Lies over the garden, so that no layout has to make room for it. */
+#saveWarning {
+  position: fixed; top: 0.75rem; left: 50%; transform: translateX(-50%); z-index: 5; max-width: 92vw;
+  background: var(--bad); color: #2a0d08; font-weight: 700; border: none; border-radius: 8px;
+  padding: 0.5rem 0.9rem; cursor: pointer; box-shadow: 0 4px 16px #000a;
+}
+#gardensBtn.unsaved { border-color: var(--bad); }
+#gardensBtn.unsaved::before { content: '⚠️ '; }
+
+dialog.card { border: none; color: inherit; width: min(560px, 92vw); }
+dialog.card::backdrop { background: #000a; }
+#modal h2, dialog h2 { margin-top: 0; }
 #modal table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.5rem 0; }
 #modal td, #modal th { padding: 0.2rem 0.3rem; text-align: left; border-bottom: 1px solid #fff1; }
 #modal .pos { color: var(--good); }
 #modal .neg { color: var(--bad); }
+
+.garden { background: var(--panel2); border: 2px solid transparent; border-radius: 6px; padding: 0.5rem 0.6rem; margin-bottom: 0.4rem; }
+.garden.current { border-color: var(--accent); }
+.garden .name { font-weight: 600; overflow-wrap: anywhere; }
+.garden .meta { color: var(--muted); font-size: 0.8rem; }
+.garden .row { margin: 0.4rem 0 0; }
+dialog .row { flex-wrap: wrap; }
+dialog .row .ghost { font-size: 0.85rem; }
+dialog .note { font-size: 0.85rem; color: var(--muted); margin: 0.5rem 0; }
+dialog .note.error { color: var(--bad); }
+dialog .note:empty { display: none; }
 
 /* Only for a real pointer: on a touch screen, hover colours stick after a tap. */
 @media (hover: hover) {

@@ -10,7 +10,7 @@ const DICTS = { en, de } satisfies Record<string, Messages>;
 export type Lang = keyof typeof DICTS;
 export const LANGS = Object.keys(DICTS) as Lang[];
 
-// A preference, not game state: kept outside GameState so it survives "New game".
+// A preference, not game state: kept outside GameState, so it is the same for all gardens.
 const LANG_KEY = 'hedgehog-garden-lang';
 
 const isLang = (v: unknown): v is Lang => typeof v === 'string' && v in DICTS;
@@ -35,10 +35,10 @@ export const getLang = (): Lang => lang;
 /** The messages of the current language. */
 export const tr = (): Messages => DICTS[lang];
 
-/** Turn a language-free message into text in the current language. */
+/** Turn a language-free message into text in the current language. Empty if an imported log has a broken one. */
 export function formatMsg(m: Msg): string {
   // TypeScript cannot pair the key with its params type through a union; Msg guarantees they match.
-  return (tr().log[m.key] as (p: Msg['params']) => string)(m.params);
+  try { return (tr().log[m.key] as (p: Msg['params']) => string)(m.params); } catch { return ''; }
 }
 
 /** A language's own name ("Deutsch"), for the switcher. */

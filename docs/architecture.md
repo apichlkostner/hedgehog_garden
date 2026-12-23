@@ -16,12 +16,12 @@ The code falls into three layers. Lower layers never import from higher ones.
 | Layer | Modules | Knows about |
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
-| **Simulation and rules** | `night.ts`, `game.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `render.ts`, `hedgehog-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
+| **Simulation and rules** | `night.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
+| **UI** | `main.ts`, `gardens-window.ts`, `render.ts`, `hedgehog-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
-(see *Verifying* in `CLAUDE.md`). The one exception is `saveGame()`/`loadGame()` in
-`game.ts`, which use `localStorage` inside `try` blocks.
+(see *Verifying* in `CLAUDE.md`). The one exception is `saves.ts`,
+which uses `localStorage` inside `try` blocks.
 
 ## Modules
 
@@ -29,6 +29,7 @@ Because the two lower layers never touch the browser, the whole season can run i
 flowchart TD
     subgraph UI
         main[main.ts<br/>UI wiring, main loop]
+        window[gardens-window.ts<br/>list of gardens]
         render[render.ts<br/>canvas drawing]
         hogart[hedgehog-art.ts<br/>hedgehog pictures]
         art[items-art.ts, insects-art.ts,<br/>drone-art.ts<br/>how things look]
@@ -38,7 +39,8 @@ flowchart TD
     end
     subgraph Simulation
         night[night.ts<br/>one night: insects, hedgehog AI]
-        game[game.ts<br/>calendar, end of night, save/load]
+        game[game.ts<br/>calendar, end of night]
+        saves[saves.ts<br/>saved gardens, files]
     end
     subgraph Model
         garden[garden.ts<br/>grid, items, queries]
@@ -49,7 +51,9 @@ flowchart TD
     end
     demo[demo.ts<br/>demo mode, development only]
 
-    main --> render & i18n & game & night & garden & hog & msgs & demo
+    main --> window & saves & render & i18n & game & night & garden & hog & msgs & demo
+    window --> saves & i18n & game
+    saves --> game & garden
     demo --> game & garden
     render --> night & garden & hog & i18n & hogart & art & draw
     hogart & art --> draw
@@ -77,7 +81,9 @@ are drawn.
 | `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs |
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
-| `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, save and load |
+| `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, `parseGame()` (reads a save and brings an old one up to date) |
+| `saves.ts` | The list of gardens and each garden in `localStorage`; `exportText()` and `parseImport()` for files |
+| `gardens-window.ts` | The window that lists the gardens. It knows the running game only through `GardensHost` |
 | `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
 | `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and kept in offscreen canvases |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
@@ -163,11 +169,12 @@ The game alternates between two phases. `main.ts` keeps a variable `night: Night
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Day: loadGame() or newGame()
-    Day --> Day: place / remove item<br/>(saveGame)
+    [*] --> Day: openCurrent()
+    Day --> Day: place / remove item<br/>(saveGarden)
     Day --> Night: Start the night<br/>new Night(game, ...)
     Night --> Night: night.update(STEP)<br/>many times per frame
-    Night --> Report: night.done<br/>endNight(game, night)<br/>saveGame
+    Night --> Report: night.done<br/>endNight(game, night)<br/>saveGarden
+    Night --> Day: open a garden<br/>(the night is lost)
     Report --> Day: Good morning!
 ```
 
@@ -197,7 +204,7 @@ sequenceDiagram
     UI->>G: endNight(game, night)
     Note over G: weight, visits, coins, new residents,<br/>hoglets, litters, insects, season end
     G-->>UI: NightReport
-    UI->>UI: saveGame(game), show report
+    UI->>UI: saveGarden(id, game), show report
 ```
 
 1. **Setup.** The `Night` constructor caches the food tiles, water spots, fence holes and
@@ -346,16 +353,34 @@ functions for texts that depend on grammatical gender or case. Hedgehog names co
 dictionary via `setNamePool()`; once given, a name is kept even if the language changes.
 
 The chosen language is stored under its own `localStorage` key (`hedgehog-garden-lang`),
-not in `GameState`, so it survives "New game".
+not in `GameState`, so it is the same for all gardens.
 
 ## Saving
 
-`GameState` is saved as JSON in `localStorage` under `hedgehog-garden-save-v1`:
+The player can have several gardens. `saves.ts` keeps them in `localStorage`:
+
+| Key | Content |
+| --- | --- |
+| `hedgehog-garden-saves` | The list: `current`, `nextId`, and an `id` and optional `name` per garden |
+| `hedgehog-garden-save-v1` | Garden 1 as JSON (`GameState`). Before there were several, this was the only save |
+| `hedgehog-garden-save-v1-<id>` | Every other garden |
+
+If the list is missing, it is rebuilt from the garden keys. `main.ts` remembers the id of the garden being
+played and saves it:
 
 - after every change by day (`applyTool`),
 - after every night (`finishNight`).
 
 Nothing is saved during the night. Reloading mid-night returns to the evening before it.
-`loadGame()` accepts only `version: 1`; a change to the shape of `GameState`, `Tile` or
+`parseGame()` accepts only `version: 1`; a change to the shape of `GameState`, `Tile` or
 `HedgehogRecord` must either be handled there or bump the version. For example, saves from
-before insect populations have no `Tile.insects`; `loadGame()` fills such habitat to capacity.
+before insect populations have no `Tile.insects`; `parseGame()` fills such habitat to capacity.
+
+If a save fails (storage full or disabled, or the garden was deleted in another tab), `saveGarden()` returns
+false. `main.ts` then shows a warning and keeps `latest`, a copy of the garden from the last `persist()`.
+The window offers to save it again or export it, and asks before leaving it.
+
+**Files.** `exportText()` returns `{ app, name, game }` as text, made from the save and not from the live
+game, which a running night changes. `parseImport()` treats a file as untrusted: names and log texts reach
+the page through `innerHTML`, so it removes `<`, `>`, `&` and `"` from every text, and `isSound()` refuses
+a game whose shape or numbers would break the rest of the code. An import always adds a garden.

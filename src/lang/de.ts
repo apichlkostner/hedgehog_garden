@@ -75,7 +75,7 @@ export const de: Messages = {
 
   page: {
     appTitle: 'Igelgarten',
-    newGame: 'Neues Spiel',
+    gardens: 'Gärten',
     fullscreen: 'Vollbild',
     dayHeading: '☀️ Tagsüber: Pflege deinen Garten',
     startNight: '🌙 Nacht beginnen',
@@ -83,6 +83,13 @@ export const de: Messages = {
     skip: '⏩ Bis zum Morgen vorspulen',
     yourHedgehogs: 'Deine Igel',
     goodMorning: 'Guten Morgen! ☀️',
+    yourGardens: 'Deine Gärten',
+    newGarden: '🌱 Neuer Garten',
+    importGarden: '📂 Datei importieren',
+    close: 'Schließen',
+    saveWarning: '⚠️ Dein Garten wird nicht gespeichert!',
+    saveAgain: '💾 Noch einmal speichern',
+    exportUnsaved: 'Diesen Garten exportieren',
   },
 
   tiles: TILES,
@@ -125,7 +132,26 @@ export const de: Messages = {
     ramp: { name: 'Teich\u00ADrampe', desc: 'Ein Brett, um aus dem Wasser zu klettern. Eine reicht für den ganzen Teich.' },
   },
   notEnoughCoins: 'Nicht genug Münzen.',
-  confirmNewGame: 'Einen neuen Garten anlegen? Dein jetziger Garten und deine Igel gehen verloren.',
+
+  gardens: {
+    unnamed: (p) => `Garten ${p.id}`,
+    copyOf: (p) => `${p.name} (Kopie)`,
+    open: 'Öffnen',
+    backToEvening: 'Zurück zum Abend',
+    rename: 'Umbenennen',
+    duplicate: 'Kopieren',
+    exportFile: 'Exportieren',
+    remove: 'Löschen',
+    newName: 'Name des Gartens:',
+    confirmRemove: (p) => `„${p.name}“ löschen? Der Garten und seine Igel gehen verloren.`,
+    nightNote: 'Die Nacht ist angehalten. Wenn du jetzt einen Garten öffnest, geht sie verloren, und dieser Garten ist wieder am Abend davor.',
+    unreadable: '⚠️ Dieser Garten lässt sich nicht lesen.',
+    unsaved: '⚠️ Der Garten, in dem du gerade spielst, wird nicht gespeichert. Der Browser hat keinen Platz dafür, oder er wurde in einem anderen Tab gelöscht. Lösche einen Garten, den du nicht brauchst, und speichere noch einmal, oder exportiere diesen in eine Datei.',
+    noStorage: '⚠️ In diesem Browser kann das Spiel nichts speichern. Dein Garten geht verloren, wenn du die Seite schließt, außer du exportierst ihn in eine Datei.',
+    confirmLeave: 'Der Garten, in dem du gerade spielst, konnte nicht gespeichert werden. Trotzdem verlassen und verlieren, was nicht gespeichert ist?',
+    badFile: 'Diese Datei ist kein Garten, den das Spiel lesen kann.',
+    full: 'Das hat nicht geklappt: Der Browser hat keinen Platz für einen weiteren Garten. Lösche zuerst einen.',
+  },
 
   hogs: {
     none: 'Noch keine Igel. Mach den Garten einladend und beginne die Nacht!',

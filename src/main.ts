@@ -6,14 +6,15 @@ import {
   tileAt, tilesBetween,
 } from './garden';
 import {
-  type HogWeight, type NightReport, RESCUE_NIGHTS, clearSave, endNight, evictResidents, gameDate, insectMultiplier,
-  loadGame, newGame, saveGame,
+  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, insectMultiplier,
 } from './game';
+import { gardensOpen, setupGardens } from './gardens-window';
 import { ADULT_HIBERNATION_WEIGHT, MAX_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hibernationWeight, setNamePool } from './hedgehog';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
 import { type Actor, Night, STEP } from './night';
 import { type Hover, Renderer, describeTile } from './render';
+import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
 import type { GameState, ItemType, TilePos } from './types';
 
 /** What the player can buy and place. A ramp is not an item: it lies on a pond tile. */
@@ -29,7 +30,8 @@ const FINGER = 28;
 /** Demo mode for graphics checks. The production build drops it. */
 const demo = import.meta.env.DEV ? openDemo(location.search) : null;
 
-let game: GameState = demo ? demoGame(demo) : loadGame() ?? newGame();
+/** The garden being played, and its id in the list of saved ones. The demo has none. */
+let { id: gardenId, game } = demo ? { id: null, game: demoGame(demo) } : openCurrent();
 let night: Night | null = null;
 let tool: Tool = 'inspect';
 let speed = 1;
@@ -65,9 +67,40 @@ let openReport: NightReport | null = null;
 
 const renderer = new Renderer(canvas);
 
-/** Saves the game, except in the demo, which never touches the player's save. */
+/** A copy of the garden from the last persist(). Never from the middle of a night, unlike `game`. */
+let latest: GameState = game;
+/** Whether `latest` is in the storage. */
+let saved = true;
+
+/** Saves the garden, except in the demo, which never touches the player's saves. */
 function persist(): void {
-  if (!demo) saveGame(game);
+  if (demo) return;
+  latest = structuredClone(game);
+  store();
+}
+
+function store(): boolean {
+  const before = saved;
+  saved = gardenId !== null && saveGarden(gardenId, latest);
+  showSaved(before);
+  return saved;
+}
+
+/** The warning appears once; the mark on the button stays until the garden is saved. */
+function showSaved(before: boolean): void {
+  $('gardensBtn').classList.toggle('unsaved', !saved);
+  if (saved !== before) $('saveWarning').hidden = saved;
+}
+
+/** Tries once more, after the player made room. A garden that is no longer in the list is added again. */
+function saveAgain(): boolean {
+  if (store()) return true;
+  if (gardenId !== null && hasGarden(gardenId)) return false;
+  const id = addGarden(latest);
+  if (id === null) return false;
+  gardenId = id;
+  setCurrent(id);
+  return store();
 }
 
 // ---------------------------------------------------------------- log
@@ -469,20 +502,31 @@ $('fullBtn').addEventListener('click', () => {
     : document.documentElement.requestFullscreen({ navigationUI: 'hide' });
   change.catch(() => {}); // refused by the browser: the game simply stays as it is
 });
-$('newGameBtn').addEventListener('click', () => {
-  if (!confirm(tr().confirmNewGame)) return;
-  if (!demo) clearSave();
-  game = newGame();
+
+/** Continues with another garden, or with the same one as it was last saved. A running night is lost. */
+function playGarden(next: OpenGarden): void {
+  ({ id: gardenId, game } = next);
   leaveNight();
   $('modal').hidden = true;
   openReport = null;
+  clearPointer();
   renderer.dirty = true;
+  if (!game.log.length) log(msg('freshGarden', {}));
+  persist();
   renderLog();
-  log(msg('freshGarden', {}));
   refreshAll();
+}
+setupGardens({
+  current: () => gardenId, atNight: () => night !== null, unsaved: () => (saved ? null : latest), saveAgain, play: playGarden,
 });
+$('gardensBtn').addEventListener('click', () => { $('saveWarning').hidden = true; });
+$('saveWarning').addEventListener('click', () => $('gardensBtn').click());
+// The browser asks before the page is closed.
+window.addEventListener('beforeunload', (e) => { if (!saved) e.preventDefault(); });
+$('gardensBtn').hidden = demo !== null; // the demo never touches the player's saves
+
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { tool = 'inspect'; refreshTools(); }
+  if (e.key === 'Escape' && !gardensOpen()) { tool = 'inspect'; refreshTools(); }
 });
 
 // ---------------------------------------------------------------- language
@@ -516,7 +560,7 @@ const FROZEN_TIME = 10;
 function frame(now: number): void {
   const dt = frozen ? 0 : Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (night) {
+  if (night && !gardensOpen()) {
     acc += dt * speed;
     let steps = 0;
     while (acc >= STEP && steps < 4000) {
@@ -544,6 +588,7 @@ if (!game.log.length) {
   log(msg('welcome', {}));
   log(msg('tip', {}));
 }
+persist(); // shows at once if nothing can be saved
 refreshAll();
 if (demo && demo.night !== null) showDemoNight(demo.seed, demo.night);
 requestAnimationFrame(frame);

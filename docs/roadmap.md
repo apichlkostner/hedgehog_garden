@@ -134,3 +134,5 @@ Undecided. No order, no promise.
   above the finger, and tools as small tiles. Sideways, garden and tools share one screen.
 - 2026-12-23: Playable on GitHub Pages. GitHub Actions runs tests and build on every pull request, and
   publishes `main` if they pass.
+- 2026-12-23: Several gardens: a window to start, switch, rename, duplicate and delete them, instead of one
+  saved game. Export to a file and import, for backups, other devices and testing.
