@@ -10,7 +10,7 @@ const DICTS = { en, de } satisfies Record<string, Messages>;
 export type Lang = keyof typeof DICTS;
 export const LANGS = Object.keys(DICTS) as Lang[];
 
-// A preference, not game state: kept outside GameState so it survives "New game".
+// A preference, not game state: kept outside GameState, so it is the same for all gardens.
 const LANG_KEY = 'hedgehog-garden-lang';
 
 const isLang = (v: unknown): v is Lang => typeof v === 'string' && v in DICTS;

@@ -6,13 +6,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**Several gardens.** A list of named gardens that each save themselves, instead of one saved game. For
-players, and for testing: copy a garden, try something, go back.
-
-1. Storage for several gardens (`saves.ts`).
-2. The window *Gardens*, which replaces *New game*: open, new, rename, duplicate, delete.
-3. Export to a file and import, with a check of the file.
-4. Documentation.
+Nothing in progress.
 
 ## Next
 
@@ -140,3 +134,5 @@ Undecided. No order, no promise.
   above the finger, and tools as small tiles. Sideways, garden and tools share one screen.
 - 2026-12-23: Playable on GitHub Pages. GitHub Actions runs tests and build on every pull request, and
   publishes `main` if they pass.
+- 2026-12-23: Several gardens: a window to start, switch, rename, duplicate and delete them, instead of one
+  saved game. Export to a file and import, for backups, other devices and testing.

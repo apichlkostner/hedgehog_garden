@@ -102,7 +102,7 @@ footer { padding: 0 0.75rem 0.75rem; }
   background: var(--panel); border-radius: 12px; padding: 1.2rem 1.4rem; width: min(460px, 92vw);
   max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 40px #000a;
 }
-dialog.card { border: none; color: inherit; }
+dialog.card { border: none; color: inherit; width: min(560px, 92vw); }
 dialog.card::backdrop { background: #000a; }
 #modal h2, dialog h2 { margin-top: 0; }
 #modal table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.5rem 0; }

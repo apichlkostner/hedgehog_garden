@@ -118,19 +118,19 @@ language. Hedgehog names are kept once given, so a hedgehog named in English kee
 English name after a switch to German.
 
 The language preference is stored outside `GameState` because it belongs to the player,
-not to one game: it survives "New game".
+not to one garden.
 
 ## 9. Save to `localStorage`, by day only
 
 **Decision.** `GameState` is saved as JSON in `localStorage` after every change by day and
-after every night. The save has a `version` field; `loadGame()` accepts only the current
+after every night. The save has a `version` field; `parseGame()` accepts only the current
 version.
 
 **Why.** No server and no account are needed. Saving only between nights follows from
 decision 3: there is no night state to save.
 
-**Cost.** Progress is tied to one browser. A change to the shape of `GameState`, `Tile` or
-`HedgehogRecord` needs a migration in `loadGame()` or a version bump, which resets old
+**Cost.** Progress is tied to one browser, unless the player exports it (decision 16). A change to the shape of `GameState`, `Tile` or
+`HedgehogRecord` needs a migration in `parseGame()` or a version bump, which resets old
 saves.
 
 ## 10. Cache the static tiles
@@ -229,6 +229,22 @@ garden is. The formula follows nature, so the temperature could be added without
 early-born young reach over 800 g, so they need the extra cost, which is tuned and not measured. The big
 appetite of autumn is not modelled: residents are heaviest in September.
 
+## 16. Several gardens that save themselves, instead of save slots
+
+**Decision.** The player has a list of gardens. Each saves itself after every change, and a copy
+(*Duplicate*) serves as a snapshot. Export writes one garden to a file; import adds a garden and never
+replaces one. Opening a garden during a night loses the night.
+
+**Why.** The game has always saved by itself, so a separate "save" and "load" would add a second way to
+lose progress. Nothing but *Delete* removes a garden. The old save stays under its key as garden 1, so no
+conversion can fail. Losing the night follows from decision 3, and is useful for testing: the same
+evening can be played again.
+
+**Cost.** A snapshot must be made before trying something, not after. A file can come from anybody, so an
+import needs a check that has to follow every change of the data's shape (`isSound()` in `saves.ts`).
+
+---
+
 ## Known limitations
 
 Trade-offs that follow from the decisions above and may be worth revisiting:
@@ -238,4 +254,6 @@ Trade-offs that follow from the decisions above and may be worth revisiting:
 - "Nearest" water, feeder or hole is the straight-line distance, not the path length; a
   target behind an obstacle may be chosen over a closer reachable one.
 - Reloading during a night loses that night (decisions 3 and 9).
-- `loadGame()` only checks the version, not the shape of the data.
+- `parseGame()` only checks the version, not the shape of the data. Only imported files are checked
+  completely (decision 16).
+- Two tabs with the same garden open overwrite each other's changes.
