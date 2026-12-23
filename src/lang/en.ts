@@ -1,6 +1,7 @@
 // English texts. This is the reference dictionary: every other language is typed as
 // Messages, so a missing or misspelt key is a type error.
 // Messages that need grammar (plurals, gender, articles) are functions of their parameters.
+import { CONTACT } from '../contact';
 import type { PlaceReason } from '../garden';
 import type { GameDate, LogMessages } from '../messages';
 import type { ActorState } from '../night';
@@ -81,6 +82,7 @@ export const en = {
     saveWarning: '⚠️ Your garden is not being saved!',
     saveAgain: '💾 Save again',
     exportUnsaved: 'Export this garden',
+    about: 'Contact & privacy',
   },
 
   tiles: TILES,
@@ -145,6 +147,38 @@ export const en = {
     confirmLeave: 'The garden you are playing could not be saved. Leave it anyway and lose what is not saved?',
     badFile: 'This file is not a garden that the game can read.',
     full: 'That didn\'t work: the browser has no room for another garden. Delete one first.',
+  },
+
+  /** The window about the game and its privacy. Keep it true: it must name every kind of data that is processed. */
+  about: {
+    maker: {
+      heading: 'Who made this',
+      text: `Hedgehog Garden is a free hobby project by ${CONTACT.name}, who is also responsible for data protection here.`,
+    },
+    contact: 'Contact:',
+    ai: {
+      heading: 'Made with AI',
+      text: 'This game was developed with the help of AI (Claude by Anthropic).',
+    },
+    storage: {
+      heading: 'Your gardens stay with you',
+      text: 'The game saves your gardens and your language in this browser (local storage), because it can\'t keep them otherwise. On the first start it reads your browser\'s language to choose its own. None of this is sent to me or anyone else. Files you import are only read in your browser. There are no cookies, no ads and no tracking. Your gardens stay until you delete them under “Gardens”; clearing this site\'s data in your browser removes everything.',
+    },
+    hosting: {
+      heading: 'Visiting this page',
+      text: 'The page is hosted by GitHub (GitHub B.V., Netherlands, and GitHub, Inc., USA). When you open it, GitHub receives your IP address and technical details such as the browser and the time, and stores the IP address for security. I can\'t see these logs and don\'t know how long GitHub keeps them. The legal basis is the legitimate interest in delivering the page reliably and securely (Art. 6 (1) (f) GDPR). Data may be processed in the USA; GitHub relies on the EU-U.S. Data Privacy Framework and standard contractual clauses.',
+    },
+    githubPrivacy: 'GitHub\'s privacy statement',
+    mail: {
+      heading: 'If you write to me',
+      text: 'I use your address and message only to answer you, and delete them when they are no longer needed (Art. 6 (1) (f) GDPR).',
+    },
+    rights: {
+      heading: 'Your rights',
+      text: 'You can ask for access to your data, and for correction, deletion or restriction, and you can object to its use. For the server logs, GitHub is the right contact. You can also complain to a data protection authority.',
+    },
+    /** When the text last changed. */
+    asOf: 'As of December 2026',
   },
 
   hogs: {

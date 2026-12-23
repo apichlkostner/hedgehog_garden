@@ -1,4 +1,5 @@
 // German texts. Typed as Messages, so every key of en.ts must be here.
+import { CONTACT } from '../contact';
 import type { GameDate } from '../messages';
 import type { TileType } from '../types';
 import type { InsectLevel, LogTexts, Messages } from './en';
@@ -90,6 +91,7 @@ export const de: Messages = {
     saveWarning: '⚠️ Dein Garten wird nicht gespeichert!',
     saveAgain: '💾 Noch einmal speichern',
     exportUnsaved: 'Diesen Garten exportieren',
+    about: 'Kontakt & Datenschutz',
   },
 
   tiles: TILES,
@@ -151,6 +153,37 @@ export const de: Messages = {
     confirmLeave: 'Der Garten, in dem du gerade spielst, konnte nicht gespeichert werden. Trotzdem verlassen und verlieren, was nicht gespeichert ist?',
     badFile: 'Diese Datei ist kein Garten, den das Spiel lesen kann.',
     full: 'Das hat nicht geklappt: Der Browser hat keinen Platz für einen weiteren Garten. Lösche zuerst einen.',
+  },
+
+  /** Worded without "du" or "Sie", unlike the rest of the game. */
+  about: {
+    maker: {
+      heading: 'Wer das Spiel macht',
+      text: `Igelgarten ist ein kostenloses Hobbyprojekt. Verantwortlich für das Spiel und den Datenschutz: ${CONTACT.name}.`,
+    },
+    contact: 'Kontakt:',
+    ai: {
+      heading: 'Mit KI entwickelt',
+      text: 'Dieses Spiel wurde mit Hilfe von KI (Claude von Anthropic) entwickelt.',
+    },
+    storage: {
+      heading: 'Die Gärten bleiben im Browser',
+      text: 'Das Spiel speichert die Gärten und die gewählte Sprache in diesem Browser (Local Storage), weil sie sonst nicht erhalten bleiben. Beim ersten Start liest es die Sprache des Browsers, um seine eigene zu wählen. Nichts davon wird an mich oder andere gesendet. Importierte Dateien werden nur im Browser gelesen. Es gibt keine Cookies, keine Werbung und kein Tracking. Die Gärten bleiben gespeichert, bis sie unter „Gärten“ gelöscht werden; das Löschen der Websitedaten im Browser entfernt alles.',
+    },
+    hosting: {
+      heading: 'Beim Aufruf der Seite',
+      text: 'Die Seite liegt bei GitHub (GitHub B.V., Niederlande, und GitHub, Inc., USA). Beim Öffnen erhält GitHub die IP-Adresse und technische Angaben wie Browser und Uhrzeit und speichert die IP-Adresse aus Sicherheitsgründen. Ich kann diese Protokolle nicht sehen und weiß nicht, wie lange GitHub sie aufbewahrt. Rechtsgrundlage ist das berechtigte Interesse, die Seite zuverlässig und sicher bereitzustellen (Art. 6 Abs. 1 lit. f DSGVO). Daten können in den USA verarbeitet werden; GitHub stützt sich dafür auf das EU-U.S. Data Privacy Framework und auf Standardvertragsklauseln.',
+    },
+    githubPrivacy: 'Datenschutzerklärung von GitHub (englisch)',
+    mail: {
+      heading: 'Bei Kontakt per E-Mail',
+      text: 'Ich verwende die Adresse und den Inhalt der Nachricht nur, um zu antworten, und lösche beides, wenn es nicht mehr gebraucht wird (Art. 6 Abs. 1 lit. f DSGVO).',
+    },
+    rights: {
+      heading: 'Rechte beim Datenschutz',
+      text: 'Es besteht das Recht auf Auskunft über die eigenen Daten, auf Berichtigung, Löschung und Einschränkung der Verarbeitung sowie auf Widerspruch gegen die Verarbeitung. Für die Server-Protokolle ist GitHub zuständig. Außerdem ist eine Beschwerde bei einer Datenschutz-Aufsichtsbehörde möglich.',
+    },
+    asOf: 'Stand: Dezember 2026',
   },
 
   hogs: {

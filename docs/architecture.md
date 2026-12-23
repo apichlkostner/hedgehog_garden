@@ -17,7 +17,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
 | **Simulation and rules** | `night.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `gardens-window.ts`, `render.ts`, `hedgehog-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
+| **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, `hedgehog-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
 (see *Verifying* in `CLAUDE.md`). The one exception is `saves.ts`,
@@ -30,6 +30,8 @@ flowchart TD
     subgraph UI
         main[main.ts<br/>UI wiring, main loop]
         window[gardens-window.ts<br/>list of gardens]
+        about[about-window.ts<br/>contact and privacy]
+        contact[contact.ts<br/>name, email]
         render[render.ts<br/>canvas drawing]
         hogart[hedgehog-art.ts<br/>hedgehog pictures]
         art[items-art.ts, insects-art.ts,<br/>drone-art.ts<br/>how things look]
@@ -51,8 +53,10 @@ flowchart TD
     end
     demo[demo.ts<br/>demo mode, development only]
 
-    main --> window & saves & render & i18n & game & night & garden & hog & msgs & demo
+    main --> window & about & saves & render & i18n & game & night & garden & hog & msgs & demo
     window --> saves & i18n & game
+    about --> contact & i18n
+    lang --> contact
     saves --> game & garden
     demo --> game & garden
     render --> night & garden & hog & i18n & hogart & art & draw
@@ -84,6 +88,8 @@ are drawn.
 | `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, `parseGame()` (reads a save and brings an old one up to date) |
 | `saves.ts` | The list of gardens and each garden in `localStorage`; `exportText()` and `parseImport()` for files |
 | `gardens-window.ts` | The window that lists the gardens. It knows the running game only through `GardensHost` |
+| `about-window.ts` | The window *Contact & privacy*. Its text is `about` in the dictionaries; like the gardens' window, it pauses a running night |
+| `contact.ts` | Name and email of the person responsible, and the link to GitHub's privacy statement |
 | `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
 | `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and kept in offscreen canvases |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |

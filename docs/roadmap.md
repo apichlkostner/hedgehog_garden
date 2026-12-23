@@ -136,3 +136,4 @@ Undecided. No order, no promise.
   publishes `main` if they pass.
 - 2026-12-23: Several gardens: a window to start, switch, rename, duplicate and delete them, instead of one
   saved game. Export to a file and import, for backups, other devices and testing.
+- 2026-12-23: *Contact & privacy* window: who made the game, that AI helped, and which data is processed.
