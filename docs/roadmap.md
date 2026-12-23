@@ -6,7 +6,13 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-Nothing in progress.
+**Playing on a phone.** The whole garden stays visible, and one finger paints like the mouse.
+
+1. Header in two rows, layout for phones held upright and sideways, larger buttons for fingers.
+2. The garden fits any screen width, and uses the full height where the page scrolls.
+3. Pointer events instead of mouse events; dragging builds a row without gaps.
+4. The tooltip appears above the finger.
+5. Tests and docs.
 
 ## Next
 

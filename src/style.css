@@ -51,7 +51,6 @@ canvas { display: block; border-radius: 8px; box-shadow: 0 6px 24px #0008; curso
 /* Long single words ("Komposthaufen") hyphenate by the page language instead of overflowing. */
 .tool .nm { min-width: 0; hyphens: auto; overflow-wrap: anywhere; }
 .tool .cost { margin-left: auto; color: var(--accent); font-weight: 600; }
-.tool:hover { background: #3f5540; }
 .tool.sel { border-color: var(--accent); }
 .tool:disabled { opacity: 0.4; cursor: not-allowed; }
 
@@ -62,12 +61,10 @@ button { font: inherit; }
   width: 100%; padding: 0.6rem; border: none; border-radius: 6px; cursor: pointer;
   background: var(--accent); color: #2a1d05; font-weight: 700; font-size: 0.95rem;
 }
-.big:hover { filter: brightness(1.08); }
 .ghost {
   background: transparent; color: var(--text); border: 1px solid #fff3;
   border-radius: 6px; padding: 0.3rem 0.7rem; cursor: pointer;
 }
-.ghost:hover { background: #fff1; }
 select.ghost { font: inherit; padding: 0.3rem 0.4rem; cursor: pointer; }
 select.ghost option { background: var(--panel); color: var(--text); }
 .row { display: flex; gap: 0.3rem; margin: 0.5rem 0; }
@@ -104,7 +101,35 @@ footer { padding: 0 0.75rem 0.75rem; }
 #modal .pos { color: var(--good); }
 #modal .neg { color: var(--bad); }
 
-@media (max-width: 900px) {
+/* Only for a real pointer: on a touch screen, hover colours stick after a tap. */
+@media (hover: hover) {
+  .tool:hover { background: #3f5540; }
+  .big:hover { filter: brightness(1.08); }
+  .ghost:not(.sel):hover { background: #fff1; }
+}
+
+/* Fingers need larger targets than a mouse. */
+@media (pointer: coarse) {
+  button, select.ghost { min-height: 44px; touch-action: manipulation; }
+  .row .ghost { flex: 1; }
+}
+
+/* Garden above the panel, and the page scrolls: narrow windows and phones held sideways.
+   The renderer uses the same condition (STACKED in render.ts). */
+@media (max-width: 900px), (max-height: 500px) {
   main { flex-direction: column; }
+  #view { flex: none; }
   #side { width: auto; max-height: none; }
+}
+
+/* Two header rows: title and controls, then date and coins. */
+@media (max-width: 600px) {
+  header { flex-wrap: wrap; gap: 0.4rem 0.5rem; padding: 0.4rem 0.75rem; }
+  header h1 { flex: 1; min-width: 0; font-size: 1.05rem; }
+  /* Wide enough to start the second row. */
+  #date { order: 1; flex: 1 0 70%; font-size: 0.85rem; }
+  #coins { order: 2; }
+  header .ghost { padding: 0.3rem 0.45rem; font-size: 0.85rem; }
+  /* iOS zooms into the page when a field with smaller text gets the focus. */
+  header select.ghost { font-size: 1rem; }
 }
