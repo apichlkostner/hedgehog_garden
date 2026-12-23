@@ -1,4 +1,5 @@
 // German texts. Typed as Messages, so every key of en.ts must be here.
+import { CONTACT } from '../contact';
 import type { GameDate } from '../messages';
 import type { TileType } from '../types';
 import type { InsectLevel, LogTexts, Messages } from './en';
@@ -90,6 +91,7 @@ export const de: Messages = {
     saveWarning: '⚠️ Dein Garten wird nicht gespeichert!',
     saveAgain: '💾 Noch einmal speichern',
     exportUnsaved: 'Diesen Garten exportieren',
+    about: 'Kontakt & Datenschutz',
   },
 
   tiles: TILES,
@@ -151,6 +153,38 @@ export const de: Messages = {
     confirmLeave: 'Der Garten, in dem du gerade spielst, konnte nicht gespeichert werden. Trotzdem verlassen und verlieren, was nicht gespeichert ist?',
     badFile: 'Diese Datei ist kein Garten, den das Spiel lesen kann.',
     full: 'Das hat nicht geklappt: Der Browser hat keinen Platz für einen weiteren Garten. Lösche zuerst einen.',
+  },
+
+  /** Worded without "du" or "Sie", unlike the rest of the game. */
+  about: {
+    maker: {
+      heading: 'Wer das Spiel macht',
+      text: `Igelgarten ist ein kostenloses Hobbyprojekt von ${CONTACT.name}.`,
+    },
+    contact: 'Fragen, auch zum Datenschutz, gern an:',
+    ai: {
+      heading: 'Mit KI entwickelt',
+      text: 'Dieses Spiel wurde mit Hilfe von KI entwickelt. Im Spiel selbst läuft keine KI.',
+    },
+    storage: {
+      heading: 'Die Gärten bleiben im Browser',
+      text: 'Gärten und gewählte Sprache werden nur in diesem Browser gespeichert und nirgendwohin gesendet. Es gibt keine Cookies, keine Werbung und kein Tracking. Löschen geht unter „Gärten“ oder über die Websitedaten im Browser.',
+    },
+    hosting: {
+      heading: 'Beim Aufruf der Seite',
+      text: 'Die Seite liegt bei GitHub. Beim Öffnen speichert GitHub aus Sicherheitsgründen die IP-Adresse, möglicherweise auch in den USA. Ich habe darauf keinen Zugriff. Mehr dazu, auch zur Speicherdauer:',
+    },
+    githubPrivacy: 'Datenschutzerklärung von GitHub (englisch)',
+    mail: {
+      heading: 'E-Mails',
+      text: 'Nachrichten verwende ich nur zum Antworten und lösche sie, wenn sie nicht mehr gebraucht werden. Das Postfach liegt bei GMX.',
+    },
+    rights: {
+      heading: 'Rechte bei IP-Adressen und E-Mails',
+      text: 'Der Verarbeitung kann jederzeit widersprochen werden, eine kurze Mail genügt. Bei den IP-Adressen geht das am besten direkt bei GitHub.',
+      others: 'Außerdem gibt es ein Recht auf Auskunft, Berichtigung, Löschung und Einschränkung sowie auf Beschwerde bei einer Datenschutzbehörde. Rechtsgrundlage ist das berechtigte Interesse, die Seite sicher bereitzustellen und Mails zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).',
+    },
+    asOf: 'Stand: Dezember 2026',
   },
 
   hogs: {

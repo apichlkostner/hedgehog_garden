@@ -1,5 +1,6 @@
 // UI wiring and the main loop: day (building) and night (simulation) phases.
 import './style.css';
+import { aboutOpen, setupAbout } from './about-window';
 import { demoGame, openDemo, withSeed } from './demo';
 import {
   ITEMS, type PlaceCheck, RAMP, canPlace, canPlaceRamp, isItem, parseKey, placeItem, placeRamp, removeItem, removeRamp,
@@ -519,6 +520,9 @@ function playGarden(next: OpenGarden): void {
 setupGardens({
   current: () => gardenId, atNight: () => night !== null, unsaved: () => (saved ? null : latest), saveAgain, play: playGarden,
 });
+setupAbout();
+/** Whether a window lies over the game. A running night pauses then. */
+const windowOpen = (): boolean => gardensOpen() || aboutOpen();
 $('gardensBtn').addEventListener('click', () => { $('saveWarning').hidden = true; });
 $('saveWarning').addEventListener('click', () => $('gardensBtn').click());
 // The browser asks before the page is closed.
@@ -526,7 +530,7 @@ window.addEventListener('beforeunload', (e) => { if (!saved) e.preventDefault();
 $('gardensBtn').hidden = demo !== null; // the demo never touches the player's saves
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !gardensOpen()) { tool = 'inspect'; refreshTools(); }
+  if (e.key === 'Escape' && !windowOpen()) { tool = 'inspect'; refreshTools(); }
 });
 
 // ---------------------------------------------------------------- language
@@ -560,7 +564,7 @@ const FROZEN_TIME = 10;
 function frame(now: number): void {
   const dt = frozen ? 0 : Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (night && !gardensOpen()) {
+  if (night && !windowOpen()) {
     acc += dt * speed;
     let steps = 0;
     while (acc >= STEP && steps < 4000) {

@@ -1,6 +1,7 @@
 // English texts. This is the reference dictionary: every other language is typed as
 // Messages, so a missing or misspelt key is a type error.
 // Messages that need grammar (plurals, gender, articles) are functions of their parameters.
+import { CONTACT } from '../contact';
 import type { PlaceReason } from '../garden';
 import type { GameDate, LogMessages } from '../messages';
 import type { ActorState } from '../night';
@@ -81,6 +82,7 @@ export const en = {
     saveWarning: '⚠️ Your garden is not being saved!',
     saveAgain: '💾 Save again',
     exportUnsaved: 'Export this garden',
+    about: 'Contact & privacy',
   },
 
   tiles: TILES,
@@ -145,6 +147,40 @@ export const en = {
     confirmLeave: 'The garden you are playing could not be saved. Leave it anyway and lose what is not saved?',
     badFile: 'This file is not a garden that the game can read.',
     full: 'That didn\'t work: the browser has no room for another garden. Delete one first.',
+  },
+
+  /** The window about the game and its privacy. Keep it true: it must name every kind of data that is processed. */
+  about: {
+    maker: {
+      heading: 'Who made this',
+      text: `Hedgehog Garden is a free hobby project by ${CONTACT.name}.`,
+    },
+    contact: 'Questions, also about privacy, are welcome at:',
+    ai: {
+      heading: 'Made with AI',
+      text: 'This game was developed with the help of AI. No AI runs in the game itself.',
+    },
+    storage: {
+      heading: 'Your gardens stay in your browser',
+      text: 'Your gardens and the language you choose are saved only in this browser and sent nowhere. There are no cookies, no ads and no tracking. You can delete them under “Gardens” or by clearing this site\'s data in your browser.',
+    },
+    hosting: {
+      heading: 'Visiting this page',
+      text: 'The page is hosted by GitHub. When you open it, GitHub stores your IP address for security, possibly also in the USA. I have no access to it. More about this, including how long it is kept:',
+    },
+    githubPrivacy: 'GitHub\'s privacy statement',
+    mail: {
+      heading: 'Emails',
+      text: 'I use messages only to answer them, and delete them when they are no longer needed. The mailbox is hosted by GMX.',
+    },
+    rights: {
+      heading: 'Your rights for IP addresses and emails',
+      /** The right to object stands in a paragraph of its own: Art. 21 (4) GDPR. */
+      text: 'You can object to their use at any time; a short email is enough. For IP addresses, it is best to ask GitHub directly.',
+      others: 'You also have the right to access, correction, deletion and restriction, and to complain to a data protection authority. The legal basis is the legitimate interest in providing the page securely and answering emails (Art. 6 (1) (f) GDPR).',
+    },
+    /** When the text last changed. */
+    asOf: 'As of December 2026',
   },
 
   hogs: {

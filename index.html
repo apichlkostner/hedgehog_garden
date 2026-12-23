@@ -45,7 +45,10 @@
     </aside>
   </main>
 
-  <footer><div id="log"></div></footer>
+  <footer>
+    <div id="log"></div>
+    <button id="aboutBtn" data-i18n="about">Contact &amp; privacy</button>
+  </footer>
 
   <div id="modal" hidden>
     <div class="card">
@@ -74,6 +77,12 @@
       <input id="gardenFile" type="file" accept=".json,application/json" hidden />
     </div>
     <button id="gardensClose" class="big" data-i18n="close">Close</button>
+  </dialog>
+
+  <dialog id="about" class="card" aria-labelledby="aboutTitle">
+    <h2 id="aboutTitle" tabindex="-1" autofocus data-i18n="about">Contact &amp; privacy</h2>
+    <div id="aboutBody"></div>
+    <button id="aboutClose" class="big" data-i18n="close">Close</button>
   </dialog>
 
   <script type="module" src="/src/main.ts"></script>
