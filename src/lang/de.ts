@@ -119,7 +119,7 @@ export const de: Messages = {
   },
 
   tools: {
-    inspect: { name: 'Ansehen', desc: 'Fahre mit der Maus über etwas, um mehr zu erfahren.' },
+    inspect: { name: 'Ansehen', desc: 'Zeige oder tippe auf etwas, um mehr zu erfahren.' },
     remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Du bekommst die Hälfte der Kosten zurück.' },
     ramp: { name: 'Teich\u00ADrampe', desc: 'Ein Brett, um aus dem Wasser zu klettern. Eine reicht für den ganzen Teich.' },
   },
@@ -138,7 +138,7 @@ export const de: Messages = {
   },
 
   follow: {
-    hint: 'Klicke auf einen Igel, um ihm zu folgen.',
+    hint: 'Klicke oder tippe auf einen Igel, um ihm zu folgen.',
     needs: (p) => `Hunger ${p.hunger} % · Durst ${p.thirst} %`,
     tonight: (p) =>
       `Heute Nacht: ${plural(p.bugs, 'Insekt', 'Insekten')}, ${plural(p.meals, 'Mahlzeit', 'Mahlzeiten')}${p.drank ? ', hat getrunken' : ''}`,

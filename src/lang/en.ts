@@ -112,7 +112,7 @@ export const en = {
   },
 
   tools: {
-    inspect: { name: 'Look', desc: 'Hover over anything to learn about it.' },
+    inspect: { name: 'Look', desc: 'Point at or tap anything to learn about it.' },
     remove: { name: 'Remove', desc: 'Clear a tile. You get half the cost back.' },
     ramp: { name: 'Pond ramp', desc: 'A board to climb out of the water. One is enough for a whole pond.' },
   },
@@ -131,7 +131,7 @@ export const en = {
   },
 
   follow: {
-    hint: 'Click a hedgehog to follow it.',
+    hint: 'Click or tap a hedgehog to follow it.',
     needs: (p: { hunger: number; thirst: number }) => `Hunger ${p.hunger}% · thirst ${p.thirst}%`,
     tonight: (p: { bugs: number; meals: number; drank: boolean }) =>
       `Tonight: ${p.bugs} bugs, ${p.meals} meals${p.drank ? ', had a drink' : ''}`,
