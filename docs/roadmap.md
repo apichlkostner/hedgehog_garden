@@ -88,7 +88,7 @@ Undecided. No order, no promise.
   and are steered from the Claude mobile app. They clone from GitHub, so push first, and
   connect GitHub once (claude.ai/code or `/web-setup`). The cloud VM has Node 22 and Chrome
   for Testing at `/usr/bin/google-chrome`; ImageMagick needs `apt install imagemagick` in
-  the environment's setup script. Good first tasks are small and clearly defined: CI, a
+  the environment's setup script. Good first tasks are small and clearly defined: a
   step of an agreed design, a graphics step once demo mode and the screenshot script exist.
   They count toward the same usage limits as local sessions.
 
@@ -97,8 +97,6 @@ Undecided. No order, no promise.
 - **Starter shrubs refund coins.** Removing the 9 shrubs that `createGarden()` places pays
   half their price (36 coins in total). Decide whether that is fine or whether starter
   items should refund nothing (code review, finding 1).
-- **CI.** A GitHub Actions workflow that runs `npm run typecheck` and `npm test` on every
-  push.
 - **Licence.** None yet, so all rights are reserved. Decide before accepting the first
   outside contribution (MIT is the simple open choice).
 
@@ -134,3 +132,5 @@ Undecided. No order, no promise.
   hedgehog and night as CSV files.
 - 2026-12-23: Playing on a phone: a header in two rows, building by dragging a finger, tooltips
   above the finger, and tools as small tiles. Sideways, garden and tools share one screen.
+- 2026-12-23: Playable on GitHub Pages. GitHub Actions runs tests and build on every pull request, and
+  publishes `main` if they pass.

@@ -7,6 +7,7 @@ A cozy browser game. By day the player builds a garden on a tile grid; by night 
 - `npm run dev`: dev server on http://localhost:5173
 - `npm run typecheck`: `tsc --noEmit` (strict, with `noUnusedLocals` and `noUnusedParameters`)
 - `npm run build`: type-check plus a production build to `dist/`
+- GitHub Actions (`.github/workflows/ci.yml`) runs tests and build on every pull request, and publishes `main` at https://apichlkostner.github.io/hedgehog_garden/. The build uses relative paths (`--base=./`), because the page lives in a subfolder: never load a file by an absolute path.
 - `npm test`: run the Vitest suite in `tests/` once (`npm run test:watch` re-runs on change)
 - `npm run sim [-- seeds]`: balance report, a bare garden vs a well-stocked one (with and without its pond ramp), averaged over seeded seasons
 - `npm run sim:csv [-- seeds]`: the same seasons as `nights.csv` and `hedgehogs.csv` in `sim-output/` (git-ignored), for plots; columns are in README.md
