@@ -44,6 +44,8 @@ let pointer: Pointer | null = null;
 let selected: Actor | null = null;
 /** While the player drags with a tool: the last tile it reached. */
 let painting: TilePos | null = null;
+/** Whether the tool did its work on that tile. */
+let built = false;
 /** The morning report while its window is open, so it can be redrawn in another language. */
 let openReport: NightReport | null = null;
 
@@ -125,12 +127,13 @@ function refreshTools(): void {
   canvas.classList.toggle('building', !night && tool !== 'inspect');
 }
 
-function applyTool(x: number, y: number): void {
-  if (night || tool === 'inspect') return;
+/** Uses the tool on a tile. False if nothing could be done there. */
+function applyTool(x: number, y: number): boolean {
+  if (night || tool === 'inspect') return false;
   const g = game.garden;
   if (tool === 'remove') {
     const t = tileAt(g, x, y);
-    if (!t || !isItem(t.type)) return;
+    if (!t || !isItem(t.type)) return false;
     // A ramp goes first; the pond under it needs a second click.
     const rampRefund = removeRamp(g, x, y);
     if (rampRefund !== null) game.coins += rampRefund;
@@ -141,7 +144,7 @@ function applyTool(x: number, y: number): void {
       for (const r of evicted) log(msg('evicted', { name: r.name, item: res.old }));
     }
   } else {
-    if (game.coins < costOf(tool) || !checkPlace(tool, x, y).ok) return;
+    if (game.coins < costOf(tool) || !checkPlace(tool, x, y).ok) return false;
     if (tool === 'ramp') placeRamp(g, x, y);
     else placeItem(g, x, y, tool);
     game.coins -= costOf(tool);
@@ -149,6 +152,7 @@ function applyTool(x: number, y: number): void {
   renderer.dirty = true;
   persist();
   refreshAll();
+  return true;
 }
 
 // ---------------------------------------------------------------- panels
@@ -317,12 +321,18 @@ function updateHover(): void {
     ok = res.ok && game.coins >= costOf(tool);
     reason = res.reason ? tr().place[res.reason] : ok ? '' : tr().notEnoughCoins;
   }
+  // While a finger builds, the tooltip would hide much of a small garden. It only says what is wrong.
+  const fingerBuilds = pointer.touch && painting && (built || tool !== 'inspect');
+  if (fingerBuilds && built) { ok = true; reason = ''; }
   hover = { x: tx, y: ty, ok };
+  if (fingerBuilds && !reason) { tooltip.hidden = true; return; }
 
   let html = describeTile(game, tx, ty, night);
   const hog = night ? actorAt(pointer.x, pointer.y) : null;
   if (hog) html = `<b>🦔 ${hog.rec.name}</b> (${hog.rec.weight} g)<br>${stateLabel(hog)}`;
-  if (reason) html += `<br><span style="color:var(--bad)">${reason}</span>`;
+  const problem = `<span style="color:var(--bad)">${reason}</span>`;
+  if (fingerBuilds) html = problem;
+  else if (reason) html += `<br>${problem}`;
   tooltip.innerHTML = html;
   tooltip.hidden = false;
   placeTooltip(pointer);
@@ -378,7 +388,7 @@ canvas.addEventListener('pointerdown', (e) => {
   setPointer(e); // a finger sends no move before it touches
   if (!night) {
     painting = pointerTile(pointer!);
-    applyTool(painting.x, painting.y);
+    built = applyTool(painting.x, painting.y);
   }
   updateHover();
 });
@@ -387,7 +397,7 @@ canvas.addEventListener('pointermove', (e) => {
   setPointer(e);
   if (painting) {
     const to = pointerTile(pointer!);
-    for (const t of tilesBetween(painting, to)) applyTool(t.x, t.y);
+    for (const t of tilesBetween(painting, to)) built = applyTool(t.x, t.y);
     painting = to;
   }
   updateHover();
