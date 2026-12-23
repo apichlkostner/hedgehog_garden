@@ -21,6 +21,9 @@ const TILE_MARGIN = 10;
 /** Ground that is worth keeping. Grass is quick to draw, and a pond depends on its neighbours. */
 const KEPT_GROUND: TileType[] = ['fence', 'hole', 'flowers'];
 
+/** The page scrolls, with the garden above the panel. The same condition as in style.css. */
+const STACKED = '(max-width: 900px), (max-height: 500px)';
+
 export interface Hover { x: number; y: number; ok: boolean | null }
 
 export class Renderer {
@@ -43,13 +46,18 @@ export class Renderer {
   resize(): void {
     const parent = this.canvas.parentElement!;
     const maxW = parent.clientWidth - 8;
-    const maxH = window.innerHeight - 190;
-    const s = Math.max(0.5, Math.min(maxW / (W * T), maxH / (H * T)));
+    // Beside the panel, header and log must fit on the screen too. Where the page scrolls they needn't.
+    const reserved = window.matchMedia(STACKED).matches ? 16 : 190;
+    // Unlike innerHeight, this stays the same while a phone's address bar slides in and out.
+    const maxH = document.documentElement.clientHeight - reserved;
+    const s = Math.max(0.1, Math.min(maxW / (W * T), maxH / (H * T)));
     const dpr = window.devicePixelRatio || 1;
+    const width = Math.round(W * T * s * dpr), height = Math.round(H * T * s * dpr);
+    if (this.pxScale === s * dpr && this.canvas.width === width && this.canvas.height === height) return;
     this.canvas.style.width = `${Math.round(W * T * s)}px`;
     this.canvas.style.height = `${Math.round(H * T * s)}px`;
-    this.canvas.width = this.layer.width = Math.round(W * T * s * dpr);
-    this.canvas.height = this.layer.height = Math.round(H * T * s * dpr);
+    this.canvas.width = this.layer.width = width;
+    this.canvas.height = this.layer.height = height;
     if (this.pxScale !== s * dpr) {
       this.pxScale = s * dpr;
       this.groundPictures.clear();
