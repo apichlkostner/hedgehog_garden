@@ -28,6 +28,8 @@ npm run sim:csv    # the same seasons night by night, as CSV files for plotting
   Many are wary of hedgehogs: they stop, watch and go another way. Hedgehogs don't mind cats.
   **Blackbirds** hop over the lawn by day, and most of all after sunset and before sunrise, until a cat comes too close.
   From April to July a male sings on a house or the fence at that time.
+- **Sound** is off until you press the speaker in the header: crickets on warm nights and the
+  blackbird's song. At 4× and faster only the crickets play.
 - **Season:** April–November, 3 nights per month. By the end of November adults need
   **800 g** to hibernate, young born this year **500 g**. Lighter ones go to a rescue centre.
 - **Weight:** what a hedgehog eats, minus what the night costs. Cold nights cost more; the temperature
@@ -51,7 +53,7 @@ The game is available in English and German
 
 This game was developed with the help of AI.
 
-The game sends no data and uses no cookies or tracking; gardens and language stay in the browser. The published
+The game sends no data and uses no cookies or tracking; gardens, language and the sound setting stay in the browser. The published
 page is hosted by GitHub, which logs visitors' IP addresses. The full text is in the game, under **Contact & privacy** below the log.
 
 ## Documentation
@@ -93,6 +95,10 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 
 `npm run sim` prints the same distances as averages over whole seasons.
 
+## Test page for the sounds
+
+`http://localhost:5173/sounds.html` on the dev server plays every sound on its own and shows its spectrum. It isn't published.
+
 ## Code layout
 
 | File | Purpose |
@@ -115,6 +121,9 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 | `src/hedgehog-art.ts` | Sprites drawn in code once and cached (the hedgehog) |
 | `src/cat-art.ts`, `src/blackbird-art.ts` | How the cats and blackbirds look |
 | `src/guest-art.ts` | What these two share: kept pictures, darker at night, and looking around |
+| `src/synth.ts` | Computes the sounds: crickets, the blackbird's phrases |
+| `src/sound.ts` | Decides what is heard and plays it |
+| `sounds.html`, `src/sounds-page.ts` | Test page for the sounds (dev server only) |
 | `src/debug.ts` | The debug view of a night (dev server only) |
 | `src/family.ts` | Measures how a family moves, for the debug view and `npm run sim` |
 | `src/draw.ts` | Small drawing helpers shared by the files above |

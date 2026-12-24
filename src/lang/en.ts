@@ -71,6 +71,9 @@ export const en = {
     appTitle: 'Hedgehog Garden',
     gardens: 'Gardens',
     fullscreen: 'Full screen',
+    sound: 'Sound',
+    soundOff: 'Turn the sound off',
+    soundOn: 'Turn the sound on',
     dayHeading: '☀️ Daytime: tend your garden',
     startNight: '🌙 Start the night',
     nightHeading: '🌙 Night',
@@ -181,7 +184,7 @@ export const en = {
     },
     storage: {
       heading: 'Your gardens stay in your browser',
-      text: 'Your gardens and the language you choose are saved only in this browser and sent nowhere. There are no cookies, no ads and no tracking. You can delete them under “Gardens” or by clearing this site\'s data in your browser.',
+      text: 'Your gardens, the language you choose and whether the sound is on are saved only in this browser and sent nowhere. There are no cookies, no ads and no tracking. You can delete them under “Gardens” or by clearing this site\'s data in your browser.',
     },
     hosting: {
       heading: 'Visiting this page',

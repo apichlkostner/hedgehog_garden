@@ -153,6 +153,10 @@ dialog .note:empty { display: none; }
   .row .ghost { flex: 1; }
 }
 
+/* The speaker shows waves while the sound is on, and a cross while it is off. */
+#soundBtn { line-height: 0; }
+#soundBtn[aria-pressed='true'] .off, #soundBtn[aria-pressed='false'] .on { display: none; }
+
 /* Full screen is for touch screens; upright phones gain nothing from it. */
 #fullBtn { display: none; line-height: 0; }
 @media (pointer: coarse) and (min-width: 560px) { #fullBtn { display: block; } }
@@ -218,7 +222,8 @@ dialog .note:empty { display: none; }
   #date { flex: 1 0 calc(100% - 72px); font-size: 0.72rem; line-height: 1.2; }
   #coins { white-space: nowrap; font-size: 0.9rem; }
   header .ghost { min-height: 36px; padding: 0.1rem 0.3rem; font-size: 0.8rem; white-space: nowrap; }
-  header select.ghost { flex: 1; min-width: 64px; }
+  header select.ghost { flex: 1; min-width: 54px; padding: 0.1rem 0; }
+  #soundBtn, #fullBtn { padding: 0.1rem 0.2rem; }
   #side { grid-area: 2 / 2; width: auto; max-height: none; padding: 6px; }
   footer { grid-area: 3 / 1 / 4 / 3; padding: 0; }
   #tools { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; }

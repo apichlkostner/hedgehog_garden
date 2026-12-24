@@ -17,7 +17,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
 | **Simulation and rules** | `night.ts`, `guests.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, `debug.ts`, `hedgehog-art.ts`, `cat-art.ts`, `blackbird-art.ts`, `guest-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
+| **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, `debug.ts`, `hedgehog-art.ts`, `cat-art.ts`, `blackbird-art.ts`, `guest-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
 (see *Verifying* in `CLAUDE.md`). The one exception is `saves.ts`,
@@ -36,6 +36,8 @@ flowchart TD
         hogart[hedgehog-art.ts, cat-art.ts,<br/>blackbird-art.ts, guest-art.ts<br/>animal pictures]
         art[items-art.ts, insects-art.ts,<br/>drone-art.ts<br/>how things look]
         draw[draw.ts<br/>drawing helpers]
+        sound[sound.ts<br/>what is heard]
+        synth[synth.ts<br/>computed sounds]
         i18n[i18n.ts<br/>language, tr]
         lang[lang/en.ts, lang/de.ts<br/>dictionaries]
     end
@@ -54,13 +56,16 @@ flowchart TD
     end
     demo[demo.ts<br/>demo mode, development only]
 
-    main --> window & about & saves & render & i18n & game & night & guests & garden & hog & msgs & demo
+    main --> window & about & saves & render & sound & i18n & game & night & guests & garden & hog & msgs & demo
     window --> saves & i18n & game
     about --> contact & i18n
     lang --> contact
     saves --> game & garden
     demo --> game & guests & garden
     render --> night & guests & garden & hog & i18n & hogart & art & draw
+    sound --> synth & night
+    sound -. type only .-> guests
+    synth -->|random numbers| draw
     hogart & art --> draw
     art --> garden
     art -. type only .-> night
@@ -101,6 +106,8 @@ are drawn.
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
 | `drone-art.ts` | The rescue drone with its sling (`drawDrone()`) or basket (`drawBasketDrone()`), and its light |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
+| `synth.ts` | `crickets()`, `blackbirdPhrase()`: each computes a finished sound as an array of samples. Runs without a browser |
+| `sound.ts` | `soundScene()`: what is heard now, as a pure function. `Sound`: plays it with Web Audio and keeps the setting |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
 | `debug.ts` | Debug view, dev server only: draws goals, states and leashes over the night. `main.ts` hands it to the renderer |
@@ -303,7 +310,8 @@ the wing beat follow from the time and are known only to the drawing code.
 
 **The singing blackbird.** In the twilight of the months in `GUESTS.blackbird.singsIn` (April to July) the next blackbird
 to come is a male singer, unless one is there. It flies to a house or the fence and sings in phrases with pauses
-(`Guest.phrase`), until its time is up, the twilight ends or a cat comes close. The notes above it follow `Guest.phrase`.
+(`Guest.phrase`), until its time is up, the twilight ends or a cat comes close. The notes above it and the sound both
+follow `Guest.phrase`, so they fit together, and the notes also show with the sound off.
 
 **The rescue drone.** At a pond, the simulation only knows how long the flight takes. `drawRescue()` works out
 where the drone is from the hedgehog's state and timer, and draws it after all other hedgehogs, so
@@ -328,6 +336,19 @@ Each tile has a random `seed`, set once when the garden is created and saved wit
 renderer feeds it to a small seeded random generator, so a shrub or a pile of leaves looks
 the same in every frame and after reloading. Ground and object get separate sequences from
 the same seed, so a change to the grass doesn't change how a shrub looks.
+
+## Sound
+
+`frame()` calls `sound.update()` after drawing. It has two halves, like a control loop and its driver:
+
+- `soundScene()` gets the state of the game and returns what should be heard: the volume of the crickets,
+  and the blackbird's phrase with its position from left to right. It keeps nothing.
+- `Sound` turns that into audio: it moves the volume there gently, and plays a phrase when the blackbird begins one. The crickets are a loop that always runs, at volume 0 if they aren't wanted.
+
+The day is silent. Crickets need a night of at least 10 °C and get louder up to 17 °C. A hidden tab
+pauses the audio. Browsers allow sound only after a click or a key, so after a reload it starts with the first one.
+
+The setting is stored under `hedgehog-garden-sound` in `localStorage`, only while the sound is on.
 
 ## Coordinates
 
