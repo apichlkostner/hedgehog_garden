@@ -290,11 +290,12 @@ them and nothing is saved. Their home tiles are picked when the layer is redrawn
 A bare lawn has none, so the view itself shows that habitat brings life.
 
 **Guests.** `Guests` in `guests.ts` lives as long as the open garden, not only for a night. `frame()` updates it
-in real time by day and together with `night.update()` at night, so a cat can stay from day into night, while a blackbird
-flies off when the night begins. The `GUESTS` table says how each kind behaves; each has its own clock, and one of each can
-be there at a time. Each step gets the current garden, since the player may build in an animal's way: it then looks for
+in real time by day and together with `night.update()` at night, so a cat can stay from day into night, while blackbirds
+fly off when it gets dark. The `GUESTS` table says how each kind behaves; each has its own clock, and `most` limits
+how many are there by day, in the twilight and at night. Blackbirds are busiest in the twilight (`timeOfDay()`: the first 16 %
+and the last 20 % of the night): then up to three come, one soon after the other. Each step gets the current garden, since the player may build in an animal's way: it then looks for
 another way or landing place, and a cat that finds none walks straight out. At night
-`main.ts` also passes the hedgehogs that are out. A shy cat (`Guest.shy`, drawn for each visit) stops when one comes near,
+`main.ts` also passes how far the night is and the hedgehogs that are out (`NightView`). A shy cat (`Guest.shy`, drawn for each visit) stops when one comes near,
 watches it and takes the way that keeps furthest from them all; a bold one doesn't care. `Guest.up` is its height, over the fence or in
 flight; `drawGuest()` moves the shadow away accordingly. Guests are drawn below the hedgehogs. At night a darker picture
 is laid over the normal one, as strongly as the night overlay covers the garden. Looking around, pecking, the tail and

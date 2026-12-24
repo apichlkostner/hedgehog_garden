@@ -2,9 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newGame } from '../src/game';
 import { placeItem, tileAt, walkable } from '../src/garden';
-import { type Guest, Guests, makeGuest } from '../src/guests';
+import { type Guest, Guests, type NightView, type Spot, makeGuest } from '../src/guests';
 import { demoGame, mulberry32, stockGarden, withSeed } from '../src/demo';
-import { Night, STEP, isOut } from '../src/night';
+import { NIGHT_LENGTH, Night, STEP, isOut } from '../src/night';
 import type { Garden } from '../src/types';
 import { seedRandom } from './helpers';
 
@@ -25,6 +25,9 @@ function runUntil(guests: Guests, g: Garden, stop: () => boolean, max: number, e
   }
   throw new Error(`nothing happened in ${max} s`);
 }
+
+/** The middle of the night, with these hedgehogs out. */
+const midnight = (...hedgehogs: Spot[]): NightView => ({ phase: 0.5, hedgehogs });
 
 /** Guests with one cat standing at the centre of a tile. */
 function withCat(x: number, y: number, over: Partial<Guest> = {}): { guests: Guests; cat: Guest } {
@@ -119,16 +122,16 @@ describe('a cat and hedgehogs', () => {
     const g = garden();
     const { guests, cat } = withCat(15, 10, { timer: 100, shy: 3 });
     const hedgehog = { x: 21.5, y: 10.5 };
-    guests.update(g, DT, [hedgehog]);
+    guests.update(g, DT, midnight(hedgehog));
     expect(cat.state).toBe('sit');
     hedgehog.x = 17.5;
-    guests.update(g, DT, [hedgehog]);
+    guests.update(g, DT, midnight(hedgehog));
     expect(cat.state).toBe('watch');
-    for (let t = 0; t < 1; t += DT) guests.update(g, DT, [hedgehog]);
+    for (let t = 0; t < 1; t += DT) guests.update(g, DT, midnight(hedgehog));
     expect(Math.cos(cat.facing)).toBeGreaterThan(0.95); // looks at it
     for (let t = 0; cat.state !== 'sit'; t += DT) {
       if (t > 30) throw new Error('it never sat down');
-      guests.update(g, DT, [hedgehog]);
+      guests.update(g, DT, midnight(hedgehog));
       expect(Math.hypot(cat.x - hedgehog.x, cat.y - hedgehog.y)).toBeGreaterThan(1);
     }
     expect(Math.hypot(cat.x - hedgehog.x, cat.y - hedgehog.y)).toBeGreaterThan(3);
@@ -137,7 +140,7 @@ describe('a cat and hedgehogs', () => {
   it('does not care when it is bold', () => {
     const g = garden();
     const { guests, cat } = withCat(15, 10, { timer: 100, shy: 0 });
-    guests.update(g, DT, [{ x: 16.2, y: 10.5 }]);
+    guests.update(g, DT, midnight({ x: 16.2, y: 10.5 }));
     expect(cat.state).toBe('sit');
   });
 
@@ -163,7 +166,7 @@ describe('a cat and hedgehogs', () => {
           const out = night.actors.filter(isOut);
           const simulation = Math.random;
           Math.random = other; // the cat must not use up the night's random numbers
-          guests.update(game.garden, STEP, out);
+          guests.update(game.garden, STEP, { phase: night.phase, hedgehogs: out });
           Math.random = simulation;
           sum++;
           if (out.some((h) => Math.hypot(h.x - cat.x, h.y - cat.y) < 1.5)) near++;
@@ -230,14 +233,34 @@ describe('a blackbird', () => {
     expect(cat.state).toBe('sit');
   });
 
-  it('stays away at night, and leaves when it begins', () => {
+  it('is most active in the twilight, and stays away in between', () => {
     const g = garden();
-    const { guests, bird } = flyIn(g);
-    runUntil(guests, g, () => bird.state === 'sit', 20);
-    guests.update(g, DT, []);
-    expect(bird.state).toBe('leave');
-    for (let t = 0; t < 400; t += DT) guests.update(g, DT, []);
-    expect(guests.list).toEqual([]);
+    /** Average number of birds, and the most at a time. */
+    const count = (from: number, to: number, start = new Guests(['blackbird'])) => {
+      let sum = 0, steps = 0, most = 0;
+      for (let t = from * NIGHT_LENGTH; t < to * NIGHT_LENGTH; t += DT) {
+        start.update(g, DT, { phase: t / NIGHT_LENGTH, hedgehogs: [] });
+        sum += start.list.length; steps++;
+        most = Math.max(most, start.list.length);
+      }
+      return { average: sum / steps, most, start };
+    };
+    const evening = count(0, 0.16);
+    expect(evening.most).toBeGreaterThan(1);
+    expect(evening.most).toBeLessThan(4);
+    count(0.16, 0.3, evening.start); // they go to roost
+    expect(evening.start.list).toEqual([]);
+    expect(count(0.3, 0.8, evening.start).most).toBe(0);
+    expect(count(0.8, 1, evening.start).average).toBeGreaterThan(1);
+  });
+
+  it('hops out of the way of a hedgehog', () => {
+    const guests = new Guests([]);
+    const bird = makeGuest('blackbird', { x: 10.5, y: 10.5, state: 'sit', timer: 100 });
+    guests.list.push(bird);
+    const evening = { phase: 0.1, hedgehogs: [{ x: 11.6, y: 10.5 }] };
+    for (let t = 0; t < 5; t += DT) guests.update(garden(), DT, evening);
+    expect(Math.hypot(bird.x - 11.6, bird.y - 10.5)).toBeGreaterThan(1.5);
   });
 });
 

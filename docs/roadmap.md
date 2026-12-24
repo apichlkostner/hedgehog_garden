@@ -45,6 +45,7 @@ Undecided. No order, no promise.
 - **Encounters.** Males competing at feeders, courtship. Interactions between actors in
   `night.ts`; the most work for the AI. (Dangers and illness are under *Next*.)
 - **More passing animals.** A squirrel or a hedge sparrow by day, next to the cat and the blackbird in `guests.ts`.
+- **Blackbirds sing.** At dusk and dawn a male sits on a house or the fence and sings: small notes above it, no sound.
 - **Cats at the feeder.** Seen in real gardens: hedgehogs aren't afraid of cats, rather the other way round. A big
   tomcat didn't dare to eat its food while even small hedgehogs were there; another cat ate next to a hedgehog and
   ignored its bite. Shy and bold cats exist already (`Guest.shy`). Next: a cat eats portions, a shy one only
@@ -148,3 +149,4 @@ Undecided. No order, no promise.
   around, sits and leaves. Four coats. It has no effect on hedgehogs or food. `?demo&guests` shows them.
 - 2026-12-24: Blackbirds: by day they fly in, hop, listen and peck, and flee from the cat. Black males, brown females.
 - 2026-12-24: Cats respect hedgehogs: more than half of them are shy, stop when one comes near, watch it and go another way.
+- 2026-12-24: Blackbirds are busiest after sunset and before sunrise, up to three at a time.

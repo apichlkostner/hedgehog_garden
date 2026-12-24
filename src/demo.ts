@@ -2,7 +2,7 @@
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
 import { NIGHTS_PER_MONTH, averageTemperature, insectMultiplier, newGame } from './game';
 import { canPlace, holes, placeItem, placeRamp, removeItem } from './garden';
-import { GUESTS, type Guest, makeGuest } from './guests';
+import { GUESTS, type Guest, makeGuest, timeOfDay } from './guests';
 import { newHedgehog } from './hedgehog';
 import { Night, STEP } from './night';
 import type { GameState, ItemType } from './types';
@@ -81,10 +81,10 @@ export function demoGame({ seed, steep, family }: Pick<Demo, 'seed' | 'steep' | 
 }
 
 /**
- * One animal of each kind and coat, moving or resting; at night only those that come then. The same on
+ * One animal of each kind and coat, moving or resting; at night only those that come at that time. The same on
  * every load, and no effect on the night.
  */
-export function demoGuests(night: boolean): Guest[] {
+export function demoGuests(night: number | null): Guest[] {
   const walking = { state: 'walk', moving: true, stay: 30 } as const;
   const sitting = { state: 'sit', timer: 5, stay: 30 } as const;
   return [
@@ -94,7 +94,7 @@ export function demoGuests(night: boolean): Guest[] {
     makeGuest('cat', { coat: 3, x: 13.5, y: 16.5, facing: 0.8, ...sitting }),
     makeGuest('blackbird', { coat: 0, x: 24.5, y: 15.5, facing: 2.9, ...sitting }),
     makeGuest('blackbird', { coat: 1, x: 9.5, y: 2.5, facing: 0.4, up: 1, path: [[40, 15]], ...walking, state: 'leave', direct: true }),
-  ].filter((a) => !night || !GUESTS[a.kind].dayOnly);
+  ].filter((a) => GUESTS[a.kind].most[timeOfDay(night)] > 0);
 }
 
 /** August, a mother with four hoglets in a house, and no way in for anyone else. */

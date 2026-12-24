@@ -1,10 +1,11 @@
 // Animals that pass through the garden: they come over the fence or fly in, walk about, rest and leave
-// again, some only by day. They have no effect on hedgehogs, food or insects, and are never saved.
+// again, each at its own times of the day. They have no effect on hedgehogs, food or insects, and are never saved.
 // Unlike in night.ts, the garden may change around them at any time, so nothing about it is kept.
 import { isCorner, tileAt, walkCost, walkable } from './garden';
 import { findPath, turnToward } from './pathfinding';
 import type { Garden, TilePos, TileType } from './types';
 
+export type TimeOfDay = 'day' | 'twilight' | 'night';
 export type GuestKind = 'cat' | 'blackbird';
 export type GuestState = 'arrive' | 'walk' | 'sit' | 'watch' | 'leave';
 
@@ -44,8 +45,10 @@ interface GuestDef {
   /** Seconds until the first one comes, after opening the garden, and until the next, after one has left. */
   firstWait: Range;
   wait: Range;
-  /** Stays away at night, and leaves when it begins. */
-  dayOnly: boolean;
+  /** How many are here at most. Where it is 0, they stay away, and those still here leave. */
+  most: Record<TimeOfDay, number>;
+  /** How much faster the wait passes in the twilight. */
+  twilightRush: number;
   /** How fast it flies, in tiles per second. Null if it jumps over the fence instead. */
   flies: number | null;
   /** It flees from these. */
@@ -65,13 +68,15 @@ interface GuestDef {
 
 export const GUESTS: Record<GuestKind, GuestDef> = {
   cat: {
-    coats: 4, firstWait: [60, 300], wait: [180, 300], dayOnly: false, flies: null, fears: [],
+    coats: 4, firstWait: [60, 300], wait: [180, 300], most: { day: 1, twilight: 1, night: 1 }, twilightRush: 1,
+    flies: null, fears: [],
     shy: { share: 0.6, from: [2.5, 4.5] },
     speed: 1.6, stay: [50, 75], rest: [4, 10], walk: [4, 12], restsOn: ['grass', 'flowers'],
   },
   blackbird: {
-    coats: 2, firstWait: [20, 90], wait: [60, 150], dayOnly: true, flies: 7, fears: ['cat'],
-    shy: { share: 0, from: [0, 0] }, // it is gone before they come out
+    coats: 2, firstWait: [20, 90], wait: [60, 150],
+    most: { day: 1, twilight: 3, night: 0 }, twilightRush: 15, // busiest after sunset and before sunrise
+    flies: 7, fears: ['cat'], shy: { share: 1, from: [1.5, 2] },
     speed: 2.6, stay: [30, 60], rest: [1.5, 5], walk: [1, 3], restsOn: ['grass', 'leaves'], // it turns leaves over
   },
 };
@@ -92,9 +97,21 @@ const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 const anyDirection = (): number => Math.random() * Math.PI * 2;
 const centre = (x: number, y: number): [number, number] => [x + 0.5, y + 0.5];
 
+/** The part of the night that is still twilight in the evening, and where it begins again, as fractions of the night. */
+const EVENING_ENDS = 0.16;
+const MORNING_BEGINS = 0.8;
+const BEDTIME = 2; // seconds, on average, until an animal leaves that stays away at night: not all at once
+
+/** `phase` is the fraction of the night that has passed, or null by day. */
+export const timeOfDay = (phase: number | null): TimeOfDay =>
+  phase === null ? 'day' : phase < EVENING_ENDS || phase >= MORNING_BEGINS ? 'twilight' : 'night';
+
+/** What guests get to know about the night: how far it is, and the hedgehogs that are out. */
+export interface NightView { phase: number; hedgehogs: readonly Spot[] }
+
 export class Guests {
   list: Guest[] = [];
-  /** Seconds until the next one of each kind; runs only while none is here and it may come. */
+  /** Seconds until the next one of each kind; runs only while another one may come. */
   private wait = new Map<GuestKind, number>();
 
   constructor(private kinds: GuestKind[] = KINDS) {
@@ -104,18 +121,18 @@ export class Guests {
   /** Lets the next guest of this kind come at once. For debugging. */
   call(kind: GuestKind): void { this.wait.set(kind, 0); }
 
-  /** `hedgehogs` are those out in the garden at night, and null by day. They are only looked at. */
-  update(g: Garden, dt: number, hedgehogs: readonly Spot[] | null): void {
-    const night = hedgehogs !== null;
-    for (const a of this.list) updateGuest(g, a, dt, this.drivenAway(a, night), hedgehogs ?? []);
+  /** `night` is null by day. */
+  update(g: Garden, dt: number, night: NightView | null): void {
+    const time = timeOfDay(night && night.phase);
+    for (const a of this.list) updateGuest(g, a, dt, this.drivenAway(a, dt, time), night?.hedgehogs ?? []);
     this.list = this.list.filter((a) => a.state !== 'leave' || (a.path.length && !outOfSight(g, a)));
-    for (const kind of this.kinds) this.invite(g, kind, dt, night);
+    for (const kind of this.kinds) this.invite(g, kind, dt, time);
   }
 
-  private invite(g: Garden, kind: GuestKind, dt: number, night: boolean): void {
+  private invite(g: Garden, kind: GuestKind, dt: number, time: TimeOfDay): void {
     const def = GUESTS[kind];
-    if ((night && def.dayOnly) || this.list.some((a) => a.kind === kind)) return;
-    const wait = this.wait.get(kind)! - dt;
+    if (this.list.filter((a) => a.kind === kind).length >= def.most[time]) return;
+    const wait = this.wait.get(kind)! - dt * (time === 'twilight' ? def.twilightRush : 1);
     this.wait.set(kind, wait);
     if (wait > 0) return;
     const guest = def.flies ? flyIn(g, kind) : jumpIn(g, kind);
@@ -124,11 +141,11 @@ export class Guests {
   }
 
   /** The direction in which something drives it away: an animal it fears, or the night. Null if it may stay. */
-  private drivenAway(a: Guest, night: boolean): number | null {
-    const { dayOnly, fears } = GUESTS[a.kind];
+  private drivenAway(a: Guest, dt: number, time: TimeOfDay): number | null {
+    const { most, fears } = GUESTS[a.kind];
     const enemy = this.list.find((o) => fears.includes(o.kind) && Math.hypot(o.x - a.x, o.y - a.y) < FEAR);
     if (enemy) return Math.atan2(a.y - enemy.y, a.x - enemy.x);
-    return night && dayOnly ? anyDirection() : null;
+    return !most[time] && Math.random() < dt / BEDTIME ? anyDirection() : null;
   }
 
   /** The guest at this spot, in tiles. */

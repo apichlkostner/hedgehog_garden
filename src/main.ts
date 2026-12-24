@@ -38,7 +38,7 @@ let { id: gardenId, game } = demo ? { id: null, game: demoGame(demo) } : openCur
 let night: Night | null = null;
 /** Animals passing through, by day and by night. Not saved. */
 let guests = new Guests();
-if (demo?.guests) guests.list = demoGuests(demo.night !== null);
+if (demo?.guests) guests.list = demoGuests(demo.night);
 let tool: Tool = 'inspect';
 let speed = 1;
 /** Simulation time not yet stepped, in seconds (see frame()). */
@@ -598,7 +598,7 @@ function frame(now: number): void {
     let steps = 0;
     while (acc >= STEP && steps < 4000) {
       night.update(STEP);
-      guests.update(game.garden, STEP, night.actors.filter(isOut));
+      guests.update(game.garden, STEP, { phase: night.phase, hedgehogs: night.actors.filter(isOut) });
       acc -= STEP;
       steps++;
       if (night.done) break;

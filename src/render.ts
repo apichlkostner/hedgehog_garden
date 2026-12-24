@@ -151,12 +151,17 @@ export class Renderer {
     if (night) {
       drawNightOverlay(ctx, night.phase);
       for (const ins of night.insects) drawInsect(ctx, ins, time);
-      // Below the hedgehogs, so that these are never hidden.
-      for (const a of lowestFirst) drawGuest(ctx, a, time, overlay(night.phase).alpha / NIGHT_ALPHA, this.pxScale);
+      const drawSome = (flying: boolean): void => {
+        for (const a of lowestFirst) {
+          if (a.up > 0 === flying) drawGuest(ctx, a, time, overlay(night.phase).alpha / NIGHT_ALPHA, this.pxScale);
+        }
+      };
+      drawSome(false); // on the ground, below the hedgehogs, so that these are never hidden
       for (const a of night.actors) {
         if (a.state === 'sleeping') drawZzz(ctx, a.x, a.y, time + a.rec.id);
         else if (a.state !== 'waiting' && a.state !== 'gone' && !a.rescued) drawHedgehog(ctx, a, time, a === selected, this.pxScale);
       }
+      drawSome(true);
       // Rescues last: the drone and what it carries fly above all others.
       for (const a of night.actors) {
         if (a.rescued === 'pond' && a.state !== 'gone') drawRescue(ctx, a, time, a === selected, this.pxScale);

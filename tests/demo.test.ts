@@ -59,13 +59,14 @@ describe('demoGame', () => {
 
 it('has a passing animal of every kind and coat, resting where it would rest', () => {
   const { garden } = demoGame({ seed: 1, steep: false, family: false });
-  const all = demoGuests(false);
+  const all = demoGuests(null);
   for (const [kind, { coats, restsOn }] of Object.entries(GUESTS)) {
     const some = all.filter((a) => a.kind === kind);
     expect(some.map((a) => a.coat)).toEqual([...Array(coats).keys()]);
     for (const { x, y } of some) expect(restsOn).toContain(tileAt(garden, Math.floor(x), Math.floor(y))!.type);
   }
-  expect(demoGuests(true).some((a) => GUESTS[a.kind].dayOnly)).toBe(false);
+  const birds = (night: number): number => demoGuests(night).filter((a) => a.kind === 'blackbird').length;
+  expect([birds(0.1), birds(0.4), birds(0.9)]).toEqual([2, 0, 2]);
 });
 
 describe('the family demo', () => {
