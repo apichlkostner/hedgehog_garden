@@ -46,13 +46,11 @@ Undecided. No order, no promise.
   `night.ts`; the most work for the AI. (Dangers and illness are under *Next*.)
 - **More passing animals.** A squirrel or a hedge sparrow by day, next to the cat and the blackbird in `guests.ts`.
 - **Blackbirds sing.** At dusk and dawn a male sits on a house or the fence and sings: small notes above it, no sound.
-- **Cats at the feeder.** Seen in real gardens: hedgehogs aren't afraid of cats, rather the other way round. A big
-  tomcat didn't dare to eat its food while even small hedgehogs were there; another cat ate next to a hedgehog and
-  ignored its bite. Shy and bold cats exist already (`Guest.shy`). Next: a cat eats portions, a shy one only
+- **Cats at the feeder.** Seen in real gardens: hedgehogs aren't afraid of cats, rather the other way round.
+  Shy and bold cats exist already (`Guest.shy`). Next: a cat eats portions, a shy one only
   when no hedgehog is near, and a hedgehog may bite a bold one.
   That belongs in `night.ts` and changes the balance. What the player can do, as in reality: a feeding house with an
-  entrance too small for cats, or simply more food. Cats that come back often and eat well grow fat, older ones
-  first, and their owners are not amused.
+  entrance too small for cats, or simply more food.
 - **Better sim statistics.** `npm run sim` reports averages only. Add how often a season
   goes badly, the spread between seeds, and later sweeps of one parameter over a range.
 
