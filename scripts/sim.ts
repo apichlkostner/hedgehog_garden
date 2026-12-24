@@ -1,7 +1,7 @@
-// Balance report: plays seasons in a bare garden, a well-stocked one, and the same without its
-// pond ramp, and prints averages.
+// Balance report: plays seasons in a bare garden and a well-stocked one, both safe and with the dangers
+// of a new garden, and in the stocked one without its pond ramp, and prints averages.
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
-import { stockGarden } from '../src/demo';
+import { makeSafe, stockGarden } from '../src/demo';
 import { type HogWeight, NIGHTS_PER_MONTH } from '../src/game';
 import type { GameState } from '../src/types';
 import { type FamilyFigures, familyRecorder } from './family';
@@ -37,6 +37,7 @@ const metrics: [string, (r: Result) => number][] = [
   ['  from August on', (r) => r.born.filter((b) => b.night >= AUGUST).length],
   ['  ready to hibernate', (r) => young(r, r.season.ready).length],
   ['drone rescues', (r) => r.rescues],
+  ['  hurt by the mower', (r) => r.messages.filter((m) => m.key === 'mowerHurt').length],
   ['searches for young', (r) => r.searches],
   ['coins earned', (r) => r.coinsEarned],
   ['avg weight ready (g)', (r) => avg(r.season.ready.map((h) => h.weight))],
@@ -51,9 +52,11 @@ const metrics: [string, (r: Result) => number][] = [
 ];
 
 const gardens: [string, Result[]][] = [
-  ['bare', range(seeds).map((s) => play(s))],
+  ['bare', range(seeds).map((s) => play(s, makeSafe))],
+  ['bare, dangers', range(seeds).map((s) => play(s))],
   ['stocked', range(seeds).map((s) => play(s, stockGarden))],
-  ['stocked, steep pond', range(seeds).map((s) => play(s, (game) => stockGarden(game, false)))],
+  ['stocked, steep pond', range(seeds).map((s) => play(s, (game) => stockGarden(game, { ramp: false })))],
+  ['stocked, dangers', range(seeds).map((s) => play(s, (game) => stockGarden(game, { dangers: true })))],
 ];
 
 console.log(`Season averages over ${seeds} seeds (min–max in brackets)\n`);

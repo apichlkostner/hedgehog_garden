@@ -1,17 +1,20 @@
 // Canvas rendering: a cached static layer for the garden tiles, plus a dynamic
 // layer for food, insects, hedgehogs, the night overlay and the cursor.
-import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDrone } from './night';
-import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, key, parseKey, pondIsSafe, tileAt } from './garden';
-import { type Guest, type GuestKind, PHRASE_TIME } from './guests';
-import type { GameState, Garden, ItemType, Tile, TileType } from './types';
+import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDrone, hadAccident } from './night';
+import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, isDanger, isSafe, key, parseKey, poisonedTiles, tileAt } from './garden';
+import { type Guest, type GuestKind, PHRASE_TIME, isResting } from './guests';
+import type { GameState, Garden, Tile, TileType } from './types';
 import { MAX_WEIGHT } from './hedgehog';
 import { drawBlackbird } from './blackbird-art';
 import { drawCat } from './cat-art';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
 import { BASKET_SEATS, drawBasketDrone, drawBasketInside, drawDrone, drawSearchlight } from './drone-art';
+import { drawCovers, drawGrating, drawPits } from './house-art';
 import { drawInsect, paintButterfly } from './insects-art';
 import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
+import type { Mower } from './mower';
+import { drawMower, drawMowerLamp, drawStation } from './mower-art';
 import { tr } from './i18n';
 
 type TilePainter = typeof drawObject;
@@ -22,7 +25,7 @@ interface TilePicture { type: TileType; seed: number; canvas: HTMLCanvasElement 
 /** How far a drawing may reach beyond its tile, in garden pixels. */
 const TILE_MARGIN = 10;
 /** Ground that is worth keeping. Grass is quick to draw, and a pond depends on its neighbours. */
-const KEPT_GROUND: TileType[] = ['fence', 'hole', 'flowers'];
+const KEPT_GROUND: TileType[] = ['fence', 'hole', 'flowers', 'pellets'];
 
 export interface Hover { x: number; y: number; ok: boolean | null }
 
@@ -122,19 +125,23 @@ export class Renderer {
       else drawGround(ctx, g, x, y);
     }
     drawPonds(ctx, g);
+    drawPits(ctx, g);
+    for (const { x, y } of findTiles(g, (t) => t.type === 'mower')) drawStation(ctx, x * T, y * T, isSafe(g, x, y));
     ctx.globalAlpha = SHADOW_ALPHA;
     ctx.drawImage(shadowLayer(g), 0, 0, W * T, H * T);
     ctx.globalAlpha = 1;
     for (const { x, y } of findTiles(g, (t) => t.type in SHADOWS)) {
       this.stamp(ctx, this.objectPictures, drawObject, g, x, y);
     }
+    drawCovers(ctx, g);
     this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, MAX_FIREFLIES);
     this.butterflies = fliersNear(g, ['flowers'], 0.6, MAX_BUTTERFLIES);
     this.dirty = false;
   }
 
   draw(
-    game: GameState, night: Night | null, guests: Guest[], hover: Hover | null, selected: Actor | null, time: number,
+    game: GameState, night: Night | null, guests: Guest[], mowers: readonly Mower[], hover: Hover | null,
+    selected: Actor | null, time: number,
   ): void {
     const g = game.garden;
     if (this.dirty) this.drawStatic(g);
@@ -147,9 +154,12 @@ export class Renderer {
       drawPellets(ctx, x, y, night ? t.portions ?? 0 : FOOD_PORTIONS, t.seed);
     }
 
+    drawMowers(ctx, g, mowers);
+
     const lowestFirst = [...guests].sort((a, b) => a.up - b.up);
     if (night) {
       drawNightOverlay(ctx, night.phase);
+      for (const m of mowers) drawMowerLamp(ctx, m.x * T, m.y * T, m.facing);
       for (const ins of night.insects) drawInsect(ctx, ins, time);
       const drawSome = (flying: boolean): void => {
         for (const a of lowestFirst) {
@@ -164,7 +174,7 @@ export class Renderer {
       drawSome(true);
       // Rescues last: the drone and what it carries fly above all others.
       for (const a of night.actors) {
-        if (a.rescued === 'pond' && a.state !== 'gone') drawRescue(ctx, a, time, a === selected, this.pxScale);
+        if (hadAccident(a) && a.state !== 'gone') drawRescue(ctx, a, time, night.phase, a === selected, this.pxScale);
       }
       for (const d of night.drones) drawSearch(ctx, d, time, selected, this.pxScale);
       drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase));
@@ -258,7 +268,7 @@ const LIGHT = [0.6, 0.8];   // shadow offset per pixel of height: light from the
  */
 interface Footprint { kind: 'ellipse' | 'rect'; x: number; y: number; w: number; h: number; height: number }
 
-const SHADOWS: Partial<Record<ItemType, Footprint>> = {
+const SHADOWS: Partial<Record<TileType, Footprint>> = {
   shrub:   { kind: 'ellipse', x: 12, y: 13, w: 12, h: 10, height: 5 },
   logs:    { kind: 'ellipse', x: 12.5, y: 12, w: 11.5, h: 8, height: 3 },
   leaves:  { kind: 'ellipse', x: 12, y: 12.5, w: 11.5, h: 9, height: 1.5 },
@@ -266,6 +276,7 @@ const SHADOWS: Partial<Record<ItemType, Footprint>> = {
   house:   { kind: 'rect', x: 3, y: 6, w: 18, h: 17, height: 7 },
   water:   { kind: 'ellipse', x: 12, y: 12, w: 7, h: 7, height: 1.5 },
   food:    { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 1.5 },
+  wall:    { kind: 'rect', x: 0, y: 0, w: 24, h: 24, height: 6 },
 };
 
 let shadows: HTMLCanvasElement | null = null;
@@ -282,7 +293,7 @@ function shadowLayer(g: Garden): HTMLCanvasElement {
   sctx.setTransform(SHADOW_RES, 0, 0, SHADOW_RES, 0, 0);
   sctx.fillStyle = 'rgb(12,30,8)';
   for (const { x, y, t } of findTiles(g, (t) => t.type in SHADOWS)) {
-    const f = SHADOWS[t.type as ItemType]!;
+    const f = SHADOWS[t.type]!;
     const sx = x * T + f.x + f.height * LIGHT[0], sy = y * T + f.y + f.height * LIGHT[1];
     if (f.kind === 'ellipse') ellipse(sctx, sx, sy, f.w, f.h);
     else { sctx.beginPath(); sctx.roundRect(sx, sy, f.w, f.h, 2); sctx.fill(); }
@@ -410,24 +421,48 @@ function drawZzz(ctx: Ctx, x: number, y: number, time: number): void {
   ctx.fillText('z', x * T + 1 + f * 3, y * T - 3 - f * 5);
 }
 
+/** Where they drive. A mower that isn't out stands at its station. */
+function drawMowers(ctx: Ctx, g: Garden, out: readonly Mower[]): void {
+  for (const { x, y } of findTiles(g, (t) => t.type === 'mower')) {
+    if (out.some(({ station }) => station.x === x && station.y === y)) continue;
+    drawMower(ctx, (x + 0.5) * T, (y + 0.5) * T, -Math.PI / 2);
+  }
+  for (const m of out) drawMower(ctx, m.x * T, m.y * T, m.facing);
+}
+
 const STATE_ICON: Partial<Record<Actor['state'], string>> = {
-  eat: '🐛', feed: '🍽️', drink: '💧', toNest: '🏠', inPond: '🛟',
+  eat: '🐛', feed: '🍽️', drink: '💧', toNest: '🏠', inPond: '🛟', trapped: '🆘', hurt: '🩹',
 };
 
-/** How deep a hedgehog is in the water: 0 on the bank, 1 once it swims in its pond tile. */
+/** How deep a hedgehog is in the water or in a pit: 0 on the edge, 1 once it is in the middle of that tile. */
 function sinking(a: Actor): number {
-  if (a.state !== 'inPond') return 0;
+  if (a.state !== 'inPond' && a.state !== 'trapped') return 0;
   const [target] = a.path;
   return target ? 1 - Math.min(1, Math.hypot(target[0] - a.x, target[1] - a.y)) : 1;
 }
 
-/** A hedgehog that fell into a pond, and the drone: on its way for as long as the timer runs. */
-function drawRescue(ctx: Ctx, a: Actor, time: number, selected: boolean, pxScale: number): void {
+/** How far the middle of a light well's shaft lies above the middle of its tile, in pixels. */
+const SHAFT_OFFSET = 4.6;
+
+/** A hedgehog that had an accident, and the drone: on its way for as long as the timer runs. */
+function drawRescue(ctx: Ctx, a: Actor, time: number, phase: number, selected: boolean, pxScale: number): void {
   const carried = a.state === 'airlift';
   const x = a.x * T, droneY = (a.y - (carried ? 0 : a.timer * DRONE_SPEED)) * T;
   drawSearchlight(ctx, x, droneY);
-  if (!carried) drawRipples(ctx, x, a.y * T, time, sinking(a));
+  if (a.state === 'inPond') drawRipples(ctx, x, a.y * T, time, sinking(a));
+  ctx.save();
+  // The shaft lies at the wall, not in the middle of its tile.
+  if (a.rescued === 'lightwell') ctx.translate(0, -SHAFT_OFFSET * sinking(a));
   drawHedgehog(ctx, a, time, selected, pxScale);
+  if (a.state === 'trapped') { // in the shadow of the walls
+    ctx.fillStyle = `rgba(6,10,22,${0.5 * sinking(a)})`;
+    circle(ctx, x, a.y * T, 7);
+  }
+  ctx.restore();
+  if (a.rescued === 'lightwell' && sinking(a) === 1) { // once it is down there, the grating is above it
+    const { alpha, tint } = overlay(phase);
+    drawGrating(ctx, Math.floor(a.x) * T, Math.floor(a.y) * T, (c) => mix(c, tint, alpha));
+  }
   drawDrone(ctx, x, droneY, time, carried);
 }
 
@@ -466,7 +501,7 @@ function drawRipples(ctx: Ctx, x: number, y: number, time: number, strength: num
 function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean, pxScale: number): void {
   const r = a.rec;
   const size = r.hoglet ? 0.45 + (r.weight - 150) / 900 : 0.8 + 0.35 * Math.max(0, (r.weight - 300) / (MAX_WEIGHT - 300));
-  const s = size * (1 - 0.3 * sinking(a)); // in the water, only its back shows
+  const s = size * (1 - 0.3 * sinking(a)); // in the water, only its back shows; in a pit, it is further down
   const x = a.x * T, y = a.y * T;
 
   if (selected) {
@@ -535,15 +570,22 @@ const GUEST_LOOKS: Record<GuestKind, GuestLook> = {
   },
 };
 
+/** On a mower it huddles at the back, or it would hide the mower: how much smaller, and how far back in pixels. */
+const RIDER = { size: 0.72, back: 5 };
+
 /** `dark` is 0 by day and 1 in the middle of the night. */
 function drawGuest(ctx: Ctx, a: Guest, time: number, dark: number, pxScale: number): void {
   const look = GUEST_LOOKS[a.kind];
   const hopping = a.state === 'walk' && a.moving;
   const up = a.up + (hopping ? look.hop * Math.abs(Math.sin(time * 12)) : 0);
-  const resting = a.state === 'sit' || a.state === 'watch' || a.state === 'sing';
+  const resting = isResting(a);
   const [rx, ry] = resting ? look.restShadow : look.shadow;
   ctx.save();
   ctx.translate(a.x * T, a.y * T);
+  if (a.state === 'ride' && resting) {
+    ctx.translate(-Math.cos(a.facing) * RIDER.back, -Math.sin(a.facing) * RIDER.back);
+    ctx.scale(RIDER.size, RIDER.size);
+  }
   ctx.fillStyle = `rgba(0,0,0,${0.3 - up * 0.12})`;
   ctx.save();
   ctx.translate((2 + up * look.lift) * LIGHT[0], (2 + up * look.lift) * LIGHT[1]); // away from the light, whatever way it faces
@@ -594,6 +636,12 @@ export function describeGuest(a: Guest): string {
   return `<b>${GUEST_LOOKS[a.kind].icon} ${m.name}</b><br>${a.state === 'sing' ? tr().singing : m.states[a.state]}`;
 }
 
+/** The tooltip of a mower on its way. */
+export function describeMower(game: GameState, { station }: Mower): string {
+  const m = tr();
+  return `<b>${m.tiles.mower.name}</b><br>${m.tooltip[isSafe(game.garden, station.x, station.y) ? 'safe' : 'unsafe'].mower}`;
+}
+
 /** Short, human readable description of a tile, used in the tooltip. */
 export function describeTile(game: GameState, x: number, y: number, night: Night | null): string {
   const t: Tile | null = tileAt(game.garden, x, y);
@@ -609,7 +657,7 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
   if (t.type === 'food') {
     s += `<br><i>${m.tooltip.portions({ left: night ? t.portions ?? 0 : FOOD_PORTIONS, total: FOOD_PORTIONS })}</i>`;
   }
-  if (def(t.type).steep) s += `<br><i>${pondIsSafe(game.garden, x, y) ? m.tooltip.pondSafe : m.tooltip.pondSteep}</i>`;
+  if (isDanger(t.type)) s += `<br><i>${m.tooltip[isSafe(game.garden, x, y) ? 'safe' : 'unsafe'][t.type]}</i>`;
   const capacity = insectCapacity(t.type);
   if (capacity) {
     // The saved population changes only in the morning, so take off what was eaten tonight.
@@ -617,6 +665,7 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
     const fill = left / capacity;
     const level = fill < 0.3 ? 'scarce' : fill < 2 / 3 ? 'some' : 'plenty';
     s += `<br><i>${m.tooltip.insects({ level, left: Math.round(left), total: Math.round(capacity) })}</i>`;
+    if (poisonedTiles(game.garden).has(key(x, y))) s += `<br><i>${m.tooltip.poisoned}</i>`;
   }
   return s;
 }

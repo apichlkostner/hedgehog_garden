@@ -74,6 +74,8 @@ flowchart TD
     game -. type only .-> night
     night --> garden & path & hog & msgs
     night -->|month| game
+    night --> mower
+    mower --> garden & path
     guests --> garden & path
     path --> garden
     garden --> types
@@ -87,11 +89,12 @@ are drawn.
 | Module | Responsibility |
 | --- | --- |
 | `types.ts` | Shared data types: `Tile`, `Garden`, `TileDef`, `HedgehogRecord`, `LogEntry`, `GameState` |
-| `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items and pond ramps, and spatial queries (`findTiles`, `waterSpots`, `pondIsSafe`, `nestSites`, `attractiveness`, `insectCapacity`) |
+| `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items, the dangers and their fixes, and spatial queries (`findTiles`, `waterSpots`, `isSafe`, `pitEdges`, `poisonedTiles`, `nestSites`, `attractiveness`, `insectCapacity`) |
 | `pathfinding.ts` | `findPath()`: A* on the tile grid; `turnToward()` |
 | `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs |
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
+| `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `main.ts` as a mere sight |
 | `guests.ts` | `Guests`: animals that come over the fence or fly in, look around and leave. Not saved, no effect on hedgehogs, food or insects |
 | `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, `parseGame()` (reads a save and brings an old one up to date) |
 | `saves.ts` | The list of gardens and each garden in `localStorage`; `exportText()` and `parseImport()` for files |
@@ -103,6 +106,8 @@ are drawn.
 | `cat-art.ts`, `blackbird-art.ts` | `drawCat()`, `drawBlackbird()`: pictures per coat and pose. The head of an animal at rest is a separate picture, so that it can turn |
 | `guest-art.ts` | What they share: `stamp()` keeps the pictures and a darker one for the night, `lookAngle()` lets a resting animal look around |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
+| `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
+| `mower-art.ts` | The mower, its lamp and its station |
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
 | `drone-art.ts` | The rescue drone with its sling (`drawDrone()`) or basket (`drawBasketDrone()`), and its light |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
@@ -112,7 +117,7 @@ are drawn.
 | `lang/*.ts` | One dictionary per language with every player-facing text |
 | `debug.ts` | Debug view, dev server only: draws goals, states and leashes over the night. `main.ts` hands it to the renderer |
 | `family.ts` | `measureFamily()`: the distances within a family, read by `debug.ts` and `npm run sim` |
-| `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep&family&guests` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
+| `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep&dangers&family&guests` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
 | `main.ts` | Builds the side panel, handles input (mouse, pen and finger) and buttons, runs the main loop |
 
 ## State: records and actors
@@ -201,7 +206,7 @@ stateDiagram-v2
 ### Day
 
 The player picks a tool and clicks tiles. `applyTool()` in `main.ts` calls `canPlace()` and
-`placeItem()` or `removeItem()` from `garden.ts` (or their counterparts for a ramp), updates the coins, sets
+`placeItem()` or `removeItem()` from `garden.ts` (or `fix()`, `removeRamp()`, `clearPellets()`), updates the coins, sets
 `renderer.dirty = true` and saves. Removing a nest also calls `evictResidents()`, so its
 residents become visitors again. `applyTool()` returns early while a night is running.
 
@@ -275,14 +280,16 @@ and lower objects overlap higher ones:
    light patches and darker clumps run across tile borders. Built once, never changes.
 2. **Ground** (`drawGround()`): grass blades, fence and holes, flower beds, pond rims.
    Then all ponds together (`drawPonds()`): water, stones, plants, ramps. Each pass covers every
-   pond tile, so stones and lilies can cross tile borders.
+   pond tile, so stones and lilies can cross tile borders. Light well, stairs (`drawPits()`) and the mower's station
+   follow. They look different once they are safe, so no picture of them is kept.
 3. **Shadows** (`shadowLayer()`): every object's footprint from the `SHADOWS` table, shifted
    away from the light (top left) by its height, drawn opaque into one half-resolution layer
    and then laid over the ground with one alpha. Overlapping shadows don't get darker, and the
    upscaling softens the edges.
 4. **Objects** (`drawObject()`): shrubs, logs, leaves, compost, house, dish, feeder, row by
    row from the top. Some are bigger than their tile (a shrub, the house roof), so lower ones
-   cover the ones above.
+   cover the ones above. Last the covers of safe light wells (`drawCovers()`), which
+   go up the wall over the cellar window.
 
 **Tile pictures.** Fences, holes, flower beds and all objects consist of many small strokes.
 `Renderer.stamp()` paints each of them once into a canvas of its own and copies it when the
@@ -313,7 +320,10 @@ to come is a male singer, unless one is there. It flies to a house or the fence 
 (`Guest.phrase`), until its time is up, the twilight ends or a cat comes close. The notes above it and the sound both
 follow `Guest.phrase`, so they fit together, and the notes also show with the sound off.
 
-**The rescue drone.** At a pond, the simulation only knows how long the flight takes. `drawRescue()` works out
+**The mower** is drawn every frame, below the night overlay: where it drives (`night.mowers`, by day
+`DayMowers`), or at its station. Only its lamp shines over the overlay.
+
+**The rescue drone.** After an accident, the simulation only knows how long the flight takes. `drawRescue()` works out
 where the drone is from the hedgehog's state and timer, and draws it after all other hedgehogs, so
 that it flies above them: searchlight, ripples, hedgehog, drone with sling. The drone that searches
 for hoglets has a route, so it is part of the simulation (`night.drones`); `drawSearch()` draws it

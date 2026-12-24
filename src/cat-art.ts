@@ -3,7 +3,7 @@
 
 import { type Ctx, type Rgb, blob, ellipse, hair, mix, rng, shade } from './draw';
 import { type Looking, lookAngle, pose, stamp } from './guest-art';
-import type { Guest } from './guests';
+import { type Guest, isResting } from './guests';
 
 /** Side length of the square a cat sprite covers. */
 const CAT_SPRITE = 64;
@@ -52,7 +52,7 @@ export function drawCat(ctx: Ctx, a: Guest, time: number, dark: number, pxScale:
     stamp(ctx, { id: `cat,${a.coat},${name}${n}`, size: CAT_SPRITE, paint }, dark, pxScale);
   };
   const watching = a.state === 'watch';
-  if (a.state !== 'sit' && !watching) {
+  if (!isResting(a)) {
     part('walk', a.moving ? Math.sin(time * 9) : 0, POSES);
     return;
   }

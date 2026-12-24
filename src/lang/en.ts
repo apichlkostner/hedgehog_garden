@@ -6,11 +6,16 @@ import type { PlaceReason } from '../garden';
 import type { GuestKind, GuestState } from '../guests';
 import type { GameDate, LogMessages } from '../messages';
 import type { ActorState } from '../night';
-import type { TileType } from '../types';
+import type { DangerType, TileType } from '../types';
 
 const TILES: Record<TileType, { name: string; desc: string }> = {
   grass:   { name: 'Lawn', desc: 'Short grass with a few worms.' },
   fence:   { name: 'Fence', desc: 'Solid fence. Hedgehogs can only get through holes.' },
+  wall:    { name: 'Your house', desc: 'This is where you live. No fence hole can go here.' },
+  lightwell: { name: 'Light well', desc: 'A shaft in front of a cellar window. Its grating only lies on the ground: hedgehogs fall in through the gap at the wall.' },
+  stairs:  { name: 'Cellar stairs', desc: 'Steep steps down to the cellar. Hedgehogs that walk past can fall in.' },
+  mower:   { name: 'Robotic mower', desc: 'Its charging station. It mows the lawn, but doesn\'t notice hedgehogs until it touches them.' },
+  pellets: { name: 'Slug pellets', desc: 'They kill the prey of the hedgehogs around them. Clear them away with “Remove”.' },
   flowers: { name: 'Wildflowers', desc: 'Native flowers attract beetles and caterpillars.' },
   shrub:   { name: 'Native shrub', desc: 'Dense cover where hedgehogs feel safe.' },
   logs:    { name: 'Log pile', desc: 'Rotting wood full of beetles and woodlice.' },
@@ -33,6 +38,15 @@ const INSECT_LEVELS: Record<InsectLevel, string> = { scarce: 'scarce', some: 'so
 const MONTHS = ['April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'];
 const date = (d: GameDate): string => `Year ${d.year} · ${MONTHS[d.month]} · night ${d.night} of ${d.nights}`;
 
+/** Where it fell in, and what makes that place safe. Without a danger, an old log entry about the pond. */
+const FELL_INTO = { pond: 'the pond', lightwell: 'the light well', stairs: 'the cellar stairs' };
+const ADVICE: Record<DangerType, string> = {
+  pond: 'A ramp makes the pond safe.',
+  lightwell: 'A grille that also covers the window makes the light well safe.',
+  stairs: 'Bricks on the steps make the cellar stairs safe.',
+  mower: 'With a timer, the mower only runs by day.',
+};
+
 /** "Bramble and Hazel", "Bramble, Hazel and Pip". */
 const list = (names: string[]): string =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
@@ -47,10 +61,11 @@ const log: LogTexts = {
   movedIn: (p) => `🏡 ${p.name} moved into your ${lower(p.item)}!`,
   grownUp: (p) => `🎓 ${p.name} is all grown up (${p.weight} g) and has left the nest.`,
   litter: (p) => `🍼 ${p.mother} had ${p.names.length} hoglets: ${list(p.names)}!`,
-  fellIn: (p) => `💦 ${p.name} fell into the pond and can't get out. The rescue drone is on its way!`,
+  fellIn: (p) => `${p.danger && p.danger !== 'pond' ? '🆘' : '💦'} ${p.name} fell into ${FELL_INTO[p.danger ?? 'pond']} and can't get out. The rescue drone is on its way!`,
+  mowerHurt: (p) => `🩹 The robotic mower has hurt ${p.name}. The rescue drone is on its way!`,
   searchYoung: (p) => `🔦 ${p.mother} has hoglets in the garden! The drone is searching the houses for them.`,
   foundYoung: (p) => `🍼 Found! The drone is taking ${list(p.names)} to their mother.`,
-  droneRescue: (p) => `🚁 The drone took ${list(p.names)} to the rescue centre for a month. That cost 🪙 ${p.coins}. A ramp makes the pond safe.`,
+  droneRescue: (p) => `🚁 The drone took ${list(p.names)} to the rescue centre for a month. That cost 🪙 ${p.coins}. ${ADVICE[p.danger ?? 'pond']}`,
   youngRescue: (p) => `🔦 The drone flew again to bring ${list(p.names)} to their mother ${p.mother}. That cost 🪙 ${p.coins}.`,
   backAgain: (p) => `💚 ${p.name} is well again and back from the rescue centre.`,
   allBackAgain: (p) => `💚 ${list(p.names)} are well again and back from the rescue centre.`,
@@ -59,6 +74,8 @@ const log: LogTexts = {
   quiet: () => '…the garden is quiet. Without a fence hole no hedgehog can get in.',
   morning: (p) => `☀️ Morning: you earned 🪙 ${p.coins}.`,
   freshGarden: () => '🌱 A fresh garden. Add habitat, then start the night to meet your first hedgehogs.',
+  dangers: () => '⚠️ Your garden has dangers: a light well, cellar stairs, a robotic mower and slug pellets. Look around, and make them safe.',
+  pelletsGone: () => '🧹 The slug pellets are gone. The insects around them can recover.',
   welcome: () => '🌱 Welcome! By day, add habitat to your garden. By night, watch who visits.',
   tip: () => '💡 Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.',
 };
@@ -98,7 +115,8 @@ export const en = {
     toInsect: 'chasing a snack', eat: 'eating', toFood: 'heading to the feeder', feed: 'at the feeder',
     toWater: 'going for a drink', drink: 'drinking', follow: 'following its mother', toNest: 'going to bed', toHole: 'leaving',
     sleeping: 'asleep', gone: 'left the garden',
-    inPond: 'in the pond, waiting for the drone', airlift: 'flying to the rescue centre', curledUp: 'curled up, waiting',
+    inPond: 'in the pond, waiting for the drone', trapped: 'trapped, waiting for the drone', hurt: 'hurt, waiting for the drone',
+    airlift: 'flying to the rescue centre', curledUp: 'curled up, waiting',
   } satisfies Record<ActorState, string>,
 
   /** Animals that only pass through. */
@@ -107,12 +125,12 @@ export const en = {
       name: 'Cat',
       states: {
         arrive: 'coming over the fence', walk: 'exploring the garden', sit: 'sitting and watching',
-        watch: 'wary of a hedgehog', leave: 'on its way out',
+        watch: 'wary of a hedgehog', ride: 'riding the mower', leave: 'on its way out',
       },
     },
     blackbird: {
       name: 'Blackbird',
-      states: { arrive: 'flying in', walk: 'hopping along', sit: 'listening for worms', watch: 'watching out', leave: 'flying away' },
+      states: { arrive: 'flying in', walk: 'hopping along', sit: 'listening for worms', watch: 'watching out', ride: 'riding along', leave: 'flying away' },
     },
   } satisfies Record<GuestKind, { name: string; states: Record<Exclude<GuestState, 'sing'>, string> }>,
   /** The state of a guest that sings. */
@@ -127,9 +145,11 @@ export const en = {
     cornerPost: 'Not on a corner post.',
     isFence: 'That is the fence.',
     occupied: 'Something is already here. Remove it first.',
-    needsPond: 'A ramp goes on a pond.',
+    isHouse: 'This belongs to your house.',
+    nothingToFix: 'There is no danger here.',
     needsBank: 'The ramp must reach the bank. Place it at the edge of the pond.',
-    hasRamp: 'This pond already has a ramp.',
+    alreadySafe: 'This is already safe.',
+    justRemove: 'Nothing makes slug pellets safe. Remove them.',
   } satisfies Record<PlaceReason, string>,
 
   tooltip: {
@@ -137,16 +157,27 @@ export const en = {
     emptyNest: 'Empty: waiting for a tenant',
     hoglet: '(hoglet)',
     portions: (p: { left: number; total: number }) => `${p.left} of ${p.total} portions left`,
-    pondSafe: 'Safe: a ramp leads out',
-    pondSteep: '⚠️ Steep sides: a hedgehog that falls in is trapped. Add a ramp.',
+    safe: {
+      pond: 'Safe: a ramp leads out',
+      lightwell: 'Safe: a grille covers the shaft and the window, without a gap',
+      stairs: 'Safe: bricks make the steps lower',
+      mower: 'Safe: a timer lets it run only by day',
+    } satisfies Record<DangerType, string>,
+    unsafe: {
+      pond: '⚠️ Steep sides: a hedgehog that falls in is trapped. Add a ramp with “Make safe”.',
+      lightwell: '⚠️ Open at the wall: a hedgehog that falls in is trapped. Close the gap with “Make safe”.',
+      stairs: '⚠️ Steps too high to climb: a hedgehog that falls in is trapped. Add bricks with “Make safe”.',
+      mower: '⚠️ It also runs at night and hurts hedgehogs. Give it a timer with “Make safe”.',
+    } satisfies Record<DangerType, string>,
+    poisoned: '⚠️ Slug pellets nearby are killing the insects.',
     insects: (p: { level: InsectLevel; left: number; total: number }) =>
       `Insects: ${INSECT_LEVELS[p.level]} (${p.left} of ${p.total})`,
   },
 
   tools: {
     inspect: { name: 'Look', desc: 'Point at or tap anything to learn about it.' },
-    remove: { name: 'Remove', desc: 'Clear a tile. You get half the cost back.' },
-    ramp: { name: 'Pond ramp', desc: 'A board to climb out of the water. One is enough for a whole pond.' },
+    remove: { name: 'Remove', desc: 'Clear a tile. You get half the cost back. Slug pellets go for free.' },
+    fix: { name: 'Make safe', desc: 'A ramp for a pond (one is enough), a grille for the light well, bricks for the cellar stairs, a timer for the mower.' },
   },
   notEnoughCoins: 'Not enough coins.',
 

@@ -265,7 +265,10 @@ As of December 2026.
 | Prey | Worms, beetles, caterpillars, slugs, woodlice, earwigs | Mostly fits. Woodlice are rarely eaten; millipedes are common prey and missing. Slugs are eaten by most, amount uncertain |
 | Fence hole | 13 cm | Fits |
 | Pond | Only safe with a ramp. A hedgehog that falls in is always rescued | Only safe with a way out; without one it drowns |
-| Other dangers, illness | None | Major causes of death |
+| Light well, cellar stairs | A trap for those that walk past, until a grille or bricks make them safe | Fits: a hedgehog can't leave them by itself [5] |
+| Robotic mower | Runs at night until it has a timer. Hurts about four in five hedgehogs that it touches, never small hoglets, and all recover | It has to touch a hedgehog to react, and none of the tested models noticed young under 200 g [19]. Sparing these is a cozy exception; the four in five is tuning, not a measured figure |
+| Slug pellets | Kill all insects around them, but harm no hedgehog | They kill prey; the evidence for poisoning is weak [30]. How fast the insects die in the game is tuning |
+| Illness, other dangers | None | Major causes of death |
 
 ## Evidence for disputed claims
 

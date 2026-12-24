@@ -1,12 +1,14 @@
 // Game state, season calendar, end-of-night bookkeeping and reading saves.
-import { canPlaceRamp, createGarden, def, findTiles, insectCapacity, insectsLeft, key, parseKey, tileAt } from './garden';
+import {
+  DANGERS, addDangers, canFix, createGarden, findTiles, insectCapacity, insectsLeft, key, parseKey, poisonedTiles, tileAt,
+} from './garden';
 import {
   ADULT_WEIGHT, FOOD_ELSEWHERE, HOGLET_WEIGHT, HOGLET_WEIGHT_SPREAD, MAX_WEIGHT, MIN_WEIGHT, WEANED_WEIGHT,
   hibernationWeight, newHedgehog, nightlyLoss,
 } from './hedgehog';
 import { type GameDate, type Msg, msg } from './messages';
 import type { Actor, Night } from './night';
-import type { GameState, Garden, HedgehogRecord } from './types';
+import type { GameState, Garden, HedgehogRecord, Tile } from './types';
 
 /** Insect multiplier per month of the season, April to November. */
 const INSECT_SEASON = [0.7, 0.9, 1.1, 1.2, 1.2, 1.0, 0.8, 0.6];
@@ -23,6 +25,8 @@ export const SEASON_NIGHTS = SEASON_MONTHS * NIGHTS_PER_MONTH;
 const INSECT_GROWTH = 0.6;
 /** Insects moving in from next door: the share of the free space filled per night. */
 const INSECT_SETTLING = 0.03;
+/** The share of the insects that slug pellets nearby kill per night. */
+const PELLET_LOSS = 0.3;
 
 /** Grams a hedgehog gains per insect and per meal at a feeder. */
 const BUG_GRAMS = 25;
@@ -45,7 +49,7 @@ const LITTER_COST = 120;
 /** The share of its weight a hedgehog loses during hibernation. */
 const WINTER_LOSS = 0.25;
 
-/** What one drone flight costs the player. More than a ramp, so that prevention pays. */
+/** What one drone flight costs the player. More than a fix, so that prevention pays. */
 const DRONE_COST = 15;
 /** How long a rescued hedgehog stays at the rescue centre: a month. */
 export const RESCUE_NIGHTS = NIGHTS_PER_MONTH;
@@ -58,7 +62,7 @@ export interface VisitorSummary {
 export interface HogWeight { name: string; weight: number }
 export interface SeasonSummary {
   ready: HogWeight[];
-  /** Too light, but already at the rescue centre after a fall: fed up there, back in spring. */
+  /** Too light, but already at the rescue centre after an accident: fed up there, back in spring. */
   wintering: HogWeight[];
   /** Too light: they leave the game. */
   rescued: HogWeight[];
@@ -75,9 +79,11 @@ export interface NightReport {
 }
 
 export function newGame(): GameState {
+  const garden = createGarden();
+  addDangers(garden);
   return {
     version: 1,
-    garden: createGarden(),
+    garden,
     coins: 60,
     night: 0,
     year: 1,
@@ -112,10 +118,15 @@ export function parseGame(text: string): GameState | null {
       const capacity = insectCapacity(t.type);
       if (capacity) t.insects ??= capacity;
     }
+    // Saves from when a pond was the only danger: its ramp had a field of its own.
+    for (const t of g.garden.tiles as (Tile & { ramp?: boolean })[]) {
+      if (t.ramp !== undefined) t.fixed ??= t.ramp;
+      delete t.ramp;
+    }
     // Saves from before ramps: ponds were always safe, so each gets one. The first tile with a
     // bank takes it; the pond's other tiles are then safe and get none.
-    for (const { x, y, t } of findTiles(g.garden, (t) => !!def(t.type).steep)) {
-      t.ramp ??= canPlaceRamp(g.garden, x, y).ok;
+    for (const { x, y, t } of findTiles(g.garden, (t) => t.type === 'pond')) {
+      t.fixed ??= canFix(g.garden, x, y).ok;
     }
     for (const r of g.hedgehogs) {
       r.awayNights ??= 0;
@@ -137,22 +148,24 @@ export function evictResidents(game: GameState, x: number, y: number): HedgehogR
   return evicted;
 }
 
-/** Take the eaten insects from their tiles, then let every population grow for a day. */
+/** Take the eaten insects from their tiles, then let every population grow for a day, or shrink near slug pellets. */
 function regrowInsects(garden: Garden, eaten: Night['eaten']): void {
+  const poisoned = poisonedTiles(garden);
   for (const { x, y, t } of findTiles(garden, (t) => insectCapacity(t.type) > 0)) {
     const capacity = insectCapacity(t.type);
     const left = insectsLeft(t, eaten.get(key(x, y)));
+    if (poisoned.has(key(x, y))) { t.insects = left * (1 - PELLET_LOSS); continue; }
     const born = INSECT_GROWTH * left * (1 - left / capacity);
     const settled = INSECT_SETTLING * (capacity - left);
     t.insects = Math.min(capacity, left + born + settled);
   }
 }
 
-/** Fill every habitat item: nothing hunts the insects over the winter. */
+/** Fill every habitat item: nothing hunts the insects over the winter. Near slug pellets they stay as they are. */
 function refillInsects(garden: Garden): void {
-  for (const t of garden.tiles) {
-    const capacity = insectCapacity(t.type);
-    if (capacity) t.insects = capacity;
+  const poisoned = poisonedTiles(garden);
+  for (const { x, y, t } of findTiles(garden, (t) => insectCapacity(t.type) > 0)) {
+    if (!poisoned.has(key(x, y))) t.insects = insectCapacity(t.type);
   }
 }
 
@@ -186,7 +199,7 @@ export function endNight(game: GameState, night: Night): NightReport {
   // Not only those present: the drone also fetches hoglets that had not come out yet.
   const rescued = night.actors.filter((a) => a.rescued);
   const rescuedIds = new Set(rescued.map((a) => a.rec.id));
-  // A hoglet that is there already, after a fall of its own, stays until its mother goes home too.
+  // A hoglet that is there already, after an accident of its own, stays until its mother goes home too.
   const staying = game.hedgehogs.filter((r) =>
     r.awayNights && r.hoglet && r.mother !== null && rescuedIds.has(r.mother));
   for (const r of [...rescued.map((a) => a.rec), ...staying]) r.awayNights = RESCUE_NIGHTS;
@@ -265,7 +278,7 @@ export function endNight(game: GameState, night: Night): NightReport {
   return report;
 }
 
-/** One flight for each hedgehog in a pond, and one for each family of hoglets left in a nest. */
+/** One flight for each hedgehog that had an accident, and one for each family of hoglets left in a nest. */
 function payRescues(game: GameState, rescued: Actor[], lines: Msg[]): void {
   // The drone always comes, even if the player can't pay all of it.
   const pay = (flights: number): number => {
@@ -273,9 +286,11 @@ function payRescues(game: GameState, rescued: Actor[], lines: Msg[]): void {
     game.coins -= coins;
     return coins;
   };
-  const fell = rescued.filter((a) => a.rescued === 'pond').map((a) => a.rec);
-  if (fell.length) lines.push(msg('droneRescue', { names: fell.map((r) => r.name), coins: pay(fell.length) }));
-  for (const mother of fell) {
+  for (const danger of DANGERS) {
+    const names = rescued.filter((a) => a.rescued === danger).map((a) => a.rec.name);
+    if (names.length) lines.push(msg('droneRescue', { names, coins: pay(names.length), danger }));
+  }
+  for (const { rec: mother } of rescued.filter((a) => a.rescued !== 'nest')) {
     const young = rescued.filter((a) => a.rescued === 'nest' && a.rec.mother === mother.id);
     if (!young.length) continue;
     lines.push(msg('youngRescue', { mother: mother.name, names: young.map((a) => a.rec.name), coins: pay(1) }));

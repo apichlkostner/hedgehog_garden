@@ -4,7 +4,13 @@ export type ItemType =
   | 'flowers' | 'shrub' | 'logs' | 'leaves' | 'compost'
   | 'pond' | 'water' | 'food' | 'house' | 'hole';
 
-export type TileType = ItemType | 'grass' | 'fence';
+/** Parts of the player's house and garden that are there from the start and can't be bought. */
+export type FixtureType = 'wall' | 'lightwell' | 'stairs' | 'mower';
+
+export type TileType = ItemType | FixtureType | 'grass' | 'fence' | 'pellets';
+
+/** What can hurt a hedgehog until the player makes it safe. A `mower` tile is its charging station. */
+export type DangerType = 'pond' | 'lightwell' | 'stairs' | 'mower';
 
 export interface Tile {
   type: TileType;
@@ -12,8 +18,8 @@ export interface Tile {
   portions?: number;
   /** Insects living here, as a float. Only on habitat items; see insectCapacity(). */
   insects?: number;
-  /** Only on ponds: whether a ramp lies here. Missing only in saves from before ramps. */
-  ramp?: boolean;
+  /** Only on dangers (DangerType): whether the fix is here, such as a pond's ramp. See isSafe(). */
+  fixed?: boolean;
 }
 
 export interface Garden {
@@ -35,8 +41,6 @@ export interface TileDef {
   /** Movement cost multiplier. */
   walkCost?: number;
   water?: boolean;
-  /** Water with steep sides: a hedgehog that falls in can't get out unless there is a ramp. */
-  steep?: boolean;
   /** Portions refilled each evening. */
   food?: number;
   walkable?: boolean;

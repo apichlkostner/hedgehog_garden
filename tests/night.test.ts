@@ -1,12 +1,11 @@
 // How a night uses the insect populations of the habitat tiles, and falls into ponds.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stockGarden } from '../src/demo';
-import { newGame } from '../src/game';
-import { insectCapacity, parseKey, placeItem, placeRamp, removeItem, tileAt } from '../src/garden';
+import { insectCapacity, parseKey, placeItem, fix, removeItem, tileAt } from '../src/garden';
 import { type Actor, DAWN, type Insect, Night, STEP, leash } from '../src/night';
 import type { Msg } from '../src/messages';
 import type { GameState } from '../src/types';
-import { fixRandom, hog, seedRandom } from './helpers';
+import { fixRandom, hog, seedRandom, plainGame } from './helpers';
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -33,7 +32,7 @@ describe('new hedgehogs', () => {
   it.each([['April', 0, false], ['August', 14, false], ['September', 15, true], ['November', 23, true]])(
     'met in %s: born this year or not', (_, night, young) => {
       seedRandom(1);
-      const game = newGame();
+      const game = plainGame();
       game.night = night;
       const met = new Night(game).actors.map((a) => a.rec);
       expect(met.length).toBeGreaterThan(0);
@@ -45,7 +44,7 @@ describe('surfacing', () => {
   /** Ten log piles and no fence hole, so nobody eats anything. */
   function surfacedAt(fraction: number): Insect[] {
     seedRandom(1);
-    const game = newGame();
+    const game = plainGame();
     removeItem(game.garden, 0, 10);
     for (let x = 5; x < 15; x++) placeItem(game.garden, x, 5, 'logs');
     fill(game, fraction);
@@ -68,7 +67,7 @@ describe('surfacing', () => {
 describe('eating', () => {
   function stockedNight() {
     seedRandom(1);
-    const game = newGame();
+    const game = plainGame();
     stockGarden(game);
     fill(game, 1);
     const before = JSON.stringify(game.garden.tiles.map((t) => t.insects));
@@ -120,9 +119,9 @@ describe('falling into a pond', () => {
   /** A garden with one pond, played until a thirsty hedgehog walks to it. */
   function atThePond(ramp: boolean) {
     seedRandom(1);
-    const game = newGame();
+    const game = plainGame();
     placeItem(game.garden, 5, 10, 'pond');
-    if (ramp) placeRamp(game.garden, 5, 10);
+    if (ramp) fix(game.garden, 5, 10);
     const events: Msg[] = [];
     const night = new Night(game, (m) => events.push(m));
     for (const a of night.actors) Object.assign(a, { spawnAt: 0, thirst: 1, hunger: 0 });
@@ -135,7 +134,7 @@ describe('falling into a pond', () => {
     const { night, a, events } = atThePond(false);
     drink(night, a, 0);
     expect(a).toMatchObject({ state: 'inPond', rescued: 'pond', drank: false });
-    expect(events).toContainEqual({ key: 'fellIn', params: { name: a.rec.name } });
+    expect(events).toContainEqual({ key: 'fellIn', params: { name: a.rec.name, danger: 'pond' } });
     playUntil(night, () => a.state === 'airlift');
     expect([a.x, a.y]).toEqual([5.5, 10.5]); // in the middle of the pond tile
     playUntil(night, () => a.state !== 'airlift');
@@ -175,7 +174,7 @@ describe('falling into a pond', () => {
 
   it('keeps hedgehogs at the rescue centre away, and their nests taken', () => {
     seedRandom(1);
-    const game = newGame();
+    const game = plainGame();
     placeItem(game.garden, 3, 10, 'house');
     const away = [hog({ nest: '3,10', awayNights: 2 }), hog({ awayNights: 1 })];
     // Regular visitors that would move into a free house.
@@ -196,7 +195,7 @@ describe('searching for the young of a rescued mother', () => {
    */
   function motherFalls(weights: number[]) {
     seedRandom(1);
-    const game = newGame();
+    const game = plainGame();
     removeItem(game.garden, 0, 10);
     placeItem(game.garden, 10, 5, 'pond');
     placeItem(game.garden, 12, 3, 'house');
@@ -299,7 +298,7 @@ describe('a family walk', () => {
   /** A mother and hoglets of the given weights in a house. Without a fence hole nobody else comes. */
   function family(weights: number[], prepare: (game: GameState) => void = () => {}, seed = 1) {
     seedRandom(seed);
-    const game = newGame();
+    const game = plainGame();
     removeItem(game.garden, 0, 10);
     placeItem(game.garden, 16, 10, 'house');
     prepare(game);
@@ -350,7 +349,7 @@ describe('a family walk', () => {
 
   it('does not happen without the mother', () => {
     seedRandom(1);
-    const game = newGame();
+    const game = plainGame();
     placeItem(game.garden, 16, 10, 'house');
     const mum = hog({ sex: 'f', nest: NEST, awayNights: 2 });
     game.hedgehogs.push(mum, hog({ name: 'Alone', weight: 200, hoglet: true, mother: mum.id, nest: NEST }));

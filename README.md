@@ -11,7 +11,7 @@ npm run dev        # http://localhost:5173
 npm run build      # static build in dist/
 npm run typecheck
 npm test           # Vitest unit and season tests
-npm run sim        # balance report: bare vs stocked garden, with and without a pond ramp
+npm run sim        # balance report: bare vs stocked garden, safe and with dangers
 npm run sim:csv    # the same seasons night by night, as CSV files for plotting
 ```
 
@@ -21,7 +21,10 @@ npm run sim:csv    # the same seasons night by night, as CSV files for plotting
 - **Night:** hedgehogs arrive through fence holes, follow the smell of insects,
   drink, use feeders and go home at dawn. Click a hedgehog to follow it; speed up with 2×/4×/8×.
 - **Coins** come from visits, well-fed and watered hedgehogs, new residents and hoglets.
-- **Ponds** are a trap until you add a **ramp**. A hedgehog that falls in is lifted out by a drone,
+- A new garden comes with **dangers**: a light well and cellar stairs that hedgehogs fall into, and a robotic
+  mower that runs over the lawn at night. **Make safe** puts a grille on the well, bricks on the steps and a
+  timer on the mower. **Slug pellets** kill the insects around them: clear them away with **Remove**.
+- **Ponds** are a trap until **Make safe** adds a ramp. After any accident the hedgehog is lifted out by a drone,
   which costs coins, and spends a month at the rescue centre. If it is a mother, the drone also
   searches the houses for her hoglets.
 - **Cats** from the neighbourhood drop in now and then, by day and by night. They only look around.
@@ -71,6 +74,7 @@ that is the same on every load. Your saved gardens are not touched.
 | `http://localhost:5173/?demo&night=0.4` | The same garden at 40 % of the night, paused |
 | `http://localhost:5173/?demo&seed=7` | Another variation (also works with `night`) |
 | `http://localhost:5173/?demo&steep` | The pond without its ramp (also works with `night` and `seed`) |
+| `http://localhost:5173/?demo&dangers` | The dangers of a new garden, none of them fixed (also works with `night` and `seed`) |
 | `http://localhost:5173/?demo&guests` | The passing animals, one of each kind and coat (also works with `night`) |
 | `http://localhost:5173/?demo&family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets (also works with `night` and `seed`). With `&night=0.2` the family is out foraging |
 
@@ -86,6 +90,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 | `N` | Pauses, then runs a single step (1/20 s) each time. Hold it for slow motion |
 | `C` | Calls a cat, unless one is there already (also by day) |
 | `B` | Calls a blackbird, unless enough are there already (not in the middle of the night) |
+| `M` | Puts a cat on the mower (by day) |
 
 - **Lines** lead to where a hedgehog is going, with a dot at the goal. The word next to it is its state.
 - **Circles** around a mother show how far each of her hoglets may stray, in the hoglet's colour. A dashed circle
@@ -118,6 +123,8 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 | `src/items-art.ts` | How the tiles look: grass, fence and all items |
 | `src/insects-art.ts` | How insects and butterflies look |
 | `src/drone-art.ts` | How the rescue drone looks |
+| `src/house-art.ts` | How the house wall, light well, cellar stairs and slug pellets look |
+| `src/mower.ts`, `src/mower-art.ts` | How the robotic mower drives, and how it looks |
 | `src/hedgehog-art.ts` | Sprites drawn in code once and cached (the hedgehog) |
 | `src/cat-art.ts`, `src/blackbird-art.ts` | How the cats and blackbirds look |
 | `src/guest-art.ts` | What these two share: kept pictures, darker at night, and looking around |
@@ -140,8 +147,8 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 
 ### Data for plots
 
-`npm run sim:csv -- 20` plays 20 seeded seasons (default 10) in each garden (`bare`, `stocked`, and
-`steep`: stocked, but the pond has no ramp) and writes two files to `sim-output/`, replacing older ones:
+`npm run sim:csv -- 20` plays 20 seeded seasons (default 10) in each garden (`bare`, `stocked`,
+`steep`: stocked, but the pond has no ramp, and `dangers`: stocked, with the dangers of a new garden) and writes two files to `sim-output/`, replacing older ones:
 
 - `nights.csv`, one row per night: `temperature` (°C), `visits`, `coins` (earned, before paying the
   drone and without the bonus in November), `insect_fill` (at dusk, 0 to 1), `rescues`, `births`.
@@ -154,4 +161,5 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 Balance knobs live at the top of `night.ts` (insect rate, sniff radius, night length)
 and at the top of `game.ts` (weight per bug and meal, night temperatures, litters, winter loss);
 coin rewards are in `endNight()`. What a night costs is `nightlyLoss()` in `hedgehog.ts`.
-The risk at a pond is `FALL_CHANCE` in `night.ts`; the drone's price is `DRONE_COST` in `game.ts`.
+The risk at a pond is `FALL_CHANCE` in `night.ts`, beside a light well or stairs `PIT_CHANCE`, and on meeting the
+mower `MOWER_CHANCE`; the drone's price is `DRONE_COST` in `game.ts`.

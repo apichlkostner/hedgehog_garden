@@ -6,7 +6,7 @@ import { type Guest, Guests, type NightView, type Spot, PERCH, makeGuest } from 
 import { demoGame, mulberry32, stockGarden, withSeed } from '../src/demo';
 import { NIGHT_LENGTH, Night, STEP, isOut } from '../src/night';
 import type { Garden } from '../src/types';
-import { seedRandom } from './helpers';
+import { plainGame, seedRandom } from './helpers';
 
 const DT = 0.05;
 /** Months count from April as 0. */
@@ -16,7 +16,7 @@ const AUGUST = 4; // no blackbird sings any more
 beforeEach(() => seedRandom(1));
 afterEach(() => { vi.restoreAllMocks(); });
 
-const garden = (): Garden => newGame().garden;
+const garden = (): Garden => plainGame().garden;
 const typeUnder = (g: Garden, a: Guest) => tileAt(g, Math.floor(a.x), Math.floor(a.y))?.type;
 
 /** Runs until `stop` is true and returns the seconds it took. */
@@ -156,7 +156,7 @@ describe('a cat and hedgehogs', () => {
 
   it('keeps its distance from the hedgehogs of a real night, and does not change that night', () => {
     const play = (shy: number | null) => {
-      const game = demoGame({ seed: 1, steep: false, family: false });
+      const game = demoGame({ seed: 1, steep: false, dangers: false, family: false });
       let near = 0, sum = 0;
       const seen: number[] = [];
       withSeed(1, () => {
@@ -183,6 +183,56 @@ describe('a cat and hedgehogs', () => {
     expect(bold.seen).toEqual(none.seen);
     expect(shy.seen).toEqual(none.seen);
     expect(shy.near).toBeLessThan(0.05);
+  });
+});
+
+describe('a cat and a mower', () => {
+  const meeting = (luck: number, night: NightView | null = null) => {
+    const g = garden();
+    const { guests, cat } = withCat(10, 10, { timer: 100, stay: 100, shy: 0 });
+    const mower = { x: 11.5, y: 10.5, facing: 1 };
+    vi.spyOn(Math, 'random').mockReturnValueOnce(luck);
+    guests.update(g, DT, night, [mower]);
+    return { g, guests, cat, mower };
+  };
+
+  it('it jumps on, rides along for a while and walks off again', () => {
+    const { g, guests, cat, mower } = meeting(0);
+    expect(cat.state).toBe('ride');
+    let time = 0, highest = 0;
+    while (cat.state === 'ride' && time < 60) {
+      mower.x += DT / 2;
+      guests.update(g, DT, null, [mower]);
+      highest = Math.max(highest, cat.up);
+      time += DT;
+      if (time > 1 && cat.state === 'ride') expect([cat.x, cat.y, cat.up]).toEqual([mower.x, mower.y, 0]);
+    }
+    expect(highest).toBeGreaterThan(0.2);
+    expect(time).toBeGreaterThan(9);
+    expect(time).toBeLessThan(26);
+    expect(cat).toMatchObject({ state: 'walk', mount: null });
+  });
+
+  it.each([['without the wish to ride', 0.99, null], ['at night', 0, midnight()]] as const)('it steps aside %s', (_, luck, night) => {
+    const { g, guests, cat, mower } = meeting(luck, night);
+    expect(cat.state).toBe('walk');
+    for (let t = 0; t < 2; t += DT) guests.update(g, DT, night, [mower]);
+    expect(Math.hypot(cat.x - 10.5, cat.y - 10.5)).toBeGreaterThan(1);
+  });
+
+  it('it gets off when the mower is gone, such as in the evening', () => {
+    const { g, guests, cat } = meeting(0);
+    guests.update(g, DT, midnight(), []);
+    expect(cat).toMatchObject({ mount: null, up: 0 });
+    expect(cat.state).not.toBe('ride');
+  });
+
+  it('two cats do not share one', () => {
+    const { g, guests, mower } = meeting(0);
+    const second = makeGuest('cat', { x: 12.5, y: 10.5, state: 'sit', timer: 100, stay: 100 });
+    guests.list.push(second);
+    guests.update(g, DT, null, [mower]);
+    expect(second.state).toBe('walk');
   });
 });
 
@@ -234,6 +284,18 @@ describe('a blackbird', () => {
     expect(bird.state).toBe('leave');
     expect(bird.path[0][0]).toBeLessThan(0); // the cat is on its right
     expect(cat.state).toBe('sit');
+  });
+
+  it('flies away from a mower that comes close', () => {
+    const g = garden();
+    const guests = new Guests([]);
+    const bird = makeGuest('blackbird', { x: 20.5, y: 10.5, state: 'sit', timer: 100 });
+    guests.list.push(bird);
+    guests.update(g, DT, null, [{ x: 26, y: 10.5, facing: 0 }]);
+    expect(bird.state).toBe('sit');
+    guests.update(g, DT, null, [{ x: 23.5, y: 10.5, facing: 0 }]);
+    expect(bird.state).toBe('leave');
+    expect(bird.path[0][0]).toBeLessThan(0); // the mower is on its right
   });
 
   it('is most active in the twilight, and stays away in between', () => {

@@ -1,5 +1,5 @@
 // Garden grid, item definitions and spatial queries.
-import type { Garden, ItemType, Tile, TileDef, TilePos, TileRef, TileType, WaterSpot } from './types';
+import type { DangerType, Garden, ItemType, Tile, TileDef, TilePos, TileRef, TileType, WaterSpot } from './types';
 
 export const W = 32;
 export const H = 20;
@@ -11,15 +11,15 @@ export const ITEMS: Record<ItemType, TileDef & { cost: number; icon: string }> =
   logs:    { cost: 6, icon: '🪵', insects: 1.0, cover: 0.6, walkCost: 1.5 },
   leaves:  { cost: 4, icon: '🍂', insects: 0.5, cover: 0.7, nest: 1, walkCost: 1.2 },
   compost: { cost: 10, icon: '🪱', insects: 1.4, cover: 0.3, walkCost: 1.3 },
-  pond:    { cost: 12, icon: '💧', water: true, steep: true, walkable: false },
+  pond:    { cost: 12, icon: '💧', water: true, walkable: false },
   water:   { cost: 3, icon: '🥣', water: true, walkCost: 1 },
   food:    { cost: 7, icon: '🍽️', food: 4, walkCost: 1 },
   house:   { cost: 20, icon: '🏠', nest: 2, cover: 1, walkCost: 1 },
   hole:    { cost: 5, icon: '🕳️', walkCost: 1, onFence: true },
 };
 
-/** A way out of a pond. Not an item of its own: it lies on a pond tile (Tile.ramp). */
-export const RAMP = { cost: 4, icon: '🪜' };
+/** Makes a danger safe: a pond's ramp, a grille, bricks on the stairs, a mower's timer. Not an item: see Tile.fixed. */
+export const FIX = { cost: 4, icon: '🛠️' };
 
 export const FOOD_PORTIONS = ITEMS.food.food!;
 
@@ -28,16 +28,29 @@ const INSECTS_PER_UNIT = 12;
 /** How full a newly placed habitat item is: insects need time to settle. */
 const NEW_HABITAT_FILL = 1 / 3;
 
-const BASE: Record<'grass' | 'fence', TileDef> = {
+/** Tiles that can't be bought. */
+const BASE: Record<Exclude<TileType, ItemType>, TileDef> = {
   grass: { insects: 0.012, walkCost: 1 },
   fence: { walkable: false },
+  wall: { walkable: false },
+  lightwell: { walkable: false },
+  stairs: { walkable: false },
+  mower: { walkable: false },
+  pellets: { walkCost: 1 },
 };
 
-export function def(type: TileType): TileDef {
-  return type === 'grass' || type === 'fence' ? BASE[type] : ITEMS[type];
-}
+export const isItem = (type: TileType): type is ItemType => Object.hasOwn(ITEMS, type);
 
-export const isItem = (type: TileType): type is ItemType => type !== 'grass' && type !== 'fence';
+/** Whether a text from a file names a tile. */
+export const isTileType = (type: string): type is TileType => Object.hasOwn(ITEMS, type) || Object.hasOwn(BASE, type);
+
+export const def = (type: TileType): TileDef => (isItem(type) ? ITEMS[type] : BASE[type]);
+
+export const DANGERS: DangerType[] = ['pond', 'lightwell', 'stairs', 'mower'];
+export const isDanger = (type: TileType): type is DangerType => (DANGERS as TileType[]).includes(type);
+
+/** Dangers beside which a hedgehog may fall in just by walking past. At a pond that happens when it drinks. */
+const PITS: TileType[] = ['lightwell', 'stairs'];
 
 /** The most insects a tile can hold. 0 for tiles without a population (the lawn has none). */
 export const insectCapacity = (type: TileType): number =>
@@ -74,6 +87,22 @@ export function createGarden(): Garden {
   return g;
 }
 
+/** What an ordinary garden comes with: a house wall in place of some fence, and the dangers around it. */
+export function addDangers(g: Garden): void {
+  const put = (x: number, y: number, type: TileType): void => {
+    const t = tileAt(g, x, y)!;
+    t.type = type;
+    if (isDanger(type)) t.fixed = false;
+  };
+  for (let x = 11; x <= 20; x++) put(x, 0, 'wall');
+  put(13, 1, 'lightwell');
+  put(17, 1, 'stairs');
+  put(18, 1, 'stairs');
+  put(20, 1, 'mower');
+  put(9, 6, 'pellets');
+  put(28, 17, 'pellets'); // next to the shrubs in the corner
+}
+
 export function tileAt(g: Garden, x: number, y: number): Tile | null {
   if (x < 0 || y < 0 || x >= g.w || y >= g.h) return null;
   return g.tiles[y * g.w + x];
@@ -105,7 +134,7 @@ export function walkCost(g: Garden, x: number, y: number): number {
 /** Why an item cannot be placed. The UI turns the code into text. */
 export type PlaceReason =
   | 'notOnFence' | 'cornerPost' | 'isFence' | 'occupied'
-  | 'needsPond' | 'needsBank' | 'hasRamp';
+  | 'isHouse' | 'nothingToFix' | 'needsBank' | 'alreadySafe' | 'justRemove';
 
 export interface PlaceCheck { ok: boolean; reason?: PlaceReason }
 
@@ -118,6 +147,9 @@ export function canPlace(g: Garden, x: number, y: number, type: ItemType): Place
     return { ok: true };
   }
   if (t.type === 'fence' || t.type === 'hole') return { ok: false, reason: 'isFence' };
+  if (t.type === 'wall' || t.type === 'lightwell' || t.type === 'stairs' || t.type === 'mower') {
+    return { ok: false, reason: 'isHouse' };
+  }
   if (t.type !== 'grass') return { ok: false, reason: 'occupied' };
   return { ok: true };
 }
@@ -128,7 +160,7 @@ export function placeItem(g: Garden, x: number, y: number, type: ItemType): void
   if (type === 'food') t.portions = FOOD_PORTIONS;
   const capacity = insectCapacity(type);
   if (capacity) t.insects = capacity * NEW_HABITAT_FILL;
-  if (ITEMS[type].steep) t.ramp = false;
+  if (isDanger(type)) t.fixed = false;
 }
 
 export function removeItem(g: Garden, x: number, y: number): { old: ItemType; refund: number } | null {
@@ -138,36 +170,57 @@ export function removeItem(g: Garden, x: number, y: number): { old: ItemType; re
   t.type = old === 'hole' ? 'fence' : 'grass';
   delete t.portions;
   delete t.insects;
-  delete t.ramp;
+  delete t.fixed;
   return { old, refund: Math.floor(ITEMS[old].cost / 2) };
+}
+
+/** Slug pellets are swept up, for free and without a refund. False if there are none here. */
+export function clearPellets(g: Garden, x: number, y: number): boolean {
+  const t = tileAt(g, x, y);
+  if (t?.type !== 'pellets') return false;
+  t.type = 'grass';
+  return true;
+}
+
+/** How far slug pellets kill the prey around them, in tiles. */
+const PELLET_REACH = 3;
+
+/** The tiles where slug pellets kill the insects, by key. */
+export function poisonedTiles(g: Garden): Set<string> {
+  const out = new Set<string>();
+  for (const p of findTiles(g, (t) => t.type === 'pellets')) {
+    for (let y = p.y - PELLET_REACH; y <= p.y + PELLET_REACH; y++) {
+      for (let x = p.x - PELLET_REACH; x <= p.x + PELLET_REACH; x++) {
+        if (tileAt(g, x, y) && Math.hypot(x - p.x, y - p.y) <= PELLET_REACH) out.add(key(x, y));
+      }
+    }
+  }
+  return out;
 }
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-/** The tiles beside a pond tile where a hedgehog can stand, and where a ramp can lead. */
+/** The tiles beside a pond or pit where a hedgehog can stand, and where a ramp can lead. */
 export function banks(g: Garden, x: number, y: number): TilePos[] {
   return SIDES.map(([dx, dy]) => ({ x: x + dx, y: y + dy }))
     .filter((p) => walkable(g, p.x, p.y) && tileAt(g, p.x, p.y)!.type !== 'hole');
 }
 
-const isSteep = (g: Garden, x: number, y: number): boolean => {
-  const t = tileAt(g, x, y);
-  return !!t && !!def(t.type).steep;
-};
-
 /**
- * Whether a hedgehog that falls in at this pond tile can climb out: one ramp that reaches a bank
- * is enough for all pond tiles connected to it. Computed on demand, so that joining and splitting
- * ponds needs no bookkeeping.
+ * Whether the danger on this tile is dealt with: one fix is enough for all connected tiles of its type.
+ * A pond's ramp must also reach a bank. Computed on demand, so that joining and splitting ponds needs no
+ * bookkeeping. Tiles that are no danger count as safe.
  */
-export function pondIsSafe(g: Garden, x: number, y: number): boolean {
+export function isSafe(g: Garden, x: number, y: number): boolean {
+  const type = tileAt(g, x, y)?.type;
+  if (!type || !isDanger(type)) return true;
   const seen = new Set([key(x, y)]);
   const open: TilePos[] = [{ x, y }];
   for (let p = open.pop(); p; p = open.pop()) {
-    if (tileAt(g, p.x, p.y)!.ramp && banks(g, p.x, p.y).length) return true;
+    if (tileAt(g, p.x, p.y)!.fixed && (type !== 'pond' || banks(g, p.x, p.y).length)) return true;
     for (const [dx, dy] of SIDES) {
       const nx = p.x + dx, ny = p.y + dy;
-      if (seen.has(key(nx, ny)) || !isSteep(g, nx, ny)) continue;
+      if (seen.has(key(nx, ny)) || tileAt(g, nx, ny)?.type !== type) continue;
       seen.add(key(nx, ny));
       open.push({ x: nx, y: ny });
     }
@@ -175,23 +228,25 @@ export function pondIsSafe(g: Garden, x: number, y: number): boolean {
   return false;
 }
 
-export function canPlaceRamp(g: Garden, x: number, y: number): PlaceCheck {
-  if (!isSteep(g, x, y)) return { ok: false, reason: 'needsPond' };
-  if (pondIsSafe(g, x, y)) return { ok: false, reason: 'hasRamp' };
-  if (!banks(g, x, y).length) return { ok: false, reason: 'needsBank' };
+export function canFix(g: Garden, x: number, y: number): PlaceCheck {
+  const t = tileAt(g, x, y);
+  if (t?.type === 'pellets') return { ok: false, reason: 'justRemove' };
+  if (!t || !isDanger(t.type)) return { ok: false, reason: 'nothingToFix' };
+  if (isSafe(g, x, y)) return { ok: false, reason: 'alreadySafe' };
+  if (t.type === 'pond' && !banks(g, x, y).length) return { ok: false, reason: 'needsBank' };
   return { ok: true };
 }
 
-export function placeRamp(g: Garden, x: number, y: number): void {
-  tileAt(g, x, y)!.ramp = true;
+export function fix(g: Garden, x: number, y: number): void {
+  tileAt(g, x, y)!.fixed = true;
 }
 
-/** Takes the ramp off a pond tile and returns the refund, or null if there is none. */
+/** Takes the ramp off a pond tile and returns the refund, or null if there is none. Other fixes stay for good. */
 export function removeRamp(g: Garden, x: number, y: number): number | null {
   const t = tileAt(g, x, y);
-  if (!t?.ramp) return null;
-  t.ramp = false;
-  return Math.floor(RAMP.cost / 2);
+  if (t?.type !== 'pond' || !t.fixed) return null;
+  t.fixed = false;
+  return Math.floor(FIX.cost / 2);
 }
 
 export function findTiles(g: Garden, pred: (t: Tile) => boolean): TileRef[] {
@@ -222,7 +277,7 @@ export function waterSpots(g: Garden): WaterSpot[] {
       spots.set(key(x, y), { x, y });
       continue;
     }
-    const safe = !isSteep(g, x, y) || pondIsSafe(g, x, y);
+    const safe = isSafe(g, x, y);
     for (const b of banks(g, x, y)) {
       const k = key(b.x, b.y);
       if (safe) spots.set(k, b);
@@ -230,6 +285,15 @@ export function waterSpots(g: Garden): WaterSpot[] {
     }
   }
   return [...spots.values()];
+}
+
+/** The tiles beside an unsafe light well or stairs, by key, each with the tile a hedgehog can fall into from there. */
+export function pitEdges(g: Garden): Map<string, TilePos> {
+  const edges = new Map<string, TilePos>();
+  for (const { x, y } of findTiles(g, (t) => PITS.includes(t.type))) {
+    if (!isSafe(g, x, y)) for (const b of banks(g, x, y)) edges.set(key(b.x, b.y), { x, y });
+  }
+  return edges;
 }
 
 /** How appealing the garden looks to passing hedgehogs: drives visitor numbers. */

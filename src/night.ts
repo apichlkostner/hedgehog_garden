@@ -2,13 +2,14 @@
 // eat at feeders and head home (or out of the garden) at dawn.
 import {
   FOOD_PORTIONS, attractiveness, def, findTiles, holes, insectCapacity, key, nestSites, parseKey,
-  tileAt, walkCost, walkable, waterSpots,
+  isSafe, pitEdges, tileAt, walkCost, walkable, waterSpots,
 } from './garden';
 import { newcomersAreYoung } from './game';
 import { HOGLET_WEIGHT, INDEPENDENT_WEIGHT, newHedgehog } from './hedgehog';
+import { Mower } from './mower';
 import { findPath, turnToward } from './pathfinding';
 import { type Msg, msg } from './messages';
-import type { GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType, WaterSpot } from './types';
+import type { DangerType, GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType, WaterSpot } from './types';
 
 export const NIGHT_LENGTH = 120; // simulated seconds
 export const STEP = 1 / 20;      // simulated seconds per update()
@@ -21,9 +22,15 @@ const MAX_KNOWN = 16;
 // Per drink at a pond without a ramp. High on purpose for now, so that the danger is easy to see:
 // about 30 falls per season in the stocked garden. 0.04 gives about 5.
 const FALL_CHANCE = 0.25;
-/** Tiles per second. At a pond the drone is only drawn: its flight time decides how long a rescue takes. */
+/** Per step onto a tile beside an open light well or stairs. */
+const PIT_CHANCE = 0.5;
+/** Per meeting with a mower. Otherwise it turns away in time. */
+const MOWER_CHANCE = 0.8;
+const MOWER_REACH = 0.65;        // tiles at which it touches a hedgehog
+const MOWER_CLEAR = 1.5;         // tiles after which the next touch is a new meeting
+/** Tiles per second. At an accident the drone is only drawn: its flight time decides how long a rescue takes. */
 export const DRONE_SPEED = 3;
-const DRONE_DELAY = 2;           // seconds in the water before the drone reaches the garden
+const DRONE_DELAY = 2;           // seconds after the accident before the drone reaches the garden
 export const SEARCH_TIME = 2.5;  // seconds the drone hovers over each house
 const ADULT_SPEED = 1.5;         // tiles per second on the lawn
 const HOGLET_SPEED = 1.1;
@@ -78,7 +85,12 @@ export type ActorState =
   | 'waiting' | 'idle' | 'wander' | 'sniff'
   | 'toInsect' | 'eat' | 'toFood' | 'feed' | 'toWater' | 'drink'
   | 'follow' | 'toNest' | 'toHole' | 'sleeping' | 'gone'
-  | 'inPond' | 'airlift' | 'curledUp';
+  | 'inPond' | 'trapped' | 'hurt' | 'airlift' | 'curledUp';
+
+/** What a hedgehog does while it waits for the drone. */
+const ACCIDENT_STATE: Record<DangerType, ActorState> = {
+  pond: 'inPond', lightwell: 'trapped', stairs: 'trapped', mower: 'hurt',
+};
 
 export interface Actor {
   rec: HedgehogRecord;
@@ -104,8 +116,8 @@ export interface Actor {
   goingHome: boolean;
   claimNest: string | null;
   newResident: boolean;
-  /** Fell into a pond tonight, or was fetched from the nest because its mother did. */
-  rescued: 'pond' | 'nest' | null;
+  /** The danger that got it tonight, or 'nest' if it was fetched because its mother had an accident. */
+  rescued: DangerType | 'nest' | null;
   /** The mother a hoglet follows while she is out. Null if she isn't here tonight, or if it is old enough. */
   mother: Actor | null;
   /** The hoglets whose `mother` this is. */
@@ -144,6 +156,12 @@ interface HabitatTile extends TileRef {
 export const isOut = (a: Actor): boolean =>
   !a.rescued && a.state !== 'waiting' && a.state !== 'sleeping' && a.state !== 'gone' && a.state !== 'curledUp';
 
+/** Had an accident tonight. False for hoglets that were only fetched. */
+export const hadAccident = (a: Actor): boolean => a.rescued !== null && a.rescued !== 'nest';
+
+/** Small hoglets never have an accident. A game rule: in nature they are the most at risk. */
+const isSpared = (a: Actor): boolean => a.rec.hoglet && a.rec.weight < INDEPENDENT_WEIGHT;
+
 /** Whether they share a nest. Not if the player removed it: then they come and go one by one. */
 const sameNest = (a: Actor, b: Actor): boolean => a.rec.nest !== null && a.rec.nest === b.rec.nest;
 
@@ -165,6 +183,8 @@ export class Night {
   insects: Insect[] = [];
   actors: Actor[] = [];
   drones: SearchDrone[] = [];
+  /** Mowers without a timer, driving all night. */
+  readonly mowers: Mower[];
   /** Insects eaten per habitat item, by tile key. Lawn worms are not counted. */
   readonly eaten = new Map<string, number>();
 
@@ -172,6 +192,10 @@ export class Night {
   private claimedNests = new Set<string>();
   private foodTiles: TileRef[];
   private water: WaterSpot[];
+  /** Tiles beside an open pit, and the pit. */
+  private pits: Map<string, TilePos>;
+  /** The hedgehogs a mower has just met, so that one meeting counts once. */
+  private met = new Map<Mower, Set<Actor>>();
   private holes: TileRef[];
   private habitat: HabitatTile[];
   /** Sum of surfacing() over the habitat; updated whenever an insect is eaten. */
@@ -187,6 +211,9 @@ export class Night {
     this.foodTiles = findTiles(this.g, (t) => t.type === 'food');
     for (const f of this.foodTiles) f.t.portions = FOOD_PORTIONS;
     this.water = waterSpots(this.g);
+    this.pits = pitEdges(this.g);
+    this.mowers = findTiles(this.g, (t) => t.type === 'mower').filter(({ x, y }) => !isSafe(this.g, x, y))
+      .map((station) => Mower.from(this.g, station)).filter((m) => m !== null);
     this.holes = holes(this.g);
     this.habitat = findTiles(this.g, (t) => (def(t.type).insects || 0) > 0 && def(t.type).walkable !== false)
       .map((o) => ({ ...o, capacity: insectCapacity(o.t.type), insects: o.t.insects ?? 0 }));
@@ -267,6 +294,7 @@ export class Night {
     this.spawnInsects(dt);
     for (const a of this.actors) this.updateActor(a, dt);
     for (const a of this.actors) this.makeRoom(a, dt);
+    for (const m of this.mowers) this.updateMower(m, dt);
     for (const d of this.drones) this.updateSearch(d, dt);
     this.drones = this.drones.filter((d) => !d.leaving || d.y >= -1);
     this.insects = this.insects.filter((i) => {
@@ -307,7 +335,7 @@ export class Night {
       this.appear(a);
     }
     if (a.state === 'gone' || a.state === 'sleeping' || a.state === 'curledUp') return;
-    // Before the dawn check: a hedgehog in the water can't go home.
+    // Before the dawn check: a hedgehog waiting for the drone can't go home.
     if (a.rescued) { this.updateRescue(a, dt); return; }
 
     a.hunger = Math.min(1, a.hunger + dt * 0.0055);
@@ -329,22 +357,58 @@ export class Night {
     this.decide(a);
   }
 
-  /** The hedgehog can't get out by itself, so the drone sets off. */
-  private fallIn(a: Actor, pond: TilePos): void {
-    a.rescued = 'pond';
-    a.state = 'inPond';
-    a.path = [[pond.x + 0.5, pond.y + 0.5]];
-    a.timer = DRONE_DELAY + (pond.y + 1) / DRONE_SPEED; // it comes from beyond the top edge
-    this.onEvent(msg('fellIn', { name: a.rec.name }));
+  /** Into a pond or a pit. The hedgehog can't get out by itself. */
+  private fallIn(a: Actor, { x, y }: TilePos): void {
+    const danger = tileAt(this.g, x, y)!.type as 'pond' | 'lightwell' | 'stairs';
+    this.callDrone(a, danger, y);
+    a.path = [[x + 0.5, y + 0.5]];
+    this.onEvent(msg('fellIn', { name: a.rec.name, danger }));
   }
 
-  /** Swim until the drone is there, then be carried out over the top edge. */
+  /** After an accident in row `y`: the hedgehog stops what it was doing, and the drone sets off. */
+  private callDrone(a: Actor, danger: DangerType, y: number): void {
+    this.interrupt(a);
+    a.rescued = danger;
+    a.state = ACCIDENT_STATE[danger];
+    a.timer = DRONE_DELAY + (y + 1) / DRONE_SPEED; // it comes from beyond the top edge
+  }
+
+  /** Drop the current goal, also a nest it was about to move into. */
+  private interrupt(a: Actor): void {
+    this.release(a);
+    a.path = [];
+    if (a.claimNest) this.claimedNests.delete(a.claimNest);
+    a.claimNest = null;
+  }
+
+  /** Mowers only notice a hedgehog when they touch it. Then it is hurt, or the mower turns away in time. */
+  private updateMower(m: Mower, dt: number): void {
+    m.update(dt);
+    const met = this.met.get(m) ?? new Set();
+    this.met.set(m, met);
+    for (const a of this.actors) {
+      const d = Math.hypot(a.x - m.x, a.y - m.y);
+      if (d > MOWER_CLEAR) met.delete(a);
+      if (d > MOWER_REACH || met.has(a) || !isOut(a) || isSpared(a)) continue;
+      met.add(a);
+      if (Math.random() < MOWER_CHANCE) {
+        this.callDrone(a, 'mower', Math.floor(a.y));
+        this.onEvent(msg('mowerHurt', { name: a.rec.name }));
+      } else {
+        this.interrupt(a);
+        this.pause(a);
+      }
+      m.turnAway(a);
+    }
+  }
+
+  /** Wait until the drone is there, then be carried out over the top edge. */
   private updateRescue(a: Actor, dt: number): void {
     if (a.rescued === 'nest') return; // in the basket: moved by updateSearch()
     a.moving = false;
-    if (a.state === 'inPond') {
+    if (a.state !== 'airlift') {
       if (a.path.length) this.follow(a, dt);
-      a.moving = true; // paddling
+      a.moving = a.state !== 'hurt'; // paddling, or running about in the pit
       a.timer -= dt;
       if (a.timer <= 0) a.state = 'airlift';
       return;
@@ -400,6 +464,7 @@ export class Night {
   }
 
   private search(d: SearchDrone, dt: number): void {
+    d.young = d.young.filter((y) => !hadAccident(y)); // on the way home: another drone fetches it
     if (!d.target) {
       d.target = this.nextStop(d);
       d.hover = SEARCH_TIME;
@@ -449,7 +514,7 @@ export class Night {
 
   private decide(a: Actor): void {
     this.release(a);
-    if (this.phase >= DAWN) { this.goHome(a); return; }
+    if (a.goingHome || this.phase >= DAWN) { this.goHome(a); return; }
 
     // Her young stay where they are while the drone fetches her; then searchYoung() sends them home.
     if (this.mustWait(a) || (a.mother?.rescued && a.mother.state !== 'gone')) { this.pause(a); return; }
@@ -459,8 +524,7 @@ export class Night {
     const inReach = this.reach(a);
     if (a.thirst > 0.6) {
       // Small hoglets only drink where they can't fall in, with their mother or alone.
-      const small = a.rec.hoglet && a.rec.weight < INDEPENDENT_WEIGHT;
-      const w = nearestOf(a, this.water.filter((w) => inReach(w.x + 0.5, w.y + 0.5) && !(small && w.pond)));
+      const w = nearestOf(a, this.water.filter((w) => inReach(w.x + 0.5, w.y + 0.5) && !(isSpared(a) && w.pond)));
       if (w && this.goTo(a, w.x, w.y)) { a.state = 'toWater'; a.drinkAt = w; return; }
     }
     if (a.hunger > 0.25) {
@@ -654,6 +718,7 @@ export class Night {
   }
 
   private follow(a: Actor, dt: number): void {
+    const tile = key(Math.floor(a.x), Math.floor(a.y));
     const [px, py] = a.path[0];
     const dx = px - a.x, dy = py - a.y;
     const d = Math.hypot(dx, dy);
@@ -667,6 +732,11 @@ export class Night {
     else { a.x += (dx / d) * step; a.y += (dy / d) * step; }
     if (d > 0.001) a.facing = turnToward(a.facing, Math.atan2(dy, dx), Math.min(1, dt * 8));
     a.moving = true;
+    if (a.rescued) return; // sliding into the pond or pit
+
+    const next = key(Math.floor(a.x), Math.floor(a.y));
+    const pit = next !== tile && this.pits.get(next);
+    if (pit && !isSpared(a) && Math.random() < PIT_CHANCE) { this.fallIn(a, pit); return; }
 
     // Re-think about once a second: keep up with the mother, smell insects on the way, drop vanished targets.
     a.thinkT -= dt;
@@ -744,7 +814,7 @@ export class Night {
     this.done = true;
     // A search that the morning interrupts still finds the young.
     for (const a of this.actors) {
-      if (a.rescued === 'pond') for (const y of this.youngOf(a)) y.rescued = 'nest';
+      if (hadAccident(a)) for (const y of this.youngOf(a)) y.rescued = 'nest';
     }
     for (const a of this.actors) {
       if (a.rescued) { a.state = 'gone'; continue; }
