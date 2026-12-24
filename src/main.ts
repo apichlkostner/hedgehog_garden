@@ -8,7 +8,7 @@ import {
   tileAt, tilesBetween,
 } from './garden';
 import {
-  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, insectMultiplier,
+  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, insectMultiplier, monthIndex,
 } from './game';
 import { gardensOpen, setupGardens } from './gardens-window';
 import { Guests } from './guests';
@@ -18,6 +18,7 @@ import { type Msg, msg } from './messages';
 import { type Actor, Night, STEP, isOut } from './night';
 import { type Hover, Renderer, describeGuest, describeTile } from './render';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
+import { Sound } from './sound';
 import type { GameState, ItemType, TilePos } from './types';
 
 /** What the player can buy and place. A ramp is not an item: it lies on a pond tile. */
@@ -72,6 +73,7 @@ const fingers = new Set<number>();
 let openReport: NightReport | null = null;
 
 const renderer = new Renderer(canvas);
+const sound = new Sound();
 
 /** A copy of the garden from the last persist(). Never from the middle of a night, unlike `game`. */
 let latest: GameState = game;
@@ -511,6 +513,14 @@ $('fullBtn').addEventListener('click', () => {
   change.catch(() => {}); // refused by the browser: the game simply stays as it is
 });
 
+function refreshSoundButton(): void {
+  const btn = $('soundBtn'), m = tr().page;
+  btn.setAttribute('aria-pressed', String(sound.on));
+  btn.setAttribute('aria-label', m.sound);
+  btn.title = sound.on ? m.soundOff : m.soundOn;
+}
+$('soundBtn').addEventListener('click', () => { sound.toggle(); refreshSoundButton(); });
+
 /** Continues with another garden, or with the same one as it was last saved. A running night is lost. */
 function playGarden(next: OpenGarden): void {
   ({ id: gardenId, game } = next);
@@ -568,6 +578,7 @@ if (import.meta.env.DEV) {
 function applyLanguage(): void {
   translatePage();
   $('fullBtn').title = tr().page.fullscreen;
+  refreshSoundButton();
   setNamePool(tr().hogNames);
   buildTools();
   renderLog();
@@ -598,7 +609,7 @@ function frame(now: number): void {
     let steps = 0;
     while (acc >= STEP && steps < 4000) {
       night.update(STEP);
-      guests.update(game.garden, STEP, { phase: night.phase, hedgehogs: night.actors.filter(isOut) });
+      guests.update(game.garden, STEP, { phase: night.phase, month: monthIndex(game), hedgehogs: night.actors.filter(isOut) });
       acc -= STEP;
       steps++;
       if (night.done) break;
@@ -621,6 +632,7 @@ function frame(now: number): void {
     }
   }
   renderer.draw(game, night, guests.list, hover, selected, frozen ? FROZEN_TIME : now / 1000);
+  sound.update({ game, night, guests: guests.list, speed, paused: frozen || windowOpen() });
   requestAnimationFrame(frame);
 }
 

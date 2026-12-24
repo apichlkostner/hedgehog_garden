@@ -79,6 +79,9 @@ export const de: Messages = {
     appTitle: 'Igelgarten',
     gardens: 'Gärten',
     fullscreen: 'Vollbild',
+    sound: 'Ton',
+    soundOff: 'Ton ausschalten',
+    soundOn: 'Ton einschalten',
     dayHeading: '☀️ Tagsüber: Pflege deinen Garten',
     startNight: '🌙 Nacht beginnen',
     nightHeading: '🌙 Nacht',
@@ -132,6 +135,7 @@ export const de: Messages = {
       states: { arrive: 'kommt angeflogen', walk: 'hüpft umher', sit: 'lauscht nach Würmern', watch: 'passt auf', leave: 'fliegt davon' },
     },
   },
+  singing: 'singt',
 
   tooltip: {
     homeOf: (p) => `Zuhause von ${p.names}`,
@@ -183,7 +187,7 @@ export const de: Messages = {
     },
     storage: {
       heading: 'Die Gärten bleiben im Browser',
-      text: 'Gärten und gewählte Sprache werden nur in diesem Browser gespeichert und nirgendwohin gesendet. Es gibt keine Cookies, keine Werbung und kein Tracking. Löschen geht unter „Gärten“ oder über die Websitedaten im Browser.',
+      text: 'Gärten, gewählte Sprache und ob der Ton an ist, werden nur in diesem Browser gespeichert und nirgendwohin gesendet. Es gibt keine Cookies, keine Werbung und kein Tracking. Löschen geht unter „Gärten“ oder über die Websitedaten im Browser.',
     },
     hosting: {
       heading: 'Beim Aufruf der Seite',

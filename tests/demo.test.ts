@@ -66,7 +66,9 @@ it('has a passing animal of every kind and coat, resting where it would rest', (
     for (const { x, y } of some) expect(restsOn).toContain(tileAt(garden, Math.floor(x), Math.floor(y))!.type);
   }
   const birds = (night: number): number => demoGuests(night).filter((a) => a.kind === 'blackbird').length;
-  expect([birds(0.1), birds(0.4), birds(0.9)]).toEqual([2, 0, 2]);
+  expect([birds(0.1), birds(0.4), birds(0.9)]).toEqual([3, 0, 3]); // in the twilight one of them sings
+  const singer = demoGuests(0.1).find((a) => a.sings)!;
+  expect(tileAt(garden, Math.floor(singer.x), Math.floor(singer.y))!.type).toBe('house');
 });
 
 describe('the family demo', () => {

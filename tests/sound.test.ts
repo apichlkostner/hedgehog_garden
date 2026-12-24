@@ -1,0 +1,153 @@
+// What the garden sounds like at a given moment. How it sounds is in synth.test.ts.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Guest, PERCH, PHRASE_TIME, makeGuest } from '../src/guests';
+import { newGame } from '../src/game';
+import { type Listening, Sound, soundScene } from '../src/sound';
+
+const { garden } = newGame();
+
+/** A garden by day, unless `phase` is given. */
+function listen({ phase, temperature = 15, ...over }: Partial<Listening> & {
+  phase?: number; temperature?: number;
+} = {}) {
+  const night = phase === undefined ? null : { phase };
+  return soundScene({ game: { garden, temperature }, night, guests: [], speed: 1, paused: false, ...over });
+}
+
+describe('the background', () => {
+  it('is silent by day', () => {
+    expect(listen()).toEqual({ crickets: 0, song: null, singer: false });
+  });
+
+  it('has crickets only on warm nights, and more of them the warmer it is', () => {
+    const at = (temperature: number): number => listen({ phase: 0.5, temperature }).crickets;
+    expect(at(9)).toBe(0);
+    expect(at(10)).toBeGreaterThan(0);
+    expect(at(16)).toBeGreaterThan(at(12));
+    expect(listen({ phase: 0 }).crickets).toBe(0);
+    expect(listen({ phase: 1 }).crickets).toBe(0);
+  });
+});
+
+describe('the singing blackbird', () => {
+  const singer = (phrase: number | null) => makeGuest('blackbird', { x: 8, y: 0.5, up: PERCH, state: 'sing', sings: true, phrase });
+
+  it('is heard during a phrase, not in the pause', () => {
+    expect(listen({ phase: 0.1, guests: [singer(5)] }).song).toMatchObject({ phrase: 5, pan: -0.5 });
+    expect(listen({ phase: 0.1, guests: [singer(null)] })).toMatchObject({ song: null, singer: true });
+  });
+});
+
+it.each([['at 4×', { speed: 4 }], ['while the game stands still', { paused: true }]])('leaves only the background %s', (_, over) => {
+  const guests = [makeGuest('blackbird', { state: 'sing', sings: true, phrase: 1 })];
+  const scene = listen({ phase: 0.15, guests, ...over });
+  expect(scene.song).toBeNull();
+  expect(scene.crickets).toBeGreaterThan(0);
+  expect(listen({ phase: 0.1, guests, speed: 2 }).song).not.toBeNull();
+});
+
+describe('playing', () => {
+  /** A stand-in for the browser's audio, which notes what is played. */
+  interface Played { loop: boolean; offset: number; stopped: boolean }
+  let played: Played[];
+  let cricketsVolume: () => number;
+
+  class FakeAudio {
+    state = 'running';
+    currentTime = 0;
+    destination = {};
+    private node = () => {
+      const node = {
+        connect: (to: unknown) => to,
+        gain: {
+          value: 0,
+          setTargetAtTime(v: number) { this.value = v; },
+          setValueAtTime(v: number) { this.value = v; },
+          cancelScheduledValues() {},
+        },
+        pan: { value: 0 },
+      };
+      return node;
+    };
+    private gains = 0;
+    createGain = () => {
+      const node = this.node();
+      if (++this.gains === 2) cricketsVolume = () => node.gain.value; // the first one is the master
+      return node;
+    };
+    createStereoPanner = this.node;
+    createBuffer = () => ({ copyToChannel() {} });
+    createBufferSource = () => {
+      const entry: Played = { loop: false, offset: 0, stopped: false };
+      return {
+        connect: (to: unknown) => to,
+        set loop(v: boolean) { entry.loop = v; },
+        start(_: number, offset = 0) { entry.offset = offset; played.push(entry); },
+        stop() { entry.stopped = true; },
+      };
+    };
+    suspend = async () => { this.state = 'suspended'; };
+    resume = async () => { this.state = 'running'; };
+  }
+
+  beforeEach(() => {
+    played = [];
+    vi.useFakeTimers();
+    vi.stubGlobal('AudioContext', FakeAudio);
+    vi.stubGlobal('window', { addEventListener() {} });
+    vi.stubGlobal('document', { hidden: false, addEventListener() {} });
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem() {}, removeItem() {} });
+  });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  const songs = (): Played[] => played.filter((p) => !p.loop);
+  const now = (guests: Guest[], over: Partial<Listening> = {}): Listening =>
+    ({ game: { garden, temperature: 15 }, night: { phase: 0.15 }, guests, speed: 1, paused: false, ...over });
+  /** Someone who is `elapsed` seconds into a phrase. */
+  const singing = (elapsed: number) => makeGuest('blackbird', { state: 'sing', sings: true, phrase: 1, timer: PHRASE_TIME - elapsed });
+  const switchedOn = (): Sound => {
+    const sound = new Sound();
+    sound.toggle();
+    return sound;
+  };
+
+  it('plays a phrase once, and lets it ring out while the bird pauses', () => {
+    const sound = switchedOn(), bird = singing(0.05);
+    for (let i = 0; i < 5; i++) sound.update(now([bird]));
+    bird.phrase = null;
+    sound.update(now([bird]));
+    expect(songs()).toEqual([{ loop: false, offset: 0, stopped: false }]);
+  });
+
+  it.each([['a pause', { paused: true }], ['4×', { speed: 4 }]])('goes on in the middle of the phrase after %s', (_, over) => {
+    const sound = switchedOn(), bird = singing(0);
+    sound.update(now([bird]));
+    sound.update(now([bird], over));
+    expect(songs()[0].stopped).toBe(true);
+    bird.timer = PHRASE_TIME - 0.8;
+    sound.update(now([bird]));
+    expect(songs()).toHaveLength(2);
+    expect(songs()[1].offset).toBeCloseTo(0.8);
+  });
+
+  it('falls silent when the bird flies off, or in another garden', () => {
+    const sound = switchedOn(), bird = singing(0);
+    sound.update(now([bird]));
+    Object.assign(bird, { state: 'leave', phrase: null });
+    sound.update(now([bird]));
+    expect(songs()[0].stopped).toBe(true);
+    sound.update(now([singing(0)]));
+    sound.update(now([]));
+    expect(songs()[1].stopped).toBe(true);
+  });
+
+  it('keeps nothing of the night for when it is switched on again', () => {
+    const sound = switchedOn();
+    sound.update(now([singing(0)]));
+    expect(cricketsVolume()).toBeGreaterThan(0);
+    sound.toggle();
+    vi.advanceTimersByTime(500);
+    expect(songs()[0].stopped).toBe(true);
+    expect(cricketsVolume()).toBe(0);
+  });
+});

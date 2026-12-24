@@ -28,7 +28,7 @@ export function drawBlackbird(ctx: Ctx, a: Guest, time: number, dark: number, px
   const part = (id: string, paint: (ctx: Ctx) => void): void =>
     stamp(ctx, { id: `blackbird,${a.coat},${id}`, size: SIZE, paint }, dark, pxScale);
 
-  if (a.up > 0) {
+  if (a.up > 0 && a.state !== 'sing') {
     const { n, at } = pose(Math.sin(t * 24), WING_POSES);
     part(`fly${n}`, (c) => paintFlying(c, p, at));
   } else part('stand', (c) => paintStanding(c, p));
@@ -37,9 +37,10 @@ export function drawBlackbird(ctx: Ctx, a: Guest, time: number, dark: number, px
   const left = PECK_EVERY - (t % PECK_EVERY);
   const peck = a.state === 'sit' && left < PECK_TIME ? Math.abs(Math.sin((left / PECK_TIME) * Math.PI * 2)) : 0;
   ctx.save();
-  ctx.translate(NECK + peck * 1.8, 0);
-  if (a.state === 'sit' && left >= PECK_TIME) ctx.rotate(lookAngle(t, LOOKING));
-  ctx.scale(1 - peck * 0.25, 1); // bent down, the head looks shorter from above
+  const singing = a.phrase !== null;
+  ctx.translate(NECK + peck * 1.8 + (singing ? Math.sin(t * 40) * 0.35 : 0), 0); // its throat trembles
+  if ((a.state === 'sit' && left >= PECK_TIME) || (a.state === 'sing' && !singing)) ctx.rotate(lookAngle(t, LOOKING));
+  ctx.scale(1 - peck * 0.25 - (singing ? 0.12 : 0), 1); // bent down or raised, the head looks shorter from above
   part('head', (c) => paintHead(c, p));
   ctx.restore();
 }

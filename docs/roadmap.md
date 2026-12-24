@@ -45,7 +45,6 @@ Undecided. No order, no promise.
 - **Encounters.** Males competing at feeders, courtship. Interactions between actors in
   `night.ts`; the most work for the AI. (Dangers and illness are under *Next*.)
 - **More passing animals.** A squirrel or a hedge sparrow by day, next to the cat and the blackbird in `guests.ts`.
-- **Blackbirds sing.** At dusk and dawn a male sits on a house or the fence and sings: small notes above it, no sound.
 - **Cats at the feeder.** Seen in real gardens: hedgehogs aren't afraid of cats, rather the other way round.
   Shy and bold cats exist already (`Guest.shy`). Next: a cat eats portions, a shy one only
   when no hedgehog is near, and a hedgehog may bite a bold one.
@@ -81,11 +80,14 @@ Undecided. No order, no promise.
 
 ### Sound
 
-- **Garden sounds.** Sparse and quiet, off until the player presses a sound button in the header. Wind by day, crickets
-  on warm nights, snuffling and smacking hedgehogs (louder for the one you follow), and the blackbird's song. No music.
-  Generated in code (Web Audio), so no files; recordings only if the blackbird doesn't convince. First a test page with
-  four sounds, to hear whether that is good enough. A separate `sound.ts` only listens to the game, like the drawing
-  code. At 4× and faster only the background plays. The stored setting needs a change of the privacy text.
+- **Hedgehog sounds.** Snuffling and smacking, louder for the hedgehog you follow. Computed ones sounded strange, even modelled on
+  a recording, so this needs short clips with a licence that allows it, and a change of the rule that there are no files.
+  Measured from a real one: eating is a bite every 0.21 s, wet noise at 4–6.5 kHz with crackles of 5–20 ms;
+  snuffling is dull taps of 5–15 ms at 700–1100 Hz, about 60 ms apart in small groups, with faint rustling.
+
+- **Wind by day.** The day is silent now. Computed wind was annoying in every version: a low rumble sounds like a storm, regular gusts
+  like a machine, bright rustling like foil, and a wave out of complete silence unnatural. Best was faint, steady air
+  with a slow wave every 16 to 28 s, but still not good enough. Try a recording, or birds in the distance instead.
 
 ### Tooling and cloud agents
 
@@ -156,3 +158,7 @@ Undecided. No order, no promise.
 - 2026-12-24: Blackbirds: by day they fly in, hop, listen and peck, and flee from the cat. Black males, brown females.
 - 2026-12-24: Cats respect hedgehogs: more than half of them are shy, stop when one comes near, watch it and go another way.
 - 2026-12-24: Blackbirds are busiest after sunset and before sunrise, up to three at a time.
+- 2026-12-24: Singing blackbird: from April to July a male sits on a house or the fence at dusk and dawn and sings, with small
+  notes above it.
+- 2026-12-24: Garden sounds, off until switched on: crickets on warm nights, the blackbird.
+  All computed in code; `/sounds.html` on the dev server is a test page.

@@ -2,7 +2,7 @@
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
 import { NIGHTS_PER_MONTH, averageTemperature, insectMultiplier, newGame } from './game';
 import { canPlace, holes, placeItem, placeRamp, removeItem } from './garden';
-import { GUESTS, type Guest, makeGuest, timeOfDay } from './guests';
+import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from './guests';
 import { newHedgehog } from './hedgehog';
 import { Night, STEP } from './night';
 import type { GameState, ItemType } from './types';
@@ -81,13 +81,17 @@ export function demoGame({ seed, steep, family }: Pick<Demo, 'seed' | 'steep' | 
 }
 
 /**
- * One animal of each kind and coat, moving or resting; at night only those that come at that time. The same on
+ * One animal of each kind and coat, moving or resting; at night only those that come at that time, and in the
+ * twilight a singing blackbird on a house. The same on
  * every load, and no effect on the night.
  */
 export function demoGuests(night: number | null): Guest[] {
   const walking = { state: 'walk', moving: true, stay: 30 } as const;
   const sitting = { state: 'sit', timer: 5, stay: 30 } as const;
+  const song = { state: 'sing', sings: true, up: PERCH, phrase: 1, timer: 1.4, stay: 30 } as const;
+  const singer = timeOfDay(night) === 'twilight' ? [makeGuest('blackbird', { coat: 0, x: 24.5, y: 6.5, facing: -0.5, ...song })] : [];
   return [
+    ...singer,
     makeGuest('cat', { coat: 0, x: 17.5, y: 7.5, facing: 0.3, path: [[18.5, 7.5]], ...walking }),
     makeGuest('cat', { coat: 1, x: 4.5, y: 11.5, facing: -0.6, ...sitting }),
     makeGuest('cat', { coat: 2, x: 26.5, y: 10.5, facing: 2.6, path: [[25.5, 10.5]], ...walking }),
