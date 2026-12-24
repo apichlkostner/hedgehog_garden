@@ -244,6 +244,28 @@ describe('a mower', () => {
     expect(y.rescued).toBe('nest');
   });
 
+  it('can hurt a hoglet that the search has sent home: the drone then takes only the others', () => {
+    const { night, mother, young: [small, big], mower, events } = withMower(200, 400);
+    const hurt = (a: Actor) => {
+      meet(mower, a);
+      fixRandom(0);
+      night.update(STEP);
+      expect(a).toMatchObject({ rescued: 'mower', state: 'hurt' });
+      seedRandom(1);
+    };
+    hurt(mother);
+    run(night, () => mother.y < 0);
+    Object.assign(big, { x: 25.5, y: 16.5, state: 'idle', path: [] }); // still out when the search starts
+    run(night, () => night.drones.length > 0);
+    expect(big.state).toBe('toNest');
+    hurt(big);
+    run(night, () => night.drones.length === 0);
+    expect(small).toMatchObject({ rescued: 'nest', state: 'gone' });
+    run(night, () => big.state === 'gone'); // with a drone of its own
+    expect(big.rescued).toBe('mower');
+    expect(events.filter((e) => e.key === 'foundYoung')).toEqual([{ key: 'foundYoung', params: { names: [small.rec.name] } }]);
+  });
+
   it('may turn away in time: one meeting counts once, and the hedgehog walks on', () => {
     const { night, mother, mower } = withMower();
     meet(mower, mother);

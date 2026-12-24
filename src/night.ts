@@ -464,6 +464,7 @@ export class Night {
   }
 
   private search(d: SearchDrone, dt: number): void {
+    d.young = d.young.filter((y) => !hadAccident(y)); // on the way home: another drone fetches it
     if (!d.target) {
       d.target = this.nextStop(d);
       d.hover = SEARCH_TIME;
