@@ -119,6 +119,20 @@ export const de: Messages = {
     hasRamp: 'Dieser Teich hat schon eine Rampe.',
   },
 
+  guests: {
+    cat: {
+      name: 'Katze',
+      states: {
+        arrive: 'kommt über den Zaun', walk: 'erkundet den Garten', sit: 'sitzt und schaut',
+        watch: 'traut dem Igel nicht', leave: 'macht sich davon',
+      },
+    },
+    blackbird: {
+      name: 'Amsel',
+      states: { arrive: 'kommt angeflogen', walk: 'hüpft umher', sit: 'lauscht nach Würmern', watch: 'passt auf', leave: 'fliegt davon' },
+    },
+  },
+
   tooltip: {
     homeOf: (p) => `Zuhause von ${p.names}`,
     emptyNest: 'Leer: wartet auf Bewohner',

@@ -258,6 +258,18 @@ almost nothing. Milk is what nature does, and following until 450 g needed much 
 **Cost.** The amount of milk is tuned, not measured. More milk also makes them grow faster, so they walk with
 their mother for fewer nights.
 
+## 18. Passing animals stay outside the simulation
+
+**Decision.** Animals such as the cat and the blackbird live in their own module, `guests.ts`. They also run by day, are not
+saved, and hedgehogs don't notice them. Cats do notice hedgehogs, and many avoid them, as in real gardens.
+
+**Why.** `Night` exists only at night and relies on a garden that doesn't change; a cat also comes while the player
+builds. Kept apart, it can't shift the balance or break old saves. Unlike butterflies it can't be a
+function of time, because it has to walk around ponds and react to building.
+
+**Cost.** Bold cats and hedgehogs may walk through each other. In nature a cat would also empty the feeding places. That would
+need a part in `night.ts`, since food and hedgehogs are simulated there.
+
 ---
 
 ## Known limitations

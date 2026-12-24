@@ -2,8 +2,11 @@
 // layer for food, insects, hedgehogs, the night overlay and the cursor.
 import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDrone } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, key, parseKey, pondIsSafe, tileAt } from './garden';
+import type { Guest, GuestKind } from './guests';
 import type { GameState, Garden, ItemType, Tile, TileType } from './types';
 import { MAX_WEIGHT } from './hedgehog';
+import { drawBlackbird } from './blackbird-art';
+import { drawCat } from './cat-art';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
 import { BASKET_SEATS, drawBasketDrone, drawBasketInside, drawDrone, drawSearchlight } from './drone-art';
@@ -130,7 +133,9 @@ export class Renderer {
     this.dirty = false;
   }
 
-  draw(game: GameState, night: Night | null, hover: Hover | null, selected: Actor | null, time: number): void {
+  draw(
+    game: GameState, night: Night | null, guests: Guest[], hover: Hover | null, selected: Actor | null, time: number,
+  ): void {
     const g = game.garden;
     if (this.dirty) this.drawStatic(g);
     const ctx = this.ctx;
@@ -142,13 +147,21 @@ export class Renderer {
       drawPellets(ctx, x, y, night ? t.portions ?? 0 : FOOD_PORTIONS, t.seed);
     }
 
+    const lowestFirst = [...guests].sort((a, b) => a.up - b.up);
     if (night) {
       drawNightOverlay(ctx, night.phase);
       for (const ins of night.insects) drawInsect(ctx, ins, time);
+      const drawSome = (flying: boolean): void => {
+        for (const a of lowestFirst) {
+          if (a.up > 0 === flying) drawGuest(ctx, a, time, overlay(night.phase).alpha / NIGHT_ALPHA, this.pxScale);
+        }
+      };
+      drawSome(false); // on the ground, below the hedgehogs, so that these are never hidden
       for (const a of night.actors) {
         if (a.state === 'sleeping') drawZzz(ctx, a.x, a.y, time + a.rec.id);
         else if (a.state !== 'waiting' && a.state !== 'gone' && !a.rescued) drawHedgehog(ctx, a, time, a === selected, this.pxScale);
       }
+      drawSome(true);
       // Rescues last: the drone and what it carries fly above all others.
       for (const a of night.actors) {
         if (a.rescued === 'pond' && a.state !== 'gone') drawRescue(ctx, a, time, a === selected, this.pxScale);
@@ -161,6 +174,7 @@ export class Renderer {
         const [x, y] = parseKey(k);
         drawZzz(ctx, x + 0.5, y + 0.5, time + x);
       }
+      for (const a of lowestFirst) drawGuest(ctx, a, time, 0, this.pxScale);
       drawButterflies(ctx, this.butterflies, time);
     }
 
@@ -361,19 +375,23 @@ const DUSK_TINT: [number, number, number] = [170, 95, 45];
 const NIGHT_TINT: [number, number, number] = [10, 18, 48];
 const DAWN_TINT: [number, number, number] = [80, 48, 68];
 
-function drawNightOverlay(ctx: Ctx, phase: number): void {
-  // Dusk fades from a rosy sunset into night blue; dawn warms up again.
-  let a = 0.62;
-  let tint = NIGHT_TINT;
+const NIGHT_ALPHA = 0.62;                             // how much the overlay covers at its darkest
+
+/** Dusk fades from a rosy sunset into night blue; dawn warms up again. */
+function overlay(phase: number): { alpha: number; tint: Rgb } {
   if (phase < DUSK) {
     const f = phase / DUSK;
-    a = 0.25 + f * 0.37;
-    tint = mix(DUSK_TINT, NIGHT_TINT, f);
-  } else if (phase > DAWN) {
-    const f = (phase - DAWN) / (1 - DAWN);
-    a = 0.62 - f * 0.4;
-    tint = mix(NIGHT_TINT, DAWN_TINT, f);
+    return { alpha: 0.25 + f * (NIGHT_ALPHA - 0.25), tint: mix(DUSK_TINT, NIGHT_TINT, f) };
   }
+  if (phase > DAWN) {
+    const f = (phase - DAWN) / (1 - DAWN);
+    return { alpha: NIGHT_ALPHA - f * 0.4, tint: mix(NIGHT_TINT, DAWN_TINT, f) };
+  }
+  return { alpha: NIGHT_ALPHA, tint: NIGHT_TINT };
+}
+
+function drawNightOverlay(ctx: Ctx, phase: number): void {
+  const { alpha: a, tint } = overlay(phase);
   ctx.fillStyle = `rgba(${tint.map(Math.round).join(',')},${a})`;
   ctx.fillRect(0, 0, W * T, H * T);
   const grad = ctx.createRadialGradient(W * T * 0.5, H * T * 0.45, 40, W * T * 0.5, H * T * 0.5, W * T * 0.65);
@@ -489,6 +507,61 @@ function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean, pxSca
     ctx.fillText(r.name, x, y + 14 * s + 7);
     ctx.textAlign = 'start';
   }
+}
+
+type GuestPainter = (ctx: Ctx, a: Guest, time: number, dark: number, pxScale: number) => void;
+
+interface GuestLook {
+  icon: string;
+  /** Paints it at the origin, facing right. */
+  paint: GuestPainter;
+  /** How much larger than painted, shadow included. */
+  size: number;
+  /** Radii of its shadow, moving and at rest. */
+  shadow: [number, number];
+  restShadow: [number, number];
+  /** At height 1: how far its shadow is away, in pixels, and how much larger it looks. */
+  lift: number;
+  grow: number;
+  /** How high it hops while it walks, as part of that height. */
+  hop: number;
+}
+
+const GUEST_LOOKS: Record<GuestKind, GuestLook> = {
+  // The body of a cat is about twice as long as a hedgehog, as in nature; a blackbird with its tail is as long as one.
+  cat: { icon: '🐈', paint: drawCat, size: 1.3, shadow: [17, 5.5], restShadow: [12, 8], lift: 9, grow: 0.15, hop: 0 },
+  blackbird: {
+    icon: '🐦', paint: drawBlackbird, size: 1, shadow: [10, 4], restShadow: [10, 4], lift: 32, grow: 0.3, hop: 0.12,
+  },
+};
+
+/** `dark` is 0 by day and 1 in the middle of the night. */
+function drawGuest(ctx: Ctx, a: Guest, time: number, dark: number, pxScale: number): void {
+  const look = GUEST_LOOKS[a.kind];
+  const hopping = a.state === 'walk' && a.moving;
+  const up = a.up + (hopping ? look.hop * Math.abs(Math.sin(time * 12)) : 0);
+  const resting = a.state === 'sit' || a.state === 'watch';
+  const [rx, ry] = resting ? look.restShadow : look.shadow;
+  ctx.save();
+  ctx.translate(a.x * T, a.y * T);
+  ctx.fillStyle = `rgba(0,0,0,${0.3 - up * 0.12})`;
+  ctx.save();
+  ctx.translate((2 + up * look.lift) * LIGHT[0], (2 + up * look.lift) * LIGHT[1]); // away from the light, whatever way it faces
+  ctx.rotate(a.facing);
+  ctx.scale(look.size, look.size);
+  ellipse(ctx, resting ? -1 : 1, 0, rx, ry);
+  ctx.restore();
+  ctx.rotate(a.facing);
+  const size = look.size * (1 + up * look.grow);
+  ctx.scale(size, size);
+  look.paint(ctx, a, time, dark, pxScale);
+  ctx.restore();
+}
+
+/** The tooltip of a passing animal. */
+export function describeGuest(a: Guest): string {
+  const m = tr().guests[a.kind];
+  return `<b>${GUEST_LOOKS[a.kind].icon} ${m.name}</b><br>${m.states[a.state]}`;
 }
 
 /** Short, human readable description of a tile, used in the tooltip. */

@@ -1,8 +1,9 @@
 // Demo mode: reading the URL and building the same garden every time.
 import { describe, expect, it } from 'vitest';
-import { demoGame, openDemo, readDemo, withSeed } from '../src/demo';
+import { demoGame, demoGuests, openDemo, readDemo, withSeed } from '../src/demo';
 import { insectMultiplier } from '../src/game';
-import { ITEMS, pondIsSafe } from '../src/garden';
+import { ITEMS, pondIsSafe, tileAt } from '../src/garden';
+import { GUESTS } from '../src/guests';
 import { Night, STEP } from '../src/night';
 
 describe('readDemo', () => {
@@ -12,16 +13,20 @@ describe('readDemo', () => {
   });
 
   it('shows the day with seed 1 by default', () => {
-    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, family: false });
+    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, family: false, guests: false });
   });
 
   it('reads the night and the seed', () => {
-    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, family: false });
-    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, family: false });
+    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, family: false, guests: false });
+    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, family: false, guests: false });
   });
 
   it('reads the steep pond', () => {
-    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, family: false });
+    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, family: false, guests: false });
+  });
+
+  it('reads the passing animals', () => {
+    expect(readDemo('?demo&guests')!.guests).toBe(true);
   });
 
   it.each(['1', '-0.1', 'abc', ''])('rejects night=%s', (v) => {
@@ -50,6 +55,18 @@ describe('demoGame', () => {
     expect(pondIsSafe(demo(1).garden, 16, 10)).toBe(true);
     expect(pondIsSafe(demoGame({ seed: 1, steep: true, family: false }).garden, 16, 10)).toBe(false);
   });
+});
+
+it('has a passing animal of every kind and coat, resting where it would rest', () => {
+  const { garden } = demoGame({ seed: 1, steep: false, family: false });
+  const all = demoGuests(null);
+  for (const [kind, { coats, restsOn }] of Object.entries(GUESTS)) {
+    const some = all.filter((a) => a.kind === kind);
+    expect(some.map((a) => a.coat)).toEqual([...Array(coats).keys()]);
+    for (const { x, y } of some) expect(restsOn).toContain(tileAt(garden, Math.floor(x), Math.floor(y))!.type);
+  }
+  const birds = (night: number): number => demoGuests(night).filter((a) => a.kind === 'blackbird').length;
+  expect([birds(0.1), birds(0.4), birds(0.9)]).toEqual([2, 0, 2]);
 });
 
 describe('the family demo', () => {

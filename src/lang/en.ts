@@ -3,6 +3,7 @@
 // Messages that need grammar (plurals, gender, articles) are functions of their parameters.
 import { CONTACT } from '../contact';
 import type { PlaceReason } from '../garden';
+import type { GuestKind, GuestState } from '../guests';
 import type { GameDate, LogMessages } from '../messages';
 import type { ActorState } from '../night';
 import type { TileType } from '../types';
@@ -96,6 +97,21 @@ export const en = {
     sleeping: 'asleep', gone: 'left the garden',
     inPond: 'in the pond, waiting for the drone', airlift: 'flying to the rescue centre', curledUp: 'curled up, waiting',
   } satisfies Record<ActorState, string>,
+
+  /** Animals that only pass through. */
+  guests: {
+    cat: {
+      name: 'Cat',
+      states: {
+        arrive: 'coming over the fence', walk: 'exploring the garden', sit: 'sitting and watching',
+        watch: 'wary of a hedgehog', leave: 'on its way out',
+      },
+    },
+    blackbird: {
+      name: 'Blackbird',
+      states: { arrive: 'flying in', walk: 'hopping along', sit: 'listening for worms', watch: 'watching out', leave: 'flying away' },
+    },
+  } satisfies Record<GuestKind, { name: string; states: Record<GuestState, string> }>,
 
   date,
   temperature: (p: { degrees: number }) => `🌡️ ${p.degrees} °C`,

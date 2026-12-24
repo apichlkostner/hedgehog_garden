@@ -44,6 +44,13 @@ Undecided. No order, no promise.
   September and lose a little until November.
 - **Encounters.** Males competing at feeders, courtship. Interactions between actors in
   `night.ts`; the most work for the AI. (Dangers and illness are under *Next*.)
+- **More passing animals.** A squirrel or a hedge sparrow by day, next to the cat and the blackbird in `guests.ts`.
+- **Blackbirds sing.** At dusk and dawn a male sits on a house or the fence and sings: small notes above it, no sound.
+- **Cats at the feeder.** Seen in real gardens: hedgehogs aren't afraid of cats, rather the other way round.
+  Shy and bold cats exist already (`Guest.shy`). Next: a cat eats portions, a shy one only
+  when no hedgehog is near, and a hedgehog may bite a bold one.
+  That belongs in `night.ts` and changes the balance. What the player can do, as in reality: a feeding house with an
+  entrance too small for cats, or simply more food.
 - **Better sim statistics.** `npm run sim` reports averages only. Add how often a season
   goes badly, the spread between seeds, and later sweeps of one parameter over a range.
 
@@ -71,6 +78,14 @@ Undecided. No order, no promise.
 - **Own icons instead of emojis.** Emojis look different on every system and don't match the
   garden. Show the item drawings on the tool buttons, and small drawn signs above the
   hedgehogs: a beetle (eating an insect), a bowl, a water drop, a house. No faces.
+
+### Sound
+
+- **Garden sounds.** Sparse and quiet, off until the player presses a sound button in the header. Wind by day, crickets
+  on warm nights, snuffling and smacking hedgehogs (louder for the one you follow), and the blackbird's song. No music.
+  Generated in code (Web Audio), so no files; recordings only if the blackbird doesn't convince. First a test page with
+  four sounds, to hear whether that is good enough. A separate `sound.ts` only listens to the game, like the drawing
+  code. At 4× and faster only the background plays. The stored setting needs a change of the privacy text.
 
 ### Tooling and cloud agents
 
@@ -136,3 +151,8 @@ Undecided. No order, no promise.
   Below 300 g they get milk.
 - 2026-12-23: Debug view on the dev server (keys D, P and N): goals, states and leashes over the running night.
   `npm run sim` reports how closely families keep together.
+- 2026-12-24: Passing animals, starting with a cat: now and then, by day and by night, one jumps over the fence, looks
+  around, sits and leaves. Four coats. It has no effect on hedgehogs or food. `?demo&guests` shows them.
+- 2026-12-24: Blackbirds: by day they fly in, hop, listen and peck, and flee from the cat. Black males, brown females.
+- 2026-12-24: Cats respect hedgehogs: more than half of them are shy, stop when one comes near, watch it and go another way.
+- 2026-12-24: Blackbirds are busiest after sunset and before sunrise, up to three at a time.

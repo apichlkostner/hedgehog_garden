@@ -6,7 +6,7 @@ import {
 } from './garden';
 import { newcomersAreYoung } from './game';
 import { HOGLET_WEIGHT, INDEPENDENT_WEIGHT, newHedgehog } from './hedgehog';
-import { findPath } from './pathfinding';
+import { findPath, turnToward } from './pathfinding';
 import { type Msg, msg } from './messages';
 import type { GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType, WaterSpot } from './types';
 
@@ -768,13 +768,6 @@ function nearestOf<T extends TilePos>(a: { x: number; y: number }, list: T[]): T
 /** The average distance from a point to the others; 0 if there are none. */
 function meanDistance(x: number, y: number, others: Actor[]): number {
   return others.reduce((sum, o) => sum + Math.hypot(o.x - x, o.y - y), 0) / Math.max(1, others.length);
-}
-
-function turnToward(cur: number, target: number, f: number): number {
-  let d = target - cur;
-  while (d > Math.PI) d -= Math.PI * 2;
-  while (d < -Math.PI) d += Math.PI * 2;
-  return cur + d * f;
 }
 
 function shuffle<T>(arr: T[]): T[] {
