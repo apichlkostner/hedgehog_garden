@@ -28,6 +28,7 @@ npm run sim:csv    # the same seasons night by night, as CSV files for plotting
 - **Ponds** are a trap until you add a **ramp**. A hedgehog that falls in is lifted out by a drone,
   which costs coins, and spends a month at the rescue centre. If it is a mother, the drone also
   searches the houses for her hoglets.
+- **Cats** from the neighbourhood drop in now and then, by day and by night. They only look around.
 - **Season:** April–November, 3 nights per month. By the end of November adults need
   **800 g** to hibernate, young born this year **500 g**. Lighter ones go to a rescue centre.
 - **Weight:** what a hedgehog eats, minus what the night costs. Cold nights cost more; the temperature
@@ -69,6 +70,7 @@ that is the same on every load. Your saved gardens are not touched.
 | `http://localhost:5173/?demo&night=0.4` | The same garden at 40 % of the night, paused |
 | `http://localhost:5173/?demo&seed=7` | Another variation (also works with `night`) |
 | `http://localhost:5173/?demo&steep` | The pond without its ramp (also works with `night` and `seed`) |
+| `http://localhost:5173/?demo&cat` | Four cats, one of each coat (also works with `night`) |
 | `http://localhost:5173/?demo&family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets (also works with `night` and `seed`). With `&night=0.2` the family is out foraging |
 
 ## Debug view
@@ -81,6 +83,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 | `D` | Shows or hides the debug view |
 | `P` | Pauses the night and plays on |
 | `N` | Pauses, then runs a single step (1/20 s) each time. Hold it for slow motion |
+| `C` | Calls a cat, unless one is there already (also by day) |
 
 - **Lines** lead to where a hedgehog is going, with a dot at the goal. The word next to it is its state.
 - **Circles** around a mother show how far each of her hoglets may stray, in the hoglet's colour. A dashed circle
@@ -99,6 +102,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 | `src/pathfinding.ts` | A* on the tile grid |
 | `src/hedgehog.ts` | Persistent hedgehog records and names |
 | `src/night.ts` | Night simulation: insects and hedgehog AI (state machine) |
+| `src/guests.ts` | Animals that pass through the garden, such as the cat |
 | `src/game.ts` | Calendar, end-of-night results, litters, season end, reading old saves |
 | `src/saves.ts` | The saved gardens in `localStorage`, export and import |
 | `src/gardens-window.ts` | The window that lists the gardens |
@@ -109,6 +113,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 | `src/insects-art.ts` | How insects and butterflies look |
 | `src/drone-art.ts` | How the rescue drone looks |
 | `src/hedgehog-art.ts` | Sprites drawn in code once and cached (the hedgehog) |
+| `src/cat-art.ts` | How the cats look, cached in the same way |
 | `src/debug.ts` | The debug view of a night (dev server only) |
 | `src/family.ts` | Measures how a family moves, for the debug view and `npm run sim` |
 | `src/draw.ts` | Small drawing helpers shared by the files above |

@@ -119,6 +119,11 @@ export const de: Messages = {
     hasRamp: 'Dieser Teich hat schon eine Rampe.',
   },
 
+  guests: {
+    names: { cat: 'Katze' },
+    states: { walk: 'erkundet den Garten', sit: 'sitzt und schaut', leave: 'macht sich davon' },
+  },
+
   tooltip: {
     homeOf: (p) => `Zuhause von ${p.names}`,
     emptyNest: 'Leer: wartet auf Bewohner',

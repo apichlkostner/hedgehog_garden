@@ -2,6 +2,7 @@
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
 import { NIGHTS_PER_MONTH, averageTemperature, insectMultiplier, newGame } from './game';
 import { canPlace, holes, placeItem, placeRamp, removeItem } from './garden';
+import { type Guest, makeGuest } from './guests';
 import { newHedgehog } from './hedgehog';
 import { Night, STEP } from './night';
 import type { GameState, ItemType } from './types';
@@ -14,9 +15,11 @@ export interface Demo {
   steep: boolean;
   /** A mother with hoglets instead of visitors; she falls into the pond. See openDemo(). */
   family: boolean;
+  /** Cats of every coat in the garden. See demoGuests(). */
+  cat: boolean;
 }
 
-/** Reads `?demo&night=0.4&seed=7&steep&family` from the URL's query; null without `demo`. */
+/** Reads `?demo&night=0.4&seed=7&steep&family&cat` from the URL's query; null without `demo`. */
 export function readDemo(search: string): Demo | null {
   const params = new URLSearchParams(search);
   if (!params.has('demo')) return null;
@@ -24,7 +27,7 @@ export function readDemo(search: string): Demo | null {
   if (!Number.isInteger(seed)) throw new Error('demo: seed must be an integer');
   const night = readNumber(params, 'night');
   if (night !== null && !(night >= 0 && night < 1)) throw new Error('demo: night must be from 0 to below 1');
-  return { seed, night, steep: params.has('steep'), family: params.has('family') };
+  return { seed, night, steep: params.has('steep'), family: params.has('family'), cat: params.has('cat') };
 }
 
 /**
@@ -75,6 +78,18 @@ export function demoGame({ seed, steep, family }: Pick<Demo, 'seed' | 'steep' | 
     if (family) addFamily(game);
     return game;
   });
+}
+
+/** One cat of each coat, two walking and two sitting. The same on every load, and no effect on the night. */
+export function demoGuests(): Guest[] {
+  const walking = { state: 'walk', moving: true, stay: 30 } as const;
+  const sitting = { state: 'sit', timer: 5, stay: 30 } as const;
+  return [
+    makeGuest('cat', { coat: 0, x: 17.5, y: 7.5, facing: 0.3, path: [[18.5, 7.5]], ...walking }),
+    makeGuest('cat', { coat: 1, x: 4.5, y: 11.5, facing: -0.6, ...sitting }),
+    makeGuest('cat', { coat: 2, x: 26.5, y: 10.5, facing: 2.6, path: [[25.5, 10.5]], ...walking }),
+    makeGuest('cat', { coat: 3, x: 13.5, y: 16.5, facing: 0.8, ...sitting }),
+  ];
 }
 
 /** August, a mother with four hoglets in a house, and no way in for anyone else. */

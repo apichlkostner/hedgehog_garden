@@ -16,8 +16,8 @@ The code falls into three layers. Lower layers never import from higher ones.
 | Layer | Modules | Knows about |
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
-| **Simulation and rules** | `night.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, `debug.ts`, `hedgehog-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
+| **Simulation and rules** | `night.ts`, `guests.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
+| **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, `debug.ts`, `hedgehog-art.ts`, `cat-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
 (see *Verifying* in `CLAUDE.md`). The one exception is `saves.ts`,
@@ -33,7 +33,7 @@ flowchart TD
         about[about-window.ts<br/>contact and privacy]
         contact[contact.ts<br/>name, email]
         render[render.ts<br/>canvas drawing]
-        hogart[hedgehog-art.ts<br/>hedgehog pictures]
+        hogart[hedgehog-art.ts, cat-art.ts<br/>animal pictures]
         art[items-art.ts, insects-art.ts,<br/>drone-art.ts<br/>how things look]
         draw[draw.ts<br/>drawing helpers]
         i18n[i18n.ts<br/>language, tr]
@@ -41,6 +41,7 @@ flowchart TD
     end
     subgraph Simulation
         night[night.ts<br/>one night: insects, hedgehog AI]
+        guests[guests.ts<br/>animals passing through]
         game[game.ts<br/>calendar, end of night]
         saves[saves.ts<br/>saved gardens, files]
     end
@@ -53,13 +54,13 @@ flowchart TD
     end
     demo[demo.ts<br/>demo mode, development only]
 
-    main --> window & about & saves & render & i18n & game & night & garden & hog & msgs & demo
+    main --> window & about & saves & render & i18n & game & night & guests & garden & hog & msgs & demo
     window --> saves & i18n & game
     about --> contact & i18n
     lang --> contact
     saves --> game & garden
-    demo --> game & garden
-    render --> night & garden & hog & i18n & hogart & art & draw
+    demo --> game & guests & garden
+    render --> night & guests & garden & hog & i18n & hogart & art & draw
     hogart & art --> draw
     art --> garden
     art -. type only .-> night
@@ -68,6 +69,7 @@ flowchart TD
     game -. type only .-> night
     night --> garden & path & hog & msgs
     night -->|month| game
+    guests --> garden & path
     path --> garden
     garden --> types
     hog --> types
@@ -81,10 +83,11 @@ are drawn.
 | --- | --- |
 | `types.ts` | Shared data types: `Tile`, `Garden`, `TileDef`, `HedgehogRecord`, `LogEntry`, `GameState` |
 | `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items and pond ramps, and spatial queries (`findTiles`, `waterSpots`, `pondIsSafe`, `nestSites`, `attractiveness`, `insectCapacity`) |
-| `pathfinding.ts` | `findPath()`: A* on the tile grid |
+| `pathfinding.ts` | `findPath()`: A* on the tile grid; `turnToward()` |
 | `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs |
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
+| `guests.ts` | `Guests`: animals that come over the fence, look around and leave, by day and by night. Not saved, no effect on anything |
 | `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, `parseGame()` (reads a save and brings an old one up to date) |
 | `saves.ts` | The list of gardens and each garden in `localStorage`; `exportText()` and `parseImport()` for files |
 | `gardens-window.ts` | The window that lists the gardens. It knows the running game only through `GardensHost` |
@@ -92,6 +95,7 @@ are drawn.
 | `contact.ts` | Name and email of the person responsible, and the link to GitHub's privacy statement |
 | `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
 | `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and kept in offscreen canvases |
+| `cat-art.ts` | `drawCat()`: the cats, from pictures kept per coat and pose, by day and by night. A sitting cat's head is a separate picture, so that it can turn; looking around, blinking and the tail follow from the time |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
 | `drone-art.ts` | The rescue drone with its sling (`drawDrone()`) or basket (`drawBasketDrone()`), and its light |
@@ -100,7 +104,7 @@ are drawn.
 | `lang/*.ts` | One dictionary per language with every player-facing text |
 | `debug.ts` | Debug view, dev server only: draws goals, states and leashes over the night. `main.ts` hands it to the renderer |
 | `family.ts` | `measureFamily()`: the distances within a family, read by `debug.ts` and `npm run sim` |
-| `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep&family` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
+| `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep&family&cat` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
 | `main.ts` | Builds the side panel, handles input (mouse, pen and finger) and buttons, runs the main loop |
 
 ## State: records and actors
@@ -283,6 +287,13 @@ butterflies (by day, near flower beds) are decoration only: the simulation doesn
 them and nothing is saved. Their home tiles are picked when the layer is redrawn
 (`fliersNear()`); each frame their position and glow or wing beat are computed from the time.
 A bare lawn has none, so the view itself shows that habitat brings life.
+
+**Guests.** `Guests` in `guests.ts` lives as long as the open garden, not only for a night. `frame()` updates it
+in real time by day and together with `night.update()` at night, so a cat can stay from day into night. Each step gets
+the current garden, since the player may build in the cat's way: it then looks for another way, and if there is none
+it walks straight out. `drawGuest()` draws guests below the hedgehogs. The jump over the fence is only drawn: its height
+follows from the distance to the edge (`jumpHeight()`). At night a darker picture is laid over the normal one, as
+strongly as the night overlay covers the garden.
 
 **The rescue drone.** At a pond, the simulation only knows how long the flight takes. `drawRescue()` works out
 where the drone is from the hedgehog's state and timer, and draws it after all other hedgehogs, so

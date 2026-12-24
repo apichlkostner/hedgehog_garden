@@ -2,7 +2,7 @@
 import './style.css';
 import { aboutOpen, setupAbout } from './about-window';
 import { drawDebug } from './debug';
-import { demoGame, openDemo, withSeed } from './demo';
+import { demoGame, demoGuests, openDemo, withSeed } from './demo';
 import {
   ITEMS, type PlaceCheck, RAMP, canPlace, canPlaceRamp, isItem, parseKey, placeItem, placeRamp, removeItem, removeRamp,
   tileAt, tilesBetween,
@@ -11,11 +11,12 @@ import {
   type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, insectMultiplier,
 } from './game';
 import { gardensOpen, setupGardens } from './gardens-window';
+import { Guests } from './guests';
 import { ADULT_HIBERNATION_WEIGHT, MAX_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hibernationWeight, setNamePool } from './hedgehog';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
 import { type Actor, Night, STEP } from './night';
-import { type Hover, Renderer, describeTile } from './render';
+import { type Hover, Renderer, describeGuest, describeTile } from './render';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
 import type { GameState, ItemType, TilePos } from './types';
 
@@ -35,6 +36,9 @@ const demo = import.meta.env.DEV ? openDemo(location.search) : null;
 /** The garden being played, and its id in the list of saved ones. The demo has none. */
 let { id: gardenId, game } = demo ? { id: null, game: demoGame(demo) } : openCurrent();
 let night: Night | null = null;
+/** Animals passing through, by day and by night. Not saved. */
+let guests = new Guests();
+if (demo?.cat) guests.list = demoGuests();
 let tool: Tool = 'inspect';
 let speed = 1;
 /** Simulation time not yet stepped, in seconds (see frame()). */
@@ -378,7 +382,9 @@ function updateHover(): void {
 
   let html = describeTile(game, tx, ty, night);
   const hog = night ? actorAt(pointer.x, pointer.y) : null;
+  const guest = guests.at(pointer.x, pointer.y);
   if (hog) html = `<b>🦔 ${hog.rec.name}</b> (${hog.rec.weight} g)<br>${stateLabel(hog)}`;
+  else if (guest) html = describeGuest(guest);
   const problem = `<span style="color:var(--bad)">${reason}</span>`;
   if (fingerBuilds) html = problem;
   else if (reason) html += `<br>${problem}`;
@@ -509,6 +515,7 @@ $('fullBtn').addEventListener('click', () => {
 function playGarden(next: OpenGarden): void {
   ({ id: gardenId, game } = next);
   leaveNight();
+  guests = new Guests();
   $('modal').hidden = true;
   openReport = null;
   clearPointer();
@@ -535,7 +542,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Debugging on the dev server; the production build drops it. D shows or hides the debug view (?debug
-// starts with it), P pauses and plays on, N pauses and runs a single step of the simulation.
+// starts with it), P pauses and plays on, N pauses and runs a single step of the simulation, C calls a cat.
 if (import.meta.env.DEV) {
   const toggleDebug = () => { renderer.debug = renderer.debug ? null : drawDebug; };
   if (new URLSearchParams(location.search).has('debug')) toggleDebug();
@@ -545,6 +552,7 @@ if (import.meta.env.DEV) {
     const key = e.key.toLowerCase();
     if (key === 'd') toggleDebug();
     else if (key === 'p') frozen = !frozen;
+    else if (key === 'c') guests.call();
     else if (key === 'n' && night) {
       frozen = true;
       acc = STEP; // frame() runs it
@@ -589,6 +597,7 @@ function frame(now: number): void {
     let steps = 0;
     while (acc >= STEP && steps < 4000) {
       night.update(STEP);
+      guests.update(game.garden, STEP);
       acc -= STEP;
       steps++;
       if (night.done) break;
@@ -602,8 +611,15 @@ function frame(now: number): void {
       refreshSelected();
       updateHover();
     }
+  } else if (!night && !windowOpen()) {
+    guests.update(game.garden, dt);
+    uiTimer -= dt;
+    if (uiTimer <= 0) {
+      uiTimer = 0.25;
+      if (pointer) updateHover(); // a guest may walk under a mouse that stands still
+    }
   }
-  renderer.draw(game, night, hover, selected, frozen ? FROZEN_TIME : now / 1000);
+  renderer.draw(game, night, guests.list, hover, selected, frozen ? FROZEN_TIME : now / 1000);
   requestAnimationFrame(frame);
 }
 

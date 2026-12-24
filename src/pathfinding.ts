@@ -1,4 +1,4 @@
-// A* on the garden grid, 8-directional, no corner cutting.
+// A* on the garden grid, 8-directional, no corner cutting; and turning on the way.
 import { walkable, walkCost } from './garden';
 import type { Garden } from './types';
 
@@ -53,6 +53,14 @@ export function findPath(g: Garden, sx: number, sy: number, tx: number, ty: numb
   const path: [number, number][] = [];
   for (let c = goal; c !== start; c = came[c]) path.push([c % W, (c / W) | 0]);
   return path.reverse();
+}
+
+/** An angle moved towards another by the fraction `f`, the short way round. */
+export function turnToward(cur: number, target: number, f: number): number {
+  let d = target - cur;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return cur + d * f;
 }
 
 class MinHeap {

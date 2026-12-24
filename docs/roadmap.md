@@ -44,6 +44,9 @@ Undecided. No order, no promise.
   September and lose a little until November.
 - **Encounters.** Males competing at feeders, courtship. Interactions between actors in
   `night.ts`; the most work for the AI. (Dangers and illness are under *Next*.)
+- **More passing animals.** A blackbird or a squirrel by day, next to the cat in `guests.ts`.
+- **Cats at the feeder.** A cat eats portions at night, and hedgehogs freeze when it comes close. Belongs in
+  `night.ts` and changes the balance.
 - **Better sim statistics.** `npm run sim` reports averages only. Add how often a season
   goes badly, the spread between seeds, and later sweeps of one parameter over a range.
 
@@ -136,3 +139,5 @@ Undecided. No order, no promise.
   Below 300 g they get milk.
 - 2026-12-23: Debug view on the dev server (keys D, P and N): goals, states and leashes over the running night.
   `npm run sim` reports how closely families keep together.
+- 2026-12-24: Passing animals, starting with a cat: now and then, by day and by night, one jumps over the fence, looks
+  around, sits and leaves. Four coats. It has no effect on hedgehogs or food. `?demo&cat` shows them.

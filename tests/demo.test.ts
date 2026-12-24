@@ -1,8 +1,9 @@
 // Demo mode: reading the URL and building the same garden every time.
 import { describe, expect, it } from 'vitest';
-import { demoGame, openDemo, readDemo, withSeed } from '../src/demo';
+import { demoGame, demoGuests, openDemo, readDemo, withSeed } from '../src/demo';
 import { insectMultiplier } from '../src/game';
-import { ITEMS, pondIsSafe } from '../src/garden';
+import { ITEMS, pondIsSafe, tileAt } from '../src/garden';
+import { GUESTS } from '../src/guests';
 import { Night, STEP } from '../src/night';
 
 describe('readDemo', () => {
@@ -12,16 +13,20 @@ describe('readDemo', () => {
   });
 
   it('shows the day with seed 1 by default', () => {
-    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, family: false });
+    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, family: false, cat: false });
   });
 
   it('reads the night and the seed', () => {
-    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, family: false });
-    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, family: false });
+    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, family: false, cat: false });
+    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, family: false, cat: false });
   });
 
   it('reads the steep pond', () => {
-    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, family: false });
+    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, family: false, cat: false });
+  });
+
+  it('reads the cats', () => {
+    expect(readDemo('?demo&cat')!.cat).toBe(true);
   });
 
   it.each(['1', '-0.1', 'abc', ''])('rejects night=%s', (v) => {
@@ -50,6 +55,13 @@ describe('demoGame', () => {
     expect(pondIsSafe(demo(1).garden, 16, 10)).toBe(true);
     expect(pondIsSafe(demoGame({ seed: 1, steep: true, family: false }).garden, 16, 10)).toBe(false);
   });
+});
+
+it('has a cat of every coat, resting where cats rest', () => {
+  const { garden } = demoGame({ seed: 1, steep: false, family: false });
+  const cats = demoGuests();
+  expect(cats.map((c) => c.coat)).toEqual([...Array(GUESTS.cat.coats).keys()]);
+  for (const { x, y } of cats) expect(GUESTS.cat.restsOn).toContain(tileAt(garden, Math.floor(x), Math.floor(y))!.type);
 });
 
 describe('the family demo', () => {
