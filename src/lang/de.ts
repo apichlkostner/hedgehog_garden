@@ -132,6 +132,7 @@ export const de: Messages = {
       states: { arrive: 'kommt angeflogen', walk: 'hüpft umher', sit: 'lauscht nach Würmern', watch: 'passt auf', leave: 'fliegt davon' },
     },
   },
+  singing: 'singt',
 
   tooltip: {
     homeOf: (p) => `Zuhause von ${p.names}`,

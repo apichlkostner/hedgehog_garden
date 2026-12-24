@@ -27,6 +27,7 @@ npm run sim:csv    # the same seasons night by night, as CSV files for plotting
 - **Cats** from the neighbourhood drop in now and then, by day and by night. They only look around.
   Many are wary of hedgehogs: they stop, watch and go another way. Hedgehogs don't mind cats.
   **Blackbirds** hop over the lawn by day, and most of all after sunset and before sunrise, until a cat comes too close.
+  From April to July a male sings on a house or the fence at that time.
 - **Season:** April–November, 3 nights per month. By the end of November adults need
   **800 g** to hibernate, young born this year **500 g**. Lighter ones go to a rescue centre.
 - **Weight:** what a hedgehog eats, minus what the night costs. Cold nights cost more; the temperature

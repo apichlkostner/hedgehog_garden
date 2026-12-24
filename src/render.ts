@@ -2,7 +2,7 @@
 // layer for food, insects, hedgehogs, the night overlay and the cursor.
 import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDrone } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, key, parseKey, pondIsSafe, tileAt } from './garden';
-import type { Guest, GuestKind } from './guests';
+import { type Guest, type GuestKind, PHRASE_TIME } from './guests';
 import type { GameState, Garden, ItemType, Tile, TileType } from './types';
 import { MAX_WEIGHT } from './hedgehog';
 import { drawBlackbird } from './blackbird-art';
@@ -540,7 +540,7 @@ function drawGuest(ctx: Ctx, a: Guest, time: number, dark: number, pxScale: numb
   const look = GUEST_LOOKS[a.kind];
   const hopping = a.state === 'walk' && a.moving;
   const up = a.up + (hopping ? look.hop * Math.abs(Math.sin(time * 12)) : 0);
-  const resting = a.state === 'sit' || a.state === 'watch';
+  const resting = a.state === 'sit' || a.state === 'watch' || a.state === 'sing';
   const [rx, ry] = resting ? look.restShadow : look.shadow;
   ctx.save();
   ctx.translate(a.x * T, a.y * T);
@@ -556,12 +556,39 @@ function drawGuest(ctx: Ctx, a: Guest, time: number, dark: number, pxScale: numb
   ctx.scale(size, size);
   look.paint(ctx, a, time, dark, pxScale);
   ctx.restore();
+  if (a.phrase !== null) drawNotes(ctx, a.x * T, a.y * T, PHRASE_TIME - a.timer, a.phrase);
+}
+
+const NOTES = 4;
+const NOTE_EVERY = 0.45;
+const NOTE_LIFE = 0.95; // the last one is gone when the phrase ends
+
+/** Small notes rising from a singer. `elapsed` is how long it has been singing this phrase, in seconds. */
+function drawNotes(ctx: Ctx, x: number, y: number, elapsed: number, phrase: number): void {
+  ctx.save();
+  ctx.lineWidth = 0.9;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < NOTES; i++) {
+    const f = (elapsed - i * NOTE_EVERY) / NOTE_LIFE;
+    if (f <= 0 || f >= 1) continue;
+    const side = (i + phrase) % 2 ? 1 : -1;
+    const nx = x + side * (3 + f * 4) + Math.sin(f * 5 + i) * 1.2, ny = y - 9 - f * 13;
+    ctx.globalAlpha = Math.min(1, f * 6, (1 - f) * 2.5);
+    ctx.fillStyle = ctx.strokeStyle = '#fff3c4';
+    ellipse(ctx, nx, ny, 1.9, 1.4, -0.35);
+    ctx.beginPath();
+    ctx.moveTo(nx + 1.6, ny - 0.4);
+    ctx.lineTo(nx + 1.6, ny - 6);
+    if (i % 2) ctx.quadraticCurveTo(nx + 2.2, ny - 4.4, nx + 4, ny - 3.6); // a flag on every other one
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** The tooltip of a passing animal. */
 export function describeGuest(a: Guest): string {
   const m = tr().guests[a.kind];
-  return `<b>${GUEST_LOOKS[a.kind].icon} ${m.name}</b><br>${m.states[a.state]}`;
+  return `<b>${GUEST_LOOKS[a.kind].icon} ${m.name}</b><br>${a.state === 'sing' ? tr().singing : m.states[a.state]}`;
 }
 
 /** Short, human readable description of a tile, used in the tooltip. */

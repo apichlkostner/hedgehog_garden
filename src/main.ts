@@ -8,7 +8,7 @@ import {
   tileAt, tilesBetween,
 } from './garden';
 import {
-  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, insectMultiplier,
+  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, insectMultiplier, monthIndex,
 } from './game';
 import { gardensOpen, setupGardens } from './gardens-window';
 import { Guests } from './guests';
@@ -598,7 +598,7 @@ function frame(now: number): void {
     let steps = 0;
     while (acc >= STEP && steps < 4000) {
       night.update(STEP);
-      guests.update(game.garden, STEP, { phase: night.phase, hedgehogs: night.actors.filter(isOut) });
+      guests.update(game.garden, STEP, { phase: night.phase, month: monthIndex(game), hedgehogs: night.actors.filter(isOut) });
       acc -= STEP;
       steps++;
       if (night.done) break;

@@ -301,6 +301,10 @@ flight; `drawGuest()` moves the shadow away accordingly. Guests are drawn below 
 is laid over the normal one, as strongly as the night overlay covers the garden. Looking around, pecking, the tail and
 the wing beat follow from the time and are known only to the drawing code.
 
+**The singing blackbird.** In the twilight of the months in `GUESTS.blackbird.singsIn` (April to July) the next blackbird
+to come is a male singer, unless one is there. It flies to a house or the fence and sings in phrases with pauses
+(`Guest.phrase`), until its time is up, the twilight ends or a cat comes close. The notes above it follow `Guest.phrase`.
+
 **The rescue drone.** At a pond, the simulation only knows how long the flight takes. `drawRescue()` works out
 where the drone is from the hedgehog's state and timer, and draws it after all other hedgehogs, so
 that it flies above them: searchlight, ripples, hedgehog, drone with sling. The drone that searches

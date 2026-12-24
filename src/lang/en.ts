@@ -111,7 +111,9 @@ export const en = {
       name: 'Blackbird',
       states: { arrive: 'flying in', walk: 'hopping along', sit: 'listening for worms', watch: 'watching out', leave: 'flying away' },
     },
-  } satisfies Record<GuestKind, { name: string; states: Record<GuestState, string> }>,
+  } satisfies Record<GuestKind, { name: string; states: Record<Exclude<GuestState, 'sing'>, string> }>,
+  /** The state of a guest that sings. */
+  singing: 'singing',
 
   date,
   temperature: (p: { degrees: number }) => `🌡️ ${p.degrees} °C`,
