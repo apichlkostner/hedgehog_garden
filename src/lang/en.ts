@@ -100,11 +100,17 @@ export const en = {
 
   /** Animals that only pass through. */
   guests: {
-    names: { cat: 'Cat' } satisfies Record<GuestKind, string>,
-    states: {
-      walk: 'exploring the garden', sit: 'sitting and watching', leave: 'on its way out',
-    } satisfies Record<GuestState, string>,
-  },
+    cat: {
+      name: 'Cat',
+      states: {
+        arrive: 'coming over the fence', walk: 'exploring the garden', sit: 'sitting and watching', leave: 'on its way out',
+      },
+    },
+    blackbird: {
+      name: 'Blackbird',
+      states: { arrive: 'flying in', walk: 'hopping along', sit: 'listening for worms', leave: 'flying away' },
+    },
+  } satisfies Record<GuestKind, { name: string; states: Record<GuestState, string> }>,
 
   date,
   temperature: (p: { degrees: number }) => `🌡️ ${p.degrees} °C`,

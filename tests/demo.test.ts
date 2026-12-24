@@ -13,20 +13,20 @@ describe('readDemo', () => {
   });
 
   it('shows the day with seed 1 by default', () => {
-    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, family: false, cat: false });
+    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, family: false, guests: false });
   });
 
   it('reads the night and the seed', () => {
-    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, family: false, cat: false });
-    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, family: false, cat: false });
+    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, family: false, guests: false });
+    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, family: false, guests: false });
   });
 
   it('reads the steep pond', () => {
-    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, family: false, cat: false });
+    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, family: false, guests: false });
   });
 
-  it('reads the cats', () => {
-    expect(readDemo('?demo&cat')!.cat).toBe(true);
+  it('reads the passing animals', () => {
+    expect(readDemo('?demo&guests')!.guests).toBe(true);
   });
 
   it.each(['1', '-0.1', 'abc', ''])('rejects night=%s', (v) => {
@@ -57,11 +57,15 @@ describe('demoGame', () => {
   });
 });
 
-it('has a cat of every coat, resting where cats rest', () => {
+it('has a passing animal of every kind and coat, resting where it would rest', () => {
   const { garden } = demoGame({ seed: 1, steep: false, family: false });
-  const cats = demoGuests();
-  expect(cats.map((c) => c.coat)).toEqual([...Array(GUESTS.cat.coats).keys()]);
-  for (const { x, y } of cats) expect(GUESTS.cat.restsOn).toContain(tileAt(garden, Math.floor(x), Math.floor(y))!.type);
+  const all = demoGuests(false);
+  for (const [kind, { coats, restsOn }] of Object.entries(GUESTS)) {
+    const some = all.filter((a) => a.kind === kind);
+    expect(some.map((a) => a.coat)).toEqual([...Array(coats).keys()]);
+    for (const { x, y } of some) expect(restsOn).toContain(tileAt(garden, Math.floor(x), Math.floor(y))!.type);
+  }
+  expect(demoGuests(true).some((a) => GUESTS[a.kind].dayOnly)).toBe(false);
 });
 
 describe('the family demo', () => {

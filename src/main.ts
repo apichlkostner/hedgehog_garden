@@ -38,7 +38,7 @@ let { id: gardenId, game } = demo ? { id: null, game: demoGame(demo) } : openCur
 let night: Night | null = null;
 /** Animals passing through, by day and by night. Not saved. */
 let guests = new Guests();
-if (demo?.cat) guests.list = demoGuests();
+if (demo?.guests) guests.list = demoGuests(demo.night !== null);
 let tool: Tool = 'inspect';
 let speed = 1;
 /** Simulation time not yet stepped, in seconds (see frame()). */
@@ -542,7 +542,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Debugging on the dev server; the production build drops it. D shows or hides the debug view (?debug
-// starts with it), P pauses and plays on, N pauses and runs a single step of the simulation, C calls a cat.
+// starts with it), P pauses and plays on, N pauses and runs a single step of the simulation, C calls a cat, B a blackbird.
 if (import.meta.env.DEV) {
   const toggleDebug = () => { renderer.debug = renderer.debug ? null : drawDebug; };
   if (new URLSearchParams(location.search).has('debug')) toggleDebug();
@@ -552,7 +552,8 @@ if (import.meta.env.DEV) {
     const key = e.key.toLowerCase();
     if (key === 'd') toggleDebug();
     else if (key === 'p') frozen = !frozen;
-    else if (key === 'c') guests.call();
+    else if (key === 'c') guests.call('cat');
+    else if (key === 'b') guests.call('blackbird');
     else if (key === 'n' && night) {
       frozen = true;
       acc = STEP; // frame() runs it
@@ -597,7 +598,7 @@ function frame(now: number): void {
     let steps = 0;
     while (acc >= STEP && steps < 4000) {
       night.update(STEP);
-      guests.update(game.garden, STEP);
+      guests.update(game.garden, STEP, true);
       acc -= STEP;
       steps++;
       if (night.done) break;
@@ -612,7 +613,7 @@ function frame(now: number): void {
       updateHover();
     }
   } else if (!night && !windowOpen()) {
-    guests.update(game.garden, dt);
+    guests.update(game.garden, dt, false);
     uiTimer -= dt;
     if (uiTimer <= 0) {
       uiTimer = 0.25;

@@ -1,12 +1,12 @@
-// Animals that pass through the garden by day and by night: they come over the fence, walk about,
-// rest and leave again. They have no effect on hedgehogs, food or insects, and are never saved.
+// Animals that pass through the garden: they come over the fence or fly in, walk about, rest and leave
+// again, some only by day. They have no effect on hedgehogs, food or insects, and are never saved.
 // Unlike in night.ts, the garden may change around them at any time, so nothing about it is kept.
 import { isCorner, tileAt, walkCost, walkable } from './garden';
 import { findPath, turnToward } from './pathfinding';
 import type { Garden, TilePos, TileType } from './types';
 
-export type GuestKind = 'cat';
-export type GuestState = 'walk' | 'sit' | 'leave';
+export type GuestKind = 'cat' | 'blackbird';
+export type GuestState = 'arrive' | 'walk' | 'sit' | 'leave';
 
 export interface Guest {
   kind: GuestKind;
@@ -15,6 +15,8 @@ export interface Guest {
   /** In tiles, as for hedgehogs. Outside the garden while it comes and goes. */
   x: number;
   y: number;
+  /** Height above the ground: 0 on it, 1 right above the fence, or as high as it flies. */
+  up: number;
   facing: number;
   /** Points still to walk to, in tiles. */
   path: [number, number][];
@@ -24,7 +26,7 @@ export interface Guest {
   /** Seconds until it wants to leave. */
   stay: number;
   moving: boolean;
-  /** Found no way out, so it walks straight across everything. */
+  /** Goes straight across everything: it flies, or found no other way out. */
   direct: boolean;
 }
 
@@ -32,49 +34,85 @@ type Range = [min: number, max: number];
 
 interface GuestDef {
   coats: number;
+  /** Seconds until the first one comes, after opening the garden, and until the next, after one has left. */
+  firstWait: Range;
+  wait: Range;
+  /** Stays away at night, and leaves when it begins. */
+  dayOnly: boolean;
+  /** How fast it flies, in tiles per second. Null if it jumps over the fence instead. */
+  flies: number | null;
+  /** It flees from these. */
+  fears: GuestKind[];
   /** Tiles per second on the lawn. */
   speed: number;
   /** Seconds in the garden. */
   stay: Range;
   /** Seconds of one rest. */
   rest: Range;
+  /** How far away its next resting place is, in tiles. */
+  walk: Range;
   restsOn: TileType[];
 }
 
 export const GUESTS: Record<GuestKind, GuestDef> = {
-  cat: { coats: 4, speed: 1.6, stay: [50, 75], rest: [4, 10], restsOn: ['grass', 'flowers'] },
+  cat: {
+    coats: 4, firstWait: [60, 300], wait: [180, 300], dayOnly: false, flies: null, fears: [],
+    speed: 1.6, stay: [50, 75], rest: [4, 10], walk: [4, 12], restsOn: ['grass', 'flowers'],
+  },
+  blackbird: {
+    coats: 2, firstWait: [20, 90], wait: [60, 150], dayOnly: true, flies: 7, fears: ['cat'],
+    speed: 2.6, stay: [30, 60], rest: [1.5, 5], walk: [1, 3], restsOn: ['grass', 'leaves'], // it turns leaves over
+  },
 };
 
-/** Seconds without a guest: after opening the garden, and after the last one has left. */
-const FIRST_WAIT: Range = [60, 300];
-const NEXT_WAIT: Range = [180, 300];
-const WALK: Range = [4, 12];  // how far away the next resting place is, in tiles
+const KINDS = Object.keys(GUESTS) as GuestKind[];
 const TRIES = 6;              // resting places it looks at before it stays where it is
 const RETRY = 10;             // seconds until the next attempt if there is no way in
 const REACH = 1.1;            // how close to its centre one has to point, in tiles
+const FEAR = 4;               // tiles at which an animal flees from another
+const GLIDE = 4;              // tiles over which a bird comes down or climbs
+const OUTSIDE = 3;            // tiles beyond the edge at which a flying animal is out of sight
 
 const between = ([min, max]: Range): number => min + Math.random() * (max - min);
 const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
+const anyDirection = (): number => Math.random() * Math.PI * 2;
 const centre = (x: number, y: number): [number, number] => [x + 0.5, y + 0.5];
 
 export class Guests {
   list: Guest[] = [];
-  private wait = between(FIRST_WAIT);
+  /** Seconds until the next one of each kind; runs only while none is here and it may come. */
+  private wait = new Map<GuestKind, number>();
 
-  /** Lets the next guest come at once. For debugging. */
-  call(): void { this.wait = 0; }
+  constructor(private kinds: GuestKind[] = KINDS) {
+    for (const kind of kinds) this.wait.set(kind, between(GUESTS[kind].firstWait));
+  }
 
-  update(g: Garden, dt: number): void {
-    if (!this.list.length) {
-      this.wait -= dt;
-      if (this.wait > 0) return;
-      const guest = arrive(g);
-      if (guest) this.list.push(guest);
-      this.wait = guest ? between(NEXT_WAIT) : RETRY; // runs only while nobody is here
-      return;
-    }
-    for (const a of this.list) updateGuest(g, a, dt);
-    this.list = this.list.filter((a) => a.state !== 'leave' || a.path.length);
+  /** Lets the next guest of this kind come at once. For debugging. */
+  call(kind: GuestKind): void { this.wait.set(kind, 0); }
+
+  update(g: Garden, dt: number, night: boolean): void {
+    for (const a of this.list) updateGuest(g, a, dt, this.drivenAway(a, night));
+    this.list = this.list.filter((a) => a.state !== 'leave' || (a.path.length && !outOfSight(g, a)));
+    for (const kind of this.kinds) this.invite(g, kind, dt, night);
+  }
+
+  private invite(g: Garden, kind: GuestKind, dt: number, night: boolean): void {
+    const def = GUESTS[kind];
+    if ((night && def.dayOnly) || this.list.some((a) => a.kind === kind)) return;
+    const wait = this.wait.get(kind)! - dt;
+    this.wait.set(kind, wait);
+    if (wait > 0) return;
+    const guest = def.flies ? flyIn(g, kind) : jumpIn(g, kind);
+    if (guest) this.list.push(guest);
+    this.wait.set(kind, guest ? between(def.wait) : RETRY);
+  }
+
+  /** The direction in which something drives it away: an animal it fears, or the night. Null if it may stay. */
+  private drivenAway(a: Guest, night: boolean): number | null {
+    const { dayOnly, fears } = GUESTS[a.kind];
+    const enemy = this.list.find((o) => fears.includes(o.kind) && Math.hypot(o.x - a.x, o.y - a.y) < FEAR);
+    if (enemy) return Math.atan2(a.y - enemy.y, a.x - enemy.x);
+    return night && dayOnly ? anyDirection() : null;
   }
 
   /** The guest at this spot, in tiles. */
@@ -84,7 +122,7 @@ export class Guests {
 }
 
 /** How high it is on its way over the fence: 0 on the ground, 1 right above the fence. */
-export function jumpHeight(g: Garden, { x, y }: Guest): number {
+function jumpHeight(g: Garden, { x, y }: Guest): number {
   const fromEdge = Math.min(x, y, g.w - x, g.h - y); // the middle of the fence is at 0.5
   return Math.max(0, 1 - (fromEdge - 0.5) ** 2);
 }
@@ -106,37 +144,68 @@ function gates(g: Garden): Gate[] {
 export function makeGuest(kind: GuestKind, over: Partial<Guest> = {}): Guest {
   return {
     kind, coat: Math.floor(Math.random() * GUESTS[kind].coats),
-    x: 0, y: 0, facing: 0, path: [], state: 'walk', timer: 0, stay: between(GUESTS[kind].stay),
+    x: 0, y: 0, up: 0, facing: 0, path: [], state: 'arrive', timer: 0, stay: between(GUESTS[kind].stay),
     moving: false, direct: false, ...over,
   };
 }
 
 /** Null if there is no place to come in. */
-function arrive(g: Garden): Guest | null {
+function jumpIn(g: Garden, kind: GuestKind): Guest | null {
   const places = gates(g);
   if (!places.length) return null;
   const { inside, outside } = pick(places);
   const [x, y] = centre(outside.x, outside.y);
-  return makeGuest(pick(Object.keys(GUESTS) as GuestKind[]), {
+  return makeGuest(kind, {
     x, y, facing: Math.atan2(inside.y - outside.y, inside.x - outside.x), path: [centre(inside.x, inside.y)],
   });
 }
 
-const tileOf = (a: Guest): TilePos => ({ x: Math.floor(a.x), y: Math.floor(a.y) });
-
-function canRest(g: Garden, a: Guest, x: number, y: number): boolean {
-  const t = tileAt(g, x, y);
-  return !!t && GUESTS[a.kind].restsOn.includes(t.type);
+/** From any side, straight to a landing place. Null if there is none. */
+function flyIn(g: Garden, kind: GuestKind): Guest | null {
+  const to = pick(restingPlaces(g, kind));
+  if (!to) return null;
+  const [x, y] = centre(to.x, to.y);
+  const facing = anyDirection();
+  const from = wayOut(g, x, y, facing + Math.PI);
+  return makeGuest(kind, { x: from[0], y: from[1], up: 1, facing, path: [[x, y]], direct: true });
 }
 
-function updateGuest(g: Garden, a: Guest, dt: number): void {
+/** The point just out of sight in this direction. */
+function wayOut(g: Garden, x: number, y: number, angle: number): [number, number] {
+  const dx = Math.cos(angle), dy = Math.sin(angle);
+  const toEdge = (from: number, d: number, size: number): number =>
+    d > 0 ? (size + OUTSIDE - from) / d : d < 0 ? (-OUTSIDE - from) / d : Infinity;
+  const far = Math.min(toEdge(x, dx, g.w), toEdge(y, dy, g.h));
+  return [x + dx * far, y + dy * far];
+}
+
+/** All tiles where this kind rests. */
+function restingPlaces(g: Garden, kind: GuestKind): TilePos[] {
+  const places: TilePos[] = [];
+  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (canRest(g, kind, x, y)) places.push({ x, y });
+  return places;
+}
+
+const outOfSight = (g: Garden, { x, y }: Guest): boolean =>
+  Math.min(x, y, g.w - x, g.h - y) <= -OUTSIDE;
+
+const tileOf = (a: Guest): TilePos => ({ x: Math.floor(a.x), y: Math.floor(a.y) });
+
+function canRest(g: Garden, kind: GuestKind, x: number, y: number): boolean {
+  const t = tileAt(g, x, y);
+  return !!t && GUESTS[kind].restsOn.includes(t.type);
+}
+
+function updateGuest(g: Garden, a: Guest, dt: number, away: number | null): void {
   a.stay -= dt;
   a.moving = false;
+  if (away !== null && a.state !== 'leave') leave(g, a, away);
+  if (GUESTS[a.kind].flies && a.direct) { fly(g, a, dt); return; }
   if (a.state === 'sit') {
     a.timer -= dt;
     const { x, y } = tileOf(a);
     // It also gets up if something was built under it.
-    if (a.timer <= 0 || !canRest(g, a, x, y)) moveOn(g, a);
+    if (a.timer <= 0 || !canRest(g, a.kind, x, y)) moveOn(g, a);
     return;
   }
   if (a.path.length && !a.direct && blocked(g, a.path[0])) {
@@ -147,7 +216,7 @@ function updateGuest(g: Garden, a: Guest, dt: number): void {
   walk(g, a, dt);
   if (a.path.length || a.state === 'leave') return;
   const { x, y } = tileOf(a);
-  if (canRest(g, a, x, y)) sit(a);
+  if (canRest(g, a.kind, x, y)) sit(a);
   else moveOn(g, a);
 }
 
@@ -163,11 +232,37 @@ function walk(g: Garden, a: Guest, dt: number): void {
   const dx = px - a.x, dy = py - a.y;
   const d = Math.hypot(dx, dy);
   const { x, y } = tileOf(a);
-  const step = (GUESTS[a.kind].speed / walkCost(g, x, y)) * dt;
+  const { speed, flies } = GUESTS[a.kind];
+  const flying = flies !== null && a.direct;
+  const step = (flying ? flies : speed / walkCost(g, x, y)) * dt;
   if (d <= step) { a.x = px; a.y = py; a.path.shift(); }
   else { a.x += (dx / d) * step; a.y += (dy / d) * step; }
   if (d > 0.001) a.facing = turnToward(a.facing, Math.atan2(dy, dx), Math.min(1, dt * 8));
   a.moving = true;
+  if (flies === null) a.up = jumpHeight(g, a);
+}
+
+/** Flying in, down to the landing place, or away and up. */
+function fly(g: Garden, a: Guest, dt: number): void {
+  if (a.state === 'arrive') {
+    const [x, y] = a.path[0];
+    // Something was built where it wants to land.
+    if (!canRest(g, a.kind, Math.floor(x), Math.floor(y))) {
+      const to = pick(restingPlaces(g, a.kind));
+      if (!to) { leave(g, a); return; }
+      a.path = [centre(to.x, to.y)];
+    }
+  }
+  const before = { x: a.x, y: a.y };
+  walk(g, a, dt);
+  if (a.state === 'leave') {
+    a.up = Math.min(1, a.up + Math.hypot(a.x - before.x, a.y - before.y) / GLIDE);
+    return;
+  }
+  a.up = a.path.length ? Math.min(1, Math.hypot(a.path[0][0] - a.x, a.path[0][1] - a.y) / GLIDE) : 0;
+  if (a.path.length) return;
+  a.direct = false;
+  sit(a);
 }
 
 function sit(a: Guest): void {
@@ -182,11 +277,11 @@ function moveOn(g: Garden, a: Guest): void {
   const here = tileAt(g, x, y);
   // Its landing place was built over during the jump: it turns round.
   if (a.stay <= 0 || !here || here.type === 'fence') { leave(g, a); return; }
-  const places: TilePos[] = [];
-  for (let ty = 0; ty < g.h; ty++) for (let tx = 0; tx < g.w; tx++) {
-    const d = Math.hypot(tx - x, ty - y);
-    if (d >= WALK[0] && d <= WALK[1] && canRest(g, a, tx, ty)) places.push({ x: tx, y: ty });
-  }
+  const [near, far] = GUESTS[a.kind].walk;
+  const places = restingPlaces(g, a.kind).filter((p) => {
+    const d = Math.hypot(p.x - x, p.y - y);
+    return d >= near && d <= far;
+  });
   for (let i = 0; i < TRIES && places.length; i++) {
     const to = pick(places);
     const path = findPath(g, x, y, to.x, to.y);
@@ -196,18 +291,23 @@ function moveOn(g: Garden, a: Guest): void {
     return;
   }
   // Nowhere to go, such as in a corner closed off by ponds.
-  if (canRest(g, a, x, y)) sit(a);
+  if (canRest(g, a.kind, x, y)) sit(a);
   else leave(g, a);
 }
 
-/** Set off for the nearest place to jump over the fence. */
-function leave(g: Garden, a: Guest): void {
+/** Set off for the nearest place to jump over the fence, or fly off in the direction `away`. */
+function leave(g: Garden, a: Guest, away = anyDirection()): void {
   a.state = 'leave';
+  if (GUESTS[a.kind].flies) {
+    a.direct = true;
+    a.path = [wayOut(g, a.x, a.y, away)];
+    return;
+  }
   const { x, y } = tileOf(a);
   const here = tileAt(g, x, y);
   if (here && here.type !== 'fence') {
-    const away = ({ inside }: Gate): number => Math.hypot(inside.x - x, inside.y - y);
-    for (const { inside, outside } of gates(g).sort((p, q) => away(p) - away(q))) {
+    const distance = ({ inside }: Gate): number => Math.hypot(inside.x - x, inside.y - y);
+    for (const { inside, outside } of gates(g).sort((p, q) => distance(p) - distance(q))) {
       const path = findPath(g, x, y, inside.x, inside.y);
       if (!path) continue;
       a.path = [...path, [outside.x, outside.y]].map(([px, py]) => centre(px, py));

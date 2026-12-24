@@ -120,8 +120,16 @@ export const de: Messages = {
   },
 
   guests: {
-    names: { cat: 'Katze' },
-    states: { walk: 'erkundet den Garten', sit: 'sitzt und schaut', leave: 'macht sich davon' },
+    cat: {
+      name: 'Katze',
+      states: {
+        arrive: 'kommt über den Zaun', walk: 'erkundet den Garten', sit: 'sitzt und schaut', leave: 'macht sich davon',
+      },
+    },
+    blackbird: {
+      name: 'Amsel',
+      states: { arrive: 'kommt angeflogen', walk: 'hüpft umher', sit: 'lauscht nach Würmern', leave: 'fliegt davon' },
+    },
   },
 
   tooltip: {

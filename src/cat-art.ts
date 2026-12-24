@@ -2,6 +2,7 @@
 // kept, as in hedgehog-art.ts. Units are the garden's pixels (TILE = 24), the origin is the middle of its body.
 
 import { type Ctx, type Rgb, blob, ellipse, hair, mix, rng, shade } from './draw';
+import { type Looking, lookAngle, pose, stamp } from './guest-art';
 import type { Guest } from './guests';
 
 /** Side length of the square a cat sprite covers. */
@@ -10,15 +11,10 @@ const CAT_SPRITE = 64;
 const POSES = 5;
 /** Tail positions of a sitting cat; it moves slowly, so it needs more. */
 const TAIL_POSES = 13;
-/** Where the head of a sitting cat turns, how far (in radians), and how long it takes and rests, in seconds. */
+/** Where the head of a sitting cat turns. */
 const NECK = 7.5;
-const LOOK_ANGLE = 0.85;
-const LOOK_TIME = 1.9;
-const TURN_TIME = 0.45;
+const LOOKING: Looking = { angle: 0.85, every: 1.9, turn: 0.45 };
 const BLINK_EVERY = 3.7;
-const OVERSAMPLE = 2;
-/** Laid over the night picture, so that cats are calmer than the hedgehogs. */
-const NIGHT = 'rgba(14,22,52,0.42)';
 
 interface Coat {
   fur: Rgb;
@@ -42,79 +38,34 @@ const WHITE: Rgb = [238, 234, 224];
 /** What a picture shows. A sitting cat's head is a picture of its own, so that it can turn. */
 type Part = 'walk' | 'sit' | 'head' | 'headBlinking';
 
-const cache = new Map<string, HTMLCanvasElement>();
-let cacheScale = 0;
-
-/**
- * One picture. `step` runs from -1 to 1: the legs when walking, the tail when sitting. `pxScale` is the
- * number of screen pixels per garden pixel; a new value clears the cache.
- */
-function sprite(coat: number, part: Part, step: number, night: boolean, pxScale: number): HTMLCanvasElement {
-  if (pxScale !== cacheScale) {
-    cache.clear();
-    cacheScale = pxScale;
-  }
-  const poses = part === 'walk' ? POSES : TAIL_POSES;
-  const pose = Math.round(((step + 1) / 2) * (poses - 1));
-  const id = `${coat},${part},${pose},${night}`;
-  let canvas = cache.get(id);
-  if (!canvas) {
-    canvas = document.createElement('canvas');
-    canvas.width = canvas.height = Math.ceil(CAT_SPRITE * pxScale * OVERSAMPLE);
-    const ctx = canvas.getContext('2d')!;
-    const k = canvas.width / CAT_SPRITE;
-    ctx.setTransform(k, 0, 0, k, canvas.width / 2, canvas.height / 2);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    const c = COATS[coat], at = (pose / (poses - 1)) * 2 - 1;
-    if (part === 'walk') paintWalking(ctx, c, at);
-    else if (part === 'sit') paintSitting(ctx, c, at);
-    else paintHead(ctx, c, rng(0.37), part === 'headBlinking');
-    if (night) {
-      ctx.globalCompositeOperation = 'source-atop'; // only where the cat is
-      ctx.fillStyle = NIGHT;
-      ctx.fillRect(-CAT_SPRITE / 2, -CAT_SPRITE / 2, CAT_SPRITE, CAT_SPRITE);
-    }
-    cache.set(id, canvas);
-  }
-  return canvas;
-}
-
 /** Draws a cat at the origin. `dark` is 0 by day and 1 in the middle of the night. */
 export function drawCat(ctx: Ctx, a: Guest, time: number, dark: number, pxScale: number): void {
-  ctx.imageSmoothingQuality = 'high';
-  const stamp = (part: Part, step = 0): void => {
-    const draw = (night: boolean): void =>
-      ctx.drawImage(sprite(a.coat, part, step, night, pxScale), -CAT_SPRITE / 2, -CAT_SPRITE / 2, CAT_SPRITE, CAT_SPRITE);
-    if (dark < 1) draw(false);
-    if (dark <= 0) return;
-    ctx.globalAlpha = Math.min(1, dark); // the night picture fades in at dusk and out at dawn
-    draw(true);
-    ctx.globalAlpha = 1;
+  const c = COATS[a.coat];
+  // `step` runs from -1 to 1: the legs when walking, the tail when sitting.
+  const part = (name: Part, step = 0, poses = 1): void => {
+    const { n, at } = poses > 1 ? pose(step, poses) : { n: 0, at: 0 };
+    const paint = (to: Ctx): void => {
+      if (name === 'walk') paintWalking(to, c, at);
+      else if (name === 'sit') paintSitting(to, c, at);
+      else paintHead(to, c, rng(0.37), name === 'headBlinking');
+    };
+    stamp(ctx, { id: `cat,${a.coat},${name}${n}`, size: CAT_SPRITE, paint }, dark, pxScale);
   };
   if (a.state !== 'sit') {
-    stamp('walk', a.moving ? Math.sin(time * 9) : 0);
+    part('walk', a.moving ? Math.sin(time * 9) : 0, POSES);
     return;
   }
   const t = time + a.coat * 7.3; // cats of different coats don't move in step
   ctx.save();
   ctx.scale(1, 1 + 0.025 * Math.sin(t * 2.4)); // breathing
-  stamp('sit', Math.sin(t * 1.7) * (0.65 + 0.35 * Math.sin(t * 0.6)));
+  part('sit', Math.sin(t * 1.7) * (0.65 + 0.35 * Math.sin(t * 0.6)), TAIL_POSES);
   ctx.restore();
   ctx.save();
   ctx.translate(NECK, 0);
-  ctx.rotate(lookAngle(t));
+  ctx.rotate(lookAngle(t, LOOKING));
   ctx.translate(2, 0);
-  stamp(t % BLINK_EVERY < 0.18 ? 'headBlinking' : 'head');
+  part(t % BLINK_EVERY < 0.18 ? 'headBlinking' : 'head');
   ctx.restore();
-}
-
-/** Where a sitting cat looks: it turns its head quickly, then watches that spot for a while. */
-function lookAngle(t: number): number {
-  const n = Math.floor(t / LOOK_TIME);
-  const spot = (i: number): number => (rng((i * 0.618) % 1)() * 2 - 1) * LOOK_ANGLE;
-  const f = Math.min(1, (t - n * LOOK_TIME) / TURN_TIME);
-  return spot(n - 1) + (spot(n) - spot(n - 1)) * f * f * (3 - 2 * f);
 }
 
 // Bottom to top: what is painted later lies above.

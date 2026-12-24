@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newGame } from '../src/game';
 import { placeItem, tileAt, walkable } from '../src/garden';
-import { type Guest, Guests, jumpHeight, makeGuest } from '../src/guests';
+import { type Guest, Guests, makeGuest } from '../src/guests';
 import { stockGarden } from '../src/demo';
 import type { Garden } from '../src/types';
 import { seedRandom } from './helpers';
@@ -19,7 +19,7 @@ const typeUnder = (g: Garden, a: Guest) => tileAt(g, Math.floor(a.x), Math.floor
 function runUntil(guests: Guests, g: Garden, stop: () => boolean, max: number, each = () => {}): number {
   for (let t = 0; t < max; t += DT) {
     if (stop()) return t;
-    guests.update(g, DT);
+    guests.update(g, DT, false);
     each();
   }
   throw new Error(`nothing happened in ${max} s`);
@@ -27,7 +27,7 @@ function runUntil(guests: Guests, g: Garden, stop: () => boolean, max: number, e
 
 /** Guests with one cat standing at the centre of a tile. */
 function withCat(x: number, y: number, over: Partial<Guest> = {}): { guests: Guests; cat: Guest } {
-  const guests = new Guests();
+  const guests = new Guests(['cat']);
   const cat = makeGuest('cat', { x: x + 0.5, y: y + 0.5, state: 'sit', timer: 0, ...over });
   guests.list.push(cat);
   return { guests, cat };
@@ -39,7 +39,7 @@ describe('a visit', () => {
     const game = newGame();
     stockGarden(game);
     const g = game.garden;
-    const guests = new Guests();
+    const guests = new Guests(['cat']);
     const wait = runUntil(guests, g, () => guests.list.length > 0, 301);
     expect(wait).toBeGreaterThan(59);
     const [cat] = guests.list;
@@ -52,7 +52,7 @@ describe('a visit', () => {
       if (cat.state === 'sit') expect(['grass', 'flowers']).toContain(typeUnder(g, cat));
       if (cat.state === 'sit' && state !== 'sit') rests++;
       state = cat.state;
-      const up = jumpHeight(g, cat) > 0.9;
+      const up = cat.up > 0.9;
       if (up && !air) jumps++;
       air = up;
     });
@@ -67,9 +67,9 @@ describe('a visit', () => {
   });
 
   it('comes at once when called', () => {
-    const guests = new Guests();
-    guests.call();
-    guests.update(garden(), DT);
+    const guests = new Guests(['cat']);
+    guests.call('cat');
+    guests.update(garden(), DT, false);
     expect(guests.list).toHaveLength(1);
   });
 });
@@ -87,10 +87,10 @@ describe('building around it', () => {
   it('gets up when something is built under it', () => {
     const g = garden();
     const { guests, cat } = withCat(10, 10, { timer: 100 });
-    guests.update(g, DT);
+    guests.update(g, DT, false);
     expect(cat.state).toBe('sit');
     placeItem(g, 10, 10, 'pond');
-    guests.update(g, DT);
+    guests.update(g, DT, false);
     expect(cat.state).toBe('walk');
   });
 
@@ -106,10 +106,71 @@ describe('building around it', () => {
     for (let y = 9; y <= 11; y++) for (let x = 9; x <= 11; x++) if (x !== 10 || y !== 10) placeItem(g, x, y, 'pond');
     expect(walkable(g, 9, 10)).toBe(false);
     const { guests, cat } = withCat(10, 10, { stay: 20 });
-    guests.update(g, DT);
+    guests.update(g, DT, false);
     expect(cat.state).toBe('sit');
     runUntil(guests, g, () => !guests.list.length, 60);
     expect(cat.direct).toBe(true);
+  });
+});
+
+describe('a blackbird', () => {
+  const flyIn = (g: Garden): { guests: Guests; bird: Guest } => {
+    const guests = new Guests(['blackbird']);
+    guests.call('blackbird');
+    guests.update(g, DT, false);
+    return { guests, bird: guests.list[0] };
+  };
+
+  it.each([1, 2, 3, 4, 5])('flies in, hops about on the ground and flies away (seed %i)', (seed) => {
+    seedRandom(seed);
+    const game = newGame();
+    stockGarden(game);
+    const g = game.garden;
+    const { guests, bird } = flyIn(g);
+    expect(tileAt(g, Math.floor(bird.x), Math.floor(bird.y))).toBeNull();
+    let hops = 0, state = bird.state;
+    const visit = runUntil(guests, g, () => !guests.list.length, 120, () => {
+      if (bird.state === 'sit') expect(['grass', 'leaves']).toContain(typeUnder(g, bird));
+      if (bird.state === 'sit' || bird.state === 'walk') expect(bird.up).toBe(0);
+      if (bird.state === 'walk' && state !== 'walk') hops++;
+      state = bird.state;
+    });
+    expect(visit).toBeGreaterThan(30);
+    expect(hops).toBeGreaterThan(2);
+    expect(bird.up).toBe(1);
+  });
+
+  it('lands somewhere else when something is built on its landing place', () => {
+    const g = garden();
+    const { guests, bird } = flyIn(g);
+    const [x, y] = bird.path[0].map(Math.floor);
+    placeItem(g, x, y, 'pond');
+    runUntil(guests, g, () => bird.state === 'sit', 20);
+    expect(typeUnder(g, bird)).toBe('grass');
+  });
+
+  it('flies away from a cat that comes close, but not from one far away', () => {
+    const g = garden();
+    const { guests, cat } = withCat(20, 10, { timer: 100 });
+    const bird = makeGuest('blackbird', { x: 10.5, y: 10.5, state: 'sit', timer: 100 });
+    guests.list.push(bird);
+    guests.update(g, DT, false);
+    expect(bird.state).toBe('sit');
+    cat.x = 13.5;
+    guests.update(g, DT, false);
+    expect(bird.state).toBe('leave');
+    expect(bird.path[0][0]).toBeLessThan(0); // the cat is on its right
+    expect(cat.state).toBe('sit');
+  });
+
+  it('stays away at night, and leaves when it begins', () => {
+    const g = garden();
+    const { guests, bird } = flyIn(g);
+    runUntil(guests, g, () => bird.state === 'sit', 20);
+    guests.update(g, DT, true);
+    expect(bird.state).toBe('leave');
+    for (let t = 0; t < 400; t += DT) guests.update(g, DT, true);
+    expect(guests.list).toEqual([]);
   });
 });
 
