@@ -535,7 +535,8 @@ function drawGuest(ctx: Ctx, a: Guest, time: number, dark: number, pxScale: numb
   const look = GUEST_LOOKS[a.kind];
   const hopping = a.state === 'walk' && a.moving;
   const up = a.up + (hopping ? look.hop * Math.abs(Math.sin(time * 12)) : 0);
-  const [rx, ry] = a.state === 'sit' ? look.restShadow : look.shadow;
+  const resting = a.state === 'sit' || a.state === 'watch';
+  const [rx, ry] = resting ? look.restShadow : look.shadow;
   ctx.save();
   ctx.translate(a.x * T, a.y * T);
   ctx.fillStyle = `rgba(0,0,0,${0.3 - up * 0.12})`;
@@ -543,7 +544,7 @@ function drawGuest(ctx: Ctx, a: Guest, time: number, dark: number, pxScale: numb
   ctx.translate((2 + up * look.lift) * LIGHT[0], (2 + up * look.lift) * LIGHT[1]); // away from the light, whatever way it faces
   ctx.rotate(a.facing);
   ctx.scale(look.size, look.size);
-  ellipse(ctx, a.state === 'sit' ? -1 : 1, 0, rx, ry);
+  ellipse(ctx, resting ? -1 : 1, 0, rx, ry);
   ctx.restore();
   ctx.rotate(a.facing);
   const size = look.size * (1 + up * look.grow);

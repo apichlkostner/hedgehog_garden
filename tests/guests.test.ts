@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newGame } from '../src/game';
 import { placeItem, tileAt, walkable } from '../src/garden';
 import { type Guest, Guests, makeGuest } from '../src/guests';
-import { stockGarden } from '../src/demo';
+import { demoGame, mulberry32, stockGarden, withSeed } from '../src/demo';
+import { Night, STEP, isOut } from '../src/night';
 import type { Garden } from '../src/types';
 import { seedRandom } from './helpers';
 
@@ -19,7 +20,7 @@ const typeUnder = (g: Garden, a: Guest) => tileAt(g, Math.floor(a.x), Math.floor
 function runUntil(guests: Guests, g: Garden, stop: () => boolean, max: number, each = () => {}): number {
   for (let t = 0; t < max; t += DT) {
     if (stop()) return t;
-    guests.update(g, DT, false);
+    guests.update(g, DT, null);
     each();
   }
   throw new Error(`nothing happened in ${max} s`);
@@ -69,7 +70,7 @@ describe('a visit', () => {
   it('comes at once when called', () => {
     const guests = new Guests(['cat']);
     guests.call('cat');
-    guests.update(garden(), DT, false);
+    guests.update(garden(), DT, null);
     expect(guests.list).toHaveLength(1);
   });
 });
@@ -87,10 +88,10 @@ describe('building around it', () => {
   it('gets up when something is built under it', () => {
     const g = garden();
     const { guests, cat } = withCat(10, 10, { timer: 100 });
-    guests.update(g, DT, false);
+    guests.update(g, DT, null);
     expect(cat.state).toBe('sit');
     placeItem(g, 10, 10, 'pond');
-    guests.update(g, DT, false);
+    guests.update(g, DT, null);
     expect(cat.state).toBe('walk');
   });
 
@@ -106,10 +107,76 @@ describe('building around it', () => {
     for (let y = 9; y <= 11; y++) for (let x = 9; x <= 11; x++) if (x !== 10 || y !== 10) placeItem(g, x, y, 'pond');
     expect(walkable(g, 9, 10)).toBe(false);
     const { guests, cat } = withCat(10, 10, { stay: 20 });
-    guests.update(g, DT, false);
+    guests.update(g, DT, null);
     expect(cat.state).toBe('sit');
     runUntil(guests, g, () => !guests.list.length, 60);
     expect(cat.direct).toBe(true);
+  });
+});
+
+describe('a cat and hedgehogs', () => {
+  it('stops and watches when it is shy, then goes away from the hedgehog', () => {
+    const g = garden();
+    const { guests, cat } = withCat(15, 10, { timer: 100, shy: 3 });
+    const hedgehog = { x: 21.5, y: 10.5 };
+    guests.update(g, DT, [hedgehog]);
+    expect(cat.state).toBe('sit');
+    hedgehog.x = 17.5;
+    guests.update(g, DT, [hedgehog]);
+    expect(cat.state).toBe('watch');
+    for (let t = 0; t < 1; t += DT) guests.update(g, DT, [hedgehog]);
+    expect(Math.cos(cat.facing)).toBeGreaterThan(0.95); // looks at it
+    for (let t = 0; cat.state !== 'sit'; t += DT) {
+      if (t > 30) throw new Error('it never sat down');
+      guests.update(g, DT, [hedgehog]);
+      expect(Math.hypot(cat.x - hedgehog.x, cat.y - hedgehog.y)).toBeGreaterThan(1);
+    }
+    expect(Math.hypot(cat.x - hedgehog.x, cat.y - hedgehog.y)).toBeGreaterThan(3);
+  });
+
+  it('does not care when it is bold', () => {
+    const g = garden();
+    const { guests, cat } = withCat(15, 10, { timer: 100, shy: 0 });
+    guests.update(g, DT, [{ x: 16.2, y: 10.5 }]);
+    expect(cat.state).toBe('sit');
+  });
+
+  it('goes on when the hedgehogs are gone in the morning', () => {
+    const g = garden();
+    const { guests, cat } = withCat(15, 10, { state: 'watch', timer: 2, shy: 3 });
+    guests.update(g, DT, null);
+    expect(cat.state).toBe('walk');
+  });
+
+  it('keeps its distance from the hedgehogs of a real night, and does not change that night', () => {
+    const play = (shy: number | null) => {
+      const game = demoGame({ seed: 1, steep: false, family: false });
+      let near = 0, sum = 0;
+      const seen: number[] = [];
+      withSeed(1, () => {
+        const night = new Night(game);
+        const guests = new Guests([]);
+        const cat = makeGuest('cat', { x: 15.5, y: 8.5, state: 'sit', stay: 1000, shy: shy ?? 0 });
+        if (shy !== null) guests.list.push(cat);
+        for (let i = 0; !night.done; i++) {
+          night.update(STEP);
+          const out = night.actors.filter(isOut);
+          const simulation = Math.random;
+          Math.random = other; // the cat must not use up the night's random numbers
+          guests.update(game.garden, STEP, out);
+          Math.random = simulation;
+          sum++;
+          if (out.some((h) => Math.hypot(h.x - cat.x, h.y - cat.y) < 1.5)) near++;
+        }
+        seen.push(...night.actors.flatMap((a) => [a.x, a.y, a.ate]));
+      });
+      return { near: near / sum, seen };
+    };
+    const other = mulberry32(5);
+    const none = play(null), bold = play(0), shy = play(3.5);
+    expect(bold.seen).toEqual(none.seen);
+    expect(shy.seen).toEqual(none.seen);
+    expect(shy.near).toBeLessThan(0.05);
   });
 });
 
@@ -117,7 +184,7 @@ describe('a blackbird', () => {
   const flyIn = (g: Garden): { guests: Guests; bird: Guest } => {
     const guests = new Guests(['blackbird']);
     guests.call('blackbird');
-    guests.update(g, DT, false);
+    guests.update(g, DT, null);
     return { guests, bird: guests.list[0] };
   };
 
@@ -154,10 +221,10 @@ describe('a blackbird', () => {
     const { guests, cat } = withCat(20, 10, { timer: 100 });
     const bird = makeGuest('blackbird', { x: 10.5, y: 10.5, state: 'sit', timer: 100 });
     guests.list.push(bird);
-    guests.update(g, DT, false);
+    guests.update(g, DT, null);
     expect(bird.state).toBe('sit');
     cat.x = 13.5;
-    guests.update(g, DT, false);
+    guests.update(g, DT, null);
     expect(bird.state).toBe('leave');
     expect(bird.path[0][0]).toBeLessThan(0); // the cat is on its right
     expect(cat.state).toBe('sit');
@@ -167,9 +234,9 @@ describe('a blackbird', () => {
     const g = garden();
     const { guests, bird } = flyIn(g);
     runUntil(guests, g, () => bird.state === 'sit', 20);
-    guests.update(g, DT, true);
+    guests.update(g, DT, []);
     expect(bird.state).toBe('leave');
-    for (let t = 0; t < 400; t += DT) guests.update(g, DT, true);
+    for (let t = 0; t < 400; t += DT) guests.update(g, DT, []);
     expect(guests.list).toEqual([]);
   });
 });

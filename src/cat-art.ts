@@ -51,18 +51,20 @@ export function drawCat(ctx: Ctx, a: Guest, time: number, dark: number, pxScale:
     };
     stamp(ctx, { id: `cat,${a.coat},${name}${n}`, size: CAT_SPRITE, paint }, dark, pxScale);
   };
-  if (a.state !== 'sit') {
+  const watching = a.state === 'watch';
+  if (a.state !== 'sit' && !watching) {
     part('walk', a.moving ? Math.sin(time * 9) : 0, POSES);
     return;
   }
   const t = time + a.coat * 7.3; // cats of different coats don't move in step
   ctx.save();
   ctx.scale(1, 1 + 0.025 * Math.sin(t * 2.4)); // breathing
-  part('sit', Math.sin(t * 1.7) * (0.65 + 0.35 * Math.sin(t * 0.6)), TAIL_POSES);
+  // Watching a hedgehog, it stares at it and lashes its tail.
+  part('sit', watching ? Math.sin(t * 7) : Math.sin(t * 1.7) * (0.65 + 0.35 * Math.sin(t * 0.6)), TAIL_POSES);
   ctx.restore();
   ctx.save();
   ctx.translate(NECK, 0);
-  ctx.rotate(lookAngle(t, LOOKING));
+  if (!watching) ctx.rotate(lookAngle(t, LOOKING));
   ctx.translate(2, 0);
   part(t % BLINK_EVERY < 0.18 ? 'headBlinking' : 'head');
   ctx.restore();

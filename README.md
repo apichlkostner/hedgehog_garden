@@ -29,6 +29,7 @@ npm run sim:csv    # the same seasons night by night, as CSV files for plotting
   which costs coins, and spends a month at the rescue centre. If it is a mother, the drone also
   searches the houses for her hoglets.
 - **Cats** from the neighbourhood drop in now and then, by day and by night. They only look around.
+  Many are wary of hedgehogs: they stop, watch and go another way. Hedgehogs don't mind cats.
   By day **blackbirds** hop over the lawn, until a cat comes too close.
 - **Season:** April–November, 3 nights per month. By the end of November adults need
   **800 g** to hibernate, young born this year **500 g**. Lighter ones go to a rescue centre.

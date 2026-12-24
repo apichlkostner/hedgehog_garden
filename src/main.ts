@@ -15,7 +15,7 @@ import { Guests } from './guests';
 import { ADULT_HIBERNATION_WEIGHT, MAX_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hibernationWeight, setNamePool } from './hedgehog';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
-import { type Actor, Night, STEP } from './night';
+import { type Actor, Night, STEP, isOut } from './night';
 import { type Hover, Renderer, describeGuest, describeTile } from './render';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
 import type { GameState, ItemType, TilePos } from './types';
@@ -598,7 +598,7 @@ function frame(now: number): void {
     let steps = 0;
     while (acc >= STEP && steps < 4000) {
       night.update(STEP);
-      guests.update(game.garden, STEP, true);
+      guests.update(game.garden, STEP, night.actors.filter(isOut));
       acc -= STEP;
       steps++;
       if (night.done) break;
@@ -613,7 +613,7 @@ function frame(now: number): void {
       updateHover();
     }
   } else if (!night && !windowOpen()) {
-    guests.update(game.garden, dt, false);
+    guests.update(game.garden, dt, null);
     uiTimer -= dt;
     if (uiTimer <= 0) {
       uiTimer = 0.25;

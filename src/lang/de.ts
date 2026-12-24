@@ -123,12 +123,13 @@ export const de: Messages = {
     cat: {
       name: 'Katze',
       states: {
-        arrive: 'kommt über den Zaun', walk: 'erkundet den Garten', sit: 'sitzt und schaut', leave: 'macht sich davon',
+        arrive: 'kommt über den Zaun', walk: 'erkundet den Garten', sit: 'sitzt und schaut',
+        watch: 'traut dem Igel nicht', leave: 'macht sich davon',
       },
     },
     blackbird: {
       name: 'Amsel',
-      states: { arrive: 'kommt angeflogen', walk: 'hüpft umher', sit: 'lauscht nach Würmern', leave: 'fliegt davon' },
+      states: { arrive: 'kommt angeflogen', walk: 'hüpft umher', sit: 'lauscht nach Würmern', watch: 'passt auf', leave: 'fliegt davon' },
     },
   },
 

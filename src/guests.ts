@@ -6,7 +6,10 @@ import { findPath, turnToward } from './pathfinding';
 import type { Garden, TilePos, TileType } from './types';
 
 export type GuestKind = 'cat' | 'blackbird';
-export type GuestState = 'arrive' | 'walk' | 'sit' | 'leave';
+export type GuestState = 'arrive' | 'walk' | 'sit' | 'watch' | 'leave';
+
+/** A spot in the garden, in tiles, as a float. */
+export interface Spot { x: number; y: number }
 
 export interface Guest {
   kind: GuestKind;
@@ -21,7 +24,11 @@ export interface Guest {
   /** Points still to walk to, in tiles. */
   path: [number, number][];
   state: GuestState;
-  /** Seconds until it gets up again. */
+  /** How close a hedgehog may come, in tiles, before it stops and then goes elsewhere. 0 if it doesn't care. */
+  shy: number;
+  /** Seconds in which it doesn't stop for hedgehogs, so that it gets away from the last one. */
+  hurry: number;
+  /** Seconds until it gets up again, or has watched long enough. */
   timer: number;
   /** Seconds until it wants to leave. */
   stay: number;
@@ -43,6 +50,8 @@ interface GuestDef {
   flies: number | null;
   /** It flees from these. */
   fears: GuestKind[];
+  /** How many of them are shy of hedgehogs (0 to 1), and from which distance. */
+  shy: { share: number; from: Range };
   /** Tiles per second on the lawn. */
   speed: number;
   /** Seconds in the garden. */
@@ -57,10 +66,12 @@ interface GuestDef {
 export const GUESTS: Record<GuestKind, GuestDef> = {
   cat: {
     coats: 4, firstWait: [60, 300], wait: [180, 300], dayOnly: false, flies: null, fears: [],
+    shy: { share: 0.6, from: [2.5, 4.5] },
     speed: 1.6, stay: [50, 75], rest: [4, 10], walk: [4, 12], restsOn: ['grass', 'flowers'],
   },
   blackbird: {
     coats: 2, firstWait: [20, 90], wait: [60, 150], dayOnly: true, flies: 7, fears: ['cat'],
+    shy: { share: 0, from: [0, 0] }, // it is gone before they come out
     speed: 2.6, stay: [30, 60], rest: [1.5, 5], walk: [1, 3], restsOn: ['grass', 'leaves'], // it turns leaves over
   },
 };
@@ -69,6 +80,9 @@ const KINDS = Object.keys(GUESTS) as GuestKind[];
 const TRIES = 6;              // resting places it looks at before it stays where it is
 const RETRY = 10;             // seconds until the next attempt if there is no way in
 const REACH = 1.1;            // how close to its centre one has to point, in tiles
+const WATCH: Range = [1.5, 3]; // seconds a shy animal watches a hedgehog before it goes elsewhere
+const HURRY = 3;              // seconds it then keeps going
+const TOO_CLOSE = 1.4;        // tiles at which it doesn't stop to watch any longer
 const FEAR = 4;               // tiles at which an animal flees from another
 const GLIDE = 4;              // tiles over which a bird comes down or climbs
 const OUTSIDE = 3;            // tiles beyond the edge at which a flying animal is out of sight
@@ -90,8 +104,10 @@ export class Guests {
   /** Lets the next guest of this kind come at once. For debugging. */
   call(kind: GuestKind): void { this.wait.set(kind, 0); }
 
-  update(g: Garden, dt: number, night: boolean): void {
-    for (const a of this.list) updateGuest(g, a, dt, this.drivenAway(a, night));
+  /** `hedgehogs` are those out in the garden at night, and null by day. They are only looked at. */
+  update(g: Garden, dt: number, hedgehogs: readonly Spot[] | null): void {
+    const night = hedgehogs !== null;
+    for (const a of this.list) updateGuest(g, a, dt, this.drivenAway(a, night), hedgehogs ?? []);
     this.list = this.list.filter((a) => a.state !== 'leave' || (a.path.length && !outOfSight(g, a)));
     for (const kind of this.kinds) this.invite(g, kind, dt, night);
   }
@@ -142,9 +158,10 @@ function gates(g: Garden): Gate[] {
 }
 
 export function makeGuest(kind: GuestKind, over: Partial<Guest> = {}): Guest {
+  const { share, from } = GUESTS[kind].shy;
   return {
     kind, coat: Math.floor(Math.random() * GUESTS[kind].coats),
-    x: 0, y: 0, up: 0, facing: 0, path: [], state: 'arrive', timer: 0, stay: between(GUESTS[kind].stay),
+    x: 0, y: 0, up: 0, facing: 0, path: [], state: 'arrive', shy: Math.random() < share ? between(from) : 0, hurry: 0, timer: 0, stay: between(GUESTS[kind].stay),
     moving: false, direct: false, ...over,
   };
 }
@@ -196,28 +213,53 @@ function canRest(g: Garden, kind: GuestKind, x: number, y: number): boolean {
   return !!t && GUESTS[kind].restsOn.includes(t.type);
 }
 
-function updateGuest(g: Garden, a: Guest, dt: number, away: number | null): void {
+function updateGuest(g: Garden, a: Guest, dt: number, away: number | null, hedgehogs: readonly Spot[]): void {
   a.stay -= dt;
+  a.hurry -= dt;
   a.moving = false;
   if (away !== null && a.state !== 'leave') leave(g, a, away);
   if (GUESTS[a.kind].flies && a.direct) { fly(g, a, dt); return; }
+  if (a.state === 'watch') { watch(g, a, dt, hedgehogs); return; }
+  if (a.shy && a.hurry <= 0 && (a.state === 'walk' || a.state === 'sit') && clearance(a, hedgehogs) < a.shy) {
+    a.state = 'watch';
+    a.path = [];
+    a.timer = between(WATCH);
+    return;
+  }
   if (a.state === 'sit') {
     a.timer -= dt;
     const { x, y } = tileOf(a);
     // It also gets up if something was built under it.
-    if (a.timer <= 0 || !canRest(g, a.kind, x, y)) moveOn(g, a);
+    if (a.timer <= 0 || !canRest(g, a.kind, x, y)) moveOn(g, a, hedgehogs);
     return;
   }
   if (a.path.length && !a.direct && blocked(g, a.path[0])) {
     if (a.state === 'leave') leave(g, a);
-    else moveOn(g, a);
+    else moveOn(g, a, hedgehogs);
     return;
   }
   walk(g, a, dt);
   if (a.path.length || a.state === 'leave') return;
   const { x, y } = tileOf(a);
   if (canRest(g, a.kind, x, y)) sit(a);
-  else moveOn(g, a);
+  else moveOn(g, a, hedgehogs);
+}
+
+/** Its distance to the nearest hedgehog. */
+const clearance = (from: Spot, hedgehogs: readonly Spot[]): number =>
+  Math.min(...hedgehogs.map((h) => Math.hypot(h.x - from.x, h.y - from.y)));
+
+/** Keep an eye on the nearest hedgehog, then go elsewhere: at once if it comes too close or has walked off. */
+function watch(g: Garden, a: Guest, dt: number, hedgehogs: readonly Spot[]): void {
+  a.timer -= dt;
+  const distance = clearance(a, hedgehogs);
+  if (a.timer <= 0 || distance < TOO_CLOSE || distance > a.shy + 1) {
+    a.hurry = HURRY;
+    moveOn(g, a, hedgehogs);
+    return;
+  }
+  const h = hedgehogs.find((o) => clearance(a, [o]) === distance)!;
+  a.facing = turnToward(a.facing, Math.atan2(h.y - a.y, h.x - a.x), Math.min(1, dt * 5));
 }
 
 /** Something was built in its way. The fence doesn't count: it is only on the path to be jumped. */
@@ -272,7 +314,7 @@ function sit(a: Guest): void {
 }
 
 /** Walk to the next resting place, or leave if it is time. */
-function moveOn(g: Garden, a: Guest): void {
+function moveOn(g: Garden, a: Guest, hedgehogs: readonly Spot[]): void {
   const { x, y } = tileOf(a);
   const here = tileAt(g, x, y);
   // Its landing place was built over during the jump: it turns round.
@@ -280,17 +322,25 @@ function moveOn(g: Garden, a: Guest): void {
   const [near, far] = GUESTS[a.kind].walk;
   const places = restingPlaces(g, a.kind).filter((p) => {
     const d = Math.hypot(p.x - x, p.y - y);
-    return d >= near && d <= far;
+    return d >= near && d <= far && (!a.shy || clearance({ x: p.x + 0.5, y: p.y + 0.5 }, hedgehogs) > a.shy + 1);
   });
+  let best: [number, number][] | null = null, bestClearance = -Infinity;
   for (let i = 0; i < TRIES && places.length; i++) {
     const to = pick(places);
     const path = findPath(g, x, y, to.x, to.y);
     if (!path) continue;
+    const points = path.map(([px, py]) => centre(px, py));
+    // A shy one compares several ways and takes the one that keeps furthest away from hedgehogs.
+    const room = a.shy ? Math.min(...points.map(([px, py]) => clearance({ x: px, y: py }, hedgehogs))) : 0;
+    if (room > bestClearance) { best = points; bestClearance = room; }
+    if (!a.shy) break;
+  }
+  if (best) {
     a.state = 'walk';
-    a.path = path.map(([px, py]) => centre(px, py));
+    a.path = best;
     return;
   }
-  // Nowhere to go, such as in a corner closed off by ponds.
+  // Nowhere to go, such as in a corner closed off by ponds, or with hedgehogs everywhere.
   if (canRest(g, a.kind, x, y)) sit(a);
   else leave(g, a);
 }

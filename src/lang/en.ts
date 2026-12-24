@@ -103,12 +103,13 @@ export const en = {
     cat: {
       name: 'Cat',
       states: {
-        arrive: 'coming over the fence', walk: 'exploring the garden', sit: 'sitting and watching', leave: 'on its way out',
+        arrive: 'coming over the fence', walk: 'exploring the garden', sit: 'sitting and watching',
+        watch: 'wary of a hedgehog', leave: 'on its way out',
       },
     },
     blackbird: {
       name: 'Blackbird',
-      states: { arrive: 'flying in', walk: 'hopping along', sit: 'listening for worms', leave: 'flying away' },
+      states: { arrive: 'flying in', walk: 'hopping along', sit: 'listening for worms', watch: 'watching out', leave: 'flying away' },
     },
   } satisfies Record<GuestKind, { name: string; states: Record<GuestState, string> }>,
 

@@ -47,8 +47,8 @@ Undecided. No order, no promise.
 - **More passing animals.** A squirrel or a hedge sparrow by day, next to the cat and the blackbird in `guests.ts`.
 - **Cats at the feeder.** Seen in real gardens: hedgehogs aren't afraid of cats, rather the other way round. A big
   tomcat didn't dare to eat its food while even small hedgehogs were there; another cat ate next to a hedgehog and
-  ignored its bite. First step: at night cats keep their distance from hedgehogs, each cat more or less shy
-  (`guests.ts` only reads where the hedgehogs are). Second step: a cat eats portions, and a hedgehog may bite it.
+  ignored its bite. Shy and bold cats exist already (`Guest.shy`). Next: a cat eats portions, a shy one only
+  when no hedgehog is near, and a hedgehog may bite a bold one.
   That belongs in `night.ts` and changes the balance. What the player can do, as in reality: a feeding house with an
   entrance too small for cats, or simply more food. Cats that come back often and eat well grow fat, older ones
   first, and their owners are not amused.
@@ -147,3 +147,4 @@ Undecided. No order, no promise.
 - 2026-12-24: Passing animals, starting with a cat: now and then, by day and by night, one jumps over the fence, looks
   around, sits and leaves. Four coats. It has no effect on hedgehogs or food. `?demo&guests` shows them.
 - 2026-12-24: Blackbirds: by day they fly in, hop, listen and peck, and flee from the cat. Black males, brown females.
+- 2026-12-24: Cats respect hedgehogs: more than half of them are shy, stop when one comes near, watch it and go another way.
