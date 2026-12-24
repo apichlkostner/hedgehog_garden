@@ -13,13 +13,11 @@ Nothing in progress.
 Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested
 order; the design of each is still to be agreed.
 
-1. **More garden dangers.** Light wells, cellar stairs, robotic mowers and slug pellets, each
-   with its simple fix, built on the same rule as the pond.
-   A mother who has to go to the rescue centre for any reason: search for her hoglets as after a
-   fall (`searchYoung()` in `night.ts`). The same holds for illness.
-2. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
+1. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
    earthworms carry worms, insects are safer, and crowded or dirty feeding places spread
    disease. More insect habitat then means healthier hedgehogs. The largest step.
+   A sick mother who goes to the rescue centre: search for her hoglets as after an accident
+   (`searchYoung()` in `night.ts`).
    Idea: a trained search dog finds sick hedgehogs that hide in the garden.
 
 ## Ideas
@@ -156,3 +154,8 @@ Undecided. No order, no promise.
 - 2026-12-24: Blackbirds: by day they fly in, hop, listen and peck, and flee from the cat. Black males, brown females.
 - 2026-12-24: Cats respect hedgehogs: more than half of them are shy, stop when one comes near, watch it and go another way.
 - 2026-12-24: Blackbirds are busiest after sunset and before sunrise, up to three at a time.
+- 2026-12-24: More garden dangers: every new garden has a light well, cellar stairs, a robotic mower and slug pellets
+  in front of a house wall. One *Make safe* tool fixes them all, and replaces the ramp. Slug pellets only kill the
+  prey around them, since the evidence for poisoning is weak. `?demo&dangers` shows them. With a timer the mower runs
+  only by day. Blackbirds fly away from it.
+- 2026-12-24: A joke: by day a cat may jump onto the mower and ride along for a while. Otherwise cats step aside.

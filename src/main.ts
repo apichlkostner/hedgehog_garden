@@ -4,7 +4,7 @@ import { aboutOpen, setupAbout } from './about-window';
 import { drawDebug } from './debug';
 import { demoGame, demoGuests, openDemo, withSeed } from './demo';
 import {
-  ITEMS, type PlaceCheck, RAMP, canPlace, canPlaceRamp, isItem, parseKey, placeItem, placeRamp, removeItem, removeRamp,
+  FIX, ITEMS, type PlaceCheck, canFix, canPlace, clearPellets, fix, isItem, parseKey, placeItem, removeItem, removeRamp,
   tileAt, tilesBetween,
 } from './garden';
 import {
@@ -15,13 +15,14 @@ import { Guests } from './guests';
 import { ADULT_HIBERNATION_WEIGHT, MAX_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hibernationWeight, setNamePool } from './hedgehog';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
+import { DayMowers, type Mower } from './mower';
 import { type Actor, Night, STEP, isOut } from './night';
-import { type Hover, Renderer, describeGuest, describeTile } from './render';
+import { type Hover, Renderer, describeGuest, describeMower, describeTile } from './render';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
-import type { GameState, ItemType, TilePos } from './types';
+import type { GameState, ItemType, TilePos, TileType } from './types';
 
-/** What the player can buy and place. A ramp is not an item: it lies on a pond tile. */
-type Buildable = ItemType | 'ramp';
+/** What the player can buy and use on a tile. A fix is not an item: it makes a danger safe. */
+type Buildable = ItemType | 'fix';
 type Tool = Buildable | 'inspect' | 'remove';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -38,6 +39,8 @@ let { id: gardenId, game } = demo ? { id: null, game: demoGame(demo) } : openCur
 let night: Night | null = null;
 /** Animals passing through, by day and by night. Not saved. */
 let guests = new Guests();
+/** The mowers on the lawn by day. At night they are part of `night`. Not saved. */
+let dayMowers = new DayMowers();
 if (demo?.guests) guests.list = demoGuests(demo.night);
 let tool: Tool = 'inspect';
 let speed = 1;
@@ -125,25 +128,22 @@ function renderLog(): void {
 
 // ---------------------------------------------------------------- tools
 
-/** The buttons in order: the ramp comes right after the pond it belongs to. */
-const TOOLS: Tool[] = [
-  'inspect', 'remove',
-  ...(Object.keys(ITEMS) as ItemType[]).flatMap((t): Tool[] => (t === 'pond' ? [t, 'ramp'] : [t])),
-];
+/** The buttons in order. */
+const TOOLS: Tool[] = ['inspect', 'remove', 'fix', ...(Object.keys(ITEMS) as ItemType[])];
 
-const TOOL_ICON = { inspect: '🔍', remove: '🧹', ramp: RAMP.icon };
+const TOOL_ICON = { inspect: '🔍', remove: '🧹', fix: FIX.icon };
 
 function toolInfo(t: Tool): { name: string; icon: string; desc: string } {
-  return isFree(t) || t === 'ramp'
+  return isFree(t) || t === 'fix'
     ? { ...tr().tools[t], icon: TOOL_ICON[t] }
     : { ...tr().tiles[t], icon: ITEMS[t].icon };
 }
 
 const isFree = (t: Tool): t is 'inspect' | 'remove' => t === 'inspect' || t === 'remove';
-const costOf = (t: Tool): number => (isFree(t) ? 0 : t === 'ramp' ? RAMP.cost : ITEMS[t].cost);
+const costOf = (t: Tool): number => (isFree(t) ? 0 : t === 'fix' ? FIX.cost : ITEMS[t].cost);
 
 const checkPlace = (t: Buildable, x: number, y: number): PlaceCheck =>
-  t === 'ramp' ? canPlaceRamp(game.garden, x, y) : canPlace(game.garden, x, y, t);
+  t === 'fix' ? canFix(game.garden, x, y) : canPlace(game.garden, x, y, t);
 
 const dateLabel = (g: GameState): string => `${tr().date(gameDate(g))} · ${tr().temperature({ degrees: g.temperature })}`;
 
@@ -180,16 +180,19 @@ function refreshTools(): void {
   canvas.classList.toggle('building', !night && tool !== 'inspect');
 }
 
+const canRemove = (type: TileType): boolean => isItem(type) || type === 'pellets';
+
 /** Uses the tool on a tile. False if nothing could be done there. */
 function applyTool(x: number, y: number): boolean {
   if (night || tool === 'inspect') return false;
   const g = game.garden;
   if (tool === 'remove') {
     const t = tileAt(g, x, y);
-    if (!t || !isItem(t.type)) return false;
+    if (!t || !canRemove(t.type)) return false;
     // A ramp goes first; the pond under it needs a second click.
     const rampRefund = removeRamp(g, x, y);
     if (rampRefund !== null) game.coins += rampRefund;
+    else if (clearPellets(g, x, y)) log(msg('pelletsGone', {}));
     else {
       const evicted = evictResidents(game, x, y);
       const res = removeItem(g, x, y)!;
@@ -198,7 +201,7 @@ function applyTool(x: number, y: number): boolean {
     }
   } else {
     if (game.coins < costOf(tool) || !checkPlace(tool, x, y).ok) return false;
-    if (tool === 'ramp') placeRamp(g, x, y);
+    if (tool === 'fix') fix(g, x, y);
     else placeItem(g, x, y, tool);
     game.coins -= costOf(tool);
   }
@@ -284,6 +287,7 @@ function refreshSelected(): void {
 function startNight(): void {
   if (night) return;
   frozen = false;
+  dayMowers = new DayMowers(); // they set out again in the morning
   night = new Night(game, log, insectMultiplier(game));
   selected = null;
   log(msg('dusk', { date: gameDate(game) }));
@@ -360,6 +364,8 @@ function showDemoNight(seed: number, until: number): void {
 
 // ---------------------------------------------------------------- input
 
+const mowersOut = (): readonly Mower[] => night?.mowers ?? dayMowers.list;
+
 function updateHover(): void {
   if (!pointer) { hover = null; tooltip.hidden = true; return; }
   const tx = Math.floor(pointer.x), ty = Math.floor(pointer.y);
@@ -368,7 +374,7 @@ function updateHover(): void {
 
   let ok: boolean | null = null;
   let reason = '';
-  if (!night && tool === 'remove') ok = isItem(tile.type);
+  if (!night && tool === 'remove') ok = canRemove(tile.type);
   else if (!night && !isFree(tool)) {
     const res = checkPlace(tool, tx, ty);
     ok = res.ok && game.coins >= costOf(tool);
@@ -383,8 +389,10 @@ function updateHover(): void {
   let html = describeTile(game, tx, ty, night);
   const hog = night ? actorAt(pointer.x, pointer.y) : null;
   const guest = guests.at(pointer.x, pointer.y);
+  const mower = mowersOut().find((m) => Math.hypot(m.x - pointer!.x, m.y - pointer!.y) < 0.6);
   if (hog) html = `<b>🦔 ${hog.rec.name}</b> (${hog.rec.weight} g)<br>${stateLabel(hog)}`;
   else if (guest) html = describeGuest(guest);
+  else if (mower) html = describeMower(game, mower);
   const problem = `<span style="color:var(--bad)">${reason}</span>`;
   if (fingerBuilds) html = problem;
   else if (reason) html += `<br>${problem}`;
@@ -516,11 +524,15 @@ function playGarden(next: OpenGarden): void {
   ({ id: gardenId, game } = next);
   leaveNight();
   guests = new Guests();
+  dayMowers = new DayMowers();
   $('modal').hidden = true;
   openReport = null;
   clearPointer();
   renderer.dirty = true;
-  if (!game.log.length) log(msg('freshGarden', {}));
+  if (!game.log.length) {
+    log(msg('freshGarden', {}));
+    log(msg('dangers', {}));
+  }
   persist();
   renderLog();
   refreshAll();
@@ -542,7 +554,8 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Debugging on the dev server; the production build drops it. D shows or hides the debug view (?debug
-// starts with it), P pauses and plays on, N pauses and runs a single step of the simulation, C calls a cat, B a blackbird.
+// starts with it), P pauses and plays on, N pauses and runs a single step of the simulation, C calls a cat, B a blackbird,
+// M a cat that rides on the mower (by day).
 if (import.meta.env.DEV) {
   const toggleDebug = () => { renderer.debug = renderer.debug ? null : drawDebug; };
   if (new URLSearchParams(location.search).has('debug')) toggleDebug();
@@ -554,6 +567,7 @@ if (import.meta.env.DEV) {
     else if (key === 'p') frozen = !frozen;
     else if (key === 'c') guests.call('cat');
     else if (key === 'b') guests.call('blackbird');
+    else if (key === 'm' && !night && dayMowers.list.length) guests.callRider(dayMowers.list[0]);
     else if (key === 'n' && night) {
       frozen = true;
       acc = STEP; // frame() runs it
@@ -598,7 +612,7 @@ function frame(now: number): void {
     let steps = 0;
     while (acc >= STEP && steps < 4000) {
       night.update(STEP);
-      guests.update(game.garden, STEP, { phase: night.phase, hedgehogs: night.actors.filter(isOut) });
+      guests.update(game.garden, STEP, { phase: night.phase, hedgehogs: night.actors.filter(isOut) }, night.mowers);
       acc -= STEP;
       steps++;
       if (night.done) break;
@@ -613,14 +627,15 @@ function frame(now: number): void {
       updateHover();
     }
   } else if (!night && !windowOpen()) {
-    guests.update(game.garden, dt, null);
+    dayMowers.update(game.garden, dt);
+    guests.update(game.garden, dt, null, dayMowers.list);
     uiTimer -= dt;
     if (uiTimer <= 0) {
       uiTimer = 0.25;
-      if (pointer) updateHover(); // a guest may walk under a mouse that stands still
+      if (pointer) updateHover(); // a guest or mower may move under a mouse that stands still
     }
   }
-  renderer.draw(game, night, guests.list, hover, selected, frozen ? FROZEN_TIME : now / 1000);
+  renderer.draw(game, night, guests.list, mowersOut(), hover, selected, frozen ? FROZEN_TIME : now / 1000);
   requestAnimationFrame(frame);
 }
 
@@ -628,6 +643,7 @@ applyLanguage();
 if (!game.log.length) {
   log(msg('welcome', {}));
   log(msg('tip', {}));
+  log(msg('dangers', {}));
 }
 persist(); // shows at once if nothing can be saved
 refreshAll();

@@ -1,6 +1,7 @@
 // How the tiles look: grass, fence and everything the player can place. Called by render.ts,
 // which paints most of it only once into its cached layer. Positions are garden pixels.
 import { TILE as T, banks, findTiles, tileAt } from './garden';
+import { drawPellets as drawSlugPellets, drawWall } from './house-art';
 import type { Garden, TileRef } from './types';
 import { type Ctx, type Rgb, blob, circle, hair, mix, rng, shade } from './draw';
 
@@ -17,6 +18,7 @@ export function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
   drawGrass(ctx, px, py, r, t.type === 'grass');
   if (t.type === 'flowers') drawFlowers(ctx, px, py, r);
   else if (t.type === 'pond') drawPondRim(ctx, g, x, y);
+  else if (t.type === 'pellets') drawSlugPellets(ctx, px, py, r);
 }
 
 /**
@@ -35,6 +37,7 @@ export function drawObject(ctx: Ctx, g: Garden, x: number, y: number): void {
     case 'water': return drawDish(ctx, px, py);
     case 'food': return drawBowl(ctx, px, py, r);
     case 'house': return drawHouse(ctx, px, py, r);
+    case 'wall': return drawWall(ctx, g, x, y, r);
   }
 }
 
@@ -326,7 +329,7 @@ export function drawPonds(ctx: Ctx, g: Garden): void {
   ctx.restore();
   for (const { x, y, t } of ponds) drawPondStones(ctx, g, x, y, rng((t.seed + 0.35) % 1));
   for (const { x, y, t } of ponds) drawPondPlants(ctx, g, x, y, rng((t.seed + 0.45) % 1));
-  for (const { x, y } of ponds.filter((p) => p.t.ramp)) drawRamp(ctx, g, x, y);
+  for (const { x, y } of ponds.filter((p) => p.t.fixed)) drawRamp(ctx, g, x, y);
 }
 
 const RAMP_WOOD: Rgb = [176, 134, 86];

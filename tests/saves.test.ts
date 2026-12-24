@@ -45,10 +45,10 @@ describe('reading a saved game', () => {
     const ponds = [[5, 5], [6, 5], [7, 5], [12, 5]];
     for (const [x, y] of ponds) {
       placeItem(game.garden, x, y, 'pond');
-      delete tileAt(game.garden, x, y)!.ramp;
+      delete tileAt(game.garden, x, y)!.fixed;
     }
     const g = reload(game)!.garden;
-    expect(ponds.map(([x, y]) => tileAt(g, x, y)!.ramp)).toEqual([true, false, false, true]);
+    expect(ponds.map(([x, y]) => tileAt(g, x, y)!.fixed)).toEqual([true, false, false, true]);
   });
 
   it('has nobody at the rescue centre in a save from before the drone', () => {
@@ -82,7 +82,7 @@ describe('reading a saved game', () => {
   it('gives no ramp to a pond that was saved without one', () => {
     const game = newGame();
     placeItem(game.garden, 5, 5, 'pond');
-    expect(tileAt(reload(game)!.garden, 5, 5)!.ramp).toBe(false);
+    expect(tileAt(reload(game)!.garden, 5, 5)!.fixed).toBe(false);
   });
 
   it('refuses another version and broken text', () => {
@@ -200,7 +200,7 @@ describe('several gardens', () => {
 describe('importing a file', () => {
   /** A file whose game was changed by `spoil`. */
   const file = (spoil: (g: any) => void = () => {}) => {
-    const game = demoGame({ seed: 1, steep: false, family: false });
+    const game = demoGame({ seed: 1, steep: false, dangers: true, family: false });
     game.hedgehogs.push(hog({ id: game.nextId++ }));
     spoil(game);
     return JSON.stringify({ app: 'hedgehog-garden', game });

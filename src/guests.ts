@@ -7,10 +7,13 @@ import type { Garden, TilePos, TileType } from './types';
 
 export type TimeOfDay = 'day' | 'twilight' | 'night';
 export type GuestKind = 'cat' | 'blackbird';
-export type GuestState = 'arrive' | 'walk' | 'sit' | 'watch' | 'leave';
+export type GuestState = 'arrive' | 'walk' | 'sit' | 'watch' | 'ride' | 'leave';
 
 /** A spot in the garden, in tiles, as a float. */
 export interface Spot { x: number; y: number }
+
+/** What an animal can ride on. */
+export interface Vehicle extends Spot { facing: number }
 
 export interface Guest {
   kind: GuestKind;
@@ -27,6 +30,8 @@ export interface Guest {
   state: GuestState;
   /** How close a hedgehog may come, in tiles, before it stops and then goes elsewhere. 0 if it doesn't care. */
   shy: number;
+  /** The mower it rides on, or is jumping onto. */
+  mount: Vehicle | null;
   /** Seconds in which it doesn't stop for hedgehogs, so that it gets away from the last one. */
   hurry: number;
   /** Seconds until it gets up again, or has watched long enough. */
@@ -52,7 +57,9 @@ interface GuestDef {
   /** How fast it flies, in tiles per second. Null if it jumps over the fence instead. */
   flies: number | null;
   /** It flees from these. */
-  fears: GuestKind[];
+  fears: (GuestKind | 'mower')[];
+  /** How likely it jumps onto a mower that comes close by day (0 to 1). Otherwise it gets out of its way. Null if it ignores mowers. */
+  rides: number | null;
   /** How many of them are shy of hedgehogs (0 to 1), and from which distance. */
   shy: { share: number; from: Range };
   /** Tiles per second on the lawn. */
@@ -69,14 +76,14 @@ interface GuestDef {
 export const GUESTS: Record<GuestKind, GuestDef> = {
   cat: {
     coats: 4, firstWait: [60, 300], wait: [180, 300], most: { day: 1, twilight: 1, night: 1 }, twilightRush: 1,
-    flies: null, fears: [],
+    flies: null, fears: [], rides: 0.7, // a joke, as on robot vacuums
     shy: { share: 0.6, from: [2.5, 4.5] },
     speed: 1.6, stay: [50, 75], rest: [4, 10], walk: [4, 12], restsOn: ['grass', 'flowers'],
   },
   blackbird: {
     coats: 2, firstWait: [20, 90], wait: [60, 150],
     most: { day: 1, twilight: 3, night: 0 }, twilightRush: 15, // busiest after sunset and before sunrise
-    flies: 7, fears: ['cat'], shy: { share: 1, from: [1.5, 2] },
+    flies: 7, fears: ['cat', 'mower'], rides: null, shy: { share: 1, from: [1.5, 2] },
     speed: 2.6, stay: [30, 60], rest: [1.5, 5], walk: [1, 3], restsOn: ['grass', 'leaves'], // it turns leaves over
   },
 };
@@ -88,7 +95,10 @@ const REACH = 1.1;            // how close to its centre one has to point, in ti
 const WATCH: Range = [1.5, 3]; // seconds a shy animal watches a hedgehog before it goes elsewhere
 const HURRY = 3;              // seconds it then keeps going
 const TOO_CLOSE = 1.4;        // tiles at which it doesn't stop to watch any longer
-const FEAR = 4;               // tiles at which an animal flees from another
+const FEAR = 4;               // tiles at which an animal flees from another, or from a mower
+const MEETING = 1.3;          // tiles at which a cat reacts to a mower
+const RIDE: Range = [10, 25]; // seconds it stays on it
+const LEAP = 4;               // tiles per second
 const GLIDE = 4;              // tiles over which a bird comes down or climbs
 const OUTSIDE = 3;            // tiles beyond the edge at which a flying animal is out of sight
 
@@ -121,12 +131,46 @@ export class Guests {
   /** Lets the next guest of this kind come at once. For debugging. */
   call(kind: GuestKind): void { this.wait.set(kind, 0); }
 
-  /** `night` is null by day. */
-  update(g: Garden, dt: number, night: NightView | null): void {
+  /** Lets a cat jump onto this mower at once. For debugging. */
+  callRider(mount: Vehicle): void {
+    this.list.push(makeGuest('cat', { x: mount.x + 1, y: mount.y, state: 'ride', mount, timer: between(RIDE) }));
+  }
+
+  /** `night` is null by day. `mowers` are those that drive about. */
+  update(g: Garden, dt: number, night: NightView | null, mowers: readonly Vehicle[] = []): void {
     const time = timeOfDay(night && night.phase);
-    for (const a of this.list) updateGuest(g, a, dt, this.drivenAway(a, dt, time), night?.hedgehogs ?? []);
+    for (const a of this.list) {
+      const hedgehogs = night?.hedgehogs ?? [];
+      if (this.meetsMower(g, a, dt, mowers, time, hedgehogs)) continue;
+      updateGuest(g, a, dt, this.drivenAway(a, dt, time, mowers), hedgehogs);
+    }
     this.list = this.list.filter((a) => a.state !== 'leave' || (a.path.length && !outOfSight(g, a)));
     for (const kind of this.kinds) this.invite(g, kind, dt, time);
+  }
+
+  /** An animal that isn't afraid of mowers rides on one or steps aside. True if that is all it does now. */
+  private meetsMower(
+    g: Garden, a: Guest, dt: number, mowers: readonly Vehicle[], time: TimeOfDay, hedgehogs: readonly Spot[],
+  ): boolean {
+    const { rides } = GUESTS[a.kind];
+    if (a.state === 'ride') {
+      ride(a, dt);
+      // Also when the mower is gone, because the night begins or something was built in its place.
+      if (a.timer <= 0 || !a.mount || !mowers.includes(a.mount)) getOff(g, a, hedgehogs);
+      return true;
+    }
+    if (rides === null || a.hurry > 0 || (a.state !== 'walk' && a.state !== 'sit')) return false;
+    const mower = mowers.find((m) => Math.hypot(m.x - a.x, m.y - a.y) < MEETING);
+    if (!mower) return false;
+    const taken = this.list.some((o) => o.mount === mower);
+    // Not at night, when the mower hurts hedgehogs: that would be no joke.
+    if (time === 'day' && !taken && Math.random() < rides) {
+      a.state = 'ride';
+      a.mount = mower;
+      a.path = [];
+      a.timer = between(RIDE);
+    } else getOff(g, a, hedgehogs);
+    return true;
   }
 
   private invite(g: Garden, kind: GuestKind, dt: number, time: TimeOfDay): void {
@@ -140,10 +184,11 @@ export class Guests {
     this.wait.set(kind, guest ? between(def.wait) : RETRY);
   }
 
-  /** The direction in which something drives it away: an animal it fears, or the night. Null if it may stay. */
-  private drivenAway(a: Guest, dt: number, time: TimeOfDay): number | null {
+  /** The direction in which something drives it away: an animal or a mower it fears, or the night. Null if it may stay. */
+  private drivenAway(a: Guest, dt: number, time: TimeOfDay, mowers: readonly Spot[]): number | null {
     const { most, fears } = GUESTS[a.kind];
-    const enemy = this.list.find((o) => fears.includes(o.kind) && Math.hypot(o.x - a.x, o.y - a.y) < FEAR);
+    const enemies = [...this.list.filter((o) => fears.includes(o.kind)), ...(fears.includes('mower') ? mowers : [])];
+    const enemy = enemies.find((o) => Math.hypot(o.x - a.x, o.y - a.y) < FEAR);
     if (enemy) return Math.atan2(a.y - enemy.y, a.x - enemy.x);
     return !most[time] && Math.random() < dt / BEDTIME ? anyDirection() : null;
   }
@@ -166,7 +211,8 @@ interface Gate { inside: TilePos; outside: TilePos }
 function gates(g: Garden): Gate[] {
   const out: Gate[] = [];
   const add = (x: number, y: number, dx: number, dy: number): void => {
-    if (isCorner(x, y) || !walkable(g, x + dx, y + dy)) return;
+    // Not over the house.
+    if (isCorner(x, y) || tileAt(g, x, y)!.type === 'wall' || !walkable(g, x + dx, y + dy)) return;
     out.push({ inside: { x: x + dx, y: y + dy }, outside: { x: x - 3 * dx, y: y - 3 * dy } });
   };
   for (let x = 0; x < g.w; x++) { add(x, 0, 0, 1); add(x, g.h - 1, 0, -1); }
@@ -178,8 +224,8 @@ export function makeGuest(kind: GuestKind, over: Partial<Guest> = {}): Guest {
   const { share, from } = GUESTS[kind].shy;
   return {
     kind, coat: Math.floor(Math.random() * GUESTS[kind].coats),
-    x: 0, y: 0, up: 0, facing: 0, path: [], state: 'arrive', shy: Math.random() < share ? between(from) : 0, hurry: 0, timer: 0, stay: between(GUESTS[kind].stay),
-    moving: false, direct: false, ...over,
+    x: 0, y: 0, up: 0, facing: 0, path: [], state: 'arrive', shy: Math.random() < share ? between(from) : 0, mount: null, hurry: 0, timer: 0,
+    stay: between(GUESTS[kind].stay), moving: false, direct: false, ...over,
   };
 }
 
@@ -261,6 +307,38 @@ function updateGuest(g: Garden, a: Guest, dt: number, away: number | null, hedge
   if (canRest(g, a.kind, x, y)) sit(a);
   else moveOn(g, a, hedgehogs);
 }
+
+/** Jump onto the mower, then sit on it and go where it goes. */
+function ride(a: Guest, dt: number): void {
+  const m = a.mount!;
+  a.stay -= dt;
+  a.timer -= dt;
+  const dx = m.x - a.x, dy = m.y - a.y, d = Math.hypot(dx, dy), step = LEAP * dt;
+  a.moving = d > step;
+  if (!a.moving) {
+    a.x = m.x;
+    a.y = m.y;
+    a.up = 0;
+    a.facing = turnToward(a.facing, m.facing, Math.min(1, dt * 6));
+    return;
+  }
+  a.x += (dx / d) * step;
+  a.y += (dy / d) * step;
+  a.up = 0.4 * Math.sin(Math.min(1, d / MEETING) * Math.PI);
+  a.facing = turnToward(a.facing, Math.atan2(dy, dx), Math.min(1, dt * 12));
+}
+
+/** Walk away from a mower, for a while without looking back at it. */
+function getOff(g: Garden, a: Guest, hedgehogs: readonly Spot[]): void {
+  a.mount = null;
+  a.up = 0;
+  a.hurry = HURRY;
+  moveOn(g, a, hedgehogs);
+}
+
+/** Whether it sits: on the ground, or on a mower once it has landed there. */
+export const isResting = (a: Guest): boolean =>
+  a.state === 'sit' || a.state === 'watch' || (a.state === 'ride' && !a.moving);
 
 /** Its distance to the nearest hedgehog. */
 const clearance = (from: Spot, hedgehogs: readonly Spot[]): number =>

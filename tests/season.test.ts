@@ -2,13 +2,13 @@
 // For balance numbers rather than pass/fail, run `npm run sim`.
 import { describe, expect, it } from 'vitest';
 import { runSeason, SETTLED_NIGHT, type NightLog, type SeasonResult } from '../scripts/season';
-import { stockGarden } from '../src/demo';
+import { makeSafe, stockGarden } from '../src/demo';
 import { def, parseKey, tileAt } from '../src/garden';
 
 const SEEDS = [1, 2, 3];
-const bare = SEEDS.map((s) => runSeason(s));
+const bare = SEEDS.map((s) => runSeason(s, makeSafe));
 const stocked = SEEDS.map((s) => runSeason(s, stockGarden));
-const steep = SEEDS.map((s) => runSeason(s, (game) => stockGarden(game, false)));
+const steep = SEEDS.map((s) => runSeason(s, (game) => stockGarden(game, { ramp: false })));
 const sum = (rs: SeasonResult[], f: (r: SeasonResult) => number) => rs.reduce((n, r) => n + f(r), 0);
 
 describe('a whole season', () => {
@@ -45,7 +45,7 @@ describe('a whole season', () => {
 
 describe('the log of each night', () => {
   const logs: NightLog[] = [];
-  const result = runSeason(SEEDS[0], (game) => stockGarden(game, false), (log) => logs.push(log));
+  const result = runSeason(SEEDS[0], (game) => stockGarden(game, { ramp: false }), (log) => logs.push(log));
   const total = (f: (log: NightLog) => number) => logs.reduce((n, log) => n + f(log), 0);
 
   it('adds up to the season and does not change it', () => {
@@ -58,7 +58,7 @@ describe('the log of each night', () => {
 
   // In these seasons the drone fetches hoglets that have not come out, but had on earlier nights.
   it.each([6, 14, 18, 20])('has food and weight change only for visitors (seed %i)', (seed) => {
-    runSeason(seed, (game) => stockGarden(game, false), ({ visits, hogs }) => {
+    runSeason(seed, (game) => stockGarden(game, { ramp: false }), ({ visits, hogs }) => {
       expect(hogs.filter((h) => h.ate !== null)).toHaveLength(visits);
       expect(hogs.filter((h) => h.delta !== null)).toHaveLength(visits);
     });

@@ -28,7 +28,7 @@ export interface SeasonResult {
   messages: Msg[];
   /** This season's young, with the night they were born (0 to 23). */
   born: { name: string; night: number }[];
-  /** Falls into a pond without a ramp; each one is a drone flight. */
+  /** Accidents at a danger that is not safe, such as a pond without a ramp; each one is a drone flight. */
   rescues: number;
   /** Second flights, for the young of a rescued mother. */
   searches: number;
@@ -69,7 +69,8 @@ export interface NightLog {
   hogs: HogLog[];
 }
 
-const count = (messages: Msg[], key: MsgKey): number => messages.filter((m) => m.key === key).length;
+const count = (messages: Msg[], ...keys: MsgKey[]): number => messages.filter((m) => keys.includes(m.key)).length;
+const accidents = (messages: Msg[]): number => count(messages, 'fellIn', 'mowerHurt');
 
 function hogLogs(before: { rec: HedgehogRecord; during: HedgehogRecord }[], season: SeasonSummary | null): HogLog[] {
   // After the last night the records hold the weight in spring; the summary has the one in November.
@@ -117,12 +118,12 @@ export function runSeason(
       for (const l of report.lines) if (l.key === 'litter') born.push(...l.params.names.map((name) => ({ name, night: i })));
       onNight?.({
         night: i + 1, temperature, visits: report.visitors.length, coins: report.coins, insectFill: fill[i],
-        rescues: count(messages.slice(firstMessage), 'fellIn'), births: born.length - bornBefore,
+        rescues: accidents(messages.slice(firstMessage)), births: born.length - bornBefore,
         hogs: hogLogs(before, report.seasonEnd),
       });
       if (report.seasonEnd) {
         return {
-          game, visits, messages, born, rescues: count(messages, 'fellIn'),
+          game, visits, messages, born, rescues: accidents(messages),
           searches: count(messages, 'searchYoung'),
           coinsEarned: game.coins - startCoins, insectFill: fill,
           season: report.seasonEnd,

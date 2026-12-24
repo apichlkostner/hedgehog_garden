@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoGame, demoGuests, openDemo, readDemo, withSeed } from '../src/demo';
 import { insectMultiplier } from '../src/game';
-import { ITEMS, pondIsSafe, tileAt } from '../src/garden';
+import { ITEMS, findTiles, isSafe, tileAt } from '../src/garden';
 import { GUESTS } from '../src/guests';
 import { Night, STEP } from '../src/night';
 
@@ -13,16 +13,16 @@ describe('readDemo', () => {
   });
 
   it('shows the day with seed 1 by default', () => {
-    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, family: false, guests: false });
+    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, dangers: false, family: false, guests: false });
   });
 
   it('reads the night and the seed', () => {
-    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, family: false, guests: false });
-    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, family: false, guests: false });
+    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, dangers: false, family: false, guests: false });
+    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, dangers: false, family: false, guests: false });
   });
 
   it('reads the steep pond', () => {
-    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, family: false, guests: false });
+    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, dangers: false, family: false, guests: false });
   });
 
   it('reads the passing animals', () => {
@@ -39,7 +39,16 @@ describe('readDemo', () => {
 });
 
 describe('demoGame', () => {
-  const demo = (seed: number) => demoGame({ seed, steep: false, family: false });
+  const demo = (seed: number) => demoGame({ seed, steep: false, dangers: false, family: false });
+
+  it('keeps the dangers of a new garden only when asked', () => {
+    const open = (dangers: boolean) => {
+      const { garden } = demoGame({ seed: 1, steep: false, dangers, family: false });
+      return findTiles(garden, (t) => t.type === 'pellets').length + findTiles(garden, () => true).filter(({ x, y }) => !isSafe(garden, x, y)).length;
+    };
+    expect(open(false)).toBe(0);
+    expect(open(true)).toBe(6); // light well, two tiles of stairs, mower, slug pellets twice
+  });
 
   it('contains every item', () => {
     const types = new Set(demo(1).garden.tiles.map((t) => t.type));
@@ -52,13 +61,13 @@ describe('demoGame', () => {
   });
 
   it('has a safe pond, unless it is asked for a steep one', () => {
-    expect(pondIsSafe(demo(1).garden, 16, 10)).toBe(true);
-    expect(pondIsSafe(demoGame({ seed: 1, steep: true, family: false }).garden, 16, 10)).toBe(false);
+    expect(isSafe(demo(1).garden, 16, 10)).toBe(true);
+    expect(isSafe(demoGame({ seed: 1, steep: true, dangers: false, family: false }).garden, 16, 10)).toBe(false);
   });
 });
 
 it('has a passing animal of every kind and coat, resting where it would rest', () => {
-  const { garden } = demoGame({ seed: 1, steep: false, family: false });
+  const { garden } = demoGame({ seed: 1, steep: false, dangers: false, family: false });
   const all = demoGuests(null);
   for (const [kind, { coats, restsOn }] of Object.entries(GUESTS)) {
     const some = all.filter((a) => a.kind === kind);

@@ -1,7 +1,7 @@
 // German texts. Typed as Messages, so every key of en.ts must be here.
 import { CONTACT } from '../contact';
 import type { GameDate } from '../messages';
-import type { TileType } from '../types';
+import type { DangerType, TileType } from '../types';
 import type { InsectLevel, LogTexts, Messages } from './en';
 
 /** Grammatical gender, needed for articles: m/f/n, or pl for plural nouns. */
@@ -11,6 +11,11 @@ type Gender = 'm' | 'f' | 'n' | 'pl';
 const TILES: Record<TileType, { name: string; desc: string; g: Gender }> = {
   grass:   { g: 'm', name: 'Rasen', desc: 'Kurzes Gras mit ein paar Würmern.' },
   fence:   { g: 'm', name: 'Zaun', desc: 'Ein fester Zaun. Igel kommen nur durch Löcher hindurch.' },
+  wall:    { g: 'n', name: 'Dein Haus', desc: 'Hier wohnst du. Ein Zaunloch passt hier nicht hin.' },
+  lightwell: { g: 'm', name: 'Lichtschacht', desc: 'Ein Schacht vor einem Kellerfenster. Sein Rost liegt nur auf dem Boden: Igel fallen durch die Lücke an der Wand.' },
+  stairs:  { g: 'f', name: 'Kellertreppe', desc: 'Steile Stufen in den Keller. Igel, die vorbeilaufen, können hinunterfallen.' },
+  mower:   { g: 'm', name: 'Mähroboter', desc: 'Seine Ladestation. Er mäht den Rasen, bemerkt Igel aber erst, wenn er sie berührt.' },
+  pellets: { g: 'n', name: 'Schneckenkorn', desc: 'Es tötet die Beute der Igel im Umkreis. Räume es mit „Entfernen“ weg.' },
   flowers: { g: 'pl', name: 'Wild\u00ADblumen', desc: 'Heimische Blumen locken Käfer und Raupen an.' },
   shrub:   { g: 'm', name: 'Wild\u00ADstrauch', desc: 'Dichtes Gebüsch, in dem sich Igel sicher fühlen.' },
   logs:    { g: 'm', name: 'Totholz\u00ADhaufen', desc: 'Morsches Holz voller Käfer und Asseln.' },
@@ -45,6 +50,14 @@ const date = (d: GameDate): string => `Jahr ${d.year} · ${MONTHS[d.month]} · N
 const list = (names: string[]): string =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
 
+const FELL_INTO = { pond: 'in den Teich', lightwell: 'in den Lichtschacht', stairs: 'die Kellertreppe hinunter' };
+const ADVICE: Record<DangerType, string> = {
+  pond: 'Eine Rampe macht den Teich sicher.',
+  lightwell: 'Ein Gitter, das auch das Fenster abdeckt, macht den Lichtschacht sicher.',
+  stairs: 'Ziegelsteine auf den Stufen machen die Kellertreppe sicher.',
+  mower: 'Mit einer Zeitschaltung fährt der Mähroboter nur am Tag.',
+};
+
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 const log: LogTexts = {
@@ -56,10 +69,11 @@ const log: LogTexts = {
   movedIn: (p) => `🏡 ${p.name} ist in ${yourAcc(p.item)} eingezogen!`,
   grownUp: (p) => `🎓 ${p.name} ist erwachsen (${p.weight} g) und hat das Nest verlassen.`,
   litter: (p) => `🍼 ${p.mother} hat ${p.names.length} Igelbabys bekommen: ${list(p.names)}!`,
-  fellIn: (p) => `💦 ${p.name} ist in den Teich gefallen und kommt nicht heraus. Die Rettungsdrohne ist unterwegs!`,
+  fellIn: (p) => `${p.danger && p.danger !== 'pond' ? '🆘' : '💦'} ${p.name} ist ${FELL_INTO[p.danger ?? 'pond']} gefallen und kommt nicht heraus. Die Rettungsdrohne ist unterwegs!`,
+  mowerHurt: (p) => `🩹 Der Mähroboter hat ${p.name} verletzt. Die Rettungsdrohne ist unterwegs!`,
   searchYoung: (p) => `🔦 ${p.mother} hat Igelbabys im Garten! Die Drohne sucht in den Häusern nach ihnen.`,
   foundYoung: (p) => `🍼 Gefunden! Die Drohne bringt ${list(p.names)} zu ihrer Mutter.`,
-  droneRescue: (p) => `🚁 Die Drohne hat ${list(p.names)} für einen Monat in die Igelstation gebracht. Das hat 🪙 ${p.coins} gekostet. Eine Rampe macht den Teich sicher.`,
+  droneRescue: (p) => `🚁 Die Drohne hat ${list(p.names)} für einen Monat in die Igelstation gebracht. Das hat 🪙 ${p.coins} gekostet. ${ADVICE[p.danger ?? 'pond']}`,
   youngRescue: (p) => `🔦 Die Drohne ist noch einmal geflogen, um ${list(p.names)} zur Mutter ${p.mother} zu bringen. Das hat 🪙 ${p.coins} gekostet.`,
   backAgain: (p) => `💚 ${p.name} ist wieder gesund und zurück aus der Igelstation.`,
   allBackAgain: (p) => `💚 ${list(p.names)} sind wieder gesund und zurück aus der Igelstation.`,
@@ -68,6 +82,8 @@ const log: LogTexts = {
   quiet: () => '…im Garten ist es still. Ohne Zaunloch kann kein Igel herein.',
   morning: (p) => `☀️ Morgen: Du hast 🪙 ${p.coins} verdient.`,
   freshGarden: () => '🌱 Ein neuer Garten. Schaffe Lebensraum und beginne dann die Nacht, um deine ersten Igel kennenzulernen.',
+  dangers: () => '⚠️ In deinem Garten gibt es Gefahren: einen Lichtschacht, eine Kellertreppe, einen Mähroboter und Schneckenkorn. Sieh dich um und mach sie sicher.',
+  pelletsGone: () => '🧹 Das Schneckenkorn ist weg. Die Insekten im Umkreis können sich erholen.',
   welcome: () => '🌱 Willkommen! Tagsüber gestaltest du deinen Garten, nachts schaust du, wer zu Besuch kommt.',
   tip: () => '💡 Igel brauchen einen Weg hinein (Zaunlöcher), Insekten (Totholz, Kompost, Laub, Blumen), Wasser und einen Platz zum Nisten.',
 };
@@ -102,7 +118,8 @@ export const de: Messages = {
     toInsect: 'jagt einen Happen', eat: 'frisst', toFood: 'läuft zur Futterstelle', feed: 'an der Futterstelle',
     toWater: 'geht trinken', drink: 'trinkt', follow: 'folgt der Mutter', toNest: 'geht schlafen', toHole: 'macht sich auf den Weg',
     sleeping: 'schläft', gone: 'hat den Garten verlassen',
-    inPond: 'im Teich, wartet auf die Drohne', airlift: 'fliegt zur Igelstation', curledUp: 'eingerollt, wartet',
+    inPond: 'im Teich, wartet auf die Drohne', trapped: 'gefangen, wartet auf die Drohne', hurt: 'verletzt, wartet auf die Drohne',
+    airlift: 'fliegt zur Igelstation', curledUp: 'eingerollt, wartet',
   },
 
   date,
@@ -114,9 +131,11 @@ export const de: Messages = {
     cornerPost: 'Nicht auf einen Eckpfosten.',
     isFence: 'Das ist der Zaun.',
     occupied: 'Hier ist schon etwas. Entferne es zuerst.',
-    needsPond: 'Eine Rampe gehört an einen Teich.',
+    isHouse: 'Das gehört zu deinem Haus.',
+    nothingToFix: 'Hier ist keine Gefahr.',
     needsBank: 'Die Rampe muss ans Ufer reichen. Setze sie an den Rand des Teichs.',
-    hasRamp: 'Dieser Teich hat schon eine Rampe.',
+    alreadySafe: 'Hier ist es schon sicher.',
+    justRemove: 'Schneckenkorn lässt sich nicht absichern. Entferne es.',
   },
 
   guests: {
@@ -124,12 +143,12 @@ export const de: Messages = {
       name: 'Katze',
       states: {
         arrive: 'kommt über den Zaun', walk: 'erkundet den Garten', sit: 'sitzt und schaut',
-        watch: 'traut dem Igel nicht', leave: 'macht sich davon',
+        watch: 'traut dem Igel nicht', ride: 'fährt auf dem Mähroboter mit', leave: 'macht sich davon',
       },
     },
     blackbird: {
       name: 'Amsel',
-      states: { arrive: 'kommt angeflogen', walk: 'hüpft umher', sit: 'lauscht nach Würmern', watch: 'passt auf', leave: 'fliegt davon' },
+      states: { arrive: 'kommt angeflogen', walk: 'hüpft umher', sit: 'lauscht nach Würmern', watch: 'passt auf', ride: 'fährt mit', leave: 'fliegt davon' },
     },
   },
 
@@ -138,15 +157,26 @@ export const de: Messages = {
     emptyNest: 'Leer: wartet auf Bewohner',
     hoglet: '(Igelbaby)',
     portions: (p) => `${p.left} von ${p.total} Portionen übrig`,
-    pondSafe: 'Sicher: Eine Rampe führt hinaus',
-    pondSteep: '⚠️ Steile Wände: Ein Igel, der hineinfällt, kommt nicht mehr heraus. Baue eine Rampe.',
+    safe: {
+      pond: 'Sicher: Eine Rampe führt hinaus',
+      lightwell: 'Sicher: Ein Gitter deckt Schacht und Fenster lückenlos ab',
+      stairs: 'Sicher: Ziegelsteine machen die Stufen niedriger',
+      mower: 'Sicher: Eine Zeitschaltung lässt ihn nur am Tag fahren',
+    },
+    unsafe: {
+      pond: '⚠️ Steile Wände: Ein Igel, der hineinfällt, kommt nicht mehr heraus. Baue mit „Absichern“ eine Rampe.',
+      lightwell: '⚠️ An der Wand offen: Ein Igel, der hineinfällt, kommt nicht mehr heraus. Schließe die Lücke mit „Absichern“.',
+      stairs: '⚠️ Zu hohe Stufen: Ein Igel, der hinunterfällt, kommt nicht mehr herauf. Lege mit „Absichern“ Ziegelsteine hin.',
+      mower: '⚠️ Er fährt auch nachts und verletzt Igel. Gib ihm mit „Absichern“ eine Zeitschaltung.',
+    },
+    poisoned: '⚠️ Schneckenkorn in der Nähe tötet die Insekten.',
     insects: (p) => `Insekten: ${INSECT_LEVELS[p.level]} (${p.left} von ${p.total})`,
   },
 
   tools: {
     inspect: { name: 'Ansehen', desc: 'Zeige oder tippe auf etwas, um mehr zu erfahren.' },
-    remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Du bekommst die Hälfte der Kosten zurück.' },
-    ramp: { name: 'Teich\u00ADrampe', desc: 'Ein Brett, um aus dem Wasser zu klettern. Eine reicht für den ganzen Teich.' },
+    remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Du bekommst die Hälfte der Kosten zurück. Schneckenkorn wegzuräumen kostet nichts.' },
+    fix: { name: 'Absichern', desc: 'Eine Rampe für den Teich (eine reicht), ein Gitter für den Lichtschacht, Ziegelsteine für die Kellertreppe, eine Zeitschaltung für den Mähroboter.' },
   },
   notEnoughCoins: 'Nicht genug Münzen.',
 

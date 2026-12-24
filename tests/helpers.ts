@@ -1,8 +1,10 @@
 // Builders for tests that need hedgehogs or a finished night without running the simulation.
 import { vi } from 'vitest';
 import { mulberry32 } from '../src/demo';
+import { newGame } from '../src/game';
+import { createGarden } from '../src/garden';
 import type { Actor, Night } from '../src/night';
-import type { HedgehogRecord } from '../src/types';
+import type { GameState, HedgehogRecord } from '../src/types';
 
 let nextId = 100;
 
@@ -14,6 +16,9 @@ export function hog(over: Partial<HedgehogRecord> = {}): HedgehogRecord {
     ...over,
   };
 }
+
+/** A new game without the house and the dangers of a new garden. */
+export const plainGame = (): GameState => ({ ...newGame(), garden: createGarden() });
 
 /** What endNight reads from an actor. */
 export type ActorResult = Pick<Actor, 'ate' | 'bowls' | 'drank' | 'appeared' | 'hunger' | 'newResident' | 'rescued'>;

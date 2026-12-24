@@ -67,7 +67,7 @@ The season goal is the hedgehogs' **weight**. To survive hibernation an adult
 needs **800 g** by the end of November, a young one born this year **500 g**. Those that reach it hibernate
 and come back next year, a quarter lighter;
 lighter ones are taken to a rescue centre and leave the game. The exception are light ones already
-there after falling into a pond: they are fed up over the winter and return in spring. Then a new year starts with
+there after an accident: they are fed up over the winter and return in spring. Then a new year starts with
 the same garden and these hedgehogs.
 
 ## Hedgehogs
@@ -115,7 +115,6 @@ properties, so a new item works without special code.
 | Leaf pile | ✓ | ✓ | basic | | | Cheapest nest site |
 | Compost heap | ✓✓✓ | a little | | | | The richest insect source |
 | Pond | | | | ✓ | | Hedgehogs drink at the edge and may fall in. Only safe with a ramp |
-| Pond ramp | | | | | | Goes on a pond tile at the bank; one makes the whole connected pond safe |
 | Water dish | | | | ✓ | | |
 | Feeding station | | | | | ✓ | Refilled with a few portions every evening |
 | Hedgehog house | | ✓✓ | good | | | The only nest where hoglets are born |
@@ -128,9 +127,28 @@ properties, so a new item works without special code.
 - **Cover** makes hedgehogs linger: wandering hedgehogs prefer sheltered tiles.
 - **Nest** sites let hedgehogs move in. A hedgehog house is better than a leaf pile, and a
   hedgehog looking for a home picks the best free one.
-- **Ponds are a trap until they have a ramp**, as in real gardens. A hedgehog that drinks at a
-  pond without one may fall in and can't get out by itself. A water dish is always safe.
 - **Fence holes** are the garden's entrances. More holes allow more visitors per night.
+
+## Dangers
+
+Every new garden belongs to a house and has the dangers of an ordinary garden. The player finds them and makes
+them safe with one tool, *Make safe*, which always costs the same and applies what fits the place.
+
+| Danger | At night | Made safe by |
+| --- | --- | --- |
+| Pond (bought by the player) | A hedgehog that drinks there may fall in | A ramp at the bank; one is enough for all connected tiles |
+| Light well | A hedgehog that walks past may fall in: its grating only lies on the ground and leaves a gap at the wall | A grille that also covers the window |
+| Cellar stairs | The same | Bricks that make the steps lower |
+| Robotic mower | Drives over the lawn, and hurts most hedgehogs that it touches | A timer: it runs only by day |
+| Slug pellets | Kill the insects around them, night after night | Nothing; they are cleared away with *Remove*, for free |
+
+- **No hedgehog dies.** The rescue drone takes it to the rescue centre for a month.
+- **Small hoglets are spared** while they follow their mother. In nature they are the most at risk.
+- **By day every mower runs**, where it harms nobody and only scares the birds. With a timer it stops at dusk.
+- **The mower stays on the lawn**, so wild corners also protect from it.
+- **Slug pellets don't poison hedgehogs** in the game, because the evidence for that is weak (see
+  [hedgehog-facts.md](hedgehog-facts.md)). What is clear is the lost prey.
+- A garden saved before there were these dangers stays as it is.
 
 ## Economy
 
@@ -139,8 +157,8 @@ properties, so a new item works without special code.
 - Coins are earned at night: for every visit, for a hedgehog that went home well fed, for
   one that drank, for a hedgehog that moved in, and for every hoglet born. At the end of
   the season every hedgehog ready to hibernate earns a bonus.
-- A hedgehog that falls into a pond is lifted out by a **rescue drone**, which costs far more than
-  a ramp. It is paid in the morning. The drone always comes: a player with too few coins pays
+- A hedgehog that has an accident is fetched by a **rescue drone**, which costs far more than
+  making the place safe. It is paid in the morning. The drone always comes: a player with too few coins pays
   what is there, never more.
 - If the rescued hedgehog is a **mother with hoglets**, the drone flies a second time, for the
   same price: it searches the hedgehog houses until it finds them, and takes them all. If their
@@ -162,10 +180,10 @@ nests, plus a capped amount for water and food) decides how many visitors come e
 - **Watching is the reward.** The night is a small nature documentary of the player's own
   making. The player can't intervene, only prepare.
 - **Gentle stakes.** A hedgehog that is too light is not killed but taken to a rescue
-  centre, and a resident whose nest is removed simply becomes a visitor again. One that fell into
-  a pond spends a month at the rescue centre, or the winter if that comes first, and returns to its
+  centre, and a resident whose nest is removed simply becomes a visitor again. One that had
+  an accident spends a month at the rescue centre, or the winter if that comes first, and returns to its
   nest. Hoglets go with their mother and come back with
-  her, also one that was there already after a fall of its own.
+  her, also one that was there already after an accident of its own.
 
 The game is playable in English and German; more languages can be added (see
 [architecture.md](architecture.md#texts-and-languages)).

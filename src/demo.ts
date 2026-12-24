@@ -1,7 +1,7 @@
 // Demo mode for graphics checks (?demo, development only), and the seeded randomness and
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
 import { NIGHTS_PER_MONTH, averageTemperature, insectMultiplier, newGame } from './game';
-import { canPlace, holes, placeItem, placeRamp, removeItem } from './garden';
+import { canFix, canPlace, clearPellets, findTiles, fix, holes, placeItem, removeItem } from './garden';
 import { GUESTS, type Guest, makeGuest, timeOfDay } from './guests';
 import { newHedgehog } from './hedgehog';
 import { Night, STEP } from './night';
@@ -13,13 +13,15 @@ export interface Demo {
   night: number | null;
   /** Leaves out the pond's ramp, so that hedgehogs can fall in. */
   steep: boolean;
+  /** Leaves the house's dangers as they are in a new garden: open pits, a mower at night, slug pellets. */
+  dangers: boolean;
   /** A mother with hoglets instead of visitors; she falls into the pond. See openDemo(). */
   family: boolean;
   /** Passing animals of every kind and coat. See demoGuests(). */
   guests: boolean;
 }
 
-/** Reads `?demo&night=0.4&seed=7&steep&family&guests` from the URL's query; null without `demo`. */
+/** Reads `?demo&night=0.4&seed=7&steep&dangers&family&guests` from the URL's query; null without `demo`. */
 export function readDemo(search: string): Demo | null {
   const params = new URLSearchParams(search);
   if (!params.has('demo')) return null;
@@ -27,7 +29,10 @@ export function readDemo(search: string): Demo | null {
   if (!Number.isInteger(seed)) throw new Error('demo: seed must be an integer');
   const night = readNumber(params, 'night');
   if (night !== null && !(night >= 0 && night < 1)) throw new Error('demo: night must be from 0 to below 1');
-  return { seed, night, steep: params.has('steep'), family: params.has('family'), guests: params.has('guests') };
+  return {
+    seed, night, steep: params.has('steep'), dangers: params.has('dangers'), family: params.has('family'),
+    guests: params.has('guests'),
+  };
 }
 
 /**
@@ -71,10 +76,10 @@ function readNumber(params: URLSearchParams, name: string): number | null {
 }
 
 /** A new game with the stocked garden; the same settings give the same garden. */
-export function demoGame({ seed, steep, family }: Pick<Demo, 'seed' | 'steep' | 'family'>): GameState {
+export function demoGame({ seed, steep, dangers, family }: Pick<Demo, 'seed' | 'steep' | 'dangers' | 'family'>): GameState {
   return withSeed(seed, () => {
     const game = newGame();
-    stockGarden(game, !steep && !family);
+    stockGarden(game, { ramp: !steep && !family, dangers });
     if (family) addFamily(game);
     return game;
   });
@@ -131,8 +136,20 @@ export function withSeed<T>(seed: number, fn: () => T): T {
   try { return fn(); } finally { Math.random = original; }
 }
 
-/** A well-stocked garden with every item: habitat, two houses, water, food and a second hole. */
-export function stockGarden(game: GameState, ramp = true): void {
+/** Fixes every danger and clears the slug pellets away. */
+export function makeSafe({ garden }: GameState): void {
+  for (const { x, y } of findTiles(garden, () => true)) {
+    clearPellets(garden, x, y);
+    if (canFix(garden, x, y).ok) fix(garden, x, y);
+  }
+}
+
+/**
+ * A well-stocked garden with every item: habitat, two houses, water, food and a second hole. It is safe,
+ * unless the pond should have no ramp, or the dangers of a new garden should stay.
+ */
+export function stockGarden(game: GameState, { ramp = true, dangers = false } = {}): void {
+  if (!dangers) makeSafe(game);
   const items: [number, number, ItemType][] = [
     [5, 4, 'logs'], [6, 4, 'logs'], [5, 5, 'compost'], [6, 5, 'leaves'], [7, 5, 'leaves'],
     [10, 8, 'flowers'], [11, 8, 'flowers'], [12, 8, 'flowers'], [10, 9, 'shrub'], [11, 9, 'shrub'],
@@ -146,5 +163,5 @@ export function stockGarden(game: GameState, ramp = true): void {
     if (!canPlace(game.garden, x, y, type).ok) throw new Error(`cannot place ${type} at ${x},${y}`);
     placeItem(game.garden, x, y, type);
   }
-  if (ramp) placeRamp(game.garden, 15, 10);
+  if (ramp) fix(game.garden, 15, 10);
 }

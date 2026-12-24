@@ -116,8 +116,8 @@ and drinking lower them.
 `updateActor()` does exactly one of these per step, in this order:
 
 1. **Waiting** to appear → do nothing until `spawnAt`, then appear (and log it).
-2. **Rescued** (fell into a pond) → swim or be carried by the drone; see
-   [Falling into a pond](#falling-into-a-pond).
+2. **Rescued** (had an accident) → wait for the drone or be carried by it; see
+   [Accidents](#accidents).
 3. **Dawn** reached and not yet heading home → start going home.
 4. **Busy** (eating, drinking, feeding, sniffing) → count down the timer; when it runs out,
    become `idle`.
@@ -131,7 +131,7 @@ and drinking lower them.
 | Priority | Condition | Action | State |
 | --- | --- | --- | --- |
 | 1 | Dawn | Go home | `toNest` / `toHole` |
-| | A mother whose hoglet is far behind; a hoglet whose mother is in a pond | Wait a moment | `sniff` |
+| | A mother whose hoglet is far behind; a hoglet whose mother had an accident | Wait a moment | `sniff` |
 | | A hoglet too far from its mother | Walk to her | `follow` |
 | 2 | Thirsty and water exists | Walk to the nearest water spot | `toWater` |
 | 3 | Hungry | Hunt the nearest unclaimed insect within `SNIFF` tiles | `toInsect` |
@@ -176,7 +176,11 @@ stateDiagram-v2
     toFood --> idle: feeder empty
     toWater --> drink: arrived
     toWater --> inPond: arrived, pond without ramp, bad luck
+    wander --> trapped: beside an open pit, bad luck
+    wander --> hurt: met the mower, bad luck
     inPond --> airlift: the drone is there
+    trapped --> airlift
+    hurt --> airlift
     airlift --> gone: over the top edge
     eat --> idle: timer
     feed --> idle: timer
@@ -191,7 +195,8 @@ stateDiagram-v2
     gone --> [*]
 ```
 
-Dawn can interrupt any state except `inPond` and `airlift`, not just `idle`; the diagram shows it once to stay readable.
+The mower and the pits can end any state in which a hedgehog is out, or walks, not just `wander`. Dawn can interrupt any
+state except those after an accident, not just `idle`; the diagram shows it once to stay readable.
 
 ### Family walks
 
@@ -223,34 +228,43 @@ addition, `makeRoom()` moves those that are still too close to each other or to 
 those still in the nest or more than `WAIT_SLACK` beyond their leash.
 
 **At a pond,** a hoglet below `INDEPENDENT_WEIGHT` can't fall in, with its mother or alone: it only drinks at
-dishes and at ponds with a ramp. If the mother falls in, her followers wait where they are until she is out;
-then the search below sends them home.
+dishes and at ponds with a ramp. Pits and mowers spare it too (`isSpared()`). If the
+mother has an accident, her followers wait where they are until she is out; then the search below sends them home.
 
 **Without a nest,** because the player removed the house, mother and hoglets come in one by one as visitors.
 A small hoglet joins her once both are in the garden. If there is no way to her, it is on its own that night.
 
-### Falling into a pond
+### Accidents
 
-**Is a pond safe?** `pondIsSafe()` in `garden.ts` starts at one pond tile and searches all tiles
-connected to it, up, down, left and right. The pond is safe as soon as one of them has a ramp that
-reaches a bank, which is a neighbour a hedgehog can stand on. Nothing is stored, so the answer stays
-right when ponds are joined, split or extended around their ramp. A drinking spot that touches both
-a safe and an unsafe pond counts as safe.
+**Is it safe?** `isSafe()` in `garden.ts` answers this for every danger (`DangerType`). It starts at one tile and
+searches all tiles of the same type connected to it, up, down, left and right. They are safe as soon as one of them
+is `fixed`. For a pond the fix is a ramp, which must also reach a bank: a neighbour a hedgehog can stand on. Whether a
+place is safe is never stored, so the answer stays right when ponds are joined, split or extended around their ramp. A
+drinking spot that touches both a safe and an unsafe pond counts as safe.
 
-**The fall.** On arrival at an unsafe spot, the hedgehog falls in with the probability `FALL_CHANCE`
+**At a pond.** On arrival at an unsafe spot, the hedgehog falls in with the probability `FALL_CHANCE`
 instead of drinking. The random number is drawn only there, so a garden with ramps plays exactly
 as if falling did not exist.
 
-**The rescue.** The simulation has no drone, only a flight time: the distance from beyond the top
-edge at `DRONE_SPEED`, plus `DRONE_DELAY`. While that timer runs, the hedgehog is `inPond`; then
-`airlift` moves it up and out of the garden at the same speed. The renderer computes the drone's
-place from the timer. `rescued` is set at the fall, so a night that ends during the flight counts too.
+**At a light well or stairs.** Nobody walks onto these tiles. `pitEdges()` lists the tiles beside those that are open.
+Whenever a hedgehog steps onto one of them, on whatever errand, it falls in with the probability `PIT_CHANCE`.
+
+**The mower** (`mower.ts`) drives straight on until something that isn't lawn is in its way, then in a random free
+direction. It only notices a hedgehog when it touches it (`MOWER_REACH`), as in the tests with real mowers. It hurts it
+with the probability `MOWER_CHANCE`; otherwise the hedgehog stops for a moment and drops its goal. Either way the
+mower turns away. One meeting counts once, until they are `MOWER_CLEAR` apart. Mowers with a timer don't exist for
+the night, so they use no random numbers either. By day all mowers run (`DayMowers`), outside the simulation.
+
+**The rescue.** `callDrone()` is the same for all of them. The simulation has no drone, only a flight time: the
+distance from beyond the top edge at `DRONE_SPEED`, plus `DRONE_DELAY`. While that timer runs, the hedgehog is
+`inPond`, `trapped` or `hurt`; then `airlift` moves it up and out of the garden at the same speed. The
+renderer computes the drone's place from the timer. `rescued` names the danger and is set at once, so a night that ends during the flight counts too.
 
 ### Searching for a mother's young
 
 Once a rescued mother is out of the garden, `searchYoung()` looks for her hoglets, whatever
 their weight. If there are any, they go back to their nest and wait there, and a `SearchDrone`
-sets off. Unlike at the pond, this drone is an object in the simulation, because it has a route:
+sets off. Unlike the first, this drone is an object in the simulation, because it has a route:
 
 1. Fly to the nearest house it has not checked yet, starting from the top edge.
 2. Hover over it for `SEARCH_TIME`.
@@ -375,12 +389,15 @@ This is a feedback loop: many hedgehogs eat the populations down, so each finds 
 insects recover. In the stocked test garden the populations settle at about two thirds of
 capacity.
 
+**Near slug pellets** (`poisonedTiles()`, within `PELLET_REACH`) there is no growth. Instead `PELLET_LOSS` of the insects
+die every night, and the winter doesn't refill these tiles.
+
 **Season end.** After `SEASON_NIGHTS` nights (end of November), `endSeason()` checks every
 hedgehog against its `hibernationWeight()`: 500 g for those born this year, 800 g for adults.
 
 - heavy enough → hibernates and returns next year (a coin bonus each), lighter by `WINTER_LOSS`. One that is
   at the rescue centre is fed there and loses nothing;
-- too light, but at the rescue centre after a fall → stays there over the winter and returns with
+- too light, but at the rescue centre after an accident → stays there over the winter and returns with
   exactly its `hibernationWeight()`, without a bonus. A hoglet returns as an adult without a nest;
 - otherwise too light → goes to a rescue centre and is removed from the game.
 

@@ -1,7 +1,7 @@
 // Plays the same seasons as the balance report and writes them night by night as CSV files, for plots.
 // Usage: npm run sim:csv [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { stockGarden } from '../src/demo';
+import { makeSafe, stockGarden } from '../src/demo';
 import type { GameState } from '../src/types';
 import { runSeason } from './season';
 
@@ -13,9 +13,10 @@ const seeds = Number(process.argv[2] ?? 10);
 if (!Number.isInteger(seeds) || seeds < 1) throw new Error(`seeds must be a positive integer, got ${process.argv[2]}`);
 
 const gardens: [string, (game: GameState) => void][] = [
-  ['bare', () => {}],
+  ['bare', makeSafe],
   ['stocked', stockGarden],
-  ['steep', (game) => stockGarden(game, false)],
+  ['steep', (game) => stockGarden(game, { ramp: false })],
+  ['dangers', (game) => stockGarden(game, { dangers: true })],
 ];
 
 type Cell = string | number | boolean | null;

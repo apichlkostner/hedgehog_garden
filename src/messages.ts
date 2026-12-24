@@ -3,7 +3,7 @@
 // has a function per key in its `log` section that turns the parameters into text.
 // Parameters are ids and numbers (item: 'leaves'), never translated words, so a saved
 // log can be shown in whatever language is selected later.
-import type { TileType } from './types';
+import type { DangerType, TileType } from './types';
 
 export interface LogMessages {
   newHog: { name: string; sex: 'f' | 'm' };
@@ -15,12 +15,14 @@ export interface LogMessages {
   movedIn: { name: string; item: TileType };
   grownUp: { name: string; weight: number };
   litter: { mother: string; names: string[] };
-  fellIn: { name: string };
+  /** Without `danger` in logs from when there was only the pond. */
+  fellIn: { name: string; danger?: Exclude<DangerType, 'mower'> };
+  mowerHurt: { name: string };
   /** The drone comes back to look for the young of a mother it has just rescued. */
   searchYoung: { mother: string };
   foundYoung: { names: string[] };
-  /** `coins` is what the player paid, which may be less than the drone costs. */
-  droneRescue: { names: string[]; coins: number };
+  /** `coins` is what the player paid, which may be less than the drone costs. `danger` as in fellIn. */
+  droneRescue: { names: string[]; coins: number; danger?: DangerType };
   /** The second flight, for the young of a rescued mother. */
   youngRescue: { mother: string; names: string[]; coins: number };
   backAgain: { name: string };
@@ -31,6 +33,9 @@ export interface LogMessages {
   quiet: Record<string, never>;
   morning: { coins: number };
   freshGarden: Record<string, never>;
+  /** A new garden comes with dangers. */
+  dangers: Record<string, never>;
+  pelletsGone: Record<string, never>;
   welcome: Record<string, never>;
   tip: Record<string, never>;
 }
