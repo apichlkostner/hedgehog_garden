@@ -81,6 +81,14 @@ Undecided. No order, no promise.
   garden. Show the item drawings on the tool buttons, and small drawn signs above the
   hedgehogs: a beetle (eating an insect), a bowl, a water drop, a house. No faces.
 
+### Sound
+
+- **Garden sounds.** Sparse and quiet, off until the player presses a sound button in the header. Wind by day, crickets
+  on warm nights, snuffling and smacking hedgehogs (louder for the one you follow), and the blackbird's song. No music.
+  Generated in code (Web Audio), so no files; recordings only if the blackbird doesn't convince. First a test page with
+  four sounds, to hear whether that is good enough. A separate `sound.ts` only listens to the game, like the drawing
+  code. At 4× and faster only the background plays. The stored setting needs a change of the privacy text.
+
 ### Tooling and cloud agents
 
 - **Screenshot script.** `npm run shot` finds an installed Chrome (`$CHROME_PATH`,
