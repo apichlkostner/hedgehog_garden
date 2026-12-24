@@ -1,14 +1,17 @@
 // Animals that pass through: coming, resting, leaving, and a garden that changes around them.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newGame } from '../src/game';
-import { placeItem, tileAt, walkable } from '../src/garden';
-import { type Guest, Guests, type NightView, type Spot, makeGuest } from '../src/guests';
+import { placeItem, removeItem, tileAt, walkable } from '../src/garden';
+import { type Guest, Guests, type NightView, type Spot, PERCH, makeGuest } from '../src/guests';
 import { demoGame, mulberry32, stockGarden, withSeed } from '../src/demo';
 import { NIGHT_LENGTH, Night, STEP, isOut } from '../src/night';
 import type { Garden } from '../src/types';
 import { plainGame, seedRandom } from './helpers';
 
 const DT = 0.05;
+/** Months count from April as 0. */
+const JULY = 3;
+const AUGUST = 4; // no blackbird sings any more
 
 beforeEach(() => seedRandom(1));
 afterEach(() => { vi.restoreAllMocks(); });
@@ -27,7 +30,7 @@ function runUntil(guests: Guests, g: Garden, stop: () => boolean, max: number, e
 }
 
 /** The middle of the night, with these hedgehogs out. */
-const midnight = (...hedgehogs: Spot[]): NightView => ({ phase: 0.5, hedgehogs });
+const midnight = (...hedgehogs: Spot[]): NightView => ({ phase: 0.5, month: AUGUST, hedgehogs });
 
 /** Guests with one cat standing at the centre of a tile. */
 function withCat(x: number, y: number, over: Partial<Guest> = {}): { guests: Guests; cat: Guest } {
@@ -166,7 +169,7 @@ describe('a cat and hedgehogs', () => {
           const out = night.actors.filter(isOut);
           const simulation = Math.random;
           Math.random = other; // the cat must not use up the night's random numbers
-          guests.update(game.garden, STEP, { phase: night.phase, hedgehogs: out });
+          guests.update(game.garden, STEP, { phase: night.phase, month: AUGUST, hedgehogs: out });
           Math.random = simulation;
           sum++;
           if (out.some((h) => Math.hypot(h.x - cat.x, h.y - cat.y) < 1.5)) near++;
@@ -301,7 +304,7 @@ describe('a blackbird', () => {
     const count = (from: number, to: number, start = new Guests(['blackbird'])) => {
       let sum = 0, steps = 0, most = 0;
       for (let t = from * NIGHT_LENGTH; t < to * NIGHT_LENGTH; t += DT) {
-        start.update(g, DT, { phase: t / NIGHT_LENGTH, hedgehogs: [] });
+        start.update(g, DT, { phase: t / NIGHT_LENGTH, month: AUGUST, hedgehogs: [] });
         sum += start.list.length; steps++;
         most = Math.max(most, start.list.length);
       }
@@ -320,9 +323,80 @@ describe('a blackbird', () => {
     const guests = new Guests([]);
     const bird = makeGuest('blackbird', { x: 10.5, y: 10.5, state: 'sit', timer: 100 });
     guests.list.push(bird);
-    const evening = { phase: 0.1, hedgehogs: [{ x: 11.6, y: 10.5 }] };
+    const evening = { phase: 0.1, month: AUGUST, hedgehogs: [{ x: 11.6, y: 10.5 }] };
     for (let t = 0; t < 5; t += DT) guests.update(garden(), DT, evening);
     expect(Math.hypot(bird.x - 11.6, bird.y - 10.5)).toBeGreaterThan(1.5);
+  });
+});
+
+describe('a singing blackbird', () => {
+  /** Plays the evening twilight and calls `each` after every step. */
+  const evening = (g: Garden, month: number, each: (birds: Guest[]) => void, guests = new Guests(['blackbird'])): Guests => {
+    for (let t = 0; t < 0.16 * NIGHT_LENGTH; t += DT) {
+      guests.update(g, DT, { phase: t / NIGHT_LENGTH, month, hedgehogs: [] });
+      each(guests.list);
+    }
+    return guests;
+  };
+  const stocked = (): Garden => {
+    const game = newGame();
+    stockGarden(game);
+    return game.garden;
+  };
+
+  it.each([1, 2, 3, 4, 5, 6])('sings on a house or the fence, alone and with pauses (seed %i)', (seed) => {
+    seedRandom(seed);
+    const g = stocked();
+    let singing = 0, pauses = 0;
+    const guests = evening(g, JULY, (birds) => {
+      expect(birds.filter((a) => a.sings).length).toBeLessThan(2);
+      for (const a of birds) {
+        if (a.phrase !== null) expect(a.state).toBe('sing');
+        if (a.state !== 'sing') continue;
+        expect(['house', 'fence']).toContain(typeUnder(g, a));
+        expect(a).toMatchObject({ coat: 0, up: PERCH });
+        if (a.phrase !== null) singing++; else pauses++;
+      }
+    });
+    expect(singing).toBeGreaterThan(0);
+    expect(pauses).toBeGreaterThan(0);
+    for (let t = 0; t < 20; t += DT) guests.update(g, DT, { phase: 0.3, month: JULY, hedgehogs: [] });
+    expect(guests.list).toEqual([]);
+  });
+
+  it('is silent from August on', () => {
+    for (let seed = 1; seed < 10; seed++) {
+      seedRandom(seed);
+      evening(stocked(), AUGUST, (birds) => expect(birds.some((a) => a.sings)).toBe(false));
+    }
+  });
+
+  const singer = (over: Partial<Guest> = {}): Guest =>
+    makeGuest('blackbird', { x: 10.5, y: 0.5, up: PERCH, state: 'sing', sings: true, phrase: 3, timer: 1, stay: 100, ...over });
+  const twilight: NightView = { phase: 0.1, month: JULY, hedgehogs: [] };
+
+  it('falls silent and flees when a cat comes close', () => {
+    const { guests } = withCat(10, 2, { timer: 100 });
+    const bird = singer();
+    guests.list.push(bird);
+    guests.update(garden(), DT, twilight);
+    expect(bird).toMatchObject({ state: 'leave', phrase: null });
+  });
+
+  it('flies off when its house is taken away, and when the day begins', () => {
+    const g = garden();
+    placeItem(g, 10, 10, 'house');
+    const guests = new Guests([]);
+    const bird = singer({ x: 10.5, y: 10.5 });
+    guests.list.push(bird);
+    guests.update(g, DT, twilight);
+    expect(bird.state).toBe('sing');
+    removeItem(g, 10, 10);
+    guests.update(g, DT, twilight);
+    expect(bird.state).toBe('leave');
+
+    guests.list = [singer()];
+    runUntil(guests, g, () => !guests.list.length, 30);
   });
 });
 

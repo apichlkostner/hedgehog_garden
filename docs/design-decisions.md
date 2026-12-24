@@ -270,6 +270,21 @@ function of time, because it has to walk around ponds and react to building.
 **Cost.** Bold cats and hedgehogs may walk through each other. In nature a cat would also empty the feeding places. That would
 need a part in `night.ts`, since food and hedgehogs are simulated there.
 
+## 19. Sounds are computed as samples
+
+**Decision.** Every sound is an array of numbers that a plain function computes when it is first needed
+(`synth.ts`). Web Audio only plays these arrays. There are no recordings and no library.
+
+**Why.** It is the idea of the hedgehog sprites, applied to sound: no files, no licences. The functions run in Node, so tests
+check loudness, clipping and loop seams. A recording could replace a single sound without changing `sound.ts`. The
+alternative, the browser's own oscillators and filters running live, needs less memory but can't be tested that way.
+
+**Cost.** A few megabytes of memory while the sound is on, and a filter of our own. Whether a sound is pleasant still needs
+ears: the test page `/sounds.html` is for that.
+
+**Left out.** Hedgehogs and wind. Both are shaped noise, and every computed version sounded strange or annoying, also one modelled on
+a real recording. What works are the clear tones of the crickets and the blackbird. The rest needs recordings; see the roadmap.
+
 ---
 
 ## Known limitations
