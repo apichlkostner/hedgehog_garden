@@ -562,9 +562,12 @@ function drawGuest(ctx: Ctx, a: Guest, time: number, dark: number, pxScale: numb
 const NOTES = 4;
 const NOTE_EVERY = 0.45;
 const NOTE_LIFE = 0.95; // the last one is gone when the phrase ends
+const NOTES_HEIGHT = 29; // how far they reach above the bird, in garden pixels
 
 /** Small notes rising from a singer. `elapsed` is how long it has been singing this phrase, in seconds. */
 function drawNotes(ctx: Ctx, x: number, y: number, elapsed: number, phrase: number): void {
+  // On the top fence there is no room above the bird: they rise beside it instead.
+  const low = Math.max(0, NOTES_HEIGHT - y);
   ctx.save();
   ctx.lineWidth = 0.9;
   ctx.lineCap = 'round';
@@ -572,7 +575,7 @@ function drawNotes(ctx: Ctx, x: number, y: number, elapsed: number, phrase: numb
     const f = (elapsed - i * NOTE_EVERY) / NOTE_LIFE;
     if (f <= 0 || f >= 1) continue;
     const side = (i + phrase) % 2 ? 1 : -1;
-    const nx = x + side * (3 + f * 4) + Math.sin(f * 5 + i) * 1.2, ny = y - 9 - f * 13;
+    const nx = x + side * (low ? 13 : 3 + f * 4) + Math.sin(f * 5 + i) * 1.2, ny = y + low - 9 - f * 13;
     ctx.globalAlpha = Math.min(1, f * 6, (1 - f) * 2.5);
     ctx.fillStyle = ctx.strokeStyle = '#fff3c4';
     ellipse(ctx, nx, ny, 1.9, 1.4, -0.35);

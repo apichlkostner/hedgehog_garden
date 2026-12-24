@@ -343,7 +343,8 @@ the same seed, so a change to the grass doesn't change how a shrub looks.
 
 - `soundScene()` gets the state of the game and returns what should be heard: the volume of the crickets,
   and the blackbird's phrase with its position from left to right. It keeps nothing.
-- `Sound` turns that into audio: it moves the volume there gently, and plays a phrase when the blackbird begins one. The crickets are a loop that always runs, at volume 0 if they aren't wanted.
+- `Sound` turns that into audio: it moves the volume there gently, and plays a phrase when the blackbird begins one. It fades the
+  phrase out when the bird leaves or the game stops, and joins in the middle when the game goes on. The crickets are a loop that always runs, at volume 0 if they aren't wanted.
 
 The day is silent. Crickets need a night of at least 10 °C and get louder up to 17 °C. A hidden tab
 pauses the audio. Browsers allow sound only after a click or a key, so after a reload it starts with the first one.

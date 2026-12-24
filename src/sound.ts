@@ -1,7 +1,7 @@
 // What the garden sounds like. Like the drawing code, this only looks at the game and never changes it.
 // soundScene() decides what is to be heard now; Sound plays it with the browser's audio (Web Audio).
 // The sounds themselves are computed in synth.ts.
-import type { Guest } from './guests';
+import { type Guest, PHRASE_TIME } from './guests';
 import { type Night, DAWN } from './night';
 import { type Recipe, blackbirdPhrase, crickets } from './synth';
 import type { GameState } from './types';
@@ -19,8 +19,13 @@ export interface Listening {
 export interface Scene {
   /** Volume of the background. */
   crickets: number;
-  /** The blackbird's current phrase. `pan` is from -1 (left edge of the garden) to 1 (right edge). */
-  song: { phrase: number; volume: number; pan: number } | null;
+  /**
+   * The blackbird's current phrase, and for how many seconds it has been singing it. `pan` is from -1 (left edge
+   * of the garden) to 1 (right edge).
+   */
+  song: { phrase: number; elapsed: number; volume: number; pan: number } | null;
+  /** A singer sits on its perch, so the end of its last phrase may still be heard. */
+  singer: boolean;
 }
 
 /** From this speed on, only the background plays: the phrases would run into each other. */
@@ -38,7 +43,7 @@ const CRICKETS_FULL = 0.2;
 const clamp = (v: number): number => Math.max(0, Math.min(1, v));
 
 export function soundScene({ game, night, guests, speed, paused }: Listening): Scene {
-  const scene: Scene = { crickets: 0, song: null };
+  const scene: Scene = { crickets: 0, song: null, singer: false };
   if (night) {
     const { phase } = night;
     const dark = clamp(Math.min((phase - CRICKETS_BEGIN) / (CRICKETS_FULL - CRICKETS_BEGIN), (DAWN + 0.06 - phase) / 0.08));
@@ -47,8 +52,13 @@ export function soundScene({ game, night, guests, speed, paused }: Listening): S
   }
   if (paused || speed >= FAST) return scene;
 
-  const singer = guests.find((a) => a.phrase !== null);
-  if (singer) scene.song = { phrase: singer.phrase!, volume: SONG, pan: clamp(singer.x / game.garden.w) * 2 - 1 };
+  const singer = guests.find((a) => a.state === 'sing');
+  scene.singer = !!singer;
+  if (singer && singer.phrase !== null) {
+    scene.song = {
+      phrase: singer.phrase, elapsed: PHRASE_TIME - singer.timer, volume: SONG, pan: clamp(singer.x / game.garden.w) * 2 - 1,
+    };
+  }
   return scene;
 }
 
@@ -60,6 +70,8 @@ const SOUND_KEY = 'hedgehog-garden-sound';
 const RATE = 32000;
 /** How far apart left and right are: 1 would put a sound into one ear only. */
 const WIDTH = 0.6;
+/** A phrase noticed later than this, in seconds, is joined in the middle: after a pause, or when the sound is switched on. */
+const LATE = 0.15;
 /** Seconds in which the background and the rest follow a change of volume. */
 const SLOW = 0.6;
 const QUICK = 0.06;
@@ -68,8 +80,6 @@ const QUICK = 0.06;
 interface Player {
   ctx: AudioContext;
   master: GainNode;
-  /** Everything but the background, so that it can be silenced at once. */
-  front: GainNode;
   crickets: GainNode;
 }
 
@@ -77,7 +87,8 @@ export class Sound {
   on = readPreference();
   private player: Player | null = null;
   private kept = new Map<string, AudioBuffer>();
-  private phrase: number | null = null;
+  /** The phrase played last. It stays here after its end, so that it isn't played twice. */
+  private song: { phrase: number; source: AudioBufferSourceNode; gain: GainNode } | null = null;
 
   constructor() {
     // Browsers allow sound only after the player has done something. So sound that is still on from the
@@ -97,10 +108,17 @@ export class Sound {
     } catch { /* storage disabled */ }
     if (this.on) { this.wake(); return; }
     if (!this.player) return;
-    const { ctx, master } = this.player;
+    const { ctx, master, crickets: background } = this.player;
+    this.stopSong();
     fade(ctx, master, 0, QUICK);
     // Fades out first: a sudden stop clicks.
-    setTimeout(() => { if (!this.on) void ctx.suspend(); }, 400);
+    setTimeout(() => {
+      if (this.on) return;
+      // Otherwise the crickets of this night would be heard when it is switched on again by day.
+      background.gain.cancelScheduledValues(0);
+      background.gain.setValueAtTime(0, ctx.currentTime);
+      void ctx.suspend();
+    }, 400);
   }
 
   private wake(): void {
@@ -129,30 +147,40 @@ export class Sound {
       source.start();
       return node;
     };
-    return { ctx, master, front: gain(master, 1), crickets: background('crickets', crickets) };
+    return { ctx, master, crickets: background('crickets', crickets) };
   }
 
   /** Called once per frame. */
   update(now: Listening): void {
     if (!this.on || this.player?.ctx.state !== 'running') return;
-    const { ctx, front } = this.player;
+    const { ctx } = this.player;
     const scene = soundScene(now);
     fade(ctx, this.player.crickets, scene.crickets, SLOW);
-    fade(ctx, front, now.paused || now.speed >= FAST ? 0 : 1, QUICK);
-    const phrase = scene.song?.phrase ?? null;
-    if (scene.song && phrase !== this.phrase) this.sing(scene.song);
-    this.phrase = phrase;
+    // At 2× a phrase rings out in the bird's pause, but not once the bird has gone or the game stands still.
+    if (!scene.singer || (scene.song && scene.song.phrase !== this.song?.phrase)) this.stopSong();
+    if (scene.song && !this.song) this.sing(scene.song);
   }
 
-  /** Plays a phrase once. */
-  private sing({ phrase, volume, pan }: NonNullable<Scene['song']>): void {
-    const { ctx, front } = this.player!;
+  /** Plays a phrase once, from where the bird is in it. */
+  private sing({ phrase, elapsed, volume, pan }: NonNullable<Scene['song']>): void {
+    const { ctx, master } = this.player!;
     const source = ctx.createBufferSource(), gain = ctx.createGain(), side = ctx.createStereoPanner();
+    const late = elapsed > LATE;
     source.buffer = this.buffer(ctx, 'song', blackbirdPhrase, phrase);
-    gain.gain.value = volume;
+    gain.gain.value = late ? 0 : volume;
+    if (late) fade(ctx, gain, volume, QUICK);
     side.pan.value = pan * WIDTH;
-    source.connect(gain).connect(side).connect(front);
-    source.start(); // the browser removes all three when it has ended
+    source.connect(gain).connect(side).connect(master);
+    source.start(0, late ? elapsed : 0); // the browser removes all three when it has ended
+    this.song = { phrase, source, gain };
+  }
+
+  private stopSong(): void {
+    if (!this.song || !this.player) return;
+    const { ctx } = this.player;
+    fade(ctx, this.song.gain, 0, QUICK);
+    this.song.source.stop(ctx.currentTime + 6 * QUICK);
+    this.song = null;
   }
 
   /** Every sound is computed once, when it is first needed. */

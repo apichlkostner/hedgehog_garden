@@ -224,6 +224,9 @@ dialog .note:empty { display: none; }
   header .ghost { min-height: 36px; padding: 0.1rem 0.3rem; font-size: 0.8rem; white-space: nowrap; }
   header select.ghost { flex: 1; min-width: 54px; padding: 0.1rem 0; }
   #soundBtn, #fullBtn { padding: 0.1rem 0.2rem; }
+  /* On the button's corner, since the row has no room for it. */
+  #gardensBtn.unsaved { position: relative; }
+  #gardensBtn.unsaved::before { content: '⚠️'; position: absolute; top: -5px; right: -3px; font-size: 0.75rem; line-height: 1; }
   #side { grid-area: 2 / 2; width: auto; max-height: none; padding: 6px; }
   footer { grid-area: 3 / 1 / 4 / 3; padding: 0; }
   #tools { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; }
