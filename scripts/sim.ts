@@ -1,5 +1,5 @@
 // Balance report: plays seasons in a bare garden and a well-stocked one, both safe and with the dangers
-// of a new garden, and in the stocked one without its pond ramp, and prints averages.
+// of a new garden, and in the stocked one without its pond ramp or without any water, and prints averages.
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
 import { makeSafe, stockGarden } from '../src/demo';
 import { type HogWeight, NIGHTS_PER_MONTH } from '../src/game';
@@ -39,6 +39,7 @@ const metrics: [string, (r: Result) => number][] = [
   ['drone rescues', (r) => r.rescues],
   ['  hurt by the mower', (r) => r.messages.filter((m) => m.key === 'mowerHurt').length],
   ['searches for young', (r) => r.searches],
+  ['left thirsty', (r) => r.thirsty],
   ['coins earned', (r) => r.coinsEarned],
   ['avg weight ready (g)', (r) => avg(r.season.ready.map((h) => h.weight))],
   ['avg weight young (g)', (r) => avg(youngWeights(r))],
@@ -55,6 +56,7 @@ const gardens: [string, Result[]][] = [
   ['bare', range(seeds).map((s) => play(s, makeSafe))],
   ['bare, dangers', range(seeds).map((s) => play(s))],
   ['stocked', range(seeds).map((s) => play(s, stockGarden))],
+  ['stocked, no water', range(seeds).map((s) => play(s, (game) => stockGarden(game, { water: false })))],
   ['stocked, steep pond', range(seeds).map((s) => play(s, (game) => stockGarden(game, { ramp: false })))],
   ['stocked, dangers', range(seeds).map((s) => play(s, (game) => stockGarden(game, { dangers: true })))],
 ];

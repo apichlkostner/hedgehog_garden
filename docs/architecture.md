@@ -112,14 +112,14 @@ are drawn.
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
 | `drone-art.ts` | The rescue drone with its sling (`drawDrone()`) or basket (`drawBasketDrone()`), and its light |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
-| `synth.ts` | `crickets()`, `blackbirdPhrase()`: each computes a finished sound as an array of samples. Runs without a browser |
+| `synth.ts` | `crickets()`, `rain()`, `blackbirdPhrase()`: each computes a finished sound as an array of samples. Runs without a browser |
 | `sound.ts` | `soundScene()`: what is heard now, as a pure function. `Sound`: plays it with Web Audio and keeps the setting |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
 | `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
 | `debug.ts` | Debug view, dev server only: draws goals, states and leashes over the night. `main.ts` hands it to the renderer |
 | `family.ts` | `measureFamily()`: the distances within a family, read by `debug.ts` and `npm run sim` |
-| `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep&dangers&family&guests&month=` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
+| `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep&dangers&family&guests&month=&weather=` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
 | `main.ts` | Builds the side panel, handles input (mouse, pen and finger) and buttons, runs the main loop |
 
 ## State: records and actors
@@ -135,6 +135,7 @@ classDiagram
         night
         year
         temperature
+        weather, dryNights
         hedgehogs: HedgehogRecord[]
         nextId
         log: LogEntry[]
@@ -221,7 +222,7 @@ sequenceDiagram
     participant G as game.ts
     participant R as Renderer
 
-    UI->>N: new Night(game, log, insectMultiplier(game))
+    UI->>N: new Night(game, log, preyActivity(game))
     Note over N: caches food, water, holes, habitat<br/>creates actors for residents and visitors
     loop every animation frame
         UI->>N: update(1/20 s) × (frame time × speed)
@@ -243,7 +244,7 @@ sequenceDiagram
    `done = true`.
 3. **Morning.** `endNight()` in `game.ts` is the only place where a night changes
    persistent state: weight, visits, coins, new residents, grown-up hoglets, litters,
-   rescues, the next night's temperature, and at the end of November the season result. It returns a `NightReport` for the UI.
+   rescues, the next night's temperature and weather, and at the end of November the season result. It returns a `NightReport` for the UI.
 
 `Night` itself only writes to the records in two small ways: it adds newly met hedgehogs
 to `game.hedgehogs`, and it sets `rec.nest` when a visitor moves into a free nest.
@@ -305,6 +306,10 @@ layer is drawn anew. `drawWhite()` puts hoarfrost (November) or snow on a tile's
 painted, so items need no winter drawing of their own. The stages of the winter have looks
 of their own (`WINTER_LOOKS` in `render.ts`), and `draw()` fades from one to the next.
 
+**Weather.** `GameState.weather` is the coming night's, so its look is there on the day before. In a dry spell `setLook()` takes the
+month from `DRY_LOOKS`, with a lawn like straw. Rain is drawn by `drawRain()` as a function of time: at night below the insects and
+hedgehogs, by day only as a drizzle. Fireflies and butterflies stay away then.
+
 **Winter.** After a season's last night `main.ts` starts a `Winter` (`winter.ts`) behind the report; it runs once the report is
 closed. `endSeason()` has already set the game to April, and it is saved, so the winter only reads the garden and the sleepers in
 `SeasonSummary.asleep`. `frame()` updates it in steps of `STEP`, `Renderer.drawWinter()` draws it, and at its end, or when it is
@@ -364,12 +369,12 @@ the same seed, so a change to the grass doesn't change how a shrub looks.
 
 `frame()` calls `sound.update()` after drawing. It has two halves, like a control loop and its driver:
 
-- `soundScene()` gets the state of the game and returns what should be heard: the volume of the crickets,
+- `soundScene()` gets the state of the game and returns what should be heard: the volume of the crickets and the rain,
   and the blackbird's phrase with its position from left to right. It keeps nothing.
 - `Sound` turns that into audio: it moves the volume there gently, and plays a phrase when the blackbird begins one. It fades the
-  phrase out when the bird leaves or the game stops, and joins in the middle when the game goes on. The crickets are a loop that always runs, at volume 0 if they aren't wanted.
+  phrase out when the bird leaves or the game stops, and joins in the middle when the game goes on. Crickets and rain are loops that always run, at volume 0 if they aren't wanted.
 
-The day is silent. Crickets need a night of at least 10 °C and get louder up to 17 °C. A hidden tab
+The day is silent. Crickets need a night of at least 10 °C and get louder up to 17 °C. On rainy nights soft rain plays instead. A hidden tab
 pauses the audio. Browsers allow sound only after a click or a key, so after a reload it starts with the first one.
 
 The setting is stored under `hedgehog-garden-sound` in `localStorage`, only while the sound is on.

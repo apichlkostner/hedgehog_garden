@@ -126,6 +126,12 @@ describe('night temperature', () => {
 });
 
 describe('endNight: coins', () => {
+  it('pays only 1 for a hedgehog that left thirsty, however much it ate', () => {
+    const game = plainGame();
+    const { coins } = endNight(game, fakeNight([[hog(), { hunger: 0.1, leftThirsty: true }], [hog(), { hunger: 0.1 }]]));
+    expect(coins).toBe(1 + 4);
+  });
+
   it('pays 2 per visit, 2 more for a full hedgehog and 1 for a drink', () => {
     const game = plainGame();
     const hungry = hog(), full = hog();

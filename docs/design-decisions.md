@@ -282,8 +282,23 @@ alternative, the browser's own oscillators and filters running live, needs less 
 **Cost.** A few megabytes of memory while the sound is on, and a filter of our own. Whether a sound is pleasant still needs
 ears: the test page `/sounds.html` is for that.
 
-**Left out.** Hedgehogs and wind. Both are shaped noise, and every computed version sounded strange or annoying, also one modelled on
+**Rain** is noise that works, because it was fitted to a real recording by measuring both: the share of each band of pitches, and how far
+the drops stand out. The first version was all clicks and hardly any hiss, and sounded wrong. The loop plays left and right, half a loop apart.
+
+**Left out.** Hedgehogs and wind. Every computed version sounded strange or annoying, also one modelled on
 a real recording. What works are the clear tones of the crickets and the blackbird. The rest needs recordings; see the roadmap.
+
+## 20. Weather as three kinds, known the day before
+
+**Decision.** A night is mild, rainy or dry. The kind is drawn in the morning together with the temperature, saved and shown at once. It
+acts through one factor per kind of prey, and through how fast thirst rises.
+
+**Why.** The player can only build by day, so weather that comes as a surprise would be bad luck instead of a decision. A factor per kind
+of prey needs no rule per item: a tile suffers or gains by what lives in it. Leaving early shows on the screen what a loss
+of some grams would hide.
+
+**Cost.** Leaving early costs coins, but in a garden with good habitat hardly any weight: those that leave have mostly eaten by then, and those that
+stay lose time at the water. There is no soil moisture either, so the first dry night is as dry as the last.
 
 ---
 
@@ -314,6 +329,9 @@ point to the sources in [hedgehog-facts.md](hedgehog-facts.md#sources), which ho
 | Winter | Costs a quarter of the weight | About 14–40 % |
 | Waking up in winter | A fright on New Year's Eve costs nothing extra: the winter is only a show | Waking up costs reserves; we found [no study](hedgehog-facts.md#evidence-for-disputed-claims) on fireworks, so the game says that they "can" wake hedgehogs |
 | Night temperature | 14 °C in July to 2 °C in November on average, each night up to 4 °C warmer or colder | Fits the average minimums in Lower Bavaria ([Fürstenzell](https://en.wikipedia.org/wiki/F%C3%BCrstenzell)); real nights vary more |
+| Rain and drought | Rain brings 2.5 times as many worms and slugs, a dry night hides nine in ten. Dry spells last 2 to 4 game nights | The direction fits [51] [52]; the numbers are tuning. We found no good study of how rain changes what hedgehogs do, so the game has no rule for it |
+| Thirst | Without water in the garden, hedgehogs leave early on dry nights. None comes to harm | Drought is reported to leave them short of water and food [54] |
+| Cold nights | A tenth fewer insects per °C below the month's average | Ground beetles are less active when it is cold [53]; the figure is tuning |
 | Litters | June to September, about 70 % of the young from August on; 2–4 young | Months fit Germany, where it is about 80 %; 4–5 young on average |
 | Place of birth | Only in a hedgehog house | Any good, undisturbed nest |
 | Hoglets leave | At 450 g | At 6 weeks, about 300 g |

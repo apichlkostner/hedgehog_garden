@@ -111,6 +111,15 @@ Hedgehogs mainly eat ground-living invertebrates.
 - **They do not live on fruit.** Some is swallowed, perhaps on purpose now and then [14]. Carrying
   apples on their spines is a myth [15].
 
+**Food and weather**
+
+- **Rain** brings earthworms to the surface: they are most active there after soaking rain or in drizzle [51]. We found no
+  reliable study of how rain changes what hedgehogs themselves do.
+- **Drought** takes food and water at once. A German nature conservation group reports that earthworms, caterpillars, earwigs and ground
+  beetles then become scarce [52], and the head of a Swiss hedgehog centre that hedgehogs suffer badly: they need a
+  lot of water and can't walk far to find it [54]. These are press reports, not studies.
+- **Cold** slows insects down: traps for ground-living insects catch clearly fewer when it is cool [53].
+
 **Feeding by people**
 
 | Good | Harmful |
@@ -320,3 +329,7 @@ study in [44]; the summary page only for [21].
 48. Hedgehog Street: [Hoglets](https://www.hedgehogstreet.org/about-hedgehogs/hoglets/) and [The hedgehog lifecycle](https://www.hedgehogstreet.org/hedgehog-lifecycle/)
 49. Igelstation Heiden: [Der Jungigel](https://www.igelstation-heiden.ch/der_igel/der_jungigel) (weight by age; first regular trips at about 3.5 weeks; read on 23 December 2026)
 50. Öko-Test / dpa: [30 December 2025](https://www.oekotest.de/freizeit-technik/Silvester-Feuerwerk-Fuer-Tiere-endet-der-Jahreswechsel-oft-toedlich-_16018_1.html) (the expert) and [30 December 2024](https://www.oekotest.de/freizeit-technik/Laute-und-helle-Silvesternacht-stoert-Wildtiere-_15149_1.html); [Heidelberg24](https://www.heidelberg24.de/ratgeber/boeller-voegel-lautstaerke-co2-angst-winterschlaf-wildtiere-silvester-raketen-zr-91996552.html) (all in German; read on 25 December 2026)
+51. Colorado State University: [Nightcrawlers](https://webdoc.agsci.colostate.edu/bspm/arthropodsofcolorado/Nightcrawlers.pdf) (PDF; read only as a search extract)
+52. epd / Sonntagsblatt, 5 August 2022: [Hedgehogs no longer find enough food](https://www.sonntagsblatt.de/artikel/epd/hitze-und-trockenheit-igel-finden-nicht-mehr-genug-nahrung)
+53. [Temperature and pitfall catches](https://pmc.ncbi.nlm.nih.gov/articles/PMC3607414/) (read only as a search extract)
+54. SRF, 16 July 2026: [Drought and wild animals](https://www.srf.ch/news/schweiz/durstige-wildtiere-wie-die-trockenheit-igel-vogel-co-zusetzt) (interview with the Igelzentrum Zürich)

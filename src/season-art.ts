@@ -107,6 +107,15 @@ export const MONTH_LOOKS: readonly SeasonLook[] = [
   },
 ];
 
+const STRAW: Rgb = [186, 166, 96];
+const dried = ([dark, light]: Range, by: number): Range => [mix(dark, STRAW, by * 0.6), mix(light, STRAW, by)];
+
+/** The same months in a dry spell: the lawn turns to straw, and its flowers are gone. Shrubs have deeper roots. */
+export const DRY_LOOKS: readonly SeasonLook[] = MONTH_LOOKS.map((look) => ({
+  ...look, lawn: dried(look.lawn, 0.6), foliage: dried(look.foliage, 0.25), daisies: look.daisies * 0.2,
+  blades: ['rgba(120,100,44,0.45)', 'rgba(224,208,140,0.45)'],
+}));
+
 /** Between November and April; see winter.ts. */
 export const WINTER_LOOK: SeasonLook = {
   ...JUNE, lawn: [[208, 220, 234], [246, 249, 252]], blades: ['rgba(120,130,130,0.3)', 'rgba(255,255,255,0.5)'],

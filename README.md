@@ -31,13 +31,16 @@ npm run sim:csv    # the same seasons night by night, as CSV files for plotting
   Many are wary of hedgehogs: they stop, watch and go another way. Hedgehogs don't mind cats.
   **Blackbirds** hop over the lawn by day, and most of all after sunset and before sunrise, until a cat comes too close.
   From April to July a male sings on a house or the fence at that time.
-- **Sound** is off until you press the speaker in the header: crickets on warm nights and the
-  blackbird's song, and dull bangs on New Year's Eve. At 4× and faster only the crickets play.
+- **Sound** is off until you press the speaker in the header: crickets on warm nights, soft rain, and the
+  blackbird's song, and dull bangs on New Year's Eve. At 4× and faster only the crickets and the rain play.
 - **Season:** April–November, 3 nights per month. By the end of November adults need
   **800 g** to hibernate, young born this year **500 g**. Lighter ones go to a rescue centre.
   Then the winter passes in about a minute; you only watch, or skip it.
 - **Weight:** what a hedgehog eats, minus what the night costs. Cold nights cost more; the temperature
   is shown next to the date.
+- **Weather:** the day before shows what the night will bring. **Rain** brings worms and slugs to the surface. In a **dry spell**
+  (2 to 4 nights, mostly July to September) worms stay in the ground and hedgehogs get very thirsty: without a water dish or
+  pond they leave early and bring only one coin. On nights that are cold for the month, fewer insects are out.
 - Visitors who know the garden may move into a free **leaf pile** or **hedgehog house**.
   Well-fed mothers (≥ 800 g) in a hedgehog house can have **hoglets** from June to September,
   mostly in the last two months. Small hoglets follow their mother through the garden at night.
@@ -75,6 +78,7 @@ that is the same on every load. Your saved gardens are not touched.
 | `http://localhost:5173/?demo&night=0.4` | The same garden at 40 % of the night, paused |
 | `http://localhost:5173/?demo&seed=7` | Another variation (also works with `night`) |
 | `http://localhost:5173/?demo&month=10` | The garden in another month, 4 to 11, or in winter with 12 (also works with `night` and `seed`) |
+| `http://localhost:5173/?demo&weather=rain` | Rain, or a dry spell with `dry` (also works with `night`, `month` and `seed`) |
 | `http://localhost:5173/?demo&winter=0.55` | The winter between two seasons at 55 %, paused: New Year's Eve (also works with `seed`). `P` plays on |
 | `http://localhost:5173/?demo&steep` | The pond without its ramp (also works with `night` and `seed`) |
 | `http://localhost:5173/?demo&dangers` | The dangers of a new garden, none of them fixed (also works with `night` and `seed`) |
@@ -132,7 +136,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 | `src/hedgehog-art.ts` | Sprites drawn in code once and cached (the hedgehog) |
 | `src/cat-art.ts`, `src/blackbird-art.ts` | How the cats and blackbirds look |
 | `src/guest-art.ts` | What these two share: kept pictures, darker at night, and looking around |
-| `src/synth.ts` | Computes the sounds: crickets, the blackbird's phrases, distant fireworks |
+| `src/synth.ts` | Computes the sounds: crickets, rain, the blackbird's phrases, distant fireworks |
 | `src/sound.ts` | Decides what is heard and plays it |
 | `sounds.html`, `src/sounds-page.ts` | Test page for the sounds (dev server only) |
 | `src/debug.ts` | The debug view of a night (dev server only) |
@@ -155,8 +159,9 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 `npm run sim:csv -- 20` plays 20 seeded seasons (default 10) in each garden (`bare`, `stocked`,
 `steep`: stocked, but the pond has no ramp, and `dangers`: stocked, with the dangers of a new garden) and writes two files to `sim-output/`, replacing older ones:
 
-- `nights.csv`, one row per night: `temperature` (°C), `visits`, `coins` (earned, before paying the
-  drone and without the bonus in November), `insect_fill` (at dusk, 0 to 1), `rescues`, `births`.
+- `nights.csv`, one row per night: `temperature` (°C), `weather`, `visits`, `coins` (earned, before paying the
+  drone and without the bonus in November), `insect_fill` (at dusk, 0 to 1), `rescues`, `births`,
+  `thirsty` (hedgehogs that found no water and left early).
 - `hedgehogs.csv`, one row per night and known hedgehog: `weight` (g, after the night), `born_this_year`,
   `hoglet`, `away_nights` (above 0: at the rescue centre), `ate` (insects) and `delta` (g). The last two
   are empty if it did not visit. Yes/no columns are 1 or 0. An `id` is only unique within one garden and seed.

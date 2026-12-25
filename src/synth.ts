@@ -6,8 +6,8 @@ import { rng } from './draw';
 export type Samples = Float32Array<ArrayBuffer>;
 export type Recipe = (rate: number, seed: number) => Samples;
 
-/** Seconds of the crickets' loop. */
-const LOOP = 12;
+/** Seconds of the loops: crickets and rain. */
+export const LOOP = 12;
 /** All sounds are equally loud: the average level (RMS) of their loudest LOUDNESS_WINDOW seconds. */
 export const LOUDNESS = 0.16;
 export const LOUDNESS_WINDOW = 0.05;
@@ -112,6 +112,37 @@ export function crickets(rate: number, seed: number): Samples {
     }
   }
   return level(out, rate);
+}
+
+/**
+ * Light rain, modelled on the measurements of a real recording: mostly a steady, bright hiss, the sum of countless
+ * drops, and in it some near ones that stand out a little. Each of these is a tiny burst of noise, not a tone. A loop like the crickets.
+ */
+export function rain(rate: number, seed: number): Samples {
+  const r = random(seed), noise = (): number => r() * 2 - 1;
+  const out = samples(LOOP, rate);
+  // The end of the hiss is blended into its start, so that the loop closes.
+  const floor = new Filter(rate, 0.6), top = new Filter(rate, 0.5), blend = Math.round(0.5 * rate);
+  for (let i = 0; i < out.length + blend; i++) {
+    const v = top.run(floor.run(noise(), 480).high, 9000).low;
+    if (i < out.length) out[i] = v * Math.sqrt(Math.min(1, i / blend));
+    else out[i - out.length] += v * Math.sqrt(1 - (i - out.length) / blend);
+  }
+  for (let d = 0; d < LOOP * 220; d++) {
+    const near = 0.6 + 3 * r() ** 4, dull = r() < 0.25; // some fall on leaves and wood
+    const pitch = dull ? 500 + r() * 700 : 2000 + r() * 8000;
+    const fade = (dull ? 0.002 + r() * 0.003 : 0.0006 + r() * 0.002) * rate, n = Math.round(fade * 6);
+    const begin = Math.floor(r() * out.length), body = new Filter(rate, dull ? 2 : 0.8);
+    for (let i = 0; i < n; i++) {
+      out[(begin + i) % out.length] += body.run(noise(), pitch).band * Math.exp(-i / fade) * smooth(1 - i / n) * near;
+    }
+  }
+  // It swells and eases a little. Whole numbers of waves, so that these close as well.
+  const [p, q] = [r() * TAU, r() * TAU];
+  return level(out.map((v, i) => {
+    const turn = (TAU * i) / out.length;
+    return v * (1 + 0.1 * Math.sin(2 * turn + p) + 0.07 * Math.sin(5 * turn + q));
+  }), rate);
 }
 
 // ---------------------------------------------------------------- fireworks

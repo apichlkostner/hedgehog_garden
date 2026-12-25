@@ -79,6 +79,11 @@ describe('reading a saved game', () => {
     expect(reload(old as GameState)!.temperature).toBe(14); // July
   });
 
+  it('gives a save from before the weather a mild night', () => {
+    const { weather: _w, dryNights: _d, ...old } = newGame();
+    expect(reload(old as GameState)).toMatchObject({ weather: 'mild', dryNights: 0 });
+  });
+
   it('gives no ramp to a pond that was saved without one', () => {
     const game = newGame();
     placeItem(game.garden, 5, 5, 'pond');
@@ -229,6 +234,8 @@ describe('importing a file', () => {
     ['a seed outside 0 to 1, which would stop the drawing', (g) => { g.garden.tiles[40].seed = 1e300; }],
     ['a weight no hedgehog can have', (g) => { g.hedgehogs[0].weight = 1e300; }],
     ['an impossible temperature', (g) => { g.temperature = 1e300; }],
+    ['a weather that doesn\'t exist', (g) => { g.weather = 'fog'; }],
+    ['an endless dry spell', (g) => { g.dryNights = 1000; }],
     ['a count too large to count on', (g) => { g.nextId = 2 ** 53; }],
     ['two hedgehogs with one id', (g) => { g.hedgehogs.push({ ...g.hedgehogs[0] }); }],
     ['a broken log', (g) => { g.log = [null]; }],

@@ -8,7 +8,7 @@ import {
   tileAt, tilesBetween,
 } from './garden';
 import {
-  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, insectMultiplier, monthIndex,
+  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, monthIndex, preyActivity,
 } from './game';
 import { gardensOpen, setupGardens } from './gardens-window';
 import { Guests } from './guests';
@@ -155,7 +155,11 @@ const costOf = (t: Tool): number => (isFree(t) ? 0 : t === 'fix' ? FIX.cost : IT
 const checkPlace = (t: Buildable, x: number, y: number): PlaceCheck =>
   t === 'fix' ? canFix(game.garden, x, y) : canPlace(game.garden, x, y, t);
 
-const dateLabel = (g: GameState): string => `${tr().date(gameDate(g))} · ${tr().temperature({ degrees: g.temperature })}`;
+const dateLabel = (g: GameState): string => [
+  tr().date(gameDate(g)), tr().temperature({ degrees: g.temperature }), ...(g.weather === 'mild' ? [] : [tr().weather[g.weather]]),
+].join(' · ');
+const dateHint = (g: GameState): string =>
+  tr().temperatureHint + (g.weather === 'mild' ? '' : `\n${tr().weatherHint[g.weather]}`);
 
 const stateLabel = (a: Actor): string =>
   a.rescued && a.state === 'gone' ? tr().hogs.atCentre({ nights: RESCUE_NIGHTS }) : tr().states[a.state];
@@ -225,7 +229,7 @@ function applyTool(x: number, y: number): boolean {
 
 function refreshHeader(): void {
   $('date').textContent = winter ? `❄️ ${tr().winter.months[winter.month]}` : dateLabel(game);
-  $('date').title = winter ? '' : tr().temperatureHint;
+  $('date').title = winter ? '' : dateHint(game);
   $('coins').textContent = `🪙 ${game.coins}`;
 }
 
@@ -300,7 +304,7 @@ function startNight(): void {
   if (!isDay()) return;
   frozen = false;
   dayMowers = new DayMowers(); // they set out again in the morning
-  night = new Night(game, log, insectMultiplier(game));
+  night = new Night(game, log, preyActivity(game));
   selected = null;
   log(msg('dusk', { date: gameDate(game) }));
   if (!night.actors.length) log(msg('quiet', {}));
@@ -326,6 +330,7 @@ function finishNight(): void {
   const report = endNight(game, n);
   for (const l of report.lines) log(l);
   log(msg('morning', { coins: report.coins }));
+  if (report.forecast) log(report.forecast);
   persist();
   // Already behind the report, so that April doesn't show for a moment.
   if (report.seasonEnd) startWinter(report.seasonEnd.asleep);
@@ -387,6 +392,7 @@ function showReport(rep: NightReport): void {
   }
   for (const l of rep.lines) html += `<p>${formatMsg(l)}</p>`;
   html += `<p>${m.earned({ coins: rep.coins })}</p>`;
+  if (rep.forecast) html += `<p>${formatMsg(rep.forecast)}</p>`;
   if (rep.seasonEnd) {
     const s = rep.seasonEnd;
     html += `<h2>${m.winter}</h2>`;

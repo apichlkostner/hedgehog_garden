@@ -7,14 +7,29 @@ import {
   hibernationWeight, newHedgehog, nightlyLoss,
 } from './hedgehog';
 import { type GameDate, type Msg, msg } from './messages';
-import type { Actor, Night } from './night';
-import type { GameState, Garden, HedgehogRecord, Tile } from './types';
+import type { Actor, Night, PreyActivity, PreyKind } from './night';
+import type { GameState, Garden, HedgehogRecord, Tile, Weather } from './types';
 
 /** Insect multiplier per month of the season, April to November. */
 const INSECT_SEASON = [0.7, 0.9, 1.1, 1.2, 1.2, 1.0, 0.8, 0.6];
 /** Average night temperature in °C, April to November, and how far a night can be from it. */
 const NIGHT_TEMPERATURE = [4, 8, 12, 14, 13, 10, 6, 2];
 const TEMPERATURE_SPREAD = 4;
+
+export const WEATHERS: Weather[] = ['mild', 'rain', 'dry'];
+/** Chance per night of rain, and that a dry spell begins, April to November. */
+const RAIN_CHANCE = [0.3, 0.3, 0.3, 0.3, 0.3, 0.25, 0.3, 0.3];
+const DRY_CHANCE = [0.05, 0.05, 0.08, 0.2, 0.2, 0.12, 0, 0];
+/** How many nights a dry spell lasts, at least and at most. */
+const DRY_SPELL = [2, 4];
+export const MAX_DRY_NIGHTS = DRY_SPELL[1];
+/** Prey that needs a wet ground, and how active it is in each weather. The rest of the prey cares less. */
+const MOIST_PREY: PreyKind[] = ['worm', 'slug'];
+const MOIST_ACTIVITY: Record<Weather, number> = { mild: 1, rain: 2.5, dry: 0.1 };
+const OTHER_ACTIVITY: Record<Weather, number> = { mild: 1, rain: 0.9, dry: 0.85 };
+/** How much less active prey is per °C that a night is colder than usual in its month. */
+const COLD_MOIST = 0.02;
+const COLD_OTHER = 0.1;
 /** Chance per night that a mother who is ready has her litter. Most come in August and September. */
 const LITTER_CHANCE = [0, 0, 0.03, 0.06, 0.35, 0.35, 0, 0];
 export const SEASON_MONTHS = INSECT_SEASON.length;
@@ -49,6 +64,9 @@ const LITTER_COST = 120;
 /** The share of its weight a hedgehog loses during hibernation. */
 const WINTER_LOSS = 0.25;
 
+/** For a visit that ended early because there was no water, instead of the 2 to 5 coins of a usual one. */
+const THIRSTY_COINS = 1;
+
 /** What one drone flight costs the player. More than a fix, so that prevention pays. */
 const DRONE_COST = 15;
 /** How long a rescued hedgehog stays at the rescue centre: a month. */
@@ -77,6 +95,8 @@ export interface NightReport {
   visitors: VisitorSummary[];
   lines: Msg[];
   coins: number;
+  /** What to expect of the next night's weather. Null if it is mild, or if the winter comes first. */
+  forecast: Msg | null;
   seasonEnd: SeasonSummary | null;
 }
 
@@ -90,6 +110,8 @@ export function newGame(): GameState {
     night: 0,
     year: 1,
     temperature: NIGHT_TEMPERATURE[0],
+    weather: 'mild',
+    dryNights: 0,
     hedgehogs: [],
     nextId: 1,
     log: [],
@@ -98,13 +120,35 @@ export function newGame(): GameState {
 
 export const monthIndex = (game: GameState): number =>
   Math.min(SEASON_MONTHS - 1, Math.floor(game.night / NIGHTS_PER_MONTH));
-export const insectMultiplier = (game: GameState): number => INSECT_SEASON[monthIndex(game)];
-
 export const averageTemperature = (game: GameState): number => NIGHT_TEMPERATURE[monthIndex(game)];
 
 /** A random temperature for the coming night, in whole degrees around the month's average. */
 const drawTemperature = (game: GameState): number =>
   averageTemperature(game) + Math.round((Math.random() * 2 - 1) * TEMPERATURE_SPREAD);
+
+/** The weather of the coming night. A dry spell lasts for some nights, and then something else follows. */
+function drawWeather(game: GameState): void {
+  if (game.dryNights > 1) { game.dryNights--; return; }
+  const month = monthIndex(game), dryChance = game.weather === 'dry' ? 0 : DRY_CHANCE[month];
+  const luck = Math.random();
+  game.weather = luck < dryChance ? 'dry' : luck < dryChance + RAIN_CHANCE[month] ? 'rain' : 'mild';
+  const [least, most] = DRY_SPELL;
+  game.dryNights = game.weather === 'dry' ? least + Math.floor(Math.random() * (most - least + 1)) : 0;
+}
+
+/** How active each kind of prey is in the coming night: from the month, the weather, and how cold it is for the month. */
+export function preyActivity(game: GameState): PreyActivity {
+  const cold = Math.max(0, averageTemperature(game) - game.temperature);
+  const at = (kind: PreyKind): number => {
+    const moist = MOIST_PREY.includes(kind);
+    return INSECT_SEASON[monthIndex(game)] * (moist ? MOIST_ACTIVITY : OTHER_ACTIVITY)[game.weather]
+      * Math.max(0, 1 - cold * (moist ? COLD_MOIST : COLD_OTHER));
+  };
+  return {
+    worm: at('worm'), slug: at('slug'), beetle: at('beetle'), caterpillar: at('caterpillar'),
+    woodlouse: at('woodlouse'), earwig: at('earwig'),
+  };
+}
 
 export const gameDate = (game: GameState): GameDate => ({
   year: game.year, month: monthIndex(game), night: game.night + 1, nights: SEASON_NIGHTS,
@@ -138,6 +182,8 @@ export function parseGame(text: string): GameState | null {
       r.bornThisYear ??= r.hoglet || (thisYear && (r.mother !== null || newcomersAreYoung(r.firstSeen)));
     }
     g.temperature ??= averageTemperature(g); // saves from before temperatures
+    g.weather ??= 'mild'; // saves from before the weather
+    g.dryNights ??= 0;
     return g;
   } catch { return null; }
 }
@@ -189,6 +235,7 @@ export function endNight(game: GameState, night: Night): NightReport {
     r.last = { ate: a.ate, bowls: a.bowls, drank: a.drank, delta };
     // Coins reward hedgehogs that went home, so a rescued one brings none.
     if (a.rescued) continue;
+    if (a.leftThirsty) { coins += THIRSTY_COINS; continue; }
     coins += 2;
     if (a.hunger < 0.45) coins += 2;
     if (a.drank) coins += 1;
@@ -273,10 +320,14 @@ export function endNight(game: GameState, night: Night): NightReport {
     })),
     lines,
     coins,
+    forecast: null,
     seasonEnd: null,
   };
   if (game.night >= SEASON_NIGHTS) report.seasonEnd = endSeason(game);
-  game.temperature = drawTemperature(game); // after endSeason(), so that a new year starts in April
+  // After endSeason(), so that a new year starts in April.
+  game.temperature = drawTemperature(game);
+  drawWeather(game);
+  if (game.weather !== 'mild' && !report.seasonEnd) report.forecast = msg('forecast', { weather: game.weather });
   return report;
 }
 
@@ -328,6 +379,7 @@ function endSeason(game: GameState): SeasonSummary {
   refillInsects(game.garden);
   game.night = 0;
   game.year++;
+  game.dryNights = 0; // no dry spell lasts over the winter
   return summary;
 }
 

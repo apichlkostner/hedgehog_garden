@@ -40,7 +40,7 @@ Insects are the hedgehogs' main food. They appear on habitat tiles, live for a w
 disappear when eaten or when their time is up.
 
 **Habitat.** When the night starts, every walkable tile whose item has an `insects` value
-becomes a habitat tile, weighted by that value. Plain grass has a very small weight, so even
+becomes a habitat tile, weighted by that value and by how active its kinds of prey are tonight (see below). Plain grass has a very small weight, so even
 a bare garden has the occasional worm; compost and logs have the highest.
 
 **Populations.** Every habitat item has a population, saved in `Tile.insects`. Its capacity is
@@ -49,7 +49,7 @@ starts at `NEW_HABITAT_FILL` of its capacity. The lawn has no population: its tr
 is constant. During the night, a habitat tile's weight is
 
 ```
-weight = insects value × population / capacity        (lawn: just the insects value)
+weight = insects value × mean activity of its kinds × population / capacity        (lawn: without the last factor)
 ```
 
 so a half-empty log pile sends up half as many insects. `Night` works on its own copy of the
@@ -59,15 +59,28 @@ insects already on the surface can all be eaten even if they are more than the c
 stays at zero. This is rare (well under 1 % of the insects eaten). The saved populations change
 only in the morning (see [Insects grow back](#morning-endnight)).
 
-**Spawn rate.** Each update adds `habitatTotal × INSECT_RATE × insectMult × dt` to an
+**Spawn rate.** Each update adds `habitatTotal × INSECT_RATE × dt` to an
 accumulator (`habitatTotal` is the sum of the weights, updated whenever an insect is eaten); every whole unit spawns one insect. The accumulator lets the rate be a
-fraction of an insect per step. `insectMult` comes from the month (`INSECT_SEASON` in
-`game.ts`): few insects in April and November, most in midsummer.
+fraction of an insect per step.
+
+**Activity.** `preyActivity()` in `game.ts` gives a factor for each kind of prey, and `Night` gets the result:
+
+```
+activity = INSECT_SEASON[month] × weather factor × (1 − cold × °C below the month's average)
+```
+
+- **Month:** few insects in April and November, most in midsummer.
+- **Weather:** worms and slugs need a wet ground (`MOIST_PREY`): rain brings them up in numbers, and in a dry night nearly all stay
+  hidden (`MOIST_ACTIVITY`). The other kinds change little (`OTHER_ACTIVITY`).
+- **Cold:** counts only against the month's average, since `INSECT_SEASON` already has the seasons in it. Worms and slugs hardly
+  mind (`COLD_MOIST`), the others do (`COLD_OTHER`). A warm night brings nothing extra.
+
+The lawn has only worms, so a bare garden lives on them and suffers most when it is dry.
 
 **Where.** The tile is drawn by weighted random choice (roulette wheel) over the habitat
 weights, so a compost heap spawns far more insects than a patch of grass. The insect gets a
 random position inside the tile and a kind from `PREY` for that tile type (worms in compost,
-woodlice under logs, …). The kind is only for drawing.
+woodlice under logs, …), the active kinds more often.
 
 **Limits.** An insect's lifetime is `INSECT_LIFE` with some random spread. At
 `MAX_INSECTS` new spawns are dropped (not postponed). An insect is removed when it is eaten,
@@ -108,8 +121,8 @@ fixed chance of coming), then by new hedgehogs while the garden knows fewer than
 ## Hedgehog AI
 
 Each actor runs a small state machine. Two needs drive it, **hunger** and **thirst**, both
-between 0 and 1. They start at a random medium level and rise slowly every second; eating
-and drinking lower them.
+between 0 and 1. They start at a random medium level and rise slowly every second, thirst at a rate that
+depends on the weather (`THIRST_RATE`); eating and drinking lower them.
 
 ### One update
 
@@ -134,6 +147,7 @@ and drinking lower them.
 | | A mother whose hoglet is far behind; a hoglet whose mother had an accident | Wait a moment | `sniff` |
 | | A hoglet too far from its mother | Walk to her | `follow` |
 | 2 | Thirsty and water exists | Walk to the nearest water spot | `toWater` |
+| | Thirst at its limit, no water to go to | Leave the garden, or go home early | `toHole` / `toNest` |
 | 3 | Hungry | Hunt the nearest unclaimed insect within `SNIFF` tiles | `toInsect` |
 | 4 | Very hungry | Walk to the nearest feeder with portions left | `toFood` |
 | 5 | Always | Wander to an appealing spot nearby | `wander` |
@@ -144,6 +158,10 @@ smells nothing nearby. This keeps natural habitat more important than a bowl.
 
 "Nearest" is the straight-line distance, not the path length. That is cheaper, and in an
 open garden the difference is rarely visible.
+
+**Without water.** Thirst reaches its limit before dawn only on a dry night. A hedgehog that then finds no water in the garden leaves
+through a hole (`leaveThirsty()`, `Actor.seeksWater`) and is gone for the night, also a resident, which keeps its nest. If
+there is no way out, it goes to bed early, and so does a mother who has her young with her. Small hoglets never leave on their own.
 
 **Wandering** samples a few random tiles within a square around the hedgehog and scores
 each one by insects and cover, minus a little for distance, plus some noise. The hedgehog
@@ -351,8 +369,13 @@ like a first-order low-pass whose input is the food the garden offers.
 **Temperature.** `GameState.temperature` is the coming night's temperature. Each morning the next one is
 drawn evenly within `TEMPERATURE_SPREAD` of the month's average (`NIGHT_TEMPERATURE`). `Night` doesn't know it.
 
+**Weather.** `drawWeather()` draws the coming night's weather after that: rain with `RAIN_CHANCE`, or with `DRY_CHANCE` the start of a dry
+spell of `DRY_SPELL` nights, else a mild night. `GameState.dryNights` counts the spell down. No spell directly follows another, and
+none lasts over the winter.
+
 The weight is clamped to a minimum and maximum. Each visit earns coins, with extra coins
-for a hedgehog that went home well fed, one that drank, and one that moved in.
+for a hedgehog that went home well fed, one that drank, and one that moved in. One that
+left early because there was no water brings only `THIRSTY_COINS`.
 
 **Rescued hedgehogs** gain and lose weight like the others but bring no coins. They get
 `awayNights = RESCUE_NIGHTS`. After the night's coins are added, the player pays `DRONE_COST` for

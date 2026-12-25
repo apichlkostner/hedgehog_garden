@@ -3,21 +3,31 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Guest, PERCH, PHRASE_TIME, makeGuest } from '../src/guests';
 import { newGame } from '../src/game';
 import { type Listening, Sound, soundScene } from '../src/sound';
+import type { Weather } from '../src/types';
 import type { Rocket } from '../src/winter';
 
 const { garden } = newGame();
 
 /** A garden by day, unless `phase` is given. */
-function listen({ phase, temperature = 15, ...over }: Partial<Listening> & {
-  phase?: number; temperature?: number;
+function listen({ phase, temperature = 15, weather = 'mild', ...over }: Partial<Listening> & {
+  phase?: number; temperature?: number; weather?: Weather;
 } = {}) {
   const night = phase === undefined ? null : { phase };
-  return soundScene({ game: { garden, temperature }, night, guests: [], rockets: [], speed: 1, paused: false, ...over });
+  return soundScene({ game: { garden, temperature, weather }, night, guests: [], rockets: [], speed: 1, paused: false, ...over });
 }
 
 describe('the background', () => {
   it('is silent by day', () => {
-    expect(listen()).toEqual({ crickets: 0, song: null, singer: false, bangs: [] });
+    expect(listen()).toEqual({ crickets: 0, rain: 0, song: null, singer: false, bangs: [] });
+  });
+
+  it('has rain only on rainy nights, softer than anything else, and then no crickets', () => {
+    const wet = listen({ phase: 0.5, weather: 'rain' });
+    expect(wet.rain).toBeGreaterThan(0);
+    expect(wet.rain).toBeLessThan(listen({ phase: 0.5, temperature: 20 }).crickets);
+    expect(wet.crickets).toBe(0);
+    expect(listen({ phase: 0.5 }).rain).toBe(0);
+    expect(listen({ weather: 'rain' }).rain).toBe(0);
   });
 
   it('has crickets only on warm nights, and more of them the warmer it is', () => {
@@ -113,7 +123,7 @@ describe('playing', () => {
 
   const songs = (): Played[] => played.filter((p) => !p.loop);
   const now = (guests: Guest[], over: Partial<Listening> = {}): Listening =>
-    ({ game: { garden, temperature: 15 }, night: { phase: 0.15 }, guests, rockets: [], speed: 1, paused: false, ...over });
+    ({ game: { garden, temperature: 15, weather: 'mild' }, night: { phase: 0.15 }, guests, rockets: [], speed: 1, paused: false, ...over });
   /** Someone who is `elapsed` seconds into a phrase. */
   const singing = (elapsed: number) => makeGuest('blackbird', { state: 'sing', sings: true, phrase: 1, timer: PHRASE_TIME - elapsed });
   const switchedOn = (): Sound => {

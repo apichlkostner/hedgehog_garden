@@ -71,6 +71,9 @@ export interface HedgehogRecord {
   last: { ate: number; bowls: number; drank: boolean; delta: number } | null;
 }
 
+/** What the coming night is like. `mild` is neither wet nor dry. */
+export type Weather = 'mild' | 'rain' | 'dry';
+
 export interface LogEntry {
   night: number;
   year: number;
@@ -89,6 +92,10 @@ export interface GameState {
   year: number;
   /** Temperature of the coming night in °C; also how cold the running night is. */
   temperature: number;
+  /** The same for its weather, which is already there on the day before. */
+  weather: Weather;
+  /** Nights the current dry spell still lasts, the coming one included. 0 unless `weather` is 'dry'. */
+  dryNights: number;
   hedgehogs: HedgehogRecord[];
   nextId: number;
   log: LogEntry[];
