@@ -73,7 +73,7 @@ describe('the log of each night', () => {
 });
 
 // Balance guard: these fail if a change makes habitat stop mattering.
-// Bare gardens end with about 3 hedgehogs ready to hibernate, stocked ones with about 13.
+// Bare gardens end with about 2 hedgehogs ready to hibernate, stocked ones with about 13.
 describe('habitat matters', () => {
   it('brings many more visits', () => {
     expect(sum(stocked, (r) => r.visits)).toBeGreaterThan(2 * sum(bare, (r) => r.visits));

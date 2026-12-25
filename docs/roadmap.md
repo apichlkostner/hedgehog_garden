@@ -19,9 +19,6 @@ order; the design of each is still to be agreed.
    A sick mother who goes to the rescue centre: search for her hoglets as after an accident
    (`searchYoung()` in `night.ts`).
    Idea: a trained search dog finds sick hedgehogs that hide in the garden.
-2. **Weather.** Builds on the look of the seasons. Rain brings worms and slugs, dry spells make water essential, and few
-   insects are out on a cold night. Goes next to the night temperature in `GameState`, which only affects
-   weight so far. Changes the balance.
 
 ## Ideas
 
@@ -54,6 +51,13 @@ Undecided. No order, no promise.
   entrance too small for cats, or simply more food.
 - **Better sim statistics.** `npm run sim` reports averages only. Add how often a season
   goes badly, the spread between seeds, and later sweeps of one parameter over a range.
+
+- **Thirst that counts more.** Hedgehogs leave a garden without water early on dry nights, but that costs coins, hardly
+  weight. Idea: fewer of them come the next night.
+
+- **Bog bed.** A new item beside the pond that stays moist in a dry spell and still sends up worms and slugs, so that it matters what
+  the player builds and where. The lawn around it could stay green. Making the tiles next to every pond moist instead was considered: the lawn there would
+  give under 2 % more food in dry nights, and a pond with a liner hardly wets the ground.
 
 ### Modes and fun
 
@@ -176,3 +180,6 @@ Undecided. No order, no promise.
   strangers fetched by the drone, New Year's Eve with rockets and frightened hedgehogs, and the thaw. A sentence for each
   event, more in the tooltips. It can be skipped and changes nothing. It replaces the picture in the report.
   `?demo&winter=0.55` shows it.
+- 2026-12-25: Weather: rain brings worms and slugs, dry spells of 2 to 4 nights hide them and make hedgehogs without water leave early, which brings fewer coins, and
+  fewer insects are out on cold nights. Shown the day before. Rain and a straw-coloured lawn to see, soft rain to hear, fitted to a recording.
+  `npm run sim` has a stocked garden without water. `?demo&weather=rain` or `dry` shows it.

@@ -62,6 +62,11 @@ shows its consequences.
 A season runs from **April to November**, three nights per month, 24 nights in all.
 Insects follow the season: few in spring and late autumn, most in midsummer.
 Each night has its own temperature, shown next to the date: mild in summer, near freezing in November.
+
+**Weather.** Most nights are mild. Some bring **rain**, and with it worms and slugs. In summer there are **dry spells** of 2 to 4 nights:
+worms stay deep in the ground, and hedgehogs get so thirsty that they leave early if the garden has no water, and bring fewer coins. The weather is shown the day before,
+so the player can still put out a dish, which never runs dry. A bare lawn depends on worms and suffers most; varied habitat carries hedgehogs through.
+
 The garden shows the time of year: blossom in spring, coloured shrubs and fallen leaves in autumn, hoarfrost in November.
 
 Between two seasons the **winter** passes in about a minute, and the player only watches: snow falls, the hedgehogs sleep in

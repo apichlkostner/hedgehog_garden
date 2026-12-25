@@ -1,6 +1,7 @@
 // The test page sounds.html, on the dev server only: listen to the sounds of synth.ts and see their spectrum.
 // The texts are for developers, so there is no tr().
-import { type Recipe, type Samples, blackbirdPhrase, crickets, firework } from './synth';
+import { loop } from './sound';
+import { type Recipe, type Samples, blackbirdPhrase, crickets, firework, rain } from './synth';
 
 interface Entry {
   name: string;
@@ -10,10 +11,13 @@ interface Entry {
   volume: number;
   /** Seconds of silence between two of them, at least and at most. Null for a loop without pauses. */
   pause: [number, number] | null;
+  /** A loop that plays left and right, half a loop apart. */
+  wide?: boolean;
 }
 
 const ENTRIES: Entry[] = [
   { name: 'Crickets', hint: 'On warm nights. A loop of 12 seconds.', recipe: crickets, volume: 0.1, pause: null },
+  { name: 'Rain', hint: 'On rainy nights, very quiet. Best heard with headphones: it is spread from left to right. A loop of 12 seconds.', recipe: rain, volume: 0.03, pause: null, wide: true },
   { name: 'Blackbird', hint: 'A new phrase every time, with the pauses a real one makes.', recipe: blackbirdPhrase, volume: 0.35, pause: [1.5, 3] },
   { name: 'Firework', hint: 'New Year\'s Eve, a few streets away. It should sound dull and far off, not frightening.', recipe: firework, volume: 0.22, pause: [0.3, 1.2] },
 ];
@@ -40,21 +44,20 @@ function play(e: Entry, volume: () => number, onSound: () => void): () => void {
   gain.connect(ctx.destination);
   const follow = setInterval(() => { gain.gain.setTargetAtTime(volume(), ctx.currentTime, 0.05); }, 50);
   gain.gain.value = volume();
-  let source: AudioBufferSourceNode, timer = 0, stopped = false;
+  let stop = (): void => {}, timer = 0, stopped = false;
   const next = (): void => {
     onSound();
-    source = ctx.createBufferSource();
-    source.buffer = buffer(ctx, e.recipe);
-    source.loop = e.pause === null;
+    const sound = buffer(ctx, e.recipe);
+    if (!e.pause) { stop = loop(ctx, sound, gain, !!e.wide); return; }
+    const source = ctx.createBufferSource(), [min, max] = e.pause;
+    source.buffer = sound;
     source.connect(gain);
-    if (e.pause) {
-      const [min, max] = e.pause;
-      source.onended = () => { if (!stopped) timer = window.setTimeout(next, (min + Math.random() * (max - min)) * 1000); };
-    }
+    source.onended = () => { if (!stopped) timer = window.setTimeout(next, (min + Math.random() * (max - min)) * 1000); };
     source.start();
+    stop = () => source.stop();
   };
   next();
-  return () => { stopped = true; clearInterval(follow); clearTimeout(timer); source.stop(); gain.disconnect(); };
+  return () => { stopped = true; clearInterval(follow); clearTimeout(timer); stop(); gain.disconnect(); };
 }
 
 /** One row per pitch: the waves that a column is compared with, fading out at both ends. Computed only once. */

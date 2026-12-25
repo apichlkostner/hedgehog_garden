@@ -1,11 +1,11 @@
 // Runs whole seasons without a browser. Shared by the smoke test (tests/season.test.ts),
 // the balance report (npm run sim) and the CSV export (npm run sim:csv).
-import { endNight, newGame, NIGHTS_PER_MONTH, SEASON_NIGHTS, insectMultiplier, type SeasonSummary } from '../src/game';
+import { endNight, newGame, NIGHTS_PER_MONTH, SEASON_NIGHTS, preyActivity, type SeasonSummary } from '../src/game';
 import { withSeed } from '../src/demo';
 import { insectCapacity } from '../src/garden';
 import type { Msg, MsgKey } from '../src/messages';
 import { Night, STEP } from '../src/night';
-import type { GameState, HedgehogRecord } from '../src/types';
+import type { GameState, HedgehogRecord, Weather } from '../src/types';
 
 /** How full the garden's habitat items are with insects, 0 to 1, all items together. */
 export function insectFill(game: GameState): number {
@@ -30,6 +30,8 @@ export interface SeasonResult {
   born: { name: string; night: number }[];
   /** Accidents at a danger that is not safe, such as a pond without a ramp; each one is a drone flight. */
   rescues: number;
+  /** Times a hedgehog found no water and left early. */
+  thirsty: number;
   /** Second flights, for the young of a rescued mother. */
   searches: number;
   coinsEarned: number;
@@ -58,12 +60,15 @@ export interface NightLog {
   /** Counted from 1. */
   night: number;
   temperature: number;
+  weather: Weather;
   visits: number;
   /** Earned by visits and litters, before the drone is paid and without the bonus in November. */
   coins: number;
   /** insectFill() at dusk. */
   insectFill: number;
   rescues: number;
+  /** Hedgehogs that found no water and left early. */
+  thirsty: number;
   /** Hoglets born at the end of this night; they are in `hogs` from the next one on. */
   births: number;
   hogs: HogLog[];
@@ -71,6 +76,7 @@ export interface NightLog {
 
 const count = (messages: Msg[], ...keys: MsgKey[]): number => messages.filter((m) => keys.includes(m.key)).length;
 const accidents = (messages: Msg[]): number => count(messages, 'fellIn', 'mowerHurt');
+const thirsty = (messages: Msg[]): number => count(messages, 'thirstyLeft', 'thirstyHome');
 
 function hogLogs(before: { rec: HedgehogRecord; during: HedgehogRecord }[], season: SeasonSummary | null): HogLog[] {
   // After the last night the records hold the weight in spring; the summary has the one in November.
@@ -102,7 +108,7 @@ export function runSeason(
     for (let i = 0; i < SEASON_NIGHTS; i++) {
       fill.push(insectFill(game));
       const firstMessage = messages.length;
-      const night = new Night(game, (m) => messages.push(m), insectMultiplier(game));
+      const night = new Night(game, (m) => messages.push(m), preyActivity(game));
       while (!night.done) {
         night.update(STEP);
         onStep?.(night);
@@ -110,20 +116,21 @@ export function runSeason(
       // Copied before endNight(): in November it also plays the winter, which resets the flags
       // and removes hedgehogs that are too light.
       const before = game.hedgehogs.map((rec) => ({ rec, during: { ...rec } }));
-      const { temperature } = game;
+      const { temperature, weather } = game;
       const report = endNight(game, night);
       visits += report.visitors.length;
       messages.push(...report.lines);
       const bornBefore = born.length;
       for (const l of report.lines) if (l.key === 'litter') born.push(...l.params.names.map((name) => ({ name, night: i })));
       onNight?.({
-        night: i + 1, temperature, visits: report.visitors.length, coins: report.coins, insectFill: fill[i],
-        rescues: accidents(messages.slice(firstMessage)), births: born.length - bornBefore,
+        night: i + 1, temperature, weather, visits: report.visitors.length, coins: report.coins, insectFill: fill[i],
+        rescues: accidents(messages.slice(firstMessage)), thirsty: thirsty(messages.slice(firstMessage)),
+        births: born.length - bornBefore,
         hogs: hogLogs(before, report.seasonEnd),
       });
       if (report.seasonEnd) {
         return {
-          game, visits, messages, born, rescues: accidents(messages),
+          game, visits, messages, born, rescues: accidents(messages), thirsty: thirsty(messages),
           searches: count(messages, 'searchYoung'),
           coinsEarned: game.coins - startCoins, insectFill: fill,
           season: report.seasonEnd,

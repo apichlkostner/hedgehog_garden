@@ -3,13 +3,13 @@
 // The sounds themselves are computed in synth.ts.
 import { type Guest, PHRASE_TIME } from './guests';
 import { type Night, DAWN } from './night';
-import { type Recipe, blackbirdPhrase, crickets, firework } from './synth';
+import { LOOP, type Recipe, blackbirdPhrase, crickets, firework, rain } from './synth';
 import type { GameState } from './types';
 import { ROCKET_RISE, type Rocket } from './winter';
 
 /** What sound.ts gets to know about the game, once per frame. */
 export interface Listening {
-  game: Pick<GameState, 'garden' | 'temperature'>;
+  game: Pick<GameState, 'garden' | 'temperature' | 'weather'>;
   night: Pick<Night, 'phase'> | null;
   guests: readonly Guest[];
   /** On New Year's Eve; see winter.ts. */
@@ -22,6 +22,7 @@ export interface Listening {
 export interface Scene {
   /** Volume of the background. */
   crickets: number;
+  rain: number;
   /**
    * The blackbird's current phrase, and for how many seconds it has been singing it. `pan` is from -1 (left edge
    * of the garden) to 1 (right edge).
@@ -37,6 +38,7 @@ export interface Scene {
 const FAST = 4;
 // Volumes. All sounds from synth.ts are equally loud.
 const CRICKETS = 0.04;
+const RAIN = 0.015; // for each ear, see loop()
 const SONG = 0.45;
 const BANG = 0.2;
 /** For how many seconds after its burst a rocket is in the scene. Longer than a frame, so that none is missed. */
@@ -50,15 +52,19 @@ const WARM = 17;
 const CRICKETS_BEGIN = 0.06;
 const CRICKETS_FULL = 0.2;
 
+/** The rain swells and fades within this part of the night, at both ends. */
+const RAIN_FADE = 0.04;
+
 const clamp = (v: number): number => Math.max(0, Math.min(1, v));
 
 export function soundScene({ game, night, guests, rockets, speed, paused }: Listening): Scene {
-  const scene: Scene = { crickets: 0, song: null, singer: false, bangs: [] };
+  const scene: Scene = { crickets: 0, rain: 0, song: null, singer: false, bangs: [] };
   if (night) {
     const { phase } = night;
     const dark = clamp(Math.min((phase - CRICKETS_BEGIN) / (CRICKETS_FULL - CRICKETS_BEGIN), (DAWN + 0.06 - phase) / 0.08));
     const warm = game.temperature < COOL ? 0 : 0.35 + 0.65 * clamp((game.temperature - COOL) / (WARM - COOL));
-    scene.crickets = CRICKETS * dark * warm;
+    if (game.weather === 'rain') scene.rain = RAIN * clamp(Math.min(phase, 1 - phase) / RAIN_FADE);
+    else scene.crickets = CRICKETS * dark * warm;
   }
   if (paused || speed >= FAST) return scene;
 
@@ -96,6 +102,8 @@ interface Player {
   ctx: AudioContext;
   master: GainNode;
   crickets: GainNode;
+  /** Only from the first rain on: it takes the longest to compute. */
+  rain: GainNode | null;
 }
 
 export class Sound {
@@ -126,15 +134,17 @@ export class Sound {
     } catch { /* storage disabled */ }
     if (this.on) { this.wake(); return; }
     if (!this.player) return;
-    const { ctx, master, crickets: background } = this.player;
+    const { ctx, master } = this.player;
     this.stopSong();
     fade(ctx, master, 0, QUICK);
     // Fades out first: a sudden stop clicks.
     setTimeout(() => {
       if (this.on) return;
-      // Otherwise the crickets of this night would be heard when it is switched on again by day.
-      background.gain.cancelScheduledValues(0);
-      background.gain.setValueAtTime(0, ctx.currentTime);
+      // Otherwise the crickets or the rain of this night would be heard when it is switched on again by day.
+      for (const node of [this.player!.crickets, this.player!.rain]) {
+        node?.gain.cancelScheduledValues(0);
+        node?.gain.setValueAtTime(0, ctx.currentTime);
+      }
       void ctx.suspend();
     }, 400);
   }
@@ -149,23 +159,19 @@ export class Sound {
 
   private start(): Player {
     const ctx = new AudioContext();
-    const gain = (to: AudioNode, volume: number): GainNode => {
-      const node = ctx.createGain();
-      node.gain.value = volume;
-      node.connect(to);
-      return node;
-    };
-    const master = gain(ctx.destination, 0);
-    const background = (name: string, recipe: Recipe): GainNode => {
-      const node = gain(master, 0);
-      const source = ctx.createBufferSource();
-      source.buffer = this.buffer(ctx, name, recipe, 0);
-      source.loop = true;
-      source.connect(node);
-      source.start();
-      return node;
-    };
-    return { ctx, master, crickets: background('crickets', crickets) };
+    const master = ctx.createGain();
+    master.gain.value = 0;
+    master.connect(ctx.destination);
+    return { ctx, master, crickets: this.background(ctx, master, 'crickets', crickets), rain: null };
+  }
+
+  /** A loop that always runs, silent at first. */
+  private background(ctx: AudioContext, to: AudioNode, name: string, recipe: Recipe, wide = false): GainNode {
+    const node = ctx.createGain();
+    node.gain.value = 0;
+    node.connect(to);
+    loop(ctx, this.buffer(ctx, name, recipe, 0), node, wide);
+    return node;
   }
 
   /** Called once per frame. */
@@ -174,6 +180,8 @@ export class Sound {
     const { ctx } = this.player;
     const scene = soundScene(now);
     fade(ctx, this.player.crickets, scene.crickets, SLOW);
+    if (scene.rain) this.player.rain ??= this.background(ctx, this.player.master, 'rain', rain, true);
+    if (this.player.rain) fade(ctx, this.player.rain, scene.rain, SLOW);
     // At 2× a phrase rings out in the bird's pause, but not once the bird has gone or the game stands still.
     if (!scene.singer || (scene.song && scene.song.phrase !== this.song?.phrase)) this.stopSong();
     if (scene.song && !this.song) this.sing(scene.song);
@@ -229,6 +237,27 @@ export class Sound {
     }
     return buffer;
   }
+}
+
+/**
+ * Plays a loop without end. A `wide` one plays twice, left and right, half a loop apart: two sounds that have nothing
+ * in common for the ear, so that it seems to be all around. Returns how to stop it.
+ */
+export function loop(ctx: AudioContext, buffer: AudioBuffer, to: AudioNode, wide: boolean): () => void {
+  const sources = (wide ? [-1, 1] : [null]).map((side) => {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    if (side === null) source.connect(to); // a panner in the middle would make it quieter
+    else {
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = side;
+      source.connect(pan).connect(to);
+    }
+    source.start(0, side === 1 ? LOOP / 2 : 0);
+    return source;
+  });
+  return () => { for (const s of sources) s.stop(); };
 }
 
 const fade = (ctx: AudioContext, node: GainNode, volume: number, seconds: number): void => {

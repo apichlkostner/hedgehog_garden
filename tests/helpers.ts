@@ -21,7 +21,7 @@ export function hog(over: Partial<HedgehogRecord> = {}): HedgehogRecord {
 export const plainGame = (): GameState => ({ ...newGame(), garden: createGarden() });
 
 /** What endNight reads from an actor. */
-export type ActorResult = Pick<Actor, 'ate' | 'bowls' | 'drank' | 'appeared' | 'hunger' | 'newResident' | 'rescued'>;
+export type ActorResult = Pick<Actor, 'ate' | 'bowls' | 'drank' | 'appeared' | 'hunger' | 'newResident' | 'rescued' | 'leftThirsty'>;
 
 /**
  * A finished night in which the given hedgehogs appeared. endNight only reads night.actors
@@ -31,7 +31,7 @@ export function fakeNight(
   visits: [HedgehogRecord, Partial<ActorResult>][], eaten: Record<string, number> = {},
 ): Night {
   const actors = visits.map(([rec, r]) => ({
-    rec, appeared: true, ate: 0, bowls: 0, drank: false, hunger: 0.6, newResident: false, rescued: null, ...r,
+    rec, appeared: true, ate: 0, bowls: 0, drank: false, hunger: 0.6, newResident: false, rescued: null, leftThirsty: false, ...r,
   }));
   return { actors, eaten: new Map(Object.entries(eaten)) } as unknown as Night;
 }

@@ -1,11 +1,11 @@
 // Demo mode for graphics checks (?demo, development only), and the seeded randomness and
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
-import { NIGHTS_PER_MONTH, SEASON_NIGHTS, averageTemperature, insectMultiplier, newGame } from './game';
-import { canFix, canPlace, clearPellets, findTiles, fix, holes, placeItem, removeItem } from './garden';
+import { NIGHTS_PER_MONTH, SEASON_NIGHTS, WEATHERS, averageTemperature, newGame, preyActivity } from './game';
+import { ITEMS, canFix, canPlace, clearPellets, findTiles, fix, holes, placeItem, removeItem } from './garden';
 import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from './guests';
 import { newHedgehog } from './hedgehog';
 import { Night, STEP } from './night';
-import type { GameState, ItemType } from './types';
+import type { GameState, ItemType, Weather } from './types';
 import type { Sleeper } from './winter';
 
 export interface Demo {
@@ -22,6 +22,7 @@ export interface Demo {
   guests: boolean;
   /** April (4) to November (11), or 12 for the garden in winter. Null for the usual one: April, or August for the family. */
   month: number | null;
+  weather: Weather;
   /** Fraction of the winter between two seasons to stop at, or null. */
   winter: number | null;
 }
@@ -31,7 +32,7 @@ export const demoSleepers: readonly Sleeper[] = [
   { name: 'Bramble', nest: '8,14' }, { name: 'Hazel', nest: '24,6' }, { name: 'Moss', nest: '6,5' },
 ];
 
-/** Reads `?demo&night=0.4&seed=7&steep&dangers&family&guests&month=10&winter=0.5` from the URL's query; null without `demo`. */
+/** Reads `?demo&night=0.4&seed=7&steep&dangers&family&guests&month=10&weather=rain&winter=0.5` from the URL's query; null without `demo`. */
 export function readDemo(search: string): Demo | null {
   const params = new URLSearchParams(search);
   if (!params.has('demo')) return null;
@@ -43,9 +44,11 @@ export function readDemo(search: string): Demo | null {
   if (month !== null && !(Number.isInteger(month) && month >= 4 && month <= 12)) throw new Error('demo: month must be from 4 to 12');
   const winter = readNumber(params, 'winter');
   if (winter !== null && !(winter >= 0 && winter < 1)) throw new Error('demo: winter must be from 0 to below 1');
+  const weather = (params.get('weather') ?? 'mild') as Weather;
+  if (!WEATHERS.includes(weather)) throw new Error(`demo: weather must be one of ${WEATHERS.join(', ')}`);
   return {
     seed, night, steep: params.has('steep'), dangers: params.has('dangers'), family: params.has('family'),
-    guests: params.has('guests'), month, winter,
+    guests: params.has('guests'), month, weather, winter,
   };
 }
 
@@ -69,7 +72,7 @@ function fallOfMother(demo: Demo): number | null {
   const game = demoGame(demo);
   return withSeed(demo.seed, () => {
     let found = false;
-    const night = new Night(game, (m) => { found ||= m.key === 'foundYoung'; }, insectMultiplier(game));
+    const night = new Night(game, (m) => { found ||= m.key === 'foundYoung'; }, preyActivity(game));
     const mother = night.actors.find((a) => !a.rec.hoglet)!;
     let fall: number | null = null;
     while (!night.done && !found) {
@@ -91,8 +94,8 @@ function readNumber(params: URLSearchParams, name: string): number | null {
 
 /** A new game with the stocked garden; the same settings give the same garden. */
 export function demoGame(
-  { seed, steep, dangers, family, month = null }:
-  Pick<Demo, 'seed' | 'steep' | 'dangers' | 'family'> & Partial<Pick<Demo, 'month'>>,
+  { seed, steep, dangers, family, month = null, weather = 'mild' }:
+  Pick<Demo, 'seed' | 'steep' | 'dangers' | 'family'> & Partial<Pick<Demo, 'month' | 'weather'>>,
 ): GameState {
   return withSeed(seed, () => {
     const game = newGame();
@@ -103,6 +106,8 @@ export function demoGame(
       game.night = month === 12 ? SEASON_NIGHTS - 1 : (month - 4) * NIGHTS_PER_MONTH;
       game.temperature = averageTemperature(game);
     }
+    game.weather = weather;
+    if (weather === 'dry') game.dryNights = 1;
     return game;
   });
 }
@@ -172,9 +177,9 @@ export function makeSafe({ garden }: GameState): void {
 
 /**
  * A well-stocked garden with every item: habitat, two houses, water, food and a second hole. It is safe,
- * unless the pond should have no ramp, or the dangers of a new garden should stay.
+ * unless the pond should have no ramp, or the dangers of a new garden should stay. `water: false` leaves out pond and dish.
  */
-export function stockGarden(game: GameState, { ramp = true, dangers = false } = {}): void {
+export function stockGarden(game: GameState, { ramp = true, dangers = false, water = true } = {}): void {
   if (!dangers) makeSafe(game);
   const items: [number, number, ItemType][] = [
     [5, 4, 'logs'], [6, 4, 'logs'], [5, 5, 'compost'], [6, 5, 'leaves'], [7, 5, 'leaves'],
@@ -186,8 +191,9 @@ export function stockGarden(game: GameState, { ramp = true, dangers = false } = 
     [31, 10, 'hole'],
   ];
   for (const [x, y, type] of items) {
+    if (!water && ITEMS[type].water) continue;
     if (!canPlace(game.garden, x, y, type).ok) throw new Error(`cannot place ${type} at ${x},${y}`);
     placeItem(game.garden, x, y, type);
   }
-  if (ramp) fix(game.garden, 15, 10);
+  if (ramp && water) fix(game.garden, 15, 10);
 }

@@ -15,6 +15,7 @@ if (!Number.isInteger(seeds) || seeds < 1) throw new Error(`seeds must be a posi
 const gardens: [string, (game: GameState) => void][] = [
   ['bare', makeSafe],
   ['stocked', stockGarden],
+  ['no_water', (game) => stockGarden(game, { water: false })],
   ['steep', (game) => stockGarden(game, { ramp: false })],
   ['dangers', (game) => stockGarden(game, { dangers: true })],
 ];
@@ -26,7 +27,7 @@ const hedgehogs: Cell[][] = [];
 for (const [garden, setup] of gardens) {
   for (let seed = 1; seed <= seeds; seed++) {
     runSeason(seed, setup, (n) => {
-      nights.push([garden, seed, n.night, n.temperature, n.visits, n.coins, n.insectFill.toFixed(4), n.rescues, n.births]);
+      nights.push([garden, seed, n.night, n.temperature, n.weather, n.visits, n.coins, n.insectFill.toFixed(4), n.rescues, n.births, n.thirsty]);
       for (const h of n.hogs) {
         hedgehogs.push([
           garden, seed, n.night, h.id, h.name, h.sex, h.weight, h.bornThisYear, h.hoglet, h.awayNights, h.ate, h.delta,
@@ -37,7 +38,7 @@ for (const [garden, setup] of gardens) {
 }
 
 mkdirSync(OUT, { recursive: true });
-write('nights.csv', 'garden,seed,night,temperature,visits,coins,insect_fill,rescues,births', nights);
+write('nights.csv', 'garden,seed,night,temperature,weather,visits,coins,insect_fill,rescues,births,thirsty', nights);
 write('hedgehogs.csv', 'garden,seed,night,id,name,sex,weight,born_this_year,hoglet,away_nights,ate,delta', hedgehogs);
 
 /** No quoting: no value here contains a comma. */

@@ -9,7 +9,7 @@ import { HOGLET_WEIGHT, INDEPENDENT_WEIGHT, newHedgehog } from './hedgehog';
 import { Mower } from './mower';
 import { findPath, turnToward } from './pathfinding';
 import { type Msg, msg } from './messages';
-import type { DangerType, GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType, WaterSpot } from './types';
+import type { DangerType, GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType, WaterSpot, Weather } from './types';
 
 export const NIGHT_LENGTH = 120; // simulated seconds
 export const STEP = 1 / 20;      // simulated seconds per update()
@@ -19,6 +19,8 @@ const INSECT_RATE = 0.032;       // insects per second per unit of habitat
 const MAX_INSECTS = 70;
 const INSECT_LIFE = 45;
 const MAX_KNOWN = 16;
+/** How much thirstier hedgehogs get per second. Without water only a dry night makes them leave before dawn. */
+const THIRST_RATE: Record<Weather, number> = { mild: 0.0045, rain: 0.003, dry: 0.012 };
 // Per drink at a pond without a ramp. High on purpose for now, so that the danger is easy to see:
 // about 30 falls per season in the stocked garden. 0.04 gives about 5.
 const FALL_CHANCE = 0.25;
@@ -58,6 +60,11 @@ export function leash(weight: number): number {
 }
 
 export type PreyKind = 'worm' | 'beetle' | 'caterpillar' | 'slug' | 'woodlouse' | 'earwig';
+
+/** How active each kind of prey is tonight; 1 is usual. See preyActivity() in game.ts. */
+export type PreyActivity = Record<PreyKind, number>;
+
+const USUAL_ACTIVITY: PreyActivity = { worm: 1, beetle: 1, caterpillar: 1, slug: 1, woodlouse: 1, earwig: 1 };
 
 const PREY: Partial<Record<TileType, PreyKind[]>> = {
   grass: ['worm'],
@@ -114,6 +121,10 @@ export interface Actor {
   moving: boolean;
   appeared: boolean;
   goingHome: boolean;
+  /** Too thirsty to stay: it leaves through a hole to look for water, also if it has a nest here. */
+  seeksWater: boolean;
+  /** Went away or home early because there was no water, or is the young of a mother who did. */
+  leftThirsty: boolean;
   claimNest: string | null;
   newResident: boolean;
   /** The danger that got it tonight, or 'nest' if it was fetched because its mother had an accident. */
@@ -150,6 +161,9 @@ interface HabitatTile extends TileRef {
   capacity: number;
   /** Insects left. Starts at the tile's saved population, which the night never changes. */
   insects: number;
+  /** The kinds that live here, and how strongly the tile sends them up tonight when it is full. */
+  kinds: PreyKind[];
+  strength: number;
 }
 
 /** Walking about in the garden: not still to come, asleep, gone or with the drone. */
@@ -171,9 +185,8 @@ export const distance = (a: Actor, b: Actor): number => Math.hypot(a.x - b.x, a.
 export const followFrom = (a: Actor, mother: Actor): number =>
   leash(a.rec.weight) * (mother.path.length ? SET_OFF : 1);
 
-/** How strongly a tile produces insects now: its `insects` value, scaled by how full it is. */
-const surfacing = (h: HabitatTile): number =>
-  def(h.t.type).insects! * (h.capacity ? h.insects / h.capacity : 1);
+/** How strongly a tile produces insects now: its strength tonight, scaled by how full it is. */
+const surfacing = (h: HabitatTile): number => h.strength * (h.capacity ? h.insects / h.capacity : 1);
 
 export class Night {
   readonly g: Garden;
@@ -204,7 +217,7 @@ export class Night {
   constructor(
     private game: GameState,
     private onEvent: (m: Msg) => void = () => {},
-    private insectMult = 1,
+    private activity: PreyActivity = USUAL_ACTIVITY,
   ) {
     this.g = game.garden;
     // The garden does not change during the night, so cache lookups.
@@ -216,7 +229,11 @@ export class Night {
       .map((station) => Mower.from(this.g, station)).filter((m) => m !== null);
     this.holes = holes(this.g);
     this.habitat = findTiles(this.g, (t) => (def(t.type).insects || 0) > 0 && def(t.type).walkable !== false)
-      .map((o) => ({ ...o, capacity: insectCapacity(o.t.type), insects: o.t.insects ?? 0 }));
+      .map((o) => {
+        const kinds = PREY[o.t.type] ?? ['beetle'];
+        const active = kinds.reduce((sum, k) => sum + activity[k], 0) / kinds.length;
+        return { ...o, capacity: insectCapacity(o.t.type), insects: o.t.insects ?? 0, kinds, strength: def(o.t.type).insects! * active };
+      });
     this.habitatTotal = this.sumSurfacing();
     this.setupActors();
     this.linkFamilies();
@@ -281,7 +298,7 @@ export class Night {
       ate: 0, bowls: 0, drank: false,
       insect: null, feeder: null, drinkAt: null,
       facing: Math.random() * Math.PI * 2, moving: false,
-      appeared: false, goingHome: false, claimNest: null, newResident: false,
+      appeared: false, goingHome: false, seeksWater: false, leftThirsty: false, claimNest: null, newResident: false,
       rescued: null, mother: null, young: [],
     };
   }
@@ -310,23 +327,28 @@ export class Night {
 
   private spawnInsects(dt: number): void {
     if (!this.habitatTotal) return;
-    this.spawnAcc += this.habitatTotal * INSECT_RATE * this.insectMult * dt;
+    this.spawnAcc += this.habitatTotal * INSECT_RATE * dt;
     while (this.spawnAcc >= 1) {
       this.spawnAcc -= 1;
       if (this.insects.length >= MAX_INSECTS) continue;
       let r = Math.random() * this.habitatTotal;
       let tile = this.habitat[0];
       for (const h of this.habitat) { r -= surfacing(h); if (r <= 0) { tile = h; break; } }
-      const kinds = PREY[tile.t.type] ?? ['beetle'];
       this.insects.push({
         x: tile.x + 0.15 + Math.random() * 0.7,
         y: tile.y + 0.15 + Math.random() * 0.7,
         home: tile,
-        kind: kinds[Math.floor(Math.random() * kinds.length)],
+        kind: this.pickKind(tile.kinds),
         age: 0, life: INSECT_LIFE * (0.6 + Math.random() * 0.8),
         dead: false, claimed: null, phase: Math.random() * Math.PI * 2,
       });
     }
+  }
+
+  /** One of a tile's kinds of prey, the more active ones more often. */
+  private pickKind(kinds: PreyKind[]): PreyKind {
+    let r = Math.random() * kinds.reduce((sum, k) => sum + this.activity[k], 0);
+    return kinds.find((k) => (r -= this.activity[k]) < 0) ?? kinds[kinds.length - 1];
   }
 
   private updateActor(a: Actor, dt: number): void {
@@ -339,7 +361,7 @@ export class Night {
     if (a.rescued) { this.updateRescue(a, dt); return; }
 
     a.hunger = Math.min(1, a.hunger + dt * 0.0055);
-    a.thirst = Math.min(1, a.thirst + dt * 0.0045);
+    a.thirst = Math.min(1, a.thirst + dt * THIRST_RATE[this.game.weather]);
     a.moving = false;
 
     if (this.phase >= DAWN && !a.goingHome) this.goHome(a);
@@ -433,6 +455,7 @@ export class Night {
     const young = this.youngOf(mother);
     if (!young.length) return;
     for (const y of young) {
+      y.seeksWater = false; // it comes back, or the drone would never find it
       if (!y.rec.nest) this.curlUp(y);
       else if (y.state === 'waiting') y.state = 'sleeping'; // not out yet
       else if (y.state !== 'sleeping') this.goHome(y);
@@ -526,6 +549,7 @@ export class Night {
       // Small hoglets only drink where they can't fall in, with their mother or alone.
       const w = nearestOf(a, this.water.filter((w) => inReach(w.x + 0.5, w.y + 0.5) && !(isSpared(a) && w.pond)));
       if (w && this.goTo(a, w.x, w.y)) { a.state = 'toWater'; a.drinkAt = w; return; }
+      if (a.thirst >= 1 && !isSpared(a)) { this.leaveThirsty(a); return; }
     }
     if (a.hunger > 0.25) {
       if (this.huntInsect(a)) return;
@@ -537,6 +561,16 @@ export class Night {
     const dest = this.pickWander(a);
     if (dest && this.goTo(a, dest.x, dest.y)) { a.state = 'wander'; return; }
     this.pause(a);
+  }
+
+  /** Without water in the garden it looks for some elsewhere, and is gone for tonight. A family goes home early instead. */
+  private leaveThirsty(a: Actor): void {
+    const young = a.young.filter(isOut);
+    a.seeksWater = !young.length;
+    for (const o of [a, ...young]) o.leftThirsty = true;
+    this.goHome(a);
+    this.onEvent(msg(a.seeksWater ? 'thirstyLeft' : 'thirstyHome', { name: a.rec.name }));
+    for (const y of young) this.goHome(y);
   }
 
   private pause(a: Actor): void {
@@ -623,14 +657,14 @@ export class Night {
     // Small hoglets trail behind their mother until she is in the house. Then they go in too.
     const mother = this.leaderOf(a);
     if (mother && sameNest(a, mother) && this.followMother(a, mother)) return;
-    if (r.nest) {
+    if (r.nest && !a.seeksWater) {
       const [x, y] = parseKey(r.nest);
       if (this.goTo(a, x, y, [x + 0.5, y + 0.5])) { a.state = 'toNest'; return; }
       a.x = x + 0.5; a.y = y + 0.5; a.state = 'sleeping';
       return;
     }
-    // A visitor that knows the garden and ate well may move into a free nest.
-    if (!r.hoglet && r.visits >= 1 && a.hunger < 0.6) {
+    // A visitor that knows the garden and ate well may move into a free nest, but not where it found no water.
+    if (!r.hoglet && !a.leftThirsty && r.visits >= 1 && a.hunger < 0.6) {
       const free = this.freeNests().sort((p, q) =>
         q.quality - p.quality || Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y));
       for (const n of free) {
@@ -644,6 +678,7 @@ export class Night {
     }
     const h = nearestOf(a, this.holes);
     if (h && this.goTo(a, h.x, h.y)) { a.state = 'toHole'; return; }
+    if (r.nest) { a.seeksWater = false; this.goHome(a); return; } // no way out: to bed, thirsty
     a.state = 'gone';
   }
 

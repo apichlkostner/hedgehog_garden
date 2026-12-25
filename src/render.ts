@@ -4,7 +4,7 @@ import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDron
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, isDanger, isSafe, key, parseKey, poisonedTiles, tileAt } from './garden';
 import { type Guest, type GuestKind, PHRASE_TIME, isResting } from './guests';
 import { monthIndex } from './game';
-import { MONTH_LOOKS, type SeasonLook, THAW_LOOK, WINTER_LOOK, drawWhite } from './season-art';
+import { DRY_LOOKS, MONTH_LOOKS, type SeasonLook, THAW_LOOK, WINTER_LOOK, drawWhite } from './season-art';
 import type { GameState, Garden, HedgehogRecord, Tile, TileType } from './types';
 import type { Winter, WinterHog, WinterStage } from './winter';
 import { MAX_WEIGHT } from './hedgehog';
@@ -189,8 +189,9 @@ export class Renderer {
     selected: Actor | null, time: number,
   ): void {
     const g = game.garden;
+    const raining = !winter && !this.snowed && game.weather === 'rain';
     if (winter) this.setWinterLook(winter);
-    else this.setLook(this.snowed ? WINTER_LOOK : MONTH_LOOKS[monthIndex(game)]);
+    else this.setLook(this.snowed ? WINTER_LOOK : (game.weather === 'dry' ? DRY_LOOKS : MONTH_LOOKS)[monthIndex(game)]);
     if (this.dirty) this.drawStatic(g);
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -216,6 +217,7 @@ export class Renderer {
     else if (night) {
       drawNightOverlay(ctx, overlay(night.phase));
       for (const m of mowers) drawMowerLamp(ctx, m.x * T, m.y * T, m.facing);
+      if (raining) drawRain(ctx, time, 1);
       for (const ins of night.insects) drawInsect(ctx, ins, time);
       const drawSome = (flying: boolean): void => {
         for (const a of lowestFirst) {
@@ -233,7 +235,7 @@ export class Renderer {
         if (hadAccident(a) && a.state !== 'gone') drawRescue(ctx, a, time, night.phase, a === selected, this.pxScale);
       }
       for (const d of night.drones) drawSearch(ctx, d, time, selected, this.pxScale);
-      drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase));
+      if (!raining) drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase));
     } else {
       const occupied = new Set(game.hedgehogs.filter((r) => r.nest && !r.awayNights).map((r) => r.nest!));
       for (const k of occupied) {
@@ -241,7 +243,8 @@ export class Renderer {
         drawZzz(ctx, x + 0.5, y + 0.5, time + x);
       }
       for (const a of lowestFirst) drawGuest(ctx, a, time, 0, this.pxScale);
-      drawButterflies(ctx, this.butterflies, time);
+      if (raining) drawRain(ctx, time, DAY_RAIN);
+      else drawButterflies(ctx, this.butterflies, time);
     }
 
     if (night) this.debug?.(ctx, night);
@@ -508,6 +511,44 @@ function drawSnowfall(ctx: Ctx, time: number, amount: number): void {
   }
 }
 const FLAKES = 220;
+
+/**
+ * Rain, as a function of the time like the snow: streaks, and rings where drops hit the ground. `amount` is from
+ * 0 to 1. It is faint, and drawn below the insects and hedgehogs at night, so that these stay easy to see.
+ */
+function drawRain(ctx: Ctx, time: number, amount: number): void {
+  ctx.save();
+  ctx.fillStyle = `rgba(46,60,84,${RAIN_GLOOM})`;
+  ctx.fillRect(0, 0, W * T, H * T);
+  const r = rng(0.7);
+  ctx.strokeStyle = 'rgba(206,222,240,0.34)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  for (let i = 0; i < DROPS * amount; i++) {
+    const length = 7 + r() * 7, speed = 260 + length * 14, height = H * T + length;
+    const y = (r() * height + time * speed) % height, x = r() * (W * T + 40) - y * RAIN_SLANT;
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + length * RAIN_SLANT, y - length);
+  }
+  ctx.stroke();
+  ctx.lineWidth = 0.6;
+  for (let i = 0; i < SPLASHES * amount; i++) {
+    const turn = time / SPLASH_TIME + r(), age = turn % 1;
+    const at = rng((Math.floor(turn) * 0.618034 + i * 0.0137) % 1); // another place for every drop
+    ctx.strokeStyle = `rgba(214,228,244,${0.4 * (1 - age)})`;
+    ctx.beginPath();
+    ctx.ellipse(at() * W * T, at() * H * T, 0.6 + age * 3, 0.4 + age * 1.8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+const DROPS = 170;
+const RAIN_SLANT = 0.12;
+const RAIN_GLOOM = 0.14;
+const SPLASHES = 110;
+const SPLASH_TIME = 0.55; // seconds
+/** By day it only drizzles, so that it doesn't get in the way of building. */
+const DAY_RAIN = 0.4;
 
 /** Where they drive. A mower that isn't out stands at its station. */
 function drawMowers(ctx: Ctx, g: Garden, out: readonly Mower[]): void {

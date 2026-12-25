@@ -60,12 +60,19 @@ const ADVICE: Record<DangerType, string> = {
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
+const FORECAST = {
+  rain: '🌧️ Heute Nacht regnet es. Das lockt Regenwürmer und Schnecken heraus.',
+  dry: '🏜️ Eine trockene Nacht steht bevor. Die Würmer bleiben tief im Boden, und die Igel werden sehr durstig: Gibt es Wasser im Garten?',
+};
+
 const log: LogTexts = {
   newHog: (p) => `🦔 Ein neuer Igel ist durch den Zaun geschlüpft. Wir nennen ${p.sex === 'f' ? 'sie' : 'ihn'} ${p.name}.`,
   visitor: (p) => `🦔 ${p.name} kommt wieder zu Besuch.`,
   hogletOut: (p) => `🍼 Igelbaby ${p.name} tapst aus dem Nest.`,
   familyOut: (p) => `🍼 ${p.mother} führt ${list(p.names)} hinaus in den Garten.`,
   wakesUp: (p) => `🌙 ${p.name} wacht ${inThe(p.item)} auf.`,
+  thirstyLeft: (p) => `💧 ${p.name} findet hier nichts zu trinken und sucht anderswo nach Wasser.`,
+  thirstyHome: (p) => `💧 ${p.name} findet hier nichts zu trinken und geht früher nach Hause.`,
   movedIn: (p) => `🏡 ${p.name} ist in ${yourAcc(p.item)} eingezogen!`,
   grownUp: (p) => `🎓 ${p.name} ist erwachsen (${p.weight} g) und hat das Nest verlassen.`,
   litter: (p) => `🍼 ${p.mother} hat ${p.names.length} Igelbabys bekommen: ${list(p.names)}!`,
@@ -81,6 +88,7 @@ const log: LogTexts = {
   dusk: (p) => `🌙 Die Dämmerung bricht herein. ${date(p.date)}.`,
   quiet: () => '…im Garten ist es still. Ohne Zaunloch kann kein Igel herein.',
   morning: (p) => `☀️ Morgen: Du hast 🪙 ${p.coins} verdient.`,
+  forecast: (p) => FORECAST[p.weather],
   freshGarden: () => '🌱 Ein neuer Garten. Schaffe Lebensraum und beginne dann die Nacht, um deine ersten Igel kennenzulernen.',
   dangers: () => '⚠️ In deinem Garten gibt es Gefahren: einen Lichtschacht, eine Kellertreppe, einen Mähroboter und Schneckenkorn. Sieh dich um und mach sie sicher.',
   pelletsGone: () => '🧹 Das Schneckenkorn ist weg. Die Insekten im Umkreis können sich erholen.',
@@ -129,7 +137,9 @@ export const de: Messages = {
 
   date,
   temperature: (p) => `🌡️ ${p.degrees} °C`,
-  temperatureHint: 'Die Temperatur dieser Nacht. Je kälter die Nacht, desto mehr Gewicht kostet sie die Igel.',
+  temperatureHint: 'Die Temperatur dieser Nacht. Je kälter die Nacht, desto mehr Gewicht kostet sie die Igel und desto weniger Insekten sind unterwegs.',
+  weather: { rain: '🌧️ Regen', dry: '🏜️ Trocken' },
+  weatherHint: FORECAST,
 
   place: {
     notOnFence: 'Zaunlöcher gehören in den Zaun.',

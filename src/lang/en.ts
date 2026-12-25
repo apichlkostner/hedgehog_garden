@@ -6,7 +6,7 @@ import type { PlaceReason } from '../garden';
 import type { GuestKind, GuestState } from '../guests';
 import type { GameDate, LogMessages } from '../messages';
 import type { ActorState } from '../night';
-import type { DangerType, TileType } from '../types';
+import type { DangerType, TileType, Weather } from '../types';
 import type { WinterHog, WinterMonth, WinterNote } from '../winter';
 
 const TILES: Record<TileType, { name: string; desc: string }> = {
@@ -52,6 +52,11 @@ const ADVICE: Record<DangerType, string> = {
 const list = (names: string[]): string =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
+const FORECAST = {
+  rain: '🌧️ Rain tonight. It brings worms and slugs to the surface.',
+  dry: '🏜️ A dry night ahead. Worms stay deep in the ground, and hedgehogs get very thirsty: is there water in the garden?',
+};
+
 /** Log and morning-report messages, one per key in LogMessages (src/messages.ts). */
 const log: LogTexts = {
   newHog: (p) => `🦔 A new hedgehog squeezed through the fence. Let's call ${p.sex === 'f' ? 'her' : 'him'} ${p.name}.`,
@@ -59,6 +64,8 @@ const log: LogTexts = {
   hogletOut: (p) => `🍼 Hoglet ${p.name} toddles out of the nest.`,
   familyOut: (p) => `🍼 ${p.mother} leads ${list(p.names)} out into the garden.`,
   wakesUp: (p) => `🌙 ${p.name} wakes up in the ${lower(p.item)}.`,
+  thirstyLeft: (p) => `💧 ${p.name} finds nothing to drink here and leaves to look for water.`,
+  thirstyHome: (p) => `💧 ${p.name} finds nothing to drink here and goes home early.`,
   movedIn: (p) => `🏡 ${p.name} moved into your ${lower(p.item)}!`,
   grownUp: (p) => `🎓 ${p.name} is all grown up (${p.weight} g) and has left the nest.`,
   litter: (p) => `🍼 ${p.mother} had ${p.names.length} hoglets: ${list(p.names)}!`,
@@ -74,6 +81,7 @@ const log: LogTexts = {
   dusk: (p) => `🌙 Dusk falls. ${date(p.date)}.`,
   quiet: () => '…the garden is quiet. Without a fence hole no hedgehog can get in.',
   morning: (p) => `☀️ Morning: you earned 🪙 ${p.coins}.`,
+  forecast: (p) => FORECAST[p.weather],
   freshGarden: () => '🌱 A fresh garden. Add habitat, then start the night to meet your first hedgehogs.',
   dangers: () => '⚠️ Your garden has dangers: a light well, cellar stairs, a robotic mower and slug pellets. Look around, and make them safe.',
   pelletsGone: () => '🧹 The slug pellets are gone. The insects around them can recover.',
@@ -141,7 +149,10 @@ export const en = {
 
   date,
   temperature: (p: { degrees: number }) => `🌡️ ${p.degrees} °C`,
-  temperatureHint: 'Tonight\'s temperature. The colder the night, the more weight it costs the hedgehogs.',
+  temperatureHint: 'Tonight\'s temperature. The colder the night, the more weight it costs the hedgehogs, and the fewer insects are out.',
+  /** Next to the temperature; nothing on a mild night. The hint explains it. */
+  weather: { rain: '🌧️ Rain', dry: '🏜️ Dry' } satisfies Record<Exclude<Weather, 'mild'>, string>,
+  weatherHint: FORECAST satisfies Record<Exclude<Weather, 'mild'>, string>,
 
   place: {
     notOnFence: 'Fence holes go on the fence.',

@@ -439,7 +439,7 @@ describe('a family walk', () => {
     night.insects = [];
     Object.assign(mother, { x: 20.5, y: 12.5, hunger: 0, timer: 5, state: 'sniff', path: [] });
     Object.assign(y, { x: 14.5, y: 12.5, path: [[15.5, 12.5]] }); // behind, and following
-    const home = { x: 0, y: 0, t: tileAt(night.g, 5, 5)!, capacity: 0, insects: 0 };
+    const home = { x: 0, y: 0, t: tileAt(night.g, 5, 5)!, capacity: 0, insects: 0, kinds: [], strength: 0 };
     expect(away(y, mother)).toBeGreaterThan(leash(300)); // too far to smell what lies at her feet
     night.insects.push({
       x: (mother.x + y.x) / 2, y: (mother.y + y.y) / 2, home, kind: 'worm', age: 0, life: 99, dead: false, claimed: null, phase: 0,
@@ -468,7 +468,7 @@ describe('a family walk', () => {
     const { night, mother, young: [y] } = family([200]);
     playUntil(night, () => y.appeared);
     const insect: Insect = {
-      x: 16.5, y: 12.5, home: { x: 16, y: 12, t: tileAt(night.g, 16, 12)!, capacity: 0, insects: 0 },
+      x: 16.5, y: 12.5, home: { x: 16, y: 12, t: tileAt(night.g, 16, 12)!, capacity: 0, insects: 0, kinds: [], strength: 0 },
       kind: 'worm', age: 0, life: 99, dead: false, claimed: null, phase: 0,
     };
     night.insects = [insect];
@@ -485,7 +485,7 @@ describe('a family walk', () => {
     const { night, mother, young: [y] } = family([200]);
     playUntil(night, () => y.appeared);
     const insect: Insect = {
-      x: 12.5, y: 12.5, home: { x: 12, y: 12, t: tileAt(night.g, 12, 12)!, capacity: 0, insects: 0 },
+      x: 12.5, y: 12.5, home: { x: 12, y: 12, t: tileAt(night.g, 12, 12)!, capacity: 0, insects: 0, kinds: [], strength: 0 },
       kind: 'worm', age: 0, life: 99, dead: false, claimed: y, phase: 0,
     };
     night.insects = [insect];

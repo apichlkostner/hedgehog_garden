@@ -3,7 +3,7 @@
 // has a function per key in its `log` section that turns the parameters into text.
 // Parameters are ids and numbers (item: 'leaves'), never translated words, so a saved
 // log can be shown in whatever language is selected later.
-import type { DangerType, TileType } from './types';
+import type { DangerType, TileType, Weather } from './types';
 
 export interface LogMessages {
   newHog: { name: string; sex: 'f' | 'm' };
@@ -12,6 +12,9 @@ export interface LogMessages {
   /** A mother leaves the nest, and her young follow her. */
   familyOut: { mother: string; names: string[] };
   wakesUp: { name: string; item: TileType };
+  /** Found no water in the garden: away through a fence hole, or home early if there is no hole or it has its young along. */
+  thirstyLeft: { name: string };
+  thirstyHome: { name: string };
   movedIn: { name: string; item: TileType };
   grownUp: { name: string; weight: number };
   litter: { mother: string; names: string[] };
@@ -32,6 +35,8 @@ export interface LogMessages {
   dusk: { date: GameDate };
   quiet: Record<string, never>;
   morning: { coins: number };
+  /** What the coming night will be like, unless it is mild. */
+  forecast: { weather: Exclude<Weather, 'mild'> };
   freshGarden: Record<string, never>;
   /** A new garden comes with dangers. */
   dangers: Record<string, never>;
