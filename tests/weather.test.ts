@@ -153,4 +153,15 @@ describe('thirst', () => {
     expect(family).toHaveLength(3);
     for (const a of family) expect(a).toMatchObject({ state: 'sleeping', goingHome: true, seeksWater: false, leftThirsty: true });
   });
+
+  it('does not let a mother without a nest move in where she found no water', () => {
+    const { events, resident } = play('dry', (game) => {
+      game.hedgehogs[0].nest = null; // the player removed her house; another one is free
+      game.hedgehogs[0].visits = 5;
+      for (const id of [2, 3]) game.hedgehogs.push(hog({ id, weight: 200, hoglet: true, bornThisYear: true, mother: 1 }));
+    });
+    expect(events).toContain('thirstyHome');
+    expect(resident).toMatchObject({ leftThirsty: true, newResident: false });
+    expect(resident.rec.nest).toBeNull();
+  });
 });

@@ -663,8 +663,8 @@ export class Night {
       a.x = x + 0.5; a.y = y + 0.5; a.state = 'sleeping';
       return;
     }
-    // A visitor that knows the garden and ate well may move into a free nest.
-    if (!r.hoglet && !a.seeksWater && r.visits >= 1 && a.hunger < 0.6) {
+    // A visitor that knows the garden and ate well may move into a free nest, but not where it found no water.
+    if (!r.hoglet && !a.leftThirsty && r.visits >= 1 && a.hunger < 0.6) {
       const free = this.freeNests().sort((p, q) =>
         q.quality - p.quality || Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y));
       for (const n of free) {

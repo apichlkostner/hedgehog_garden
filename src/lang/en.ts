@@ -52,12 +52,12 @@ const ADVICE: Record<DangerType, string> = {
 const list = (names: string[]): string =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
-/** Log and morning-report messages, one per key in LogMessages (src/messages.ts). */
 const FORECAST = {
   rain: '🌧️ Rain tonight. It brings worms and slugs to the surface.',
   dry: '🏜️ A dry night ahead. Worms stay deep in the ground, and hedgehogs get very thirsty: is there water in the garden?',
 };
 
+/** Log and morning-report messages, one per key in LogMessages (src/messages.ts). */
 const log: LogTexts = {
   newHog: (p) => `🦔 A new hedgehog squeezed through the fence. Let's call ${p.sex === 'f' ? 'her' : 'him'} ${p.name}.`,
   visitor: (p) => `🦔 ${p.name} is back for a visit.`,
