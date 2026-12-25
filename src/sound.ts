@@ -105,7 +105,7 @@ export class Sound {
   /** The phrase played last. It stays here after its end, so that it isn't played twice. */
   private song: { phrase: number; source: AudioBufferSourceNode; gain: GainNode } | null = null;
 
-  /** The rockets of the last frame, so that each bangs only once. */
+  /** The rockets that have banged and still glow, so that each bangs only once, also after a pause. */
   private banged = new Set<number>();
 
   constructor() {
@@ -177,8 +177,12 @@ export class Sound {
     // At 2× a phrase rings out in the bird's pause, but not once the bird has gone or the game stands still.
     if (!scene.singer || (scene.song && scene.song.phrase !== this.song?.phrase)) this.stopSong();
     if (scene.song && !this.song) this.sing(scene.song);
-    for (const b of scene.bangs) if (!this.banged.has(b.id)) this.bang(b);
-    this.banged = new Set(scene.bangs.map((b) => b.id));
+    for (const id of this.banged) if (!now.rockets.some((r) => r.id === id)) this.banged.delete(id);
+    for (const b of scene.bangs) {
+      if (this.banged.has(b.id)) continue;
+      this.banged.add(b.id);
+      this.bang(b);
+    }
   }
 
   private bang({ id, volume, pan }: Scene['bangs'][number]): void {

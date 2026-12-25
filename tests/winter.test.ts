@@ -4,7 +4,7 @@ import { demoGame, demoSleepers } from '../src/demo';
 import { createGarden, tileAt, walkable } from '../src/garden';
 import { STEP } from '../src/night';
 import type { Garden } from '../src/types';
-import { type Sleeper, WINTER_LENGTH, Winter, type WinterNote } from '../src/winter';
+import { ROCKET_RISE, type Sleeper, WINTER_LENGTH, Winter, type WinterNote } from '../src/winter';
 import { seedRandom } from './helpers';
 
 afterEach(() => { vi.restoreAllMocks(); });
@@ -105,6 +105,15 @@ it('changes the look only in the dark', () => {
   expect(seen).toEqual(['frost', 'snow', 'thaw']);
 });
 
+it.each([false, true])('wakes nobody before the first rocket has burst (calm: %s)', (calm) => {
+  for (let seed = 1; seed <= 20; seed++) {
+    seedRandom(seed);
+    const winter = new Winter(garden, demoSleepers, calm);
+    while (!winter.hogs.some((h) => h.state === 'scared')) winter.update(STEP);
+    expect(Math.max(...winter.rockets.map((r) => r.age))).toBeGreaterThanOrEqual(ROCKET_RISE);
+  }
+});
+
 it('fires rockets only on New Year\'s Eve, and fewer for those who want less motion', () => {
   const count = (calm: boolean): number => {
     seedRandom(1);
@@ -115,5 +124,6 @@ it('fires rockets only on New Year\'s Eve, and fewer for those who want less mot
     }
     return ids.size;
   };
+  expect(count(true)).toBeGreaterThan(0);
   expect(count(true)).toBeLessThan(count(false) / 2);
 });

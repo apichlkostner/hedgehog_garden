@@ -313,6 +313,7 @@ function leaveNight(): void {
   night = null;
   winter = null;
   selected = null;
+  gesture = null; // a finger still down must not build when it is lifted by day
   speed = 1;
   acc = 0;
   frozen = false;

@@ -154,8 +154,13 @@ describe('playing', () => {
 
   it('lets each rocket bang once', () => {
     const sound = switchedOn();
-    for (const age of [0.7, 0.82, 0.9, 1, 1.2]) sound.update(now([], { rockets: [rocket(age)] }));
+    for (const age of [0.7, 0.82, 0.9]) sound.update(now([], { rockets: [rocket(age)] }));
+    sound.update(now([], { rockets: [rocket(0.9)], paused: true })); // a window opens and closes again
+    for (const age of [0.9, 1, 1.2]) sound.update(now([], { rockets: [rocket(age)] }));
     expect(songs()).toHaveLength(1);
+    sound.update(now([]));
+    sound.update(now([], { rockets: [rocket(0.82)] })); // the next winter counts its rockets from 0 again
+    expect(songs()).toHaveLength(2);
   });
 
   it('keeps nothing of the night for when it is switched on again', () => {

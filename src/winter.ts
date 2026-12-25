@@ -295,9 +295,10 @@ export class Winter {
 function makeRockets(g: Garden, count: number): Rocket[] {
   const [first, last] = FIREWORKS;
   return Array.from({ length: count }, (_, id) => {
+    const late = id ? Math.random() * 0.5 : 0; // the first is on time: it must burst before FRIGHT
     const x = 2 + Math.random() * (g.w - 4), y = 2.5 + Math.random() * g.h * 0.45;
     const from = x < g.w * 0.25 ? { x: -1, y: y + 4 } : x > g.w * 0.75 ? { x: g.w + 1, y: y + 4 } : { x: x + Math.random() * 4 - 2, y: -1 };
-    return { id, at: first + ((last - first) * (id + Math.random() * 0.5)) / count, age: 0, from, x, y, seed: Math.random() };
+    return { id, at: first + ((last - first) * (id + late)) / count, age: 0, from, x, y, seed: Math.random() };
   });
 }
 
