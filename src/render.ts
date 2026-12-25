@@ -161,8 +161,8 @@ export class Renderer {
       else drawGround(ctx, g, x, y, this.look);
     }
     drawPonds(ctx, g, this.look);
-    drawPits(ctx, g);
-    for (const { x, y } of findTiles(g, (t) => t.type === 'mower')) drawStation(ctx, x * T, y * T, isSafe(g, x, y));
+    drawPits(ctx, g, this.look.white);
+    for (const { x, y } of findTiles(g, (t) => t.type === 'mower')) drawStation(ctx, x * T, y * T, isSafe(g, x, y), this.look.white);
     ctx.globalAlpha = SHADOW_ALPHA;
     ctx.drawImage(shadowLayer(g, this.look.shadow), 0, 0, W * T, H * T);
     ctx.globalAlpha = 1;
@@ -460,13 +460,14 @@ function drawZzz(ctx: Ctx, x: number, y: number, time: number): void {
 /** Like drawZzz(), but large, because the picture of the winter is shown small. */
 function drawAsleep(ctx: Ctx, x: number, y: number): void {
   ctx.lineJoin = 'round';
+  const rise = Math.min(1, (y * T - 14) / 21); // less in the top row, or the last one would be cut off
   for (const [dx, dy, size] of [[8, -2, 12], [17, -10, 16], [28, -21, 21]]) {
     ctx.font = `bold ${size}px sans-serif`;
     ctx.strokeStyle = 'rgba(255,255,255,0.9)';
     ctx.lineWidth = 3;
-    ctx.strokeText('z', x * T + dx, y * T + dy);
+    ctx.strokeText('z', x * T + dx, y * T + dy * rise);
     ctx.fillStyle = '#3f5f8a';
-    ctx.fillText('z', x * T + dx, y * T + dy);
+    ctx.fillText('z', x * T + dx, y * T + dy * rise);
   }
 }
 

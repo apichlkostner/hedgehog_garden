@@ -311,6 +311,7 @@ function leaveNight(): void {
 function finishNight(): void {
   const n = night!;
   leaveNight();
+  renderer.winter = false; // the demo's winter ends when it is played on
   const report = endNight(game, n);
   for (const l of report.lines) log(l);
   log(msg('morning', { coins: report.coins }));

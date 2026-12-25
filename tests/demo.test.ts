@@ -1,7 +1,7 @@
 // Demo mode: reading the URL and building the same garden every time.
 import { describe, expect, it } from 'vitest';
 import { demoGame, demoGuests, openDemo, readDemo, withSeed } from '../src/demo';
-import { insectMultiplier, monthIndex } from '../src/game';
+import { SEASON_NIGHTS, insectMultiplier, monthIndex } from '../src/game';
 import { ITEMS, findTiles, isSafe, tileAt } from '../src/garden';
 import { GUESTS } from '../src/guests';
 import { Night, STEP } from '../src/night';
@@ -58,9 +58,10 @@ describe('demoGame', () => {
     expect(open(true)).toBe(6); // light well, two tiles of stairs, mower, slug pellets twice
   });
 
-  it('starts in the month it is asked for, and in November for the winter', () => {
+  it('starts in the month it is asked for, and on the last night for the winter', () => {
     const month = (month: number | null) => monthIndex(demoGame({ seed: 1, steep: false, dangers: false, family: false, month }));
     expect([null, 4, 10, 11, 12].map(month)).toEqual([0, 0, 6, 7, 7]);
+    expect(demoGame({ seed: 1, steep: false, dangers: false, family: false, month: 12 }).night).toBe(SEASON_NIGHTS - 1);
   });
 
   it('contains every item', () => {

@@ -1,6 +1,6 @@
 // Demo mode for graphics checks (?demo, development only), and the seeded randomness and
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
-import { NIGHTS_PER_MONTH, SEASON_MONTHS, averageTemperature, insectMultiplier, newGame } from './game';
+import { NIGHTS_PER_MONTH, SEASON_NIGHTS, averageTemperature, insectMultiplier, newGame } from './game';
 import { canFix, canPlace, clearPellets, findTiles, fix, holes, placeItem, removeItem } from './garden';
 import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from './guests';
 import { newHedgehog } from './hedgehog';
@@ -89,7 +89,8 @@ export function demoGame(
     stockGarden(game, { ramp: !steep && !family, dangers });
     if (family) addFamily(game);
     if (month !== null) {
-      game.night = Math.min(month - 4, SEASON_MONTHS - 1) * NIGHTS_PER_MONTH;
+      // The winter follows the last night, so that playing on leads to the season report and to April.
+      game.night = month === 12 ? SEASON_NIGHTS - 1 : (month - 4) * NIGHTS_PER_MONTH;
       game.temperature = averageTemperature(game);
     }
     return game;

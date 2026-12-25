@@ -2,7 +2,7 @@
 // which paints most of it only once into its cached layer. Positions are garden pixels.
 import { TILE as T, banks, findTiles, tileAt } from './garden';
 import { drawPellets as drawSlugPellets, drawWall } from './house-art';
-import type { Range, SeasonLook } from './season-art';
+import { type Range, type SeasonLook, whiten } from './season-art';
 import type { Garden, TileRef } from './types';
 import { type Ctx, type Rgb, blob, circle, hair, mix, rng, shade } from './draw';
 
@@ -351,17 +351,21 @@ export function drawPonds(ctx: Ctx, g: Garden, look: SeasonLook): void {
   ctx.fillRect(0, 0, g.w * T, g.h * T);
   for (const { x, y, t } of ponds) drawWater(ctx, x, y, rng((t.seed + 0.25) % 1));
   drawPondEdges(ctx, g, ponds);
-  if (look.ice) for (const { x, y, t } of ponds) drawIce(ctx, x, y, rng((t.seed + 0.85) % 1));
+  if (look.ice) {
+    ctx.fillStyle = 'rgba(206,226,236,0.72)'; // all at once, or seams would show between the tiles
+    ctx.fillRect(0, 0, g.w * T, g.h * T);
+    for (const { x, y, t } of ponds) drawIceMarks(ctx, x, y, rng((t.seed + 0.85) % 1));
+  }
   ctx.restore();
-  for (const { x, y, t } of ponds) drawPondStones(ctx, g, x, y, rng((t.seed + 0.35) % 1));
+  for (const { x, y, t } of ponds) drawPondStones(ctx, g, x, y, rng((t.seed + 0.35) % 1), look.white);
   for (const { x, y, t } of ponds) drawPondPlants(ctx, g, x, y, rng((t.seed + 0.45) % 1), look);
-  for (const { x, y } of ponds.filter((p) => p.t.fixed)) drawRamp(ctx, g, x, y);
+  for (const { x, y } of ponds.filter((p) => p.t.fixed)) drawRamp(ctx, g, x, y, look);
 }
 
 const RAMP_WOOD: Rgb = [176, 134, 86];
 
 /** A board with cross-slats from the bank into the water. Without a bank it just floats there. */
-function drawRamp(ctx: Ctx, g: Garden, x: number, y: number): void {
+function drawRamp(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
   const [bank] = banks(g, x, y);
   const r = rng((tileAt(g, x, y)!.seed + 0.55) % 1);
   const long = 17, wide = 8;
@@ -374,6 +378,9 @@ function drawRamp(ctx: Ctx, g: Garden, x: number, y: number): void {
   ctx.fillRect(0.8, 1, long, wide);
   board(ctx, 0, 0, long, wide, RAMP_WOOD, r);
   for (let sx = 2; sx < long; sx += 3) board(ctx, sx, 0.3, 1.2, wide - 0.6, [122, 84, 48], r);
+  ctx.fillStyle = `rgba(243,247,253,${look.white * 0.7})`;
+  ctx.fillRect(0, 0, long, wide);
+  if (look.ice) return ctx.restore(); // it lies on the ice
   // The lower end is under water.
   const depth = ctx.createLinearGradient(long * 0.45, 0, long, 0);
   depth.addColorStop(0, 'rgba(52,100,122,0)');
@@ -423,17 +430,15 @@ function drawWater(ctx: Ctx, x: number, y: number, r: () => number): void {
   }
 }
 
-/** Ice on a tile of water, with cracks and a little drifted snow. */
-function drawIce(ctx: Ctx, x: number, y: number, r: () => number): void {
+/** Cracks in the ice and a little drifted snow. */
+function drawIceMarks(ctx: Ctx, x: number, y: number, r: () => number): void {
   const px = x * T, py = y * T;
-  ctx.fillStyle = 'rgba(206,226,236,0.72)';
-  ctx.fillRect(px, py, T, T);
   for (let i = 0; i < 4; i++) hair(ctx, px + r() * T, py + r() * T, r() * 6.3, 4 + r() * 7, 0.35, 'rgba(255,255,255,0.8)');
   for (let i = 0; i < 3; i++) blob(ctx, px + r() * T, py + r() * T, 2 + r() * 4, 1 + r() * 1.6, 'rgba(250,252,255,0.75)');
 }
 
 /** A row of stones along the sides that face the lawn, and one in each inner corner. */
-function drawPondStones(ctx: Ctx, g: Garden, x: number, y: number, r: () => number): void {
+function drawPondStones(ctx: Ctx, g: Garden, x: number, y: number, r: () => number, white: number): void {
   const { l, r: rr, t, b } = pondInset(g, x, y);
   const px = x * T, py = y * T;
   const stone = (cx: number, cy: number, ang: number): void => {
@@ -442,7 +447,7 @@ function drawPondStones(ctx: Ctx, g: Garden, x: number, y: number, r: () => numb
     const tone = 0.85 + r() * 0.25;
     blob(ctx, cx + 0.4, cy + 0.6, long + 0.2, wide + 0.2, 'rgba(24,26,20,0.6)', rot);
     blob(ctx, cx, cy, long, wide, shade(tint, tone * 0.8), rot);
-    blob(ctx, cx - 0.35, cy - 0.4, long * 0.78, wide * 0.7, shade(tint, tone * 1.08), rot);
+    blob(ctx, cx - 0.35, cy - 0.4, long * 0.78, wide * 0.7, shade(whiten(tint, white), tone * 1.08), rot);
     if (r() < 0.25) blob(ctx, cx + (r() - 0.5) * 2, cy + 0.3, 1.1, 0.7, 'rgba(104,132,66,0.8)', rot);  // moss
   };
   // Five stones per side, about 1.5 px outside the water. An outer corner cuts the row short.
@@ -477,6 +482,18 @@ function drawPondStones(ctx: Ctx, g: Garden, x: number, y: number, r: () => numb
 function drawPondPlants(ctx: Ctx, g: Garden, x: number, y: number, r: () => number, look: SeasonLook): void {
   const { l, r: rr, t, b } = pondInset(g, x, y);
   const px = x * T, py = y * T;
+  // The grass first: the water plants use a different number of random numbers in each month.
+  const tuft = (bx: number, by: number, ang: number): void => {
+    for (let i = 0; i < 7; i++) {
+      hair(ctx, bx + (r() - 0.5) * 2.4, by + (r() - 0.5) * 2, ang + (r() - 0.5) * 1.5, 2.5 + r() * 2.8, 0.5,
+        shade(look.reeds, 0.75 + r() * 0.5));
+    }
+  };
+  const along = (): number => 5 + r() * 14;
+  if (t && r() < 0.6) tuft(px + along(), py + 1, -Math.PI / 2);
+  if (b && r() < 0.6) tuft(px + along(), py + T - 0.5, -Math.PI / 2);
+  if (l && r() < 0.6) tuft(px + 1, py + along(), -Math.PI * 0.6);
+  if (rr && r() < 0.6) tuft(px + T - 1, py + along(), -Math.PI * 0.4);
   if (look.lilyPads && r() < 0.45) {
     const cx = px + 9 + r() * 6, cy = py + 9 + r() * 6;
     const pads = 1 + Math.floor(r() * 3);
@@ -502,17 +519,6 @@ function drawPondPlants(ctx: Ctx, g: Garden, x: number, y: number, r: () => numb
       blob(ctx, cx, cy, 0.7, 0.7, '#ecc04c');
     }
   }
-  const tuft = (bx: number, by: number, ang: number): void => {
-    for (let i = 0; i < 7; i++) {
-      hair(ctx, bx + (r() - 0.5) * 2.4, by + (r() - 0.5) * 2, ang + (r() - 0.5) * 1.5, 2.5 + r() * 2.8, 0.5,
-        shade(look.reeds, 0.75 + r() * 0.5));
-    }
-  };
-  const along = (): number => 5 + r() * 14;
-  if (t && r() < 0.6) tuft(px + along(), py + 1, -Math.PI / 2);
-  if (b && r() < 0.6) tuft(px + along(), py + T - 0.5, -Math.PI / 2);
-  if (l && r() < 0.6) tuft(px + 1, py + along(), -Math.PI * 0.6);
-  if (rr && r() < 0.6) tuft(px + T - 1, py + along(), -Math.PI * 0.4);
 }
 
 function drawDish(ctx: Ctx, px: number, py: number): void {

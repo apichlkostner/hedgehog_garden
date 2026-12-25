@@ -1,6 +1,7 @@
 // Paints the player's house wall and what lies in front of it: light well and cellar stairs, each open or
 // made safe, and slug pellets. Called by items-art.ts and render.ts. Positions are garden pixels.
 import { TILE as T, findTiles, isSafe, tileAt } from './garden';
+import { whiten } from './season-art';
 import type { Garden } from './types';
 import { type Ctx, type Rgb, blob, hair, mix, rng, shade } from './draw';
 
@@ -54,22 +55,23 @@ function cellarWindow(ctx: Ctx, px: number, py: number): void {
 }
 
 /** Light wells and stairs. They depend on their fix and their neighbours, so render.ts keeps no picture of them. */
-export function drawPits(ctx: Ctx, g: Garden): void {
-  for (const { x, y } of findTiles(g, (t) => t.type === 'lightwell')) drawLightwell(ctx, x * T, y * T, isSafe(g, x, y));
+export function drawPits(ctx: Ctx, g: Garden, white: number): void {
+  const rim = shade(whiten(CONCRETE, white));
+  for (const { x, y } of findTiles(g, (t) => t.type === 'lightwell')) drawLightwell(ctx, x * T, y * T, isSafe(g, x, y), rim);
   // Stairs side by side are one flight, drawn from its left end.
   for (const { x, y, t } of findTiles(g, (t) => t.type === 'stairs')) {
     if (tileAt(g, x - 1, y)?.type === 'stairs') continue;
     let n = 1;
     while (tileAt(g, x + n, y)?.type === 'stairs') n++;
-    drawStairs(ctx, x * T, y * T, n, isSafe(g, x, y), rng(t.seed));
+    drawStairs(ctx, x * T, y * T, n, isSafe(g, x, y), rng(t.seed), rim);
   }
 }
 
 /** The opening of a light well within its tile. */
 const SHAFT = { x: 4.2, y: 0, w: 15.6, h: 14.8 };
 
-function drawLightwell(ctx: Ctx, px: number, py: number, safe: boolean): void {
-  ctx.fillStyle = shade(CONCRETE);
+function drawLightwell(ctx: Ctx, px: number, py: number, safe: boolean, rim: string): void {
+  ctx.fillStyle = rim;
   ctx.beginPath();
   ctx.roundRect(px + 2, py, 20, 17, [0, 0, 2, 2]);
   ctx.fill();
@@ -119,9 +121,9 @@ function drawCover(ctx: Ctx, px: number, py: number): void {
 }
 
 /** Steps that lead down from right to left, into the dark. */
-function drawStairs(ctx: Ctx, px: number, py: number, tiles: number, safe: boolean, r: () => number): void {
+function drawStairs(ctx: Ctx, px: number, py: number, tiles: number, safe: boolean, r: () => number, rimColor: string): void {
   const left = px + 1.5, w = tiles * T - 3, h = 19, rim = 2;
-  ctx.fillStyle = shade(CONCRETE);
+  ctx.fillStyle = rimColor;
   ctx.fillRect(left, py, w, h);
   const steps = tiles * 4, inner = w - rim, step = inner / steps;
   for (let i = 0; i < steps; i++) {

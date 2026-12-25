@@ -2,7 +2,7 @@
 // code (render.ts, items-art.ts) reads them, and the simulation knows nothing about them.
 import { TILE as T } from './garden';
 import type { Tile, TileType } from './types';
-import { type Ctx, type Rgb, blob, rng } from './draw';
+import { type Ctx, type Rgb, blob, mix, rng } from './draw';
 
 /** Dark and light end of a colour range. */
 export type Range = readonly [Rgb, Rgb];
@@ -27,7 +27,7 @@ export interface SeasonLook {
   waterLilies: boolean;
   /** Fallen leaves per lawn tile; more of them beside shrubs. */
   fallen: number;
-  /** White on everything that stands in the garden: 0 = none, up to 0.3 = hoarfrost, 1 = snow. */
+  /** White on what stands in the garden: 0 = none, up to 0.3 = hoarfrost, 1 = snow. Pits and their gratings stay bare. */
   white: number;
   ice: boolean;
   shadow: string;
@@ -115,6 +115,9 @@ export const WINTER_LOOK: SeasonLook = {
   shadow: 'rgb(44,62,100)', butterflies: 0, fireflies: 0,
 };
 
+/** A colour under frost or snow, for the few things that have no picture of their own and so no drawWhite(). */
+export const whiten = (color: Rgb, white: number): Rgb => mix(color, [243, 247, 253], white * 0.85);
+
 /**
  * Frost or snow on what the picture of a tile shows so far. Only for a tile's own canvas (Renderer.stamp()):
  * `source-atop` keeps to the painted shapes, so an item needs no drawing of its own for it.
@@ -137,14 +140,15 @@ function drawSnow(ctx: Ctx, px: number, py: number, type: TileType, r: () => num
   const cover = 'rgba(243,247,253,0.84)';
   ctx.fillStyle = cover;
   if (type === 'house') return ctx.fillRect(px - 5, py - 9, T + 10, 18.5); // the roof, but not its eaves
-  if (type === 'wall') return ctx.fillRect(px, py - 1, T + 1, 6.5);
-  if (type === 'fence') return ctx.fillRect(px, py, T + 1, T + 1);
+  // A pixel more on each side, or the tiles' soft edges would show as lines.
+  if (type === 'wall') return ctx.fillRect(px - 1, py - 1, T + 3, 6.5);
+  if (type === 'fence') return ctx.fillRect(px - 1, py - 1, T + 3, T + 3);
   if (type === 'hole') {                                                   // hedgehogs keep it open
     const around = ctx.createRadialGradient(px + 12, py + 12, 9, px + 12, py + 12, 13);
     around.addColorStop(0, 'rgba(243,247,253,0)');
     around.addColorStop(1, cover);
     ctx.fillStyle = around;
-    return ctx.fillRect(px, py, T + 1, T + 1);
+    return ctx.fillRect(px - 1, py - 1, T + 3, T + 3);
   }
   for (let i = 0; i < 60; i++) {
     const down = r() ** 1.7, size = 1.4 + r() * 2.2;         // most of it lies at the top
