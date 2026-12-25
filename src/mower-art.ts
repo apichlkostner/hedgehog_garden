@@ -1,15 +1,16 @@
 // Paints the robotic mower and its charging station. Pure drawing: render.ts says where the mower is.
 import { TILE as T } from './garden';
-import { type Ctx, blob, hair } from './draw';
+import { type Ctx, blob, hair, shade } from './draw';
+import { whiten } from './season-art';
 
 /** The station: a plate on the lawn and a post at the top. With a timer, a small clock stands beside it. */
-export function drawStation(ctx: Ctx, px: number, py: number, timer: boolean): void {
+export function drawStation(ctx: Ctx, px: number, py: number, timer: boolean, white: number): void {
   ctx.fillStyle = 'rgba(12,30,8,0.35)';
   ctx.beginPath(); ctx.roundRect(px + 4, py + 3, 18, 21, 3); ctx.fill();
-  ctx.fillStyle = '#4a5054';
+  ctx.fillStyle = shade(whiten([74, 80, 84], white));
   ctx.beginPath(); ctx.roundRect(px + 3, py + 2, 18, 21, 3); ctx.fill();
   for (let i = 0; i < 4; i++) hair(ctx, px + 5, py + 8 + i * 4, 0, 14, 0.6, 'rgba(255,255,255,0.14)');
-  ctx.fillStyle = '#2b2f32';
+  ctx.fillStyle = shade(whiten([43, 47, 50], white * 0.6));
   ctx.beginPath(); ctx.roundRect(px + 5, py, 14, 6, 2); ctx.fill();
   if (!timer) return;
   const cx = px + T - 1, cy = py + 4;

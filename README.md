@@ -73,6 +73,7 @@ that is the same on every load. Your saved gardens are not touched.
 | `http://localhost:5173/?demo` | A garden with every item, by day |
 | `http://localhost:5173/?demo&night=0.4` | The same garden at 40 % of the night, paused |
 | `http://localhost:5173/?demo&seed=7` | Another variation (also works with `night`) |
+| `http://localhost:5173/?demo&month=10` | The garden in another month, 4 to 11, or in winter with 12 (also works with `night` and `seed`) |
 | `http://localhost:5173/?demo&steep` | The pond without its ramp (also works with `night` and `seed`) |
 | `http://localhost:5173/?demo&dangers` | The dangers of a new garden, none of them fixed (also works with `night` and `seed`) |
 | `http://localhost:5173/?demo&guests` | The passing animals, one of each kind and coat (also works with `night`) |
@@ -137,6 +138,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 | `src/messages.ts` | Language-free log messages (key + parameters) |
 | `src/i18n.ts` | Language selection, `tr()` and message formatting |
 | `src/lang/*.ts` | Dictionaries: all texts per language (`en.ts` is the reference) |
+| `src/season-art.ts` | How the garden looks in each month and in winter |
 | `src/demo.ts` | Demo mode for graphics checks, the stocked garden and seeded randomness |
 | `src/main.ts` | UI wiring and main loop |
 | `tests/*.test.ts` | Vitest tests; `helpers.ts` has test builders and random stubs |

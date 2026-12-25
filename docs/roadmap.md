@@ -19,6 +19,9 @@ order; the design of each is still to be agreed.
    A sick mother who goes to the rescue centre: search for her hoglets as after an accident
    (`searchYoung()` in `night.ts`).
    Idea: a trained search dog finds sick hedgehogs that hide in the garden.
+2. **Weather.** Builds on the look of the seasons. Rain brings worms and slugs, dry spells make water essential, and few
+   insects are out on a cold night. Goes next to the night temperature in `GameState`, which only affects
+   weight so far. Changes the balance.
 
 ## Ideas
 
@@ -35,9 +38,10 @@ Undecided. No order, no promise.
 - **Hedgehog bodies and minds.** Hunger, thirst and energy instead of weight alone;
   memory of good spots across nights; a home range. New fields in `HedgehogRecord`, read by
   the AI in `night.ts`.
-- **Weather.** Rain brings worms and slugs, dry spells make water essential, and few insects are
-  out on a cold night. Goes next to the night temperature in `GameState`, which only affects
-  weight so far.
+- **Raking leaves.** Autumn leaves on the lawn are only drawn so far (`fallen` in `season-art.ts`). The player could rake
+  them into leaf piles, free nests and habitat for a little work.
+- **A winter to play.** Between November and April there is only a picture. Ideas: make nests winterproof, feed a
+  hedgehog that wakes up too early.
 - **Autumn appetite.** Hedgehogs eat much more before winter. In the game residents are heaviest in
   September and lose a little until November.
 - **Encounters.** Males competing at feeders, courtship. Interactions between actors in
@@ -165,3 +169,6 @@ Undecided. No order, no promise.
   prey around them, since the evidence for poisoning is weak. `?demo&dangers` shows them. With a timer the mower runs
   only by day. Blackbirds fly away from it.
 - 2026-12-24: A joke: by day a cat may jump onto the mower and ride along for a while. Otherwise cats step aside.
+- 2026-12-25: Seasons you can see: lawn, shrubs, flowers and pond change from month to month, with blossom in spring, coloured
+  shrubs and fallen leaves in autumn and hoarfrost in November. The report at the end of a season shows the garden in the snow, with the
+  hedgehogs asleep in their nests. No effect on the simulation. `?demo&month=10` shows a month, 12 the winter.

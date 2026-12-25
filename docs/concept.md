@@ -62,6 +62,8 @@ shows its consequences.
 A season runs from **April to November**, three nights per month, 24 nights in all.
 Insects follow the season: few in spring and late autumn, most in midsummer.
 Each night has its own temperature, shown next to the date: mild in summer, near freezing in November.
+The garden shows the time of year: blossom in spring, coloured shrubs and fallen leaves in autumn, hoarfrost in November. The winter is
+only a picture in the season's last report.
 
 The season goal is the hedgehogs' **weight**. To survive hibernation an adult
 needs **800 g** by the end of November, a young one born this year **500 g**. Those that reach it hibernate

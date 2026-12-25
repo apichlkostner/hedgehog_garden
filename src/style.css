@@ -120,6 +120,7 @@ dialog.card::backdrop { background: #000a; }
 #modal h2, dialog h2 { margin-top: 0; }
 #modal table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.5rem 0; }
 #modal td, #modal th { padding: 0.2rem 0.3rem; text-align: left; border-bottom: 1px solid #fff1; }
+#winterPicture canvas { display: block; width: 100%; height: auto; border-radius: 8px; }
 #modal .pos { color: var(--good); }
 #modal .neg { color: var(--bad); }
 

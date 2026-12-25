@@ -115,9 +115,10 @@ are drawn.
 | `sound.ts` | `soundScene()`: what is heard now, as a pure function. `Sound`: plays it with Web Audio and keeps the setting |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
+| `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
 | `debug.ts` | Debug view, dev server only: draws goals, states and leashes over the night. `main.ts` hands it to the renderer |
 | `family.ts` | `measureFamily()`: the distances within a family, read by `debug.ts` and `npm run sim` |
-| `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep&dangers&family&guests` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
+| `demo.ts` | Demo mode: reads `?demo&night=&seed=&steep&dangers&family&guests&month=` and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
 | `main.ts` | Builds the side panel, handles input (mouse, pen and finger) and buttons, runs the main loop |
 
 ## State: records and actors
@@ -277,7 +278,7 @@ The layer is built in passes, so that shadows fall on the ground but never on an
 and lower objects overlap higher ones:
 
 1. **Lawn.** One texture for the whole garden from layered value noise (`lawnTexture()`), so
-   light patches and darker clumps run across tile borders. Built once, never changes.
+   light patches and darker clumps run across tile borders. Built once per month.
 2. **Ground** (`drawGround()`): grass blades, fence and holes, flower beds, pond rims.
    Then all ponds together (`drawPonds()`): water, stones, plants, ramps. Each pass covers every
    pond tile, so stones and lilies can cross tile borders. Light well, stairs (`drawPits()`) and the mower's station
@@ -296,6 +297,12 @@ and lower objects overlap higher ones:
 layer is redrawn. A picture is painted again when the tile's type or `seed` changes, and all of
 them after a resize. A drawing may reach at most `TILE_MARGIN` pixels beyond its tile and must
 depend only on the tile itself; ponds depend on their neighbours, so they are not kept.
+
+**Seasons.** `season-art.ts` says how the garden looks in each month: a `SeasonLook` with colours, the number of flowers and fallen
+leaves, butterflies and fireflies, frost and ice. When the month changes, `Renderer.setLook()` drops all tile pictures and the
+layer is drawn anew. `drawWhite()` puts hoarfrost (November) or snow on a tile's finished picture, only where something is
+painted, so items need no winter drawing of their own. The winter itself is not played: at the end of a season
+`winterPicture()` paints the snowy garden once for the report, with a "z" above the nests in `SeasonSummary.asleep`.
 
 **Ambient life.** Fireflies (at night, near shrubs, flowers, ponds, leaves and logs) and
 butterflies (by day, near flower beds) are decoration only: the simulation doesn't know about
@@ -338,8 +345,8 @@ screen scale, so a resize clears them.
 The night overlay blends from golden dusk light into night blue and warms up again at dawn
 (`DUSK_TINT`, `NIGHT_TINT`, `DAWN_TINT`).
 
-The layer is redrawn only when `renderer.dirty` is `true`: after the garden changes, after a
-resize and after a language change. Food pellets are drawn every frame rather than in the
+The layer is redrawn only when `renderer.dirty` is `true`: after the garden changes, when the month
+changes, after a resize and after a language change. Food pellets are drawn every frame rather than in the
 layer, because their number goes down during the night.
 
 Each tile has a random `seed`, set once when the garden is created and saved with it. The
