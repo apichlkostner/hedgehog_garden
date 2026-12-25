@@ -55,6 +55,10 @@ Undecided. No order, no promise.
 - **Thirst that counts more.** Hedgehogs leave a garden without water early on dry nights, but that costs coins, hardly
   weight. Idea: fewer of them come the next night.
 
+- **Bog bed.** A new item beside the pond that stays moist in a dry spell and still sends up worms and slugs, so that it matters what
+  the player builds and where. The lawn around it could stay green. Making the tiles next to every pond moist instead was considered: the lawn there would
+  give under 2 % more food in dry nights, and a pond with a liner hardly wets the ground.
+
 ### Modes and fun
 
 - **Game director.** Softens runs of bad luck (a milder night, an extra visitor) without
