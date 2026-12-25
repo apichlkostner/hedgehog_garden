@@ -1,6 +1,6 @@
 // Demo mode for graphics checks (?demo, development only), and the seeded randomness and
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
-import { NIGHTS_PER_MONTH, averageTemperature, insectMultiplier, newGame } from './game';
+import { NIGHTS_PER_MONTH, SEASON_MONTHS, averageTemperature, insectMultiplier, newGame } from './game';
 import { canFix, canPlace, clearPellets, findTiles, fix, holes, placeItem, removeItem } from './garden';
 import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from './guests';
 import { newHedgehog } from './hedgehog';
@@ -19,9 +19,11 @@ export interface Demo {
   family: boolean;
   /** Passing animals of every kind and coat. See demoGuests(). */
   guests: boolean;
+  /** April (4) to November (11), or 12 for the garden in winter. Null for the usual one: April, or August for the family. */
+  month: number | null;
 }
 
-/** Reads `?demo&night=0.4&seed=7&steep&dangers&family&guests` from the URL's query; null without `demo`. */
+/** Reads `?demo&night=0.4&seed=7&steep&dangers&family&guests&month=10` from the URL's query; null without `demo`. */
 export function readDemo(search: string): Demo | null {
   const params = new URLSearchParams(search);
   if (!params.has('demo')) return null;
@@ -29,9 +31,11 @@ export function readDemo(search: string): Demo | null {
   if (!Number.isInteger(seed)) throw new Error('demo: seed must be an integer');
   const night = readNumber(params, 'night');
   if (night !== null && !(night >= 0 && night < 1)) throw new Error('demo: night must be from 0 to below 1');
+  const month = readNumber(params, 'month');
+  if (month !== null && !(Number.isInteger(month) && month >= 4 && month <= 12)) throw new Error('demo: month must be from 4 to 12');
   return {
     seed, night, steep: params.has('steep'), dangers: params.has('dangers'), family: params.has('family'),
-    guests: params.has('guests'),
+    guests: params.has('guests'), month,
   };
 }
 
@@ -76,11 +80,18 @@ function readNumber(params: URLSearchParams, name: string): number | null {
 }
 
 /** A new game with the stocked garden; the same settings give the same garden. */
-export function demoGame({ seed, steep, dangers, family }: Pick<Demo, 'seed' | 'steep' | 'dangers' | 'family'>): GameState {
+export function demoGame(
+  { seed, steep, dangers, family, month = null }:
+  Pick<Demo, 'seed' | 'steep' | 'dangers' | 'family'> & Partial<Pick<Demo, 'month'>>,
+): GameState {
   return withSeed(seed, () => {
     const game = newGame();
     stockGarden(game, { ramp: !steep && !family, dangers });
     if (family) addFamily(game);
+    if (month !== null) {
+      game.night = Math.min(month - 4, SEASON_MONTHS - 1) * NIGHTS_PER_MONTH;
+      game.temperature = averageTemperature(game);
+    }
     return game;
   });
 }

@@ -2,11 +2,12 @@
 // which paints most of it only once into its cached layer. Positions are garden pixels.
 import { TILE as T, banks, findTiles, tileAt } from './garden';
 import { drawPellets as drawSlugPellets, drawWall } from './house-art';
+import type { Range, SeasonLook } from './season-art';
 import type { Garden, TileRef } from './types';
 import { type Ctx, type Rgb, blob, circle, hair, mix, rng, shade } from './draw';
 
 /** Flat things, drawn first: grass blades, fences and holes, flower beds, pond rims. */
-export function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
+export function drawGround(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
   const t = tileAt(g, x, y)!;
   const px = x * T, py = y * T;
   const r = rng(t.seed);
@@ -15,8 +16,9 @@ export function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
     if (t.type === 'hole') drawHole(ctx, px, py, x, y, g, r);
     return;
   }
-  drawGrass(ctx, px, py, r, t.type === 'grass');
-  if (t.type === 'flowers') drawFlowers(ctx, px, py, r);
+  drawGrass(ctx, px, py, r, look, t.type === 'grass');
+  if (t.type === 'grass') drawFallenLeaves(ctx, g, x, y, look);
+  if (t.type === 'flowers') drawFlowers(ctx, px, py, r, look);
   else if (t.type === 'pond') drawPondRim(ctx, g, x, y);
   else if (t.type === 'pellets') drawSlugPellets(ctx, px, py, r);
 }
@@ -25,12 +27,12 @@ export function drawGround(ctx: Ctx, g: Garden, x: number, y: number): void {
  * Things that stand on the ground and cast a shadow, drawn after the shadows. Some are bigger
  * than their tile; drawn row by row from the top, lower ones overlap those above them.
  */
-export function drawObject(ctx: Ctx, g: Garden, x: number, y: number): void {
+export function drawObject(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
   const t = tileAt(g, x, y)!;
   const px = x * T, py = y * T;
   const r = rng((t.seed + 0.5) % 1); // its own sequence, independent of the ground's
   switch (t.type) {
-    case 'shrub': return drawShrub(ctx, px, py, r);
+    case 'shrub': return drawShrub(ctx, px, py, r, look, look.shrubs[Math.floor(t.seed * 997) % 3]);
     case 'logs': return drawLogs(ctx, px, py, r);
     case 'leaves': return drawLeaves(ctx, px, py, r);
     case 'compost': return drawCompost(ctx, px, py, r);
@@ -42,17 +44,17 @@ export function drawObject(ctx: Ctx, g: Garden, x: number, y: number): void {
 }
 
 /** Blades on top of the lawn texture, and the odd daisy where nothing stands on it. */
-function drawGrass(ctx: Ctx, px: number, py: number, r: () => number, daisies: boolean): void {
+function drawGrass(ctx: Ctx, px: number, py: number, r: () => number, look: SeasonLook, daisies: boolean): void {
   ctx.lineWidth = 1;
   for (let i = 0; i < 6; i++) {
     const x = px + 2 + r() * (T - 4), y = py + 4 + r() * (T - 5);
-    ctx.strokeStyle = r() < 0.5 ? 'rgba(40,90,30,0.45)' : 'rgba(150,200,110,0.4)';
+    ctx.strokeStyle = look.blades[r() < 0.5 ? 0 : 1];
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(x + (r() - 0.5) * 3, y - 2.5 - r() * 2);
     ctx.stroke();
   }
-  if (r() < 0.06 && daisies) {
+  if (r() < look.daisies && daisies) {
     const x = px + 4 + r() * (T - 8), y = py + 4 + r() * (T - 8);
     ctx.fillStyle = 'rgba(255,255,245,0.9)';
     for (let a = 0; a < 5; a++) circle(ctx, x + Math.cos(a * 1.257) * 1.3, y + Math.sin(a * 1.257) * 1.3, 0.9);
@@ -61,28 +63,40 @@ function drawGrass(ctx: Ctx, px: number, py: number, r: () => number, daisies: b
   }
 }
 
-const PETALS: Rgb[] = [[244, 206, 84], [176, 134, 214], [232, 148, 180], [124, 158, 226]];
+/** Leaves the wind has spread over the lawn, most of them beside shrubs. */
+function drawFallenLeaves(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
+  if (!look.fallen) return;
+  const r = rng((tileAt(g, x, y)!.seed + 0.65) % 1);
+  const besideShrub = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => tileAt(g, x + dx, y + dy)?.type === 'shrub');
+  const n = Math.floor(look.fallen * (besideShrub ? 4 : 1) * r() * 2 + r());
+  for (let i = 0; i < n; i++) fallenLeaf(ctx, x * T + r() * T, y * T + r() * T, 3 + r() * 1.2, 0.95, r);
+}
 
-function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number): void {
+/** The order in which a bed's flowers open, so that a few of them don't stand in one row. */
+const OPENING = [4, 0, 6, 2, 5, 1, 7, 3];
+
+function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number, look: SeasonLook): void {
   // A soft patch, a little larger than the tile, so neighbouring beds merge.
   const patch = ctx.createRadialGradient(px + 12, py + 12, 3, px + 12, py + 12, 15);
-  patch.addColorStop(0, 'rgba(36,80,34,0.6)');
-  patch.addColorStop(1, 'rgba(36,80,34,0)');
+  const ground = look.foliage[0].map((c) => Math.round(c * 0.85)).join(',');
+  patch.addColorStop(0, `rgba(${ground},0.6)`);
+  patch.addColorStop(1, `rgba(${ground},0)`);
   ctx.fillStyle = patch;
   circle(ctx, px + 12, py + 12, 15);
   // Foliage: narrow leaves in all directions, dark below and light on top.
   const n = 90;
   for (let i = 0; i < n; i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 11;
-    const color = shade(mix([44, 92, 42], [116, 160, 78], (i / n) * 0.7 + r() * 0.3));
+    const color = shade(mix(look.foliage[0], look.foliage[1], (i / n) * 0.7 + r() * 0.3));
     leaf(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d, a + (r() - 0.5) * 2, 3 + r() * 1.8, 0.9, color);
   }
   for (let i = 0; i < 8; i++) {
     // One flower per cell of a 3 x 3 grid (the last stays green), moved a little.
     const x = px + 5 + (i % 3) * 7 + (r() - 0.5) * 4.5, y = py + 5 + Math.floor(i / 3) * 7 + (r() - 0.5) * 4.5;
     const turn = r() * Math.PI, daisy = r() < 0.35;
-    const color = PETALS[Math.floor(r() * PETALS.length)];
+    const color = look.petals[Math.floor(r() * look.petals.length)];
     const size = 0.85 + r() * 0.3;
+    if (OPENING[i] >= look.flowers) continue; // after the random numbers, so that each flower keeps its place all year
     blob(ctx, x + 0.6, y + 0.9, 2.5 * size, 2.3 * size, 'rgba(20,50,20,0.4)');
     const petals = daisy ? 11 : 5;
     for (let p = 0; p < petals; p++) {
@@ -111,28 +125,37 @@ function leaf(ctx: Ctx, x: number, y: number, ang: number, len: number, width: n
   ctx.fill();
 }
 
-const SHRUB_DARK: Rgb = [38, 84, 40];
-const SHRUB_LIGHT: Rgb = [146, 192, 92];
-
-function drawShrub(ctx: Ctx, px: number, py: number, r: () => number): void {
+function drawShrub(ctx: Ctx, px: number, py: number, r: () => number, look: SeasonLook, [dark, light]: Range): void {
   // Overlapping clumps, up to about 4 px beyond the tile, so neighbours grow into a hedge.
   const clumps = Array.from({ length: 8 }, () => ({ x: px + 5 + r() * 14, y: py + 4 + r() * 13, s: 4.6 + r() * 2.8 }));
-  ctx.fillStyle = shade(SHRUB_DARK, 0.85);
+  ctx.fillStyle = shade(dark, 0.85);
   for (const c of clumps) circle(ctx, c.x + 0.6, c.y + 1, c.s);
+  const gap = shade(dark, 0.7);
   for (const c of clumps) {
-    ctx.fillStyle = 'rgba(24,58,30,0.55)';         // gap that sets a clump off from the one below
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = gap;                                   // gap that sets a clump off from the one below
     circle(ctx, c.x, c.y, c.s);
+    ctx.globalAlpha = 1;
     const tone = 0.92 + r() * 0.16;
     for (let i = 0; i < 34; i++) {
       // From the rim inwards, so that the upper leaves lie on the lower ones.
       const a = r() * Math.PI * 2, d = Math.sqrt(1 - i / 34) * c.s * 0.85;
       const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
       const lit = 0.46 - (dx + dy) / (c.s * 2.1) - (d / c.s) * 0.08 + (r() - 0.5) * 0.25; // light from the top left
-      const color = shade(mix(SHRUB_DARK, SHRUB_LIGHT, Math.min(1, Math.max(0, lit))), tone);
+      const color = shade(mix(dark, light, Math.min(1, Math.max(0, lit))), tone);
       leaf(ctx, c.x + dx, c.y + dy, a + (r() - 0.5) * 1.2, 2.6 + r() * 0.8, 1.2, color);
     }
   }
-  if (r() < 0.5) {
+  const bears = r() < 0.5; // these shrubs blossom in spring and have berries from late summer on
+  if (bears && look.blossom) {
+    for (let i = 0; i < 14; i++) {
+      const x = px + 3 + r() * 18, y = py + 3 + r() * 16;
+      blob(ctx, x + 0.2, y + 0.3, 1, 0.9, 'rgba(40,70,30,0.4)');
+      blob(ctx, x, y, 0.9, 0.85, '#f8eef0');
+      blob(ctx, x, y, 0.3, 0.3, '#e2a8b4');
+    }
+  }
+  if (bears && look.berries) {
     for (let i = 0; i < 4; i++) {
       const x = px + 5 + r() * 14, y = py + 5 + r() * 13;
       blob(ctx, x + 0.2, y + 0.3, 1.1, 1.1, 'rgba(20,40,20,0.6)');
@@ -204,20 +227,22 @@ function drawLogs(ctx: Ctx, px: number, py: number, r: () => number): void {
 
 const AUTUMN: Rgb[] = [[176, 104, 52], [200, 140, 66], [134, 80, 46], [190, 158, 82], [152, 74, 46], [112, 78, 52]];
 
+/** An autumn leaf lying with its middle at (x, y). */
+function fallenLeaf(ctx: Ctx, x: number, y: number, len: number, light: number, r: () => number): void {
+  const ang = r() * Math.PI * 2, width = len * (0.4 + r() * 0.15);
+  const color = AUTUMN[Math.floor(r() * AUTUMN.length)];
+  const c = Math.cos(ang), s = Math.sin(ang);
+  const x0 = x - (c * len) / 2, y0 = y - (s * len) / 2;
+  leaf(ctx, x0 + 0.35, y0 + 0.5, ang, len, width, 'rgba(45,26,14,0.6)');    // shadow on what lies below
+  leaf(ctx, x0, y0, ang, len, width, shade(color, light));
+  hair(ctx, x0 - c * 0.6, y0 - s * 0.6, ang, len * 0.8, 0.25, shade(color, light * 0.62)); // stalk and midrib
+}
+
 function drawLeaves(ctx: Ctx, px: number, py: number, r: () => number): void {
-  const fallen = (x: number, y: number, len: number, light: number): void => {
-    const ang = r() * Math.PI * 2, width = len * (0.4 + r() * 0.15);
-    const color = AUTUMN[Math.floor(r() * AUTUMN.length)];
-    const c = Math.cos(ang), s = Math.sin(ang);
-    const x0 = x - (c * len) / 2, y0 = y - (s * len) / 2;
-    leaf(ctx, x0 + 0.35, y0 + 0.5, ang, len, width, 'rgba(45,26,14,0.6)');  // shadow on the leaves below
-    leaf(ctx, x0, y0, ang, len, width, shade(color, light));
-    hair(ctx, x0 - c * 0.6, y0 - s * 0.6, ang, len * 0.8, 0.25, shade(color, light * 0.62)); // stalk and midrib
-  };
   // A few leaves blown away from the pile onto the lawn.
   for (let i = 0; i < 5; i++) {
     const a = r() * Math.PI * 2, d = 11 + r() * 3.5;
-    fallen(px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d * 0.85, 4, 0.9);
+    fallenLeaf(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d * 0.85, 4, 0.9, r);
   }
   blob(ctx, px + 12, py + 12.3, 9.8, 8.4, '#4f3420');
   // From the rim to the middle, getting lighter: the pile is highest there.
@@ -225,7 +250,7 @@ function drawLeaves(ctx: Ctx, px: number, py: number, r: () => number): void {
   for (let i = 0; i < n; i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(1 - i / n) * 9.6;
     const dx = Math.cos(a) * d, dy = Math.sin(a) * d * 0.85;
-    fallen(px + 12 + dx, py + 12 + dy, 4.4 + r() * 1.6, 0.95 - (dx + dy) * 0.014 + (r() - 0.5) * 0.12);
+    fallenLeaf(ctx, px + 12 + dx, py + 12 + dy, 4.4 + r() * 1.6, 0.95 - (dx + dy) * 0.014 + (r() - 0.5) * 0.12, r);
   }
 }
 
@@ -308,7 +333,7 @@ const POND_CORNER = 6; // radius of the water's outer corners
  * All ponds in passes, water, stones, plants and ramps, each over all tiles: so the parts
  * can cross tile borders without the next tile cutting them off.
  */
-export function drawPonds(ctx: Ctx, g: Garden): void {
+export function drawPonds(ctx: Ctx, g: Garden, look: SeasonLook): void {
   const ponds = findTiles(g, (t) => t.type === 'pond');
   if (!ponds.length) return;
   const surface = new Path2D();
@@ -326,9 +351,10 @@ export function drawPonds(ctx: Ctx, g: Garden): void {
   ctx.fillRect(0, 0, g.w * T, g.h * T);
   for (const { x, y, t } of ponds) drawWater(ctx, x, y, rng((t.seed + 0.25) % 1));
   drawPondEdges(ctx, g, ponds);
+  if (look.ice) for (const { x, y, t } of ponds) drawIce(ctx, x, y, rng((t.seed + 0.85) % 1));
   ctx.restore();
   for (const { x, y, t } of ponds) drawPondStones(ctx, g, x, y, rng((t.seed + 0.35) % 1));
-  for (const { x, y, t } of ponds) drawPondPlants(ctx, g, x, y, rng((t.seed + 0.45) % 1));
+  for (const { x, y, t } of ponds) drawPondPlants(ctx, g, x, y, rng((t.seed + 0.45) % 1), look);
   for (const { x, y } of ponds.filter((p) => p.t.fixed)) drawRamp(ctx, g, x, y);
 }
 
@@ -397,6 +423,15 @@ function drawWater(ctx: Ctx, x: number, y: number, r: () => number): void {
   }
 }
 
+/** Ice on a tile of water, with cracks and a little drifted snow. */
+function drawIce(ctx: Ctx, x: number, y: number, r: () => number): void {
+  const px = x * T, py = y * T;
+  ctx.fillStyle = 'rgba(206,226,236,0.72)';
+  ctx.fillRect(px, py, T, T);
+  for (let i = 0; i < 4; i++) hair(ctx, px + r() * T, py + r() * T, r() * 6.3, 4 + r() * 7, 0.35, 'rgba(255,255,255,0.8)');
+  for (let i = 0; i < 3; i++) blob(ctx, px + r() * T, py + r() * T, 2 + r() * 4, 1 + r() * 1.6, 'rgba(250,252,255,0.75)');
+}
+
 /** A row of stones along the sides that face the lawn, and one in each inner corner. */
 function drawPondStones(ctx: Ctx, g: Garden, x: number, y: number, r: () => number): void {
   const { l, r: rr, t, b } = pondInset(g, x, y);
@@ -439,10 +474,10 @@ function drawPondStones(ctx: Ctx, g: Garden, x: number, y: number, r: () => numb
 }
 
 /** Lily pads on the water and grass growing between the stones. */
-function drawPondPlants(ctx: Ctx, g: Garden, x: number, y: number, r: () => number): void {
+function drawPondPlants(ctx: Ctx, g: Garden, x: number, y: number, r: () => number, look: SeasonLook): void {
   const { l, r: rr, t, b } = pondInset(g, x, y);
   const px = x * T, py = y * T;
-  if (r() < 0.45) {
+  if (look.lilyPads && r() < 0.45) {
     const cx = px + 9 + r() * 6, cy = py + 9 + r() * 6;
     const pads = 1 + Math.floor(r() * 3);
     for (let i = 0; i < pads; i++) {
@@ -460,7 +495,7 @@ function drawPondPlants(ctx: Ctx, g: Garden, x: number, y: number, r: () => numb
       pad(-0.2, -0.25, rad * 0.8, '#74a556');
       for (let v = 1; v < 7; v++) hair(ctx, x0, y0, notch + (v / 7) * Math.PI * 2, rad * 0.85, 0.25, 'rgba(48,90,44,0.7)');
     }
-    if (r() < 0.6) {                                    // water lily
+    if (look.waterLilies && r() < 0.6) {                // water lily
       for (const [n, len, light] of [[8, 2.6, 0.92], [6, 1.7, 1.04]]) {
         for (let p = 0; p < n; p++) leaf(ctx, cx, cy, (p / n) * Math.PI * 2 + n, len, 0.9, shade([240, 206, 220], light));
       }
@@ -470,7 +505,7 @@ function drawPondPlants(ctx: Ctx, g: Garden, x: number, y: number, r: () => numb
   const tuft = (bx: number, by: number, ang: number): void => {
     for (let i = 0; i < 7; i++) {
       hair(ctx, bx + (r() - 0.5) * 2.4, by + (r() - 0.5) * 2, ang + (r() - 0.5) * 1.5, 2.5 + r() * 2.8, 0.5,
-        shade([84, 134, 56], 0.75 + r() * 0.5));
+        shade(look.reeds, 0.75 + r() * 0.5));
     }
   };
   const along = (): number => 5 + r() * 14;

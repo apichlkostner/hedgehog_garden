@@ -3,6 +3,8 @@
 import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDrone, hadAccident } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, isDanger, isSafe, key, parseKey, poisonedTiles, tileAt } from './garden';
 import { type Guest, type GuestKind, PHRASE_TIME, isResting } from './guests';
+import { monthIndex } from './game';
+import { MONTH_LOOKS, type SeasonLook, WINTER_LOOK, drawWhite } from './season-art';
 import type { GameState, Garden, Tile, TileType } from './types';
 import { MAX_WEIGHT } from './hedgehog';
 import { drawBlackbird } from './blackbird-art';
@@ -41,6 +43,9 @@ export class Renderer {
   private groundPictures = new Map<string, TilePicture>();
   private objectPictures = new Map<string, TilePicture>();
   dirty = true;
+  /** Shows the garden in the snow, whatever the month. Only for the demo. */
+  winter = false;
+  private look: SeasonLook = MONTH_LOOKS[0];
 
   constructor(private canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
@@ -71,6 +76,36 @@ export class Renderer {
     this.dirty = true;
   }
 
+  /** Another month: every plant changes its colours, so no picture can be kept. */
+  private setLook(look: SeasonLook): void {
+    if (look === this.look) return;
+    this.look = look;
+    this.groundPictures.clear();
+    this.objectPictures.clear();
+    this.dirty = true;
+  }
+
+  /**
+   * The garden in the snow, for the report at the end of a season, with a "z" above every nest in `nests`
+   * ("x,y" keys). The next draw() goes on with the current month.
+   */
+  winterPicture(g: Garden, nests: readonly string[]): HTMLCanvasElement {
+    this.setLook(WINTER_LOOK);
+    this.drawStatic(g);
+    const picture = document.createElement('canvas');
+    picture.width = this.layer.width;
+    picture.height = this.layer.height;
+    const ctx = picture.getContext('2d')!;
+    ctx.drawImage(this.layer, 0, 0);
+    ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
+    drawSnowfall(ctx);
+    for (const k of new Set(nests)) {
+      const [x, y] = parseKey(k);
+      drawAsleep(ctx, x, y);
+    }
+    return picture;
+  }
+
   /** Converts a screen position (mouse or finger) to tile coordinates (floats). */
   toTile(clientX: number, clientY: number): { x: number; y: number } {
     const r = this.canvas.getBoundingClientRect();
@@ -82,7 +117,7 @@ export class Renderer {
    * So placing one item doesn't repaint the thousands of leaves and boards of all the others.
    */
   private stamp(ctx: Ctx, kept: Map<string, TilePicture>, paint: TilePainter, g: Garden, x: number, y: number): void {
-    const { type, seed } = tileAt(g, x, y)!;
+    const tile = tileAt(g, x, y)!, { type, seed } = tile;
     const s = this.pxScale;
     // Whole screen pixels, so that copying doesn't blur the picture.
     const left = Math.floor((x * T - TILE_MARGIN) * s), top = Math.floor((y * T - TILE_MARGIN) * s);
@@ -92,7 +127,8 @@ export class Renderer {
       canvas.width = canvas.height = Math.ceil((T + 2 * TILE_MARGIN) * s) + 1;
       const pctx = canvas.getContext('2d')!;
       pctx.setTransform(s, 0, 0, s, -left, -top);
-      paint(pctx, g, x, y);
+      paint(pctx, g, x, y, this.look);
+      drawWhite(pctx, x * T, y * T, tile, this.look.white);
       pic = { type, seed, canvas };
       kept.set(key(x, y), pic);
     }
@@ -119,23 +155,23 @@ export class Renderer {
     ctx.clearRect(0, 0, W * T, H * T);
     ctx.imageSmoothingEnabled = true;
     // Three passes, so a shadow falls on the ground but never on another object.
-    ctx.drawImage(lawnTexture(), 0, 0, W * T, H * T);
+    ctx.drawImage(lawnTexture(this.look), 0, 0, W * T, H * T);
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
       if (KEPT_GROUND.includes(tileAt(g, x, y)!.type)) this.stamp(ctx, this.groundPictures, drawGround, g, x, y);
-      else drawGround(ctx, g, x, y);
+      else drawGround(ctx, g, x, y, this.look);
     }
-    drawPonds(ctx, g);
+    drawPonds(ctx, g, this.look);
     drawPits(ctx, g);
     for (const { x, y } of findTiles(g, (t) => t.type === 'mower')) drawStation(ctx, x * T, y * T, isSafe(g, x, y));
     ctx.globalAlpha = SHADOW_ALPHA;
-    ctx.drawImage(shadowLayer(g), 0, 0, W * T, H * T);
+    ctx.drawImage(shadowLayer(g, this.look.shadow), 0, 0, W * T, H * T);
     ctx.globalAlpha = 1;
     for (const { x, y } of findTiles(g, (t) => t.type in SHADOWS)) {
       this.stamp(ctx, this.objectPictures, drawObject, g, x, y);
     }
     drawCovers(ctx, g);
-    this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, MAX_FIREFLIES);
-    this.butterflies = fliersNear(g, ['flowers'], 0.6, MAX_BUTTERFLIES);
+    this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, this.look.fireflies);
+    this.butterflies = fliersNear(g, ['flowers'], 0.6, this.look.butterflies);
     this.dirty = false;
   }
 
@@ -144,6 +180,7 @@ export class Renderer {
     selected: Actor | null, time: number,
   ): void {
     const g = game.garden;
+    this.setLook(this.winter ? WINTER_LOOK : MONTH_LOOKS[monthIndex(game)]);
     if (this.dirty) this.drawStatic(g);
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -220,22 +257,22 @@ function valueNoise(seed: number): (x: number, y: number) => number {
 }
 
 const LAWN_CELL = 2;                     // texture pixel size in garden pixels
-const LAWN_DARK: [number, number, number] = [66, 122, 50];
-const LAWN_LIGHT: [number, number, number] = [124, 172, 78];
-let lawn: HTMLCanvasElement | null = null;
+/** The last one built, and its look. */
+let lawn: { look: SeasonLook; canvas: HTMLCanvasElement } | null = null;
 
 /**
  * The lawn under the whole garden: colour from layered noise in garden coordinates, so
- * light patches and darker clumps run across tile borders. It never changes, so it is
- * built once and scaled up smoothly.
+ * light patches and darker clumps run across tile borders. Built once per month and scaled
+ * up smoothly.
  */
-function lawnTexture(): HTMLCanvasElement {
-  if (lawn) return lawn;
+function lawnTexture(look: SeasonLook): HTMLCanvasElement {
+  if (lawn?.look === look) return lawn.canvas;
+  const [dark, light] = look.lawn;
   const w = (W * T) / LAWN_CELL, h = (H * T) / LAWN_CELL;
-  lawn = document.createElement('canvas');
-  lawn.width = w;
-  lawn.height = h;
-  const lctx = lawn.getContext('2d')!;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const lctx = canvas.getContext('2d')!;
   const img = lctx.createImageData(w, h);
   // Octaves in tiles: broad patches, clumps, fine grain.
   const octaves = [{ n: valueNoise(1), size: 7, weight: 0.55 },
@@ -248,12 +285,13 @@ function lawnTexture(): HTMLCanvasElement {
       for (const o of octaves) v += o.n(tx / o.size, ty / o.size) * o.weight;
       v = Math.min(1, Math.max(0, (v - 0.5) * 1.6 + 0.5)); // more contrast
       const i = (py * w + px) * 4;
-      for (let c = 0; c < 3; c++) img.data[i + c] = LAWN_DARK[c] + (LAWN_LIGHT[c] - LAWN_DARK[c]) * v;
+      for (let c = 0; c < 3; c++) img.data[i + c] = dark[c] + (light[c] - dark[c]) * v;
       img.data[i + 3] = 255;
     }
   }
   lctx.putImageData(img, 0, 0);
-  return lawn;
+  lawn = { look, canvas };
+  return canvas;
 }
 
 // ---------------------------------------------------------------- shadows
@@ -285,13 +323,13 @@ let shadows: HTMLCanvasElement | null = null;
  * All object shadows in one opaque, low-resolution layer. Drawn with one alpha, overlapping
  * shadows don't get darker, and scaling the layer up smoothly softens the edges.
  */
-function shadowLayer(g: Garden): HTMLCanvasElement {
+function shadowLayer(g: Garden, color: string): HTMLCanvasElement {
   shadows ??= document.createElement('canvas');
   shadows.width = W * T * SHADOW_RES;
   shadows.height = H * T * SHADOW_RES;
   const sctx = shadows.getContext('2d')!;
   sctx.setTransform(SHADOW_RES, 0, 0, SHADOW_RES, 0, 0);
-  sctx.fillStyle = 'rgb(12,30,8)';
+  sctx.fillStyle = color;
   for (const { x, y, t } of findTiles(g, (t) => t.type in SHADOWS)) {
     const f = SHADOWS[t.type]!;
     const sx = x * T + f.x + f.height * LIGHT[0], sy = y * T + f.y + f.height * LIGHT[1];
@@ -312,7 +350,6 @@ function shadowLayer(g: Garden): HTMLCanvasElement {
 interface Flier { x: number; y: number; seed: number }
 
 const FIREFLY_HOMES: TileType[] = ['shrub', 'flowers', 'pond', 'leaves', 'logs'];
-const MAX_FIREFLIES = 30;
 
 /** Anchors on tiles of the given types: on average `perTile` each, at most `max`. */
 function fliersNear(g: Garden, types: TileType[], perTile: number, max: number): Flier[] {
@@ -353,7 +390,6 @@ function drawFireflies(ctx: Ctx, flies: Flier[], time: number, alpha: number): v
   ctx.restore();
 }
 
-const MAX_BUTTERFLIES = 12;
 const BUTTERFLY_SIZE = 1.3;
 const BUTTERFLY_COLORS: Rgb[] = [[246, 240, 224], [240, 208, 92], [222, 130, 66], [134, 168, 226]];
 
@@ -419,6 +455,30 @@ function drawZzz(ctx: Ctx, x: number, y: number, time: number): void {
   ctx.fillText('z', x * T + 4 + f * 4, y * T - 6 - f * 7);
   ctx.font = 'bold 5px sans-serif';
   ctx.fillText('z', x * T + 1 + f * 3, y * T - 3 - f * 5);
+}
+
+/** Like drawZzz(), but large, because the picture of the winter is shown small. */
+function drawAsleep(ctx: Ctx, x: number, y: number): void {
+  ctx.lineJoin = 'round';
+  for (const [dx, dy, size] of [[8, -2, 12], [17, -10, 16], [28, -21, 21]]) {
+    ctx.font = `bold ${size}px sans-serif`;
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 3;
+    ctx.strokeText('z', x * T + dx, y * T + dy);
+    ctx.fillStyle = '#3f5f8a';
+    ctx.fillText('z', x * T + dx, y * T + dy);
+  }
+}
+
+function drawSnowfall(ctx: Ctx): void {
+  const r = rng(0.4);
+  // A cold, dim light, so that the falling flakes stand out against the snow on the ground.
+  ctx.fillStyle = 'rgba(52,78,128,0.2)';
+  ctx.fillRect(0, 0, W * T, H * T);
+  for (let i = 0; i < 260; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${0.6 + r() * 0.4})`;
+    circle(ctx, r() * W * T, r() * H * T, 0.8 + r() * 1.5);
+  }
 }
 
 /** Where they drive. A mower that isn't out stands at its station. */

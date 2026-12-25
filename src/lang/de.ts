@@ -266,6 +266,8 @@ export const de: Messages = {
     noneReady: 'Dieses Jahr war kein Igel schwer genug für einen sicheren Winterschlaf.',
     wintering: (p) => `Noch zu leicht, aber den Winter über sicher in der Igelstation und im Frühling zurück: ${p.names}.`,
     rescued: (p) => `Zu leicht für den Winter, in eine Igelstation gebracht: ${p.names}.`,
+    asleep: (p) => `Bis zum Frühling im Winterschlaf in deinem Garten: ${p.names}.`,
+    winterPicture: 'Dein Garten im Schnee',
     newYear: (p) => `Der Frühling kommt: Willkommen im Jahr ${p.year}!`,
   },
 

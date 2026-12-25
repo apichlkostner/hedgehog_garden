@@ -1,7 +1,7 @@
 // Demo mode: reading the URL and building the same garden every time.
 import { describe, expect, it } from 'vitest';
 import { demoGame, demoGuests, openDemo, readDemo, withSeed } from '../src/demo';
-import { insectMultiplier } from '../src/game';
+import { insectMultiplier, monthIndex } from '../src/game';
 import { ITEMS, findTiles, isSafe, tileAt } from '../src/garden';
 import { GUESTS } from '../src/guests';
 import { Night, STEP } from '../src/night';
@@ -13,16 +13,16 @@ describe('readDemo', () => {
   });
 
   it('shows the day with seed 1 by default', () => {
-    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, dangers: false, family: false, guests: false });
+    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, dangers: false, family: false, guests: false, month: null });
   });
 
   it('reads the night and the seed', () => {
-    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, dangers: false, family: false, guests: false });
-    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, dangers: false, family: false, guests: false });
+    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, dangers: false, family: false, guests: false, month: null });
+    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, dangers: false, family: false, guests: false, month: null });
   });
 
   it('reads the steep pond', () => {
-    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, dangers: false, family: false, guests: false });
+    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, dangers: false, family: false, guests: false, month: null });
   });
 
   it('reads the passing animals', () => {
@@ -31,6 +31,14 @@ describe('readDemo', () => {
 
   it.each(['1', '-0.1', 'abc', ''])('rejects night=%s', (v) => {
     expect(() => readDemo(`?demo&night=${v}`)).toThrow('night');
+  });
+
+  it('reads the month', () => {
+    expect(readDemo('?demo&month=10')!.month).toBe(10);
+  });
+
+  it.each(['3', '13', '4.5', 'abc', ''])('rejects month=%s', (v) => {
+    expect(() => readDemo(`?demo&month=${v}`)).toThrow('month');
   });
 
   it.each(['1.5', 'abc', ''])('rejects seed=%s', (v) => {
@@ -48,6 +56,11 @@ describe('demoGame', () => {
     };
     expect(open(false)).toBe(0);
     expect(open(true)).toBe(6); // light well, two tiles of stairs, mower, slug pellets twice
+  });
+
+  it('starts in the month it is asked for, and in November for the winter', () => {
+    const month = (month: number | null) => monthIndex(demoGame({ seed: 1, steep: false, dangers: false, family: false, month }));
+    expect([null, 4, 10, 11, 12].map(month)).toEqual([0, 0, 6, 7, 7]);
   });
 
   it('contains every item', () => {

@@ -67,6 +67,8 @@ export interface SeasonSummary {
   /** Too light: they leave the game. */
   rescued: HogWeight[];
   bonus: number;
+  /** Those of `ready` that spend the winter in one of the garden's nests ("x,y" key). */
+  asleep: { name: string; nest: string }[];
 }
 
 export interface NightReport {
@@ -305,6 +307,7 @@ function endSeason(game: GameState): SeasonSummary {
   const summary: SeasonSummary = {
     ready: ready.map(hogWeight), wintering: wintering.map(hogWeight), rescued: rescued.map(hogWeight),
     bonus: ready.length * 10,
+    asleep: ready.flatMap((r) => (r.nest && !r.awayNights ? [{ name: r.name, nest: r.nest }] : [])),
   };
   game.coins += summary.bonus;
   for (const r of [...ready, ...wintering]) {

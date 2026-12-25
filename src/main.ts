@@ -76,6 +76,7 @@ const fingers = new Set<number>();
 let openReport: NightReport | null = null;
 
 const renderer = new Renderer(canvas);
+renderer.winter = demo?.month === 12;
 const sound = new Sound();
 
 /** A copy of the garden from the last persist(). Never from the middle of a night, unlike `game`. */
@@ -346,10 +347,18 @@ function showReport(rep: NightReport): void {
       : m.noneReady}</p>`;
     if (s.wintering.length) html += `<p>${m.wintering({ names: weights(s.wintering) })}</p>`;
     if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;
+    if (s.asleep.length) html += `<p>${m.asleep({ names: s.asleep.map((h) => h.name).join(', ') })}</p>`;
+    html += '<div id="winterPicture"></div>';
     html += `<p>${m.newYear({ year: game.year })}</p>`;
   }
   openReport = rep;
   $('modalBody').innerHTML = html;
+  if (rep.seasonEnd) {
+    const picture = renderer.winterPicture(game.garden, rep.seasonEnd.asleep.map((h) => h.nest));
+    picture.setAttribute('role', 'img');
+    picture.setAttribute('aria-label', m.winterPicture);
+    $('winterPicture').append(picture);
+  }
   $('modal').hidden = false;
 }
 

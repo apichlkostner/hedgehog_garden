@@ -267,6 +267,8 @@ export const en = {
     noneReady: 'No hedgehog was heavy enough to hibernate safely this year.',
     wintering: (p: { names: string }) => `Still light, but safe at the rescue centre for the winter and back in spring: ${p.names}.`,
     rescued: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,
+    asleep: (p: { names: string }) => `Asleep in your garden until spring: ${p.names}.`,
+    winterPicture: 'Your garden in the snow',
     newYear: (p: { year: number }) => `Spring arrives: welcome to year ${p.year}!`,
   },
 
