@@ -114,6 +114,25 @@ export function crickets(rate: number, seed: number): Samples {
   return level(out, rate);
 }
 
+// ---------------------------------------------------------------- fireworks
+
+/** A rocket bursting a few streets away: a dull thud without a sharp edge, then faint crackling. */
+export function firework(rate: number, seed: number): Samples {
+  const r = random(seed);
+  const out = samples(1.6, rate);
+  const thud = new Filter(rate, 0.8), crackle = new Filter(rate, 1.2);
+  const deep = 260 + r() * 160;
+  let spark = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate, f = i / out.length;
+    const boom = thud.run(r() * 2 - 1, 70 + deep * Math.exp(-t * 7)).low * Math.exp(-t * 5) * smooth(Math.min(1, t / 0.012));
+    if (r() < (24 / rate) * envelope((t - 0.2) / 1.2, 0.2, 0.7)) spark = 0.5 + r() * 0.5;
+    spark *= Math.exp(-1 / (0.006 * rate));
+    out[i] = (boom + crackle.run((r() * 2 - 1) * spark, 1500).band * 0.1) * smooth(Math.min(1, (1 - f) * 6));
+  }
+  return level(out, rate);
+}
+
 // ---------------------------------------------------------------- blackbird
 
 /** One phrase of a blackbird: a few slow, fluted notes, then a short, faint twitter far above them. */

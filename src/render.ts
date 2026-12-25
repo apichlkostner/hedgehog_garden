@@ -4,8 +4,9 @@ import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDron
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, isDanger, isSafe, key, parseKey, poisonedTiles, tileAt } from './garden';
 import { type Guest, type GuestKind, PHRASE_TIME, isResting } from './guests';
 import { monthIndex } from './game';
-import { MONTH_LOOKS, type SeasonLook, WINTER_LOOK, drawWhite } from './season-art';
-import type { GameState, Garden, Tile, TileType } from './types';
+import { MONTH_LOOKS, type SeasonLook, THAW_LOOK, WINTER_LOOK, drawWhite } from './season-art';
+import type { GameState, Garden, HedgehogRecord, Tile, TileType } from './types';
+import type { Winter, WinterHog, WinterStage } from './winter';
 import { MAX_WEIGHT } from './hedgehog';
 import { drawBlackbird } from './blackbird-art';
 import { drawCat } from './cat-art';
@@ -13,6 +14,7 @@ import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
 import { BASKET_SEATS, drawBasketDrone, drawBasketInside, drawDrone, drawSearchlight } from './drone-art';
 import { drawCovers, drawGrating, drawPits } from './house-art';
+import { drawRocketGlow, drawRockets } from './fireworks-art';
 import { drawInsect, paintButterfly } from './insects-art';
 import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import type { Mower } from './mower';
@@ -29,6 +31,19 @@ const TILE_MARGIN = 10;
 /** Ground that is worth keeping. Grass is quick to draw, and a pond depends on its neighbours. */
 const KEPT_GROUND: TileType[] = ['fence', 'hole', 'flowers', 'pellets'];
 
+/** Seconds in which snow comes or goes. */
+const LOOK_FADE = 1.2;
+const WINTER_LOOKS: Record<WinterStage, SeasonLook> = {
+  frost: MONTH_LOOKS[MONTH_LOOKS.length - 1], snow: WINTER_LOOK, thaw: THAW_LOOK,
+};
+
+/** A hedgehog as far as it is drawn: one of the night, or one of the winter. */
+interface Walker extends Pick<Actor, 'x' | 'y' | 'facing' | 'moving' | 'path' | 'timer'> {
+  rec: Pick<HedgehogRecord, 'id' | 'name' | 'weight' | 'hoglet'>;
+  state: Actor['state'] | WinterHog['state'];
+  rescued: Actor['rescued'] | WinterHog['rescued'];
+}
+
 export interface Hover { x: number; y: number; ok: boolean | null }
 
 export class Renderer {
@@ -44,7 +59,9 @@ export class Renderer {
   private objectPictures = new Map<string, TilePicture>();
   dirty = true;
   /** Shows the garden in the snow, whatever the month. Only for the demo. */
-  winter = false;
+  snowed = false;
+  /** The garden before the winter changed its look, while one fades into the other. */
+  private before: HTMLCanvasElement | null = null;
   private look: SeasonLook = MONTH_LOOKS[0];
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -73,6 +90,7 @@ export class Renderer {
       this.groundPictures.clear();
       this.objectPictures.clear();
     }
+    this.before = null;
     this.dirty = true;
   }
 
@@ -83,27 +101,6 @@ export class Renderer {
     this.groundPictures.clear();
     this.objectPictures.clear();
     this.dirty = true;
-  }
-
-  /**
-   * The garden in the snow, for the report at the end of a season, with a "z" above every nest in `nests`
-   * ("x,y" keys). The next draw() goes on with the current month.
-   */
-  winterPicture(g: Garden, nests: readonly string[]): HTMLCanvasElement {
-    this.setLook(WINTER_LOOK);
-    this.drawStatic(g);
-    const picture = document.createElement('canvas');
-    picture.width = this.layer.width;
-    picture.height = this.layer.height;
-    const ctx = picture.getContext('2d')!;
-    ctx.drawImage(this.layer, 0, 0);
-    ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
-    drawSnowfall(ctx);
-    for (const k of new Set(nests)) {
-      const [x, y] = parseKey(k);
-      drawAsleep(ctx, x, y);
-    }
-    return picture;
   }
 
   /** Converts a screen position (mouse or finger) to tile coordinates (floats). */
@@ -148,6 +145,18 @@ export class Renderer {
     }
   }
 
+  /** The winter's look. Snow comes and goes softly: the layer painted before is kept for a moment. */
+  private setWinterLook(winter: Winter): void {
+    const look = WINTER_LOOKS[winter.stage];
+    if (look !== this.look && !this.dirty && winter.stageAge < LOOK_FADE) {
+      this.before = document.createElement('canvas');
+      this.before.width = this.layer.width;
+      this.before.height = this.layer.height;
+      this.before.getContext('2d')!.drawImage(this.layer, 0, 0);
+    }
+    this.setLook(look);
+  }
+
   private drawStatic(g: Garden): void {
     this.forgetChangedTiles(g);
     const ctx = this.layer.getContext('2d')!;
@@ -176,26 +185,36 @@ export class Renderer {
   }
 
   draw(
-    game: GameState, night: Night | null, guests: Guest[], mowers: readonly Mower[], hover: Hover | null,
+    game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], hover: Hover | null,
     selected: Actor | null, time: number,
   ): void {
     const g = game.garden;
-    this.setLook(this.winter ? WINTER_LOOK : MONTH_LOOKS[monthIndex(game)]);
+    if (winter) this.setWinterLook(winter);
+    else this.setLook(this.snowed ? WINTER_LOOK : MONTH_LOOKS[monthIndex(game)]);
     if (this.dirty) this.drawStatic(g);
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.layer, 0, 0);
+    if (this.before) {
+      const left = winter ? 1 - winter.stageAge / LOOK_FADE : 0;
+      if (left > 0) {
+        ctx.globalAlpha = Math.min(1, left);
+        ctx.drawImage(this.before, 0, 0);
+        ctx.globalAlpha = 1;
+      } else this.before = null;
+    }
     ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
 
     for (const { x, y, t } of findTiles(g, (t) => t.type === 'food')) {
-      drawPellets(ctx, x, y, night ? t.portions ?? 0 : FOOD_PORTIONS, t.seed);
+      drawPellets(ctx, x, y, winter ? 0 : night ? t.portions ?? 0 : FOOD_PORTIONS, t.seed);
     }
 
     drawMowers(ctx, g, mowers);
 
     const lowestFirst = [...guests].sort((a, b) => a.up - b.up);
-    if (night) {
-      drawNightOverlay(ctx, night.phase);
+    if (winter) this.drawWinter(winter, time);
+    else if (night) {
+      drawNightOverlay(ctx, overlay(night.phase));
       for (const m of mowers) drawMowerLamp(ctx, m.x * T, m.y * T, m.facing);
       for (const ins of night.insects) drawInsect(ctx, ins, time);
       const drawSome = (flying: boolean): void => {
@@ -234,6 +253,21 @@ export class Renderer {
       ctx.fillRect(hover.x * T, hover.y * T, T, T);
       ctx.strokeRect(hover.x * T + 0.75, hover.y * T + 0.75, T - 1.5, T - 1.5);
     }
+  }
+
+  private drawWinter(winter: Winter, time: number): void {
+    const { ctx } = this, { dark, rockets } = winter;
+    if (dark > 0) drawNightOverlay(ctx, { alpha: SNOW_NIGHT_ALPHA * dark, tint: mix(DUSK_TINT, NIGHT_TINT, dark) });
+    drawRocketGlow(ctx, rockets);
+    for (const nest of new Set(winter.sleepers.map((s) => s.nest))) {
+      if (!winter.asleepIn(nest).length) continue;
+      const [x, y] = parseKey(nest);
+      drawZzz(ctx, x + 0.5, y + 0.5, time + x, mix(ZZZ_ON_SNOW, ZZZ, dark));
+    }
+    for (const h of winter.hogs) if (!h.rescued) drawHedgehog(ctx, h, time, false, this.pxScale);
+    drawSnowfall(ctx, time, winter.snowing);
+    drawRockets(ctx, rockets);
+    for (const h of winter.hogs) if (h.rescued) drawRescue(ctx, h, time, 0, false, this.pxScale);
   }
 }
 
@@ -423,6 +457,7 @@ const NIGHT_TINT: [number, number, number] = [10, 18, 48];
 const DAWN_TINT: [number, number, number] = [80, 48, 68];
 
 const NIGHT_ALPHA = 0.62;                             // how much the overlay covers at its darkest
+const SNOW_NIGHT_ALPHA = 0.74;                        // more, because snow is so much brighter than grass
 
 /** Dusk fades from a rosy sunset into night blue; dawn warms up again. */
 function overlay(phase: number): { alpha: number; tint: Rgb } {
@@ -437,8 +472,7 @@ function overlay(phase: number): { alpha: number; tint: Rgb } {
   return { alpha: NIGHT_ALPHA, tint: NIGHT_TINT };
 }
 
-function drawNightOverlay(ctx: Ctx, phase: number): void {
-  const { alpha: a, tint } = overlay(phase);
+function drawNightOverlay(ctx: Ctx, { alpha: a, tint }: { alpha: number; tint: Rgb }): void {
   ctx.fillStyle = `rgba(${tint.map(Math.round).join(',')},${a})`;
   ctx.fillRect(0, 0, W * T, H * T);
   const grad = ctx.createRadialGradient(W * T * 0.5, H * T * 0.45, 40, W * T * 0.5, H * T * 0.5, W * T * 0.65);
@@ -448,39 +482,32 @@ function drawNightOverlay(ctx: Ctx, phase: number): void {
   ctx.fillRect(0, 0, W * T, H * T);
 }
 
-function drawZzz(ctx: Ctx, x: number, y: number, time: number): void {
+const ZZZ: Rgb = [230, 240, 255];
+const ZZZ_ON_SNOW: Rgb = [52, 84, 132];
+
+function drawZzz(ctx: Ctx, x: number, y: number, time: number, color = ZZZ): void {
   const f = (time * 0.5) % 1;
   ctx.font = 'bold 7px sans-serif';
-  ctx.fillStyle = `rgba(230,240,255,${0.9 - f * 0.8})`;
+  ctx.fillStyle = `rgba(${color.map(Math.round).join(',')},${0.9 - f * 0.8})`;
   ctx.fillText('z', x * T + 4 + f * 4, y * T - 6 - f * 7);
   ctx.font = 'bold 5px sans-serif';
   ctx.fillText('z', x * T + 1 + f * 3, y * T - 3 - f * 5);
 }
 
-/** Like drawZzz(), but large, because the picture of the winter is shown small. */
-function drawAsleep(ctx: Ctx, x: number, y: number): void {
-  ctx.lineJoin = 'round';
-  const rise = Math.min(1, (y * T - 14) / 21); // less in the top row, or the last one would be cut off
-  for (const [dx, dy, size] of [[8, -2, 12], [17, -10, 16], [28, -21, 21]]) {
-    ctx.font = `bold ${size}px sans-serif`;
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    ctx.lineWidth = 3;
-    ctx.strokeText('z', x * T + dx, y * T + dy * rise);
-    ctx.fillStyle = '#3f5f8a';
-    ctx.fillText('z', x * T + dx, y * T + dy * rise);
-  }
-}
-
-function drawSnowfall(ctx: Ctx): void {
-  const r = rng(0.4);
-  // A cold, dim light, so that the falling flakes stand out against the snow on the ground.
-  ctx.fillStyle = 'rgba(52,78,128,0.2)';
+/** Falling flakes, as a function of the time like the fireflies. `amount` is from 0 to 1. */
+function drawSnowfall(ctx: Ctx, time: number, amount: number): void {
+  if (amount <= 0) return;
+  // A cold, dim light, so that the flakes stand out against the snow on the ground.
+  ctx.fillStyle = `rgba(52,78,128,${0.16 * amount})`;
   ctx.fillRect(0, 0, W * T, H * T);
-  for (let i = 0; i < 260; i++) {
+  const r = rng(0.4);
+  for (let i = 0; i < FLAKES * amount; i++) {
+    const size = 0.8 + r() * 1.5, speed = 22 + size * 14, x = r() * W * T, y = r() * H * T, sway = r() * 6;
     ctx.fillStyle = `rgba(255,255,255,${0.6 + r() * 0.4})`;
-    circle(ctx, r() * W * T, r() * H * T, 0.8 + r() * 1.5);
+    circle(ctx, x + Math.sin(time * 0.9 + sway) * 7, (y + time * speed) % (H * T), size);
   }
 }
+const FLAKES = 220;
 
 /** Where they drive. A mower that isn't out stands at its station. */
 function drawMowers(ctx: Ctx, g: Garden, out: readonly Mower[]): void {
@@ -491,12 +518,12 @@ function drawMowers(ctx: Ctx, g: Garden, out: readonly Mower[]): void {
   for (const m of out) drawMower(ctx, m.x * T, m.y * T, m.facing);
 }
 
-const STATE_ICON: Partial<Record<Actor['state'], string>> = {
-  eat: '🐛', feed: '🍽️', drink: '💧', toNest: '🏠', inPond: '🛟', trapped: '🆘', hurt: '🩹',
+const STATE_ICON: Partial<Record<Walker['state'], string>> = {
+  eat: '🐛', feed: '🍽️', drink: '💧', toNest: '🏠', inPond: '🛟', trapped: '🆘', hurt: '🩹', scared: '❗', weak: '🆘',
 };
 
 /** How deep a hedgehog is in the water or in a pit: 0 on the edge, 1 once it is in the middle of that tile. */
-function sinking(a: Actor): number {
+function sinking(a: Walker): number {
   if (a.state !== 'inPond' && a.state !== 'trapped') return 0;
   const [target] = a.path;
   return target ? 1 - Math.min(1, Math.hypot(target[0] - a.x, target[1] - a.y)) : 1;
@@ -506,10 +533,10 @@ function sinking(a: Actor): number {
 const SHAFT_OFFSET = 4.6;
 
 /** A hedgehog that had an accident, and the drone: on its way for as long as the timer runs. */
-function drawRescue(ctx: Ctx, a: Actor, time: number, phase: number, selected: boolean, pxScale: number): void {
+function drawRescue(ctx: Ctx, a: Walker, time: number, phase: number, selected: boolean, pxScale: number): void {
   const carried = a.state === 'airlift';
   const x = a.x * T, droneY = (a.y - (carried ? 0 : a.timer * DRONE_SPEED)) * T;
-  drawSearchlight(ctx, x, droneY);
+  if (a.rescued !== 'winter') drawSearchlight(ctx, x, droneY); // in winter it comes by day
   if (a.state === 'inPond') drawRipples(ctx, x, a.y * T, time, sinking(a));
   ctx.save();
   // The shaft lies at the wall, not in the middle of its tile.
@@ -559,7 +586,7 @@ function drawRipples(ctx: Ctx, x: number, y: number, time: number, strength: num
   }
 }
 
-function drawHedgehog(ctx: Ctx, a: Actor, time: number, selected: boolean, pxScale: number): void {
+function drawHedgehog(ctx: Ctx, a: Walker, time: number, selected: boolean, pxScale: number): void {
   const r = a.rec;
   const size = r.hoglet ? 0.45 + (r.weight - 150) / 900 : 0.8 + 0.35 * Math.max(0, (r.weight - 300) / (MAX_WEIGHT - 300));
   const s = size * (1 - 0.3 * sinking(a)); // in the water, only its back shows; in a pit, it is further down
@@ -701,6 +728,20 @@ export function describeGuest(a: Guest): string {
 export function describeMower(game: GameState, { station }: Mower): string {
   const m = tr();
   return `<b>${m.tiles.mower.name}</b><br>${m.tooltip[isSafe(game.garden, station.x, station.y) ? 'safe' : 'unsafe'].mower}`;
+}
+
+/** The tooltip of a hedgehog in winter. Under the drone it is also the one of the drone. */
+export function describeWinterHog({ rec, state }: WinterHog): string {
+  const m = tr().winter;
+  return `<b>🦔 ${rec.name || m.stranger}</b><br>${m.states[state]}`;
+}
+
+/** The tooltip of a tile in winter: who sleeps there, or what the cold does to it. */
+export function describeWinterTile(game: GameState, x: number, y: number, winter: Winter): string {
+  const { type } = tileAt(game.garden, x, y)!, m = tr();
+  const names = winter.asleepIn(key(x, y)).map((s) => s.name);
+  const text = names.length ? m.winter.asleep({ names: names.join(', ') }) : m.winter.tiles[type];
+  return `<b>${m.tiles[type].name}</b>${text ? `<br>${text}` : ''}`;
 }
 
 /** Short, human readable description of a tile, used in the tooltip. */

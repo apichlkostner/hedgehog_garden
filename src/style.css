@@ -79,6 +79,9 @@ select.ghost option { background: var(--panel); color: var(--text); }
 
 .progress { height: 8px; background: #0005; border-radius: 4px; overflow: hidden; }
 #nightBar { height: 100%; width: 0; background: linear-gradient(90deg, #405a9a, #a06aa0, #f0b060); }
+#winterBar { height: 100%; width: 0; background: linear-gradient(90deg, #7f9cc4, #e6eef8, #8fd06a); }
+/* Room for the longest sentence, so that the button below doesn't jump. */
+#winterNote { min-height: 4.2em; margin: 0.6rem 0; font-size: 0.9rem; line-height: 1.4; }
 
 .hog { background: var(--panel2); border-radius: 6px; padding: 0.35rem 0.5rem; margin-bottom: 0.3rem; font-size: 0.8rem; cursor: default; }
 .hog.out { opacity: 0.55; }
@@ -120,7 +123,6 @@ dialog.card::backdrop { background: #000a; }
 #modal h2, dialog h2 { margin-top: 0; }
 #modal table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.5rem 0; }
 #modal td, #modal th { padding: 0.2rem 0.3rem; text-align: left; border-bottom: 1px solid #fff1; }
-#winterPicture canvas { display: block; width: 100%; height: auto; border-radius: 8px; }
 #modal .pos { color: var(--good); }
 #modal .neg { color: var(--bad); }
 

@@ -32,9 +32,10 @@ npm run sim:csv    # the same seasons night by night, as CSV files for plotting
   **Blackbirds** hop over the lawn by day, and most of all after sunset and before sunrise, until a cat comes too close.
   From April to July a male sings on a house or the fence at that time.
 - **Sound** is off until you press the speaker in the header: crickets on warm nights and the
-  blackbird's song. At 4× and faster only the crickets play.
+  blackbird's song, and dull bangs on New Year's Eve. At 4× and faster only the crickets play.
 - **Season:** April–November, 3 nights per month. By the end of November adults need
   **800 g** to hibernate, young born this year **500 g**. Lighter ones go to a rescue centre.
+  Then the winter passes in about a minute; you only watch, or skip it.
 - **Weight:** what a hedgehog eats, minus what the night costs. Cold nights cost more; the temperature
   is shown next to the date.
 - Visitors who know the garden may move into a free **leaf pile** or **hedgehog house**.
@@ -74,6 +75,7 @@ that is the same on every load. Your saved gardens are not touched.
 | `http://localhost:5173/?demo&night=0.4` | The same garden at 40 % of the night, paused |
 | `http://localhost:5173/?demo&seed=7` | Another variation (also works with `night`) |
 | `http://localhost:5173/?demo&month=10` | The garden in another month, 4 to 11, or in winter with 12 (also works with `night` and `seed`) |
+| `http://localhost:5173/?demo&winter=0.55` | The winter between two seasons at 55 %, paused: New Year's Eve (also works with `seed`). `P` plays on |
 | `http://localhost:5173/?demo&steep` | The pond without its ramp (also works with `night` and `seed`) |
 | `http://localhost:5173/?demo&dangers` | The dangers of a new garden, none of them fixed (also works with `night` and `seed`) |
 | `http://localhost:5173/?demo&guests` | The passing animals, one of each kind and coat (also works with `night`) |
@@ -115,6 +117,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 | `src/hedgehog.ts` | Persistent hedgehog records and names |
 | `src/night.ts` | Night simulation: insects and hedgehog AI (state machine) |
 | `src/guests.ts` | Animals that pass through the garden, such as the cat and the blackbird |
+| `src/winter.ts`, `src/fireworks-art.ts` | The winter between two seasons, only to watch, and its rockets |
 | `src/game.ts` | Calendar, end-of-night results, litters, season end, reading old saves |
 | `src/saves.ts` | The saved gardens in `localStorage`, export and import |
 | `src/gardens-window.ts` | The window that lists the gardens |
@@ -129,7 +132,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 | `src/hedgehog-art.ts` | Sprites drawn in code once and cached (the hedgehog) |
 | `src/cat-art.ts`, `src/blackbird-art.ts` | How the cats and blackbirds look |
 | `src/guest-art.ts` | What these two share: kept pictures, darker at night, and looking around |
-| `src/synth.ts` | Computes the sounds: crickets, the blackbird's phrases |
+| `src/synth.ts` | Computes the sounds: crickets, the blackbird's phrases, distant fireworks |
 | `src/sound.ts` | Decides what is heard and plays it |
 | `sounds.html`, `src/sounds-page.ts` | Test page for the sounds (dev server only) |
 | `src/debug.ts` | The debug view of a night (dev server only) |

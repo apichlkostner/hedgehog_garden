@@ -256,6 +256,7 @@ As of December 2026.
 | Weight over the year | Residents are heaviest in September | Heaviest just before hibernation: in autumn they eat much more, which the game leaves out |
 | New hedgehogs in autumn | From September on, all of them were born this year | Fits light ones: late-born young are short of time before winter [2]. In nature adults turn up too |
 | Winter | Costs a quarter of the weight | About 14–40 % |
+| Waking up in winter | A fright on New Year's Eve costs nothing extra: the winter is only a show | Waking up costs reserves; see [below](#evidence-for-disputed-claims) |
 | Night temperature | 14 °C in July to 2 °C in November on average, each night up to 4 °C warmer or colder | Fits the average minimums in Lower Bavaria [48]; real nights vary more |
 | Litters | June to September, about 70 % of the young from August on; 2–4 young | Months fit Germany, where it is about 80 %; 4–5 young on average |
 | Place of birth | Only in a hedgehog house | Any good, undisturbed nest |
@@ -286,6 +287,7 @@ What the sources say on the points most likely to be questioned, and how firm th
 | Starving hedgehogs must be fed slowly at first | Pro Igel advises very small portions because of the circulation [35]. The Igelzentrum gives "refeeding syndrome" as the reason, a dangerous shift of blood salts, but cites only studies on people and a dog [36] | Fair for the advice, open for the reason: we found no study on hedgehogs. Being a predator does not rule it out, since it is documented in starved cats [36]. A diet low in carbohydrates may lower the risk [36] |
 | The intestinal fluke kills if untreated | Pro Igel: sick animals mostly do not survive without treatment [41]. Some carers say practically all die, sometimes within hours, and that warming can speed this up, though they still call warmth essential [43] | Fair that it is dangerous, but this is experience from rescue care: we found no study of untreated animals. In the French study only the lungworm was reported to raise the risk of dying in care [44] |
 | Few survive the first winter | "As few as 30 %" of young in one estimate; 66–100 % survival in Scandinavian studies [10]. Another estimate: 70 % die within their first year, half of those in the first winter [34] | Wide range, and the Danish samples were small (18 and 6 animals) |
+| Fireworks wake hibernating hedgehogs | A wildlife expert of the Deutsche Wildtier Stiftung says that they wake up and use up winter fat; two news reports say that they can wake up and lose energy [51] | Plausible: waking up is known to be costly, and other animals flee from fireworks. A short search found no study on hedgehogs, so the game says "can" |
 | Numbers are falling | Red List category Near Threatened [21]; 16–33 % nationally in ten years [33] | Firm for the direction. The figures come from Hedgehog Street; we could not open the full assessment |
 
 ## Sources
@@ -346,3 +348,4 @@ study in [44]; the summary page only for [21].
 48. Wikipedia: [Fürstenzell](https://en.wikipedia.org/wiki/F%C3%BCrstenzell) (average daily minimum 1991–2020, from the World Meteorological Organization)
 49. Hedgehog Street: [Hoglets](https://www.hedgehogstreet.org/about-hedgehogs/hoglets/) and [The hedgehog lifecycle](https://www.hedgehogstreet.org/hedgehog-lifecycle/)
 50. Igelstation Heiden: [Der Jungigel](https://www.igelstation-heiden.ch/der_igel/der_jungigel) (weight by age; first regular trips at about 3.5 weeks; read on 23 December 2026)
+51. Öko-Test / dpa: [30 December 2025](https://www.oekotest.de/freizeit-technik/Silvester-Feuerwerk-Fuer-Tiere-endet-der-Jahreswechsel-oft-toedlich-_16018_1.html) (the expert) and [30 December 2024](https://www.oekotest.de/freizeit-technik/Laute-und-helle-Silvesternacht-stoert-Wildtiere-_15149_1.html); [Heidelberg24](https://www.heidelberg24.de/ratgeber/boeller-voegel-lautstaerke-co2-angst-winterschlaf-wildtiere-silvester-raketen-zr-91996552.html) (all in German; read on 25 December 2026)

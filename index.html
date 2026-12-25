@@ -43,8 +43,17 @@
         <div id="selectedInfo" class="help"></div>
       </div>
 
-      <h3 data-i18n="yourHedgehogs">Your hedgehogs</h3>
-      <div id="hogList"></div>
+      <div id="winterPanel" hidden>
+        <h2 data-i18n="winterHeading">❄️ Winter</h2>
+        <div class="progress"><div id="winterBar"></div></div>
+        <p id="winterNote" aria-live="polite"></p>
+        <button id="skipWinterBtn" class="ghost" data-i18n="skipWinter">⏩ Skip to spring</button>
+      </div>
+
+      <div id="hogPanel">
+        <h3 data-i18n="yourHedgehogs">Your hedgehogs</h3>
+        <div id="hogList"></div>
+      </div>
     </aside>
   </main>
 

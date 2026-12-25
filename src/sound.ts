@@ -3,14 +3,17 @@
 // The sounds themselves are computed in synth.ts.
 import { type Guest, PHRASE_TIME } from './guests';
 import { type Night, DAWN } from './night';
-import { type Recipe, blackbirdPhrase, crickets } from './synth';
+import { type Recipe, blackbirdPhrase, crickets, firework } from './synth';
 import type { GameState } from './types';
+import { ROCKET_RISE, type Rocket } from './winter';
 
 /** What sound.ts gets to know about the game, once per frame. */
 export interface Listening {
   game: Pick<GameState, 'garden' | 'temperature'>;
   night: Pick<Night, 'phase'> | null;
   guests: readonly Guest[];
+  /** On New Year's Eve; see winter.ts. */
+  rockets: readonly Rocket[];
   speed: number;
   /** The game stands still, for example behind a window. */
   paused: boolean;
@@ -26,6 +29,8 @@ export interface Scene {
   song: { phrase: number; elapsed: number; volume: number; pan: number } | null;
   /** A singer sits on its perch, so the end of its last phrase may still be heard. */
   singer: boolean;
+  /** Rockets that have just burst. `id` tells them apart. */
+  bangs: { id: number; volume: number; pan: number }[];
 }
 
 /** From this speed on, only the background plays: the phrases would run into each other. */
@@ -33,6 +38,11 @@ const FAST = 4;
 // Volumes. All sounds from synth.ts are equally loud.
 const CRICKETS = 0.04;
 const SONG = 0.45;
+const BANG = 0.2;
+/** For how many seconds after its burst a rocket is in the scene. Longer than a frame, so that none is missed. */
+const JUST_NOW = 0.3;
+/** How many different bangs there are. */
+const BANGS = 4;
 /** Below this temperature crickets are silent, and from there to WARM they get louder, in °C. */
 const COOL = 10;
 const WARM = 17;
@@ -42,8 +52,8 @@ const CRICKETS_FULL = 0.2;
 
 const clamp = (v: number): number => Math.max(0, Math.min(1, v));
 
-export function soundScene({ game, night, guests, speed, paused }: Listening): Scene {
-  const scene: Scene = { crickets: 0, song: null, singer: false };
+export function soundScene({ game, night, guests, rockets, speed, paused }: Listening): Scene {
+  const scene: Scene = { crickets: 0, song: null, singer: false, bangs: [] };
   if (night) {
     const { phase } = night;
     const dark = clamp(Math.min((phase - CRICKETS_BEGIN) / (CRICKETS_FULL - CRICKETS_BEGIN), (DAWN + 0.06 - phase) / 0.08));
@@ -52,11 +62,16 @@ export function soundScene({ game, night, guests, speed, paused }: Listening): S
   }
   if (paused || speed >= FAST) return scene;
 
+  const pan = (x: number): number => clamp(x / game.garden.w) * 2 - 1;
+  scene.bangs = rockets
+    .filter((r) => r.age >= ROCKET_RISE && r.age < ROCKET_RISE + JUST_NOW)
+    .map((r) => ({ id: r.id, volume: BANG * (0.6 + 0.4 * r.seed), pan: pan(r.x) }));
+
   const singer = guests.find((a) => a.state === 'sing');
   scene.singer = !!singer;
   if (singer && singer.phrase !== null) {
     scene.song = {
-      phrase: singer.phrase, elapsed: PHRASE_TIME - singer.timer, volume: SONG, pan: clamp(singer.x / game.garden.w) * 2 - 1,
+      phrase: singer.phrase, elapsed: PHRASE_TIME - singer.timer, volume: SONG, pan: pan(singer.x),
     };
   }
   return scene;
@@ -89,6 +104,9 @@ export class Sound {
   private kept = new Map<string, AudioBuffer>();
   /** The phrase played last. It stays here after its end, so that it isn't played twice. */
   private song: { phrase: number; source: AudioBufferSourceNode; gain: GainNode } | null = null;
+
+  /** The rockets of the last frame, so that each bangs only once. */
+  private banged = new Set<number>();
 
   constructor() {
     // Browsers allow sound only after the player has done something. So sound that is still on from the
@@ -159,6 +177,18 @@ export class Sound {
     // At 2× a phrase rings out in the bird's pause, but not once the bird has gone or the game stands still.
     if (!scene.singer || (scene.song && scene.song.phrase !== this.song?.phrase)) this.stopSong();
     if (scene.song && !this.song) this.sing(scene.song);
+    for (const b of scene.bangs) if (!this.banged.has(b.id)) this.bang(b);
+    this.banged = new Set(scene.bangs.map((b) => b.id));
+  }
+
+  private bang({ id, volume, pan }: Scene['bangs'][number]): void {
+    const { ctx, master } = this.player!;
+    const source = ctx.createBufferSource(), gain = ctx.createGain(), side = ctx.createStereoPanner();
+    source.buffer = this.buffer(ctx, 'firework', firework, id % BANGS);
+    gain.gain.value = volume;
+    side.pan.value = pan * WIDTH;
+    source.connect(gain).connect(side).connect(master);
+    source.start();
   }
 
   /** Plays a phrase once, from where the bird is in it. */

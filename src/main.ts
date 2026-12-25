@@ -2,7 +2,7 @@
 import './style.css';
 import { aboutOpen, setupAbout } from './about-window';
 import { drawDebug } from './debug';
-import { demoGame, demoGuests, openDemo, withSeed } from './demo';
+import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './demo';
 import {
   FIX, ITEMS, type PlaceCheck, canFix, canPlace, clearPellets, fix, isItem, parseKey, placeItem, removeItem, removeRamp,
   tileAt, tilesBetween,
@@ -17,10 +17,11 @@ import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, 
 import { type Msg, msg } from './messages';
 import { DayMowers, type Mower } from './mower';
 import { type Actor, Night, STEP, isOut } from './night';
-import { type Hover, Renderer, describeGuest, describeMower, describeTile } from './render';
+import { type Hover, Renderer, describeGuest, describeMower, describeTile, describeWinterHog, describeWinterTile } from './render';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
 import { Sound } from './sound';
 import type { GameState, ItemType, TilePos, TileType } from './types';
+import { type Sleeper, WINTER_LENGTH, Winter, type WinterHog } from './winter';
 
 /** What the player can buy and use on a tile. A fix is not an item: it makes a danger safe. */
 type Buildable = ItemType | 'fix';
@@ -38,6 +39,10 @@ const demo = import.meta.env.DEV ? openDemo(location.search) : null;
 /** The garden being played, and its id in the list of saved ones. The demo has none. */
 let { id: gardenId, game } = demo ? { id: null, game: demoGame(demo) } : openCurrent();
 let night: Night | null = null;
+/** The winter after a season's last night, only to watch: `game` is already in April. Not saved. */
+let winter: Winter | null = null;
+/** By day, when the garden can be changed. */
+const isDay = (): boolean => !night && !winter;
 /** Animals passing through, by day and by night. Not saved. */
 let guests = new Guests();
 /** The mowers on the lawn by day. At night they are part of `night`. Not saved. */
@@ -74,9 +79,11 @@ let gesture: Gesture | null = null;
 const fingers = new Set<number>();
 /** The morning report while its window is open, so it can be redrawn in another language. */
 let openReport: NightReport | null = null;
+/** The same for the window after the winter: who woke up. */
+let openSpring: readonly Sleeper[] | null = null;
 
 const renderer = new Renderer(canvas);
-renderer.winter = demo?.month === 12;
+renderer.snowed = demo?.month === 12;
 const sound = new Sound();
 
 /** A copy of the garden from the last persist(). Never from the middle of a night, unlike `game`. */
@@ -180,14 +187,14 @@ function refreshTools(): void {
   const { name, desc } = toolInfo(tool);
   $('toolHelp').innerHTML = `<b>${name}:</b> ${desc}`; // the name is only visible on phones
   // Decides whether a finger on the garden builds or scrolls the page (touch-action in style.css).
-  canvas.classList.toggle('building', !night && tool !== 'inspect');
+  canvas.classList.toggle('building', isDay() && tool !== 'inspect');
 }
 
 const canRemove = (type: TileType): boolean => isItem(type) || type === 'pellets';
 
 /** Uses the tool on a tile. False if nothing could be done there. */
 function applyTool(x: number, y: number): boolean {
-  if (night || tool === 'inspect') return false;
+  if (!isDay() || tool === 'inspect') return false;
   const g = game.garden;
   if (tool === 'remove') {
     const t = tileAt(g, x, y);
@@ -217,8 +224,8 @@ function applyTool(x: number, y: number): boolean {
 // ---------------------------------------------------------------- panels
 
 function refreshHeader(): void {
-  $('date').textContent = dateLabel(game);
-  $('date').title = tr().temperatureHint;
+  $('date').textContent = winter ? `❄️ ${tr().winter.months[winter.month]}` : dateLabel(game);
+  $('date').title = winter ? '' : tr().temperatureHint;
   $('coins').textContent = `🪙 ${game.coins}`;
 }
 
@@ -252,7 +259,9 @@ function refreshAll(): void {
   refreshHeader();
   refreshTools();
   refreshHogs();
-  $('dayPanel').hidden = !!night;
+  $('dayPanel').hidden = !isDay();
+  $('winterPanel').hidden = !winter;
+  $('hogPanel').hidden = !!winter; // their weights are already those of the spring
   $('nightPanel').hidden = !night;
 }
 
@@ -288,7 +297,7 @@ function refreshSelected(): void {
 // ---------------------------------------------------------------- phases
 
 function startNight(): void {
-  if (night) return;
+  if (!isDay()) return;
   frozen = false;
   dayMowers = new DayMowers(); // they set out again in the morning
   night = new Night(game, log, insectMultiplier(game));
@@ -299,9 +308,10 @@ function startNight(): void {
   refreshAll();
 }
 
-/** Drop all per-night UI state: the night itself, the followed actor, the speed, the demo's pause. */
+/** Drop all state of a running night or winter: the night itself, the followed actor, the speed, the demo's pause. */
 function leaveNight(): void {
   night = null;
+  winter = null;
   selected = null;
   speed = 1;
   acc = 0;
@@ -311,14 +321,52 @@ function leaveNight(): void {
 function finishNight(): void {
   const n = night!;
   leaveNight();
-  renderer.winter = false; // the demo's winter ends when it is played on
+  renderer.snowed = false; // the demo's winter ends when it is played on
   const report = endNight(game, n);
   for (const l of report.lines) log(l);
   log(msg('morning', { coins: report.coins }));
   persist();
+  // Already behind the report, so that April doesn't show for a moment.
+  if (report.seasonEnd) startWinter(report.seasonEnd.asleep);
   refreshAll();
   updateHover(); // the insects have grown back since the night's last tooltip
   showReport(report);
+}
+
+/** It runs as soon as no window lies over it. */
+function startWinter(sleepers: readonly Sleeper[]): void {
+  winter = new Winter(game.garden, sleepers, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  guests = new Guests();
+  refreshWinter();
+}
+
+function refreshWinter(): void {
+  if (!winter) return;
+  refreshHeader();
+  $('winterBar').style.width = `${winter.progress * 100}%`;
+  const note = tr().winter.notes[winter.note];
+  if ($('winterNote').textContent !== note) $('winterNote').textContent = note; // once each, for screen readers
+}
+
+/** At its end, or when the player skips it. */
+function finishWinter(): void {
+  if (!winter) return;
+  const { sleepers } = winter;
+  leaveNight();
+  dayMowers = new DayMowers();
+  refreshAll();
+  updateHover();
+  showSpring(sleepers);
+}
+
+function showSpring(sleepers: readonly Sleeper[]): void {
+  const m = tr().winter;
+  openSpring = sleepers;
+  $('modalBody').innerHTML = `<h2>${m.spring}</h2>` +
+    (sleepers.length ? `<p>${m.awake({ names: sleepers.map((s) => s.name).join(', ') })}</p>` : '') +
+    `<p>${m.newYear({ year: game.year })}</p>`;
+  $('modalOk').textContent = tr().page.goodMorning;
+  $('modal').hidden = false;
 }
 
 const weights = (hogs: HogWeight[]): string => hogs.map((h) => `${h.name} (${h.weight} g)`).join(', ');
@@ -349,18 +397,22 @@ function showReport(rep: NightReport): void {
     if (s.wintering.length) html += `<p>${m.wintering({ names: weights(s.wintering) })}</p>`;
     if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;
     if (s.asleep.length) html += `<p>${m.asleep({ names: s.asleep.map((h) => h.name).join(', ') })}</p>`;
-    html += '<div id="winterPicture"></div>';
-    html += `<p>${m.newYear({ year: game.year })}</p>`;
   }
   openReport = rep;
   $('modalBody').innerHTML = html;
-  if (rep.seasonEnd) {
-    const picture = renderer.winterPicture(game.garden, rep.seasonEnd.asleep.map((h) => h.nest));
-    picture.setAttribute('role', 'img');
-    picture.setAttribute('aria-label', m.winterPicture);
-    $('winterPicture').append(picture);
-  }
+  $('modalOk').textContent = rep.seasonEnd ? tr().winter.enter : tr().page.goodMorning;
   $('modal').hidden = false;
+}
+
+/** Demo: play the winter up to the given fraction of it, then pause. */
+function showDemoWinter(seed: number, until: number): void {
+  withSeed(seed, () => {
+    startWinter(demoSleepers);
+    const steps = Math.floor((until * WINTER_LENGTH) / STEP);
+    for (let i = 0; i < steps; i++) winter!.update(STEP);
+  });
+  refreshWinter();
+  refreshAll();
 }
 
 /** Demo: play the night up to the given fraction of it, then pause. */
@@ -376,7 +428,7 @@ function showDemoNight(seed: number, until: number): void {
 
 // ---------------------------------------------------------------- input
 
-const mowersOut = (): readonly Mower[] => night?.mowers ?? dayMowers.list;
+const mowersOut = (): readonly Mower[] => (winter ? [] : night?.mowers ?? dayMowers.list);
 
 function updateHover(): void {
   if (!pointer) { hover = null; tooltip.hidden = true; return; }
@@ -386,8 +438,8 @@ function updateHover(): void {
 
   let ok: boolean | null = null;
   let reason = '';
-  if (!night && tool === 'remove') ok = canRemove(tile.type);
-  else if (!night && !isFree(tool)) {
+  if (isDay() && tool === 'remove') ok = canRemove(tile.type);
+  else if (isDay() && !isFree(tool)) {
     const res = checkPlace(tool, tx, ty);
     ok = res.ok && game.coins >= costOf(tool);
     reason = res.reason ? tr().place[res.reason] : ok ? '' : tr().notEnoughCoins;
@@ -398,11 +450,13 @@ function updateHover(): void {
   hover = { x: tx, y: ty, ok };
   if (fingerBuilds && !reason) { tooltip.hidden = true; return; }
 
-  let html = describeTile(game, tx, ty, night);
+  let html = winter ? describeWinterTile(game, tx, ty, winter) : describeTile(game, tx, ty, night);
+  const awake = winter && winterHogAt(winter, pointer.x, pointer.y);
   const hog = night ? actorAt(pointer.x, pointer.y) : null;
   const guest = guests.at(pointer.x, pointer.y);
   const mower = mowersOut().find((m) => Math.hypot(m.x - pointer!.x, m.y - pointer!.y) < 0.6);
-  if (hog) html = `<b>🦔 ${hog.rec.name}</b> (${hog.rec.weight} g)<br>${stateLabel(hog)}`;
+  if (awake) html = describeWinterHog(awake);
+  else if (hog) html = `<b>🦔 ${hog.rec.name}</b> (${hog.rec.weight} g)<br>${stateLabel(hog)}`;
   else if (guest) html = describeGuest(guest);
   else if (mower) html = describeMower(game, mower);
   const problem = `<span style="color:var(--bad)">${reason}</span>`;
@@ -441,6 +495,10 @@ function actorAt(x: number, y: number): Actor | null {
   return best;
 }
 
+/** The hedgehog there, or the one whose drone is there: it is drawn a tile above. */
+const winterHogAt = ({ hogs }: Winter, x: number, y: number): WinterHog | undefined =>
+  hogs.find((h) => Math.hypot(h.x - x, h.y - y) < 0.9 || (h.state === 'airlift' && Math.hypot(h.x - x, h.y - 1 - y) < 0.9));
+
 function setPointer(e: PointerEvent): void {
   const view = $('view').getBoundingClientRect();
   pointer = {
@@ -476,7 +534,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
   setPointer(e); // a finger sends no move before it touches
   gesture = {
-    id: e.pointerId, building: !night && tool !== 'inspect', tile: pointerTile(pointer!), waiting: true, built: false,
+    id: e.pointerId, building: isDay() && tool !== 'inspect', tile: pointerTile(pointer!), waiting: true, built: false,
     hog: actorAt(pointer!.x, pointer!.y),
   };
   if (!pointer!.touch) buildFirst(gesture);
@@ -521,7 +579,8 @@ window.addEventListener('pointerdown', (e) => {
 
 $('startNightBtn').addEventListener('click', startNight);
 $('skipBtn').addEventListener('click', () => setSpeed(200));
-$('modalOk').addEventListener('click', () => { $('modal').hidden = true; openReport = null; });
+$('modalOk').addEventListener('click', () => { $('modal').hidden = true; openReport = openSpring = null; });
+$('skipWinterBtn').addEventListener('click', finishWinter);
 // Hides the browser's own bars. iPhones can't do this for a page.
 $('fullBtn').hidden = !document.fullscreenEnabled;
 $('fullBtn').addEventListener('click', () => {
@@ -546,7 +605,7 @@ function playGarden(next: OpenGarden): void {
   guests = new Guests();
   dayMowers = new DayMowers();
   $('modal').hidden = true;
-  openReport = null;
+  openReport = openSpring = null;
   clearPointer();
   renderer.dirty = true;
   if (!game.log.length) {
@@ -583,6 +642,7 @@ if (import.meta.env.DEV) {
     if (e.ctrlKey || e.metaKey || e.altKey || windowOpen()) return;
     if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
     const key = e.key.toLowerCase();
+    if (winter && 'cbm'.includes(key)) return;
     if (key === 'd') toggleDebug();
     else if (key === 'p') frozen = !frozen;
     else if (key === 'c') guests.call('cat');
@@ -609,7 +669,9 @@ function applyLanguage(): void {
   refreshAll();
   refreshSelected();
   updateHover();
+  refreshWinter();
   if (openReport) showReport(openReport);
+  if (openSpring) showSpring(openSpring);
 }
 
 const langSelect = $<HTMLSelectElement>('langSelect');
@@ -647,6 +709,15 @@ function frame(now: number): void {
       refreshSelected();
       updateHover();
     }
+  } else if (winter) {
+    if (!windowOpen() && $('modal').hidden) acc += dt;
+    for (; acc >= STEP && !winter.done; acc -= STEP) winter.update(STEP);
+    if (winter.done) finishWinter();
+    else if ((uiTimer -= dt) <= 0) {
+      uiTimer = 0.25;
+      refreshWinter();
+      updateHover();
+    }
   } else if (!night && !windowOpen()) {
     dayMowers.update(game.garden, dt);
     guests.update(game.garden, dt, null, dayMowers.list);
@@ -656,8 +727,10 @@ function frame(now: number): void {
       if (pointer) updateHover(); // a guest or mower may move under a mouse that stands still
     }
   }
-  renderer.draw(game, night, guests.list, mowersOut(), hover, selected, frozen ? FROZEN_TIME : now / 1000);
-  sound.update({ game, night, guests: guests.list, speed, paused: frozen || windowOpen() });
+  renderer.draw(game, night, winter, guests.list, mowersOut(), hover, selected, frozen ? FROZEN_TIME : now / 1000);
+  sound.update({
+    game, night, guests: guests.list, rockets: winter?.rockets ?? [], speed, paused: frozen || windowOpen(),
+  });
   requestAnimationFrame(frame);
 }
 
@@ -669,5 +742,6 @@ if (!game.log.length) {
 }
 persist(); // shows at once if nothing can be saved
 refreshAll();
-if (demo && demo.night !== null) showDemoNight(demo.seed, demo.night);
+if (demo && demo.winter !== null) showDemoWinter(demo.seed, demo.winter);
+else if (demo && demo.night !== null) showDemoNight(demo.seed, demo.night);
 requestAnimationFrame(frame);

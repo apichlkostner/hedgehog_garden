@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Guest, PERCH, PHRASE_TIME, makeGuest } from '../src/guests';
 import { newGame } from '../src/game';
 import { type Listening, Sound, soundScene } from '../src/sound';
+import type { Rocket } from '../src/winter';
 
 const { garden } = newGame();
 
@@ -11,12 +12,12 @@ function listen({ phase, temperature = 15, ...over }: Partial<Listening> & {
   phase?: number; temperature?: number;
 } = {}) {
   const night = phase === undefined ? null : { phase };
-  return soundScene({ game: { garden, temperature }, night, guests: [], speed: 1, paused: false, ...over });
+  return soundScene({ game: { garden, temperature }, night, guests: [], rockets: [], speed: 1, paused: false, ...over });
 }
 
 describe('the background', () => {
   it('is silent by day', () => {
-    expect(listen()).toEqual({ crickets: 0, song: null, singer: false });
+    expect(listen()).toEqual({ crickets: 0, song: null, singer: false, bangs: [] });
   });
 
   it('has crickets only on warm nights, and more of them the warmer it is', () => {
@@ -44,6 +45,16 @@ it.each([['at 4×', { speed: 4 }], ['while the game stands still', { paused: tru
   expect(scene.song).toBeNull();
   expect(scene.crickets).toBeGreaterThan(0);
   expect(listen({ phase: 0.1, guests, speed: 2 }).song).not.toBeNull();
+});
+
+const rocket = (age: number): Rocket => ({ id: 3, at: 28, age, from: { x: 16, y: -1 }, x: 24, y: 5, seed: 0.5 });
+
+it('hears a rocket when it bursts, not while it rises or glows, and not behind a window', () => {
+  const at = (age: number, paused = false) => listen({ rockets: [rocket(age)], paused }).bangs;
+  expect(at(0.5)).toEqual([]);
+  expect(at(0.85)).toMatchObject([{ id: 3, pan: 0.5 }]);
+  expect(at(0.85, true)).toEqual([]);
+  expect(at(1.5)).toEqual([]);
 });
 
 describe('playing', () => {
@@ -102,7 +113,7 @@ describe('playing', () => {
 
   const songs = (): Played[] => played.filter((p) => !p.loop);
   const now = (guests: Guest[], over: Partial<Listening> = {}): Listening =>
-    ({ game: { garden, temperature: 15 }, night: { phase: 0.15 }, guests, speed: 1, paused: false, ...over });
+    ({ game: { garden, temperature: 15 }, night: { phase: 0.15 }, guests, rockets: [], speed: 1, paused: false, ...over });
   /** Someone who is `elapsed` seconds into a phrase. */
   const singing = (elapsed: number) => makeGuest('blackbird', { state: 'sing', sings: true, phrase: 1, timer: PHRASE_TIME - elapsed });
   const switchedOn = (): Sound => {
@@ -139,6 +150,12 @@ describe('playing', () => {
     sound.update(now([singing(0)]));
     sound.update(now([]));
     expect(songs()[1].stopped).toBe(true);
+  });
+
+  it('lets each rocket bang once', () => {
+    const sound = switchedOn();
+    for (const age of [0.7, 0.82, 0.9, 1, 1.2]) sound.update(now([], { rockets: [rocket(age)] }));
+    expect(songs()).toHaveLength(1);
   });
 
   it('keeps nothing of the night for when it is switched on again', () => {

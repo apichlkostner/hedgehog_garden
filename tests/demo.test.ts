@@ -1,8 +1,8 @@
 // Demo mode: reading the URL and building the same garden every time.
 import { describe, expect, it } from 'vitest';
-import { demoGame, demoGuests, openDemo, readDemo, withSeed } from '../src/demo';
+import { demoGame, demoGuests, demoSleepers, openDemo, readDemo, withSeed } from '../src/demo';
 import { SEASON_NIGHTS, insectMultiplier, monthIndex } from '../src/game';
-import { ITEMS, findTiles, isSafe, tileAt } from '../src/garden';
+import { ITEMS, def, findTiles, isSafe, parseKey, tileAt } from '../src/garden';
 import { GUESTS } from '../src/guests';
 import { Night, STEP } from '../src/night';
 
@@ -13,16 +13,16 @@ describe('readDemo', () => {
   });
 
   it('shows the day with seed 1 by default', () => {
-    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, dangers: false, family: false, guests: false, month: null });
+    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, dangers: false, family: false, guests: false, month: null, winter: null });
   });
 
   it('reads the night and the seed', () => {
-    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, dangers: false, family: false, guests: false, month: null });
-    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, dangers: false, family: false, guests: false, month: null });
+    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, dangers: false, family: false, guests: false, month: null, winter: null });
+    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, dangers: false, family: false, guests: false, month: null, winter: null });
   });
 
   it('reads the steep pond', () => {
-    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, dangers: false, family: false, guests: false, month: null });
+    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, dangers: false, family: false, guests: false, month: null, winter: null });
   });
 
   it('reads the passing animals', () => {
@@ -39,6 +39,14 @@ describe('readDemo', () => {
 
   it.each(['3', '13', '4.5', 'abc', ''])('rejects month=%s', (v) => {
     expect(() => readDemo(`?demo&month=${v}`)).toThrow('month');
+  });
+
+  it('reads how far the winter is', () => {
+    expect(readDemo('?demo&winter=0.55')!.winter).toBe(0.55);
+  });
+
+  it.each(['1', '-0.1', 'abc', ''])('rejects winter=%s', (v) => {
+    expect(() => readDemo(`?demo&winter=${v}`)).toThrow('winter');
   });
 
   it.each(['1.5', 'abc', ''])('rejects seed=%s', (v) => {
@@ -92,6 +100,11 @@ it('has a passing animal of every kind and coat, resting where it would rest', (
   expect([birds(0.1), birds(0.4), birds(0.9)]).toEqual([3, 0, 3]); // in the twilight one of them sings
   const singer = demoGuests(0.1).find((a) => a.sings)!;
   expect(tileAt(garden, Math.floor(singer.x), Math.floor(singer.y))!.type).toBe('house');
+});
+
+it('lets its sleepers lie in real nests', () => {
+  const { garden } = demoGame({ seed: 1, steep: false, dangers: false, family: false });
+  expect(demoSleepers.map(({ nest }) => !!def(tileAt(garden, ...parseKey(nest))!.type).nest)).toEqual([true, true, true]);
 });
 
 describe('the family demo', () => {
