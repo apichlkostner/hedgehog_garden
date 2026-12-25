@@ -1,14 +1,12 @@
 # Hedgehog facts
 
-What is known about the wild **European hedgehog** (*Erinaceus europaeus*), as a basis for the
-simulation rules and for what the game teaches. Facts come first; [what the game does
-today](#compared-with-the-game) follows, then the [evidence for disputed
-claims](#evidence-for-disputed-claims). Numbers in brackets like [1] point to the
-[sources](#sources).
+What is known about the wild **European hedgehog** (*Erinaceus europaeus*). Facts come first, then the
+[evidence for disputed claims](#evidence-for-disputed-claims). Numbers in brackets like [1] point to
+the [sources](#sources).
 
 Figures vary with region, season and study, so treat them as ranges. Where sources disagree,
-this page says so. It is background for a game, not veterinary advice: for a hedgehog in need,
-call a hedgehog rescue or a vet.
+this page says so. It is not veterinary advice: for a hedgehog in need, call a hedgehog
+rescue or a vet.
 
 ## Body and senses
 
@@ -81,7 +79,7 @@ Other studies of winter survival are more hopeful: 66 % in southern Sweden and 8
    litters are fairly common, though not all of them are second ones [29].
 5. **The mother raises them alone.** She nurses by day for about 6 weeks and forages at night [9].
    From about 3–4 weeks the young go foraging with her [1] [29], and after around ten days of that they wander
-   off on their own [49]. They still nurse in the nest during this time [49]. Whether every family does
+   off on their own [48]. They still nurse in the nest during this time [48]. Whether every family does
    this is disputed, see [below](#evidence-for-disputed-claims).
 
 | Age | Development |
@@ -89,7 +87,7 @@ Other studies of winter survival are more hopeful: 66 % in southern Sweden and 8
 | Birth | 12–25 g, blind and deaf, about 100 white spines [9] |
 | From 2 weeks | Eyes and ears open [9] |
 | 3 weeks | Milk teeth [9] |
-| About 25 days | First trips out of the nest, first solid food [9]. About 100–130 g at 3 weeks and 140–180 g at 4 weeks, but it varies a lot [50] |
+| About 25 days | First trips out of the nest, first solid food [9]. About 100–130 g at 3 weeks and 140–180 g at 4 weeks, but it varies a lot [49] |
 | 6 weeks | Weaned and independent [9], at about 300 g [12] |
 
 **Disturbed nests.** Within the first days after birth a disturbed mother may desert or even eat her
@@ -245,32 +243,6 @@ animals to nurse them, and must release them as soon as they can look after them
 List [21]. National losses are estimated at 16–33 % in ten years, with up to 50 % in local studies
 in Bavaria and Flanders. Main causes are intensive farming, roads and building [33].
 
-## Compared with the game
-
-As of December 2026.
-
-| Topic | In the game | In nature |
-| --- | --- | --- |
-| Hibernation weight | 500 g for young born this year, 800 g for adults | 500–600 g fits the young; healthy adults should weigh well over 1 kg |
-| Weight | New hedgehogs 380–620 g, at most 1,500 g; most adults 750–1,400 g in November, young rarely over 650 g | Fits. New ones are like one-year-olds and thin animals in spring; a well-fed adult weighs 900–1,500 g |
-| Weight over the year | Residents are heaviest in September | Heaviest just before hibernation: in autumn they eat much more, which the game leaves out |
-| New hedgehogs in autumn | From September on, all of them were born this year | Fits light ones: late-born young are short of time before winter [2]. In nature adults turn up too |
-| Winter | Costs a quarter of the weight | About 14–40 % |
-| Waking up in winter | A fright on New Year's Eve costs nothing extra: the winter is only a show | Waking up costs reserves; see [below](#evidence-for-disputed-claims) |
-| Night temperature | 14 °C in July to 2 °C in November on average, each night up to 4 °C warmer or colder | Fits the average minimums in Lower Bavaria [48]; real nights vary more |
-| Litters | June to September, about 70 % of the young from August on; 2–4 young | Months fit Germany, where it is about 80 %; 4–5 young on average |
-| Place of birth | Only in a hedgehog house | Any good, undisturbed nest |
-| Hoglets leave | At 450 g | At 6 weeks, about 300 g |
-| Mother and young | She nurses them up to 300 g. They forage with her from their first night up to 350 g, which takes about 3 game nights, then alone. A litter appears at 120–160 g; the weeks before are left out. If the mother is rescued, they are all fetched too | She nurses them for about 6 weeks, up to about 300 g, and takes them foraging for the last 10 days or so. After that they manage alone |
-| Father | Not modelled | Right: he takes no part |
-| Prey | Worms, beetles, caterpillars, slugs, woodlice, earwigs | Mostly fits. Woodlice are rarely eaten; millipedes are common prey and missing. Slugs are eaten by most, amount uncertain |
-| Fence hole | 13 cm | Fits |
-| Pond | Only safe with a ramp. A hedgehog that falls in is always rescued | Only safe with a way out; without one it drowns |
-| Light well, cellar stairs | A trap for those that walk past, until a grille or bricks make them safe | Fits: a hedgehog can't leave them by itself [5] |
-| Robotic mower | Runs at night until it has a timer. Hurts about four in five hedgehogs that it touches, never small hoglets, and all recover | It has to touch a hedgehog to react, and none of the tested models noticed young under 200 g [19]. Sparing these is a cozy exception; the four in five is tuning, not a measured figure |
-| Slug pellets | Kill all insects around them, but harm no hedgehog | They kill prey; the evidence for poisoning is weak [30]. How fast the insects die in the game is tuning |
-| Illness, other dangers | None | Major causes of death |
-
 ## Evidence for disputed claims
 
 What the sources say on the points most likely to be questioned, and how firm that is.
@@ -281,13 +253,13 @@ What the sources say on the points most likely to be questioned, and how firm th
 | Slugs give little food | About 4 % of the weight (Yalden 1976), 1.3–5.6 % of the energy in four studies [14] | Fair. Yalden himself notes that East Anglian hedgehogs eat very few slugs, and soft prey is easily missed in stomachs |
 | Beetles, caterpillars and earthworms are the main prey | Caterpillars, scarab beetles and earthworms made up 55 % of the food in Yalden's stomachs | Second-hand: we could not open the paper. Diet varies a lot by place and season |
 | Mealworms and peanuts are harmful | Calcium to phosphorus about 1:10 in mealworms and 1:7 in peanuts, against about 1:1 needed. Rescues report more weak bones [16] | Plausible and widely advised, but based on carers' experience, not on a controlled study. One German source accepts mealworms as a small extra [15] |
-| Hoglets go foraging with their mother | Hedgehog Street: from 3–4 weeks, for around ten days [49]. Wildlife Online agrees, and shows a photo of hoglets following their mother at 6–7 weeks [29]. Pro Igel: she neither goes with them nor shows them how to find food [9] | Firm that it happens: it is seen and photographed, and night cameras film it, also with larger hoglets. So it is not only a family moving out of a disturbed nest. Open how common it is, and walking in single file may be the exception [29]. We found no study that measured it |
+| Hoglets go foraging with their mother | Hedgehog Street: from 3–4 weeks, for around ten days [48]. Wildlife Online agrees, and shows a photo of hoglets following their mother at 6–7 weeks [29]. Pro Igel: she neither goes with them nor shows them how to find food [9] | Firm that it happens: it is seen and photographed, and night cameras film it, also with larger hoglets. So it is not only a family moving out of a disturbed nest. Open how common it is, and walking in single file may be the exception [29]. We found no study that measured it |
 | Rat poison reaches most hedgehogs | Residues in 62 of 100 animals in England and in all 128 in Belgium [30] | Firm for exposure. No signs of deadly bleeding were found in the English animals |
 | Slug pellets harm hedgehogs | Three deaths suspected in the UK between 1976 and 1986; in a trial, animals ate up to 200 poisoned slugs without signs; no slug poison found in 100 English animals [30] | Weak. The case against pellets rests on lost prey and on caution |
 | Starving hedgehogs must be fed slowly at first | Pro Igel advises very small portions because of the circulation [35]. The Igelzentrum gives "refeeding syndrome" as the reason, a dangerous shift of blood salts, but cites only studies on people and a dog [36] | Fair for the advice, open for the reason: we found no study on hedgehogs. Being a predator does not rule it out, since it is documented in starved cats [36]. A diet low in carbohydrates may lower the risk [36] |
 | The intestinal fluke kills if untreated | Pro Igel: sick animals mostly do not survive without treatment [41]. Some carers say practically all die, sometimes within hours, and that warming can speed this up, though they still call warmth essential [43] | Fair that it is dangerous, but this is experience from rescue care: we found no study of untreated animals. In the French study only the lungworm was reported to raise the risk of dying in care [44] |
 | Few survive the first winter | "As few as 30 %" of young in one estimate; 66–100 % survival in Scandinavian studies [10]. Another estimate: 70 % die within their first year, half of those in the first winter [34] | Wide range, and the Danish samples were small (18 and 6 animals) |
-| Fireworks wake hibernating hedgehogs | A wildlife expert of the Deutsche Wildtier Stiftung says that they wake up and use up winter fat; two news reports say that they can wake up and lose energy [51] | Plausible: waking up is known to be costly, and other animals flee from fireworks. A short search found no study on hedgehogs, so the game says "can" |
+| Fireworks wake hibernating hedgehogs | A wildlife expert of the Deutsche Wildtier Stiftung says that they wake up and use up winter fat; two news reports say that they can wake up and lose energy [50] | Plausible: waking up is known to be costly, and other animals flee from fireworks. A short search found no study on hedgehogs |
 | Numbers are falling | Red List category Near Threatened [21]; 16–33 % nationally in ten years [33] | Firm for the direction. The figures come from Hedgehog Street; we could not open the full assessment |
 
 ## Sources
@@ -345,7 +317,6 @@ study in [44]; the summary page only for [21].
 45. Kuhnert et al. 2007: [Tests for *Cryptosporidium* in hedgehogs](https://www.megacor.at/useruploads/files/kuhnert_crypto_igel_2007_web.pdf) (PDF, on the website of the kit's manufacturer)
 46. [Wang 2012](https://onlinelibrary.wiley.com/doi/10.5402/2012/673050) (0.754, from a model of the organs); on the debate: [Data from necropsy studies](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC1262780/)
 47. [Metabolism and thermoregulation in the eastern hedgehog](https://link.springer.com/article/10.1007/BF00714589) (abstract only)
-48. Wikipedia: [Fürstenzell](https://en.wikipedia.org/wiki/F%C3%BCrstenzell) (average daily minimum 1991–2020, from the World Meteorological Organization)
-49. Hedgehog Street: [Hoglets](https://www.hedgehogstreet.org/about-hedgehogs/hoglets/) and [The hedgehog lifecycle](https://www.hedgehogstreet.org/hedgehog-lifecycle/)
-50. Igelstation Heiden: [Der Jungigel](https://www.igelstation-heiden.ch/der_igel/der_jungigel) (weight by age; first regular trips at about 3.5 weeks; read on 23 December 2026)
-51. Öko-Test / dpa: [30 December 2025](https://www.oekotest.de/freizeit-technik/Silvester-Feuerwerk-Fuer-Tiere-endet-der-Jahreswechsel-oft-toedlich-_16018_1.html) (the expert) and [30 December 2024](https://www.oekotest.de/freizeit-technik/Laute-und-helle-Silvesternacht-stoert-Wildtiere-_15149_1.html); [Heidelberg24](https://www.heidelberg24.de/ratgeber/boeller-voegel-lautstaerke-co2-angst-winterschlaf-wildtiere-silvester-raketen-zr-91996552.html) (all in German; read on 25 December 2026)
+48. Hedgehog Street: [Hoglets](https://www.hedgehogstreet.org/about-hedgehogs/hoglets/) and [The hedgehog lifecycle](https://www.hedgehogstreet.org/hedgehog-lifecycle/)
+49. Igelstation Heiden: [Der Jungigel](https://www.igelstation-heiden.ch/der_igel/der_jungigel) (weight by age; first regular trips at about 3.5 weeks; read on 23 December 2026)
+50. Öko-Test / dpa: [30 December 2025](https://www.oekotest.de/freizeit-technik/Silvester-Feuerwerk-Fuer-Tiere-endet-der-Jahreswechsel-oft-toedlich-_16018_1.html) (the expert) and [30 December 2024](https://www.oekotest.de/freizeit-technik/Laute-und-helle-Silvesternacht-stoert-Wildtiere-_15149_1.html); [Heidelberg24](https://www.heidelberg24.de/ratgeber/boeller-voegel-lautstaerke-co2-angst-winterschlaf-wildtiere-silvester-raketen-zr-91996552.html) (all in German; read on 25 December 2026)
