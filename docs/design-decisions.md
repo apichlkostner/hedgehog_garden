@@ -165,7 +165,7 @@ hoglets, rather than from losing.
 **Decision.** Vitest (dev dependency only) runs unit tests for the pure rules (placement,
 pathfinding, `endNight()`, save/load) and a smoke test that plays seeded seasons in a bare
 and a stocked garden. `npm run sim` prints the same seasons as a balance report. Visuals
-are still checked with headless browser screenshots (see `CLAUDE.md`).
+are still checked with headless browser screenshots (see [development.md](development.md)).
 
 **Why.** The rules in `endNight()` have many branches that a season run hits only by
 chance; unit tests pin them down. Balance and behaviour are still best judged from whole

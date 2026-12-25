@@ -20,7 +20,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, `debug.ts`, `hedgehog-art.ts`, `cat-art.ts`, `blackbird-art.ts`, `guest-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
-(see *Verifying* in `CLAUDE.md`). The one exception is `saves.ts`,
+(see *Verifying* in [development.md](development.md)). The one exception is `saves.ts`,
 which uses `localStorage` inside `try` blocks.
 
 ## Modules
