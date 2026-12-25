@@ -1,6 +1,6 @@
 // The test page sounds.html, on the dev server only: listen to the sounds of synth.ts and see their spectrum.
 // The texts are for developers, so there is no tr().
-import { type Recipe, type Samples, blackbirdPhrase, crickets } from './synth';
+import { type Recipe, type Samples, blackbirdPhrase, crickets, firework } from './synth';
 
 interface Entry {
   name: string;
@@ -15,6 +15,7 @@ interface Entry {
 const ENTRIES: Entry[] = [
   { name: 'Crickets', hint: 'On warm nights. A loop of 12 seconds.', recipe: crickets, volume: 0.1, pause: null },
   { name: 'Blackbird', hint: 'A new phrase every time, with the pauses a real one makes.', recipe: blackbirdPhrase, volume: 0.35, pause: [1.5, 3] },
+  { name: 'Firework', hint: 'New Year\'s Eve, a few streets away. It should sound dull and far off, not frightening.', recipe: firework, volume: 0.22, pause: [0.3, 1.2] },
 ];
 
 const TOP = 8000;      // the highest pitch shown, in Hz

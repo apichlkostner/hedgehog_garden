@@ -1,9 +1,9 @@
 // The computed sounds: what can be checked without ears.
 import { describe, expect, it } from 'vitest';
-import { LOUDNESS, MAX_PHRASE, type Recipe, type Samples, blackbirdPhrase, crickets, loudness } from '../src/synth';
+import { LOUDNESS, MAX_PHRASE, type Recipe, type Samples, blackbirdPhrase, crickets, firework, loudness } from '../src/synth';
 
 const RATE = 24000;
-const ALL: [string, Recipe][] = Object.entries({ crickets, blackbirdPhrase });
+const ALL: [string, Recipe][] = Object.entries({ crickets, blackbirdPhrase, firework });
 const SEEDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 const peak = (s: Samples): number => s.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
@@ -55,9 +55,9 @@ it('the crickets repeat without a jump', () => {
   expect(Math.abs(s[0] - s[s.length - 1])).toBeLessThanOrEqual(step);
 });
 
-it('the blackbird starts and ends quietly', () => {
+it.each([['the blackbird', blackbirdPhrase], ['a firework', firework]])('%s starts and ends quietly', (_, recipe) => {
   for (const seed of SEEDS) {
-    const s = blackbirdPhrase(RATE, seed);
+    const s = recipe(RATE, seed);
     expect(Math.abs(s[0])).toBeLessThan(0.01);
     expect(Math.abs(s[s.length - 1])).toBeLessThan(0.01);
   }
@@ -70,6 +70,10 @@ it('the blackbird whistles where a real one does, for about two seconds', () => 
     expect(s.length / RATE).toBeGreaterThan(1);
     expect(s.length / RATE).toBeLessThanOrEqual(MAX_PHRASE);
   }
+});
+
+it('fireworks are a dull thud', () => {
+  for (const seed of [0, 1, 2, 3]) expect(share(firework(RATE, seed), 100, 600)).toBeGreaterThan(0.7);
 });
 
 it('crickets chirp far above the blackbird', () => {

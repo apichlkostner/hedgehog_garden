@@ -107,12 +107,18 @@ export const MONTH_LOOKS: readonly SeasonLook[] = [
   },
 ];
 
-/** Between November and April. The game skips it and only shows a picture. */
+/** Between November and April; see winter.ts. */
 export const WINTER_LOOK: SeasonLook = {
   ...JUNE, lawn: [[208, 220, 234], [246, 249, 252]], blades: ['rgba(120,130,130,0.3)', 'rgba(255,255,255,0.5)'],
   daisies: 0, shrubs: [TWIGS, TWIGS, TWIGS], berries: true, foliage: [[112, 106, 92], [180, 176, 166]],
   flowers: 0, reeds: [168, 158, 128], lilyPads: false, waterLilies: false, white: 1, ice: true,
   shadow: 'rgb(44,62,100)', butterflies: 0, fireflies: 0,
+};
+
+/** March, while the snow melts: wet grass, white remains and the first crocuses. */
+export const THAW_LOOK: SeasonLook = {
+  ...WINTER_LOOK, lawn: [[96, 116, 72], [188, 198, 170]], blades: ['rgba(66,86,46,0.45)', 'rgba(228,234,222,0.5)'],
+  flowers: 2, petals: [CROCUS], foliage: [[72, 92, 50], [146, 154, 104]], white: 0.3, ice: false, shadow: 'rgb(20,34,22)',
 };
 
 /** A colour under frost or snow, for the few things that have no picture of their own and so no drawWhite(). */

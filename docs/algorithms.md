@@ -403,3 +403,8 @@ hedgehog against its `hibernationWeight()`: 500 g for those born this year, 800 
 
 Then `bornThisYear`, the litter flags and stays at the rescue centre are reset, mothers that left are unlinked, all
 insect populations are refilled (nothing hunts them over the winter), and the next year begins.
+
+**Winter.** What the player then sees is only a show (`winter.ts`): a table of six days and nights, 60 seconds in all,
+and events at fixed times. Hedgehogs run to random tiles near their nest with `findPath()`. When it gets quiet again,
+each one's speed is set so that it is home within 4.5 seconds, however far it ran. Without sleepers, strangers come out from
+under shrubs and leaf piles, or else through a fence hole. The drone needs the same time for every distance.

@@ -40,8 +40,8 @@ Undecided. No order, no promise.
   the AI in `night.ts`.
 - **Raking leaves.** Autumn leaves on the lawn are only drawn so far (`fallen` in `season-art.ts`). The player could rake
   them into leaf piles, free nests and habitat for a little work.
-- **A winter to play.** Between November and April there is only a picture. Ideas: make nests winterproof, feed a
-  hedgehog that wakes up too early.
+- **A winter to play.** The winter only plays by itself so far (`winter.ts`). Ideas: make nests winterproof, feed a
+  hedgehog that wakes up too early, let the light hedgehogs come back from the rescue centre in spring.
 - **Autumn appetite.** Hedgehogs eat much more before winter. In the game residents are heaviest in
   September and lose a little until November.
 - **Encounters.** Males competing at feeders, courtship. Interactions between actors in
@@ -172,3 +172,7 @@ Undecided. No order, no promise.
 - 2026-12-25: Seasons you can see: lawn, shrubs, flowers and pond change from month to month, with blossom in spring, coloured
   shrubs and fallen leaves in autumn and hoarfrost in November. The report at the end of a season shows the garden in the snow, with the
   hedgehogs asleep in their nests. No effect on the simulation. `?demo&month=10` shows a month, 12 the winter.
+- 2026-12-25: A winter to watch: after November it runs through the garden in about a minute, with snow, two weak
+  strangers fetched by the drone, New Year's Eve with rockets and frightened hedgehogs, and the thaw. A sentence for each
+  event, more in the tooltips. It can be skipped and changes nothing. It replaces the picture in the report.
+  `?demo&winter=0.55` shows it.

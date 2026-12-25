@@ -6,6 +6,7 @@ import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from './guests';
 import { newHedgehog } from './hedgehog';
 import { Night, STEP } from './night';
 import type { GameState, ItemType } from './types';
+import type { Sleeper } from './winter';
 
 export interface Demo {
   seed: number;
@@ -21,9 +22,16 @@ export interface Demo {
   guests: boolean;
   /** April (4) to November (11), or 12 for the garden in winter. Null for the usual one: April, or August for the family. */
   month: number | null;
+  /** Fraction of the winter between two seasons to stop at, or null. */
+  winter: number | null;
 }
 
-/** Reads `?demo&night=0.4&seed=7&steep&dangers&family&guests&month=10` from the URL's query; null without `demo`. */
+/** Who sleeps in the stocked garden during the demo's winter. */
+export const demoSleepers: readonly Sleeper[] = [
+  { name: 'Bramble', nest: '8,14' }, { name: 'Hazel', nest: '24,6' }, { name: 'Moss', nest: '6,5' },
+];
+
+/** Reads `?demo&night=0.4&seed=7&steep&dangers&family&guests&month=10&winter=0.5` from the URL's query; null without `demo`. */
 export function readDemo(search: string): Demo | null {
   const params = new URLSearchParams(search);
   if (!params.has('demo')) return null;
@@ -33,9 +41,11 @@ export function readDemo(search: string): Demo | null {
   if (night !== null && !(night >= 0 && night < 1)) throw new Error('demo: night must be from 0 to below 1');
   const month = readNumber(params, 'month');
   if (month !== null && !(Number.isInteger(month) && month >= 4 && month <= 12)) throw new Error('demo: month must be from 4 to 12');
+  const winter = readNumber(params, 'winter');
+  if (winter !== null && !(winter >= 0 && winter < 1)) throw new Error('demo: winter must be from 0 to below 1');
   return {
     seed, night, steep: params.has('steep'), dangers: params.has('dangers'), family: params.has('family'),
-    guests: params.has('guests'), month,
+    guests: params.has('guests'), month, winter,
   };
 }
 

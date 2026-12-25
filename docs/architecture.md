@@ -16,7 +16,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | Layer | Modules | Knows about |
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
-| **Simulation and rules** | `night.ts`, `guests.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
+| **Simulation and rules** | `night.ts`, `guests.ts`, `winter.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
 | **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, `debug.ts`, `hedgehog-art.ts`, `cat-art.ts`, `blackbird-art.ts`, `guest-art.ts`, `items-art.ts`, `insects-art.ts`, `drone-art.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
@@ -96,6 +96,7 @@ are drawn.
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
 | `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `main.ts` as a mere sight |
 | `guests.ts` | `Guests`: animals that come over the fence or fly in, look around and leave. Not saved, no effect on hedgehogs, food or insects |
+| `winter.ts` | `Winter`: the minute between two seasons, only to watch. Not saved, no effect on the game |
 | `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, `parseGame()` (reads a save and brings an old one up to date) |
 | `saves.ts` | The list of gardens and each garden in `localStorage`; `exportText()` and `parseImport()` for files |
 | `gardens-window.ts` | The window that lists the gardens. It knows the running game only through `GardensHost` |
@@ -301,8 +302,13 @@ depend only on the tile itself; ponds depend on their neighbours, so they are no
 **Seasons.** `season-art.ts` says how the garden looks in each month: a `SeasonLook` with colours, the number of flowers and fallen
 leaves, butterflies and fireflies, frost and ice. When the month changes, `Renderer.setLook()` drops all tile pictures and the
 layer is drawn anew. `drawWhite()` puts hoarfrost (November) or snow on a tile's finished picture, only where something is
-painted, so items need no winter drawing of their own. The winter itself is not played: at the end of a season
-`winterPicture()` paints the snowy garden once for the report, with a "z" above the nests in `SeasonSummary.asleep`.
+painted, so items need no winter drawing of their own. The stages of the winter have looks
+of their own (`WINTER_LOOKS` in `render.ts`), and `draw()` fades from one to the next.
+
+**Winter.** After a season's last night `main.ts` starts a `Winter` (`winter.ts`) behind the report; it runs once the report is
+closed. `endSeason()` has already set the game to April, and it is saved, so the winter only reads the garden and the sleepers in
+`SeasonSummary.asleep`. `frame()` updates it in steps of `STEP`, `Renderer.drawWinter()` draws it, and at its end, or when it is
+skipped, `finishWinter()` drops it and opens the window of the spring.
 
 **Ambient life.** Fireflies (at night, near shrubs, flowers, ponds, leaves and logs) and
 butterflies (by day, near flower beds) are decoration only: the simulation doesn't know about

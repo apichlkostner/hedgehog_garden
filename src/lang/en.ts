@@ -7,6 +7,7 @@ import type { GuestKind, GuestState } from '../guests';
 import type { GameDate, LogMessages } from '../messages';
 import type { ActorState } from '../night';
 import type { DangerType, TileType } from '../types';
+import type { WinterHog, WinterMonth, WinterNote } from '../winter';
 
 const TILES: Record<TileType, { name: string; desc: string }> = {
   grass:   { name: 'Lawn', desc: 'Short grass with a few worms.' },
@@ -95,6 +96,8 @@ export const en = {
     startNight: '🌙 Start the night',
     nightHeading: '🌙 Night',
     skip: '⏩ Skip to dawn',
+    winterHeading: '❄️ Winter',
+    skipWinter: '⏩ Skip to spring',
     yourHedgehogs: 'Your hedgehogs',
     goodMorning: 'Good morning! ☀️',
     yourGardens: 'Your gardens',
@@ -268,8 +271,38 @@ export const en = {
     wintering: (p: { names: string }) => `Still light, but safe at the rescue centre for the winter and back in spring: ${p.names}.`,
     rescued: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,
     asleep: (p: { names: string }) => `Asleep in your garden until spring: ${p.names}.`,
-    winterPicture: 'Your garden in the snow',
-    newYear: (p: { year: number }) => `Spring arrives: welcome to year ${p.year}!`,
+  },
+
+  /** The minute between November and April. Say "can" about the fireworks: there is no study of hedgehogs. */
+  winter: {
+    enter: '❄️ On to winter',
+    months: { december: 'December', newYearsEve: 'New Year\'s Eve', january: 'January', march: 'March' } as Record<WinterMonth, string>,
+    notes: {
+      sleep: 'Hedgehogs sleep deeply now. Their hearts beat only a few times a minute.',
+      weak: 'A thin hedgehog staggers about in broad daylight. It needs help.',
+      stirs: 'Awake for a moment, a look around, back to sleep. That is quite normal.',
+      fireworks: 'Happy New Year! The bangs can startle hedgehogs out of their sleep.',
+      calm: 'Quiet again. A fright like that uses up fat that has to last until spring.',
+      newYear: 'A new year, and another one that needs the drone.',
+      thaw: 'The snow is melting. Soon the sleepers will come out, thin and hungry.',
+    } as Record<WinterNote, string>,
+    stranger: 'A hedgehog you don\'t know',
+    states: {
+      stagger: 'Too thin, and out by day', stir: 'Having a look around', scared: 'Frightened by the bangs',
+      home: 'On its way back to bed', weak: 'Has no strength left. The drone is coming', airlift: 'Off to the rescue centre',
+    } as Record<WinterHog['state'], string>,
+    asleep: (p: { names: string }) => `${p.names}: fast asleep. Do not disturb.`,
+    tiles: {
+      leaves: 'Best left alone until spring: somebody may be sleeping underneath.',
+      shrub: 'Dry leaves under a shrub make a good winter nest.',
+      house: 'Dry and well padded with leaves.',
+      logs: 'Beetles and woodlice spend the winter in here.',
+      flowers: 'Insects spend the winter in the old stems.',
+      pond: 'Cold and quiet.',
+    } as Partial<Record<TileType, string>>,
+    spring: '🌱 Spring arrives',
+    awake: (p: { names: string }) => `Woken up in your garden, thin and hungry: ${p.names}.`,
+    newYear: (p: { year: number }) => `Welcome to year ${p.year}!`,
   },
 
   /** Names for new hedgehogs. */

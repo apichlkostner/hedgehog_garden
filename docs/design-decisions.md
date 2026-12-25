@@ -299,3 +299,30 @@ Trade-offs that follow from the decisions above and may be worth revisiting:
 - `parseGame()` only checks the version, not the shape of the data. Only imported files are checked
   completely (decision 16).
 - Two tabs with the same garden open overwrite each other's changes.
+
+## Compared with nature
+
+Where the rules of the game follow real hedgehogs and where they leave them, as of December 2026. Numbers in brackets
+point to the sources in [hedgehog-facts.md](hedgehog-facts.md#sources), which holds the facts themselves.
+
+| Topic | In the game | In nature |
+| --- | --- | --- |
+| Hibernation weight | 500 g for young born this year, 800 g for adults | 500–600 g fits the young; healthy adults should weigh well over 1 kg |
+| Weight | New hedgehogs 380–620 g, at most 1,500 g; most adults 750–1,400 g in November, young rarely over 650 g | Fits. New ones are like one-year-olds and thin animals in spring; a well-fed adult weighs 900–1,500 g |
+| Weight over the year | Residents are heaviest in September | Heaviest just before hibernation: in autumn they eat much more, which the game leaves out |
+| New hedgehogs in autumn | From September on, all of them were born this year | Fits light ones: late-born young are short of time before winter [2]. In nature adults turn up too |
+| Winter | Costs a quarter of the weight | About 14–40 % |
+| Waking up in winter | A fright on New Year's Eve costs nothing extra: the winter is only a show | Waking up costs reserves; we found [no study](hedgehog-facts.md#evidence-for-disputed-claims) on fireworks, so the game says that they "can" wake hedgehogs |
+| Night temperature | 14 °C in July to 2 °C in November on average, each night up to 4 °C warmer or colder | Fits the average minimums in Lower Bavaria ([Fürstenzell](https://en.wikipedia.org/wiki/F%C3%BCrstenzell)); real nights vary more |
+| Litters | June to September, about 70 % of the young from August on; 2–4 young | Months fit Germany, where it is about 80 %; 4–5 young on average |
+| Place of birth | Only in a hedgehog house | Any good, undisturbed nest |
+| Hoglets leave | At 450 g | At 6 weeks, about 300 g |
+| Mother and young | She nurses them up to 300 g. They forage with her from their first night up to 350 g, which takes about 3 game nights, then alone. A litter appears at 120–160 g; the weeks before are left out. If the mother is rescued, they are all fetched too | She nurses them for about 6 weeks, up to about 300 g, and takes them foraging for the last 10 days or so. After that they manage alone |
+| Father | Not modelled | Right: he takes no part |
+| Prey | Worms, beetles, caterpillars, slugs, woodlice, earwigs | Mostly fits. Woodlice are rarely eaten; millipedes are common prey and missing. Slugs are eaten by most, amount uncertain |
+| Fence hole | 13 cm | Fits |
+| Pond | Only safe with a ramp. A hedgehog that falls in is always rescued | Only safe with a way out; without one it drowns |
+| Light well, cellar stairs | A trap for those that walk past, until a grille or bricks make them safe | Fits: a hedgehog can't leave them by itself [5] |
+| Robotic mower | Runs at night until it has a timer. Hurts about four in five hedgehogs that it touches, never small hoglets, and all recover | It has to touch a hedgehog to react, and none of the tested models noticed young under 200 g [19]. Sparing these is a cozy exception; the four in five is tuning, not a measured figure |
+| Slug pellets | Kill all insects around them, but harm no hedgehog | They kill prey; the evidence for poisoning is weak [30]. How fast the insects die in the game is tuning |
+| Illness, other dangers | None | Major causes of death |

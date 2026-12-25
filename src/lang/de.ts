@@ -102,6 +102,8 @@ export const de: Messages = {
     startNight: '🌙 Nacht beginnen',
     nightHeading: '🌙 Nacht',
     skip: '⏩ Bis zum Morgen vorspulen',
+    winterHeading: '❄️ Winter',
+    skipWinter: '⏩ Zum Frühling springen',
     yourHedgehogs: 'Deine Igel',
     goodMorning: 'Guten Morgen! ☀️',
     yourGardens: 'Deine Gärten',
@@ -267,8 +269,37 @@ export const de: Messages = {
     wintering: (p) => `Noch zu leicht, aber den Winter über sicher in der Igelstation und im Frühling zurück: ${p.names}.`,
     rescued: (p) => `Zu leicht für den Winter, in eine Igelstation gebracht: ${p.names}.`,
     asleep: (p) => `Bis zum Frühling im Winterschlaf in deinem Garten: ${p.names}.`,
-    winterPicture: 'Dein Garten im Schnee',
-    newYear: (p) => `Der Frühling kommt: Willkommen im Jahr ${p.year}!`,
+  },
+
+  winter: {
+    enter: '❄️ In den Winter',
+    months: { december: 'Dezember', newYearsEve: 'Silvester', january: 'Januar', march: 'März' },
+    notes: {
+      sleep: 'Igel schlafen jetzt tief. Ihr Herz schlägt nur noch wenige Male pro Minute.',
+      weak: 'Ein magerer Igel torkelt am hellen Tag umher. Er braucht Hilfe.',
+      stirs: 'Kurz wach, einmal umgeschaut, weitergeschlafen. Das ist ganz normal.',
+      fireworks: 'Prost Neujahr! Das Knallen kann Igel aus dem Schlaf reißen.',
+      calm: 'Wieder Ruhe. So ein Schreck kostet Fett, das bis zum Frühling reichen muss.',
+      newYear: 'Ein neues Jahr, und noch jemand, der die Drohne braucht.',
+      thaw: 'Der Schnee schmilzt. Bald kommen die Schläfer heraus, dünn und hungrig.',
+    },
+    stranger: 'Ein fremder Igel',
+    states: {
+      stagger: 'Zu dünn und am Tag unterwegs', stir: 'Schaut sich kurz um', scared: 'Vom Knallen erschreckt',
+      home: 'Auf dem Weg zurück ins Bett', weak: 'Kann nicht mehr. Die Drohne kommt', airlift: 'Auf dem Weg in die Igelstation',
+    },
+    asleep: (p) => `${p.names}: im Tiefschlaf. Bitte nicht stören.`,
+    tiles: {
+      leaves: 'Bleibt am besten bis zum Frühling liegen: Darunter schläft vielleicht jemand.',
+      shrub: 'Trockenes Laub unter einem Strauch gibt ein gutes Winternest.',
+      house: 'Trocken und dick mit Laub gepolstert.',
+      logs: 'Hier überwintern Käfer und Asseln.',
+      flowers: 'In den alten Stängeln überwintern Insekten.',
+      pond: 'Kalt und still.',
+    },
+    spring: '🌱 Der Frühling kommt',
+    awake: (p) => `In deinem Garten aufgewacht, dünn und hungrig: ${p.names}.`,
+    newYear: (p) => `Willkommen im Jahr ${p.year}!`,
   },
 
   hogNames: [
