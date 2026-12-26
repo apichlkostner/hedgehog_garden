@@ -1,0 +1,30 @@
+---
+name: balance
+description: Change or check the game's balance, such as weights, insects, weather, litters, accidents or coins, and run seeded seasons as an experiment. Use for any change to a tuning constant or a simulation rule.
+---
+
+# Balance
+
+The constants are at the top of `night.ts`, `game.ts` and `hedgehog.ts`, those of the items in `garden.ts` (`ITEMS`), the coins in `endNight()`.
+
+Run `npm run sim -- <seeds>` before and after the change. It plays six gardens per seed and is slow on a Raspberry Pi: 20 seeds
+take over two minutes. For many seeds, write a script that plays only the gardens in question, and run a few at the same time.
+
+## What should come out
+
+| Figure | Target |
+| --- | --- |
+| Bare and stocked garden | Habitat clearly matters |
+| Insects in the stocked garden, from June on | Settle at 50–75 % of capacity |
+| This year's young in the stocked garden | About 85 % reach 500 g, hardly any 700 g. Only about 3 are born per season: use many seeds |
+| Accidents per season with all dangers open | About 13 in a new garden, about 46 in the stocked one, most by the mower. High on purpose, so that making a place safe pays off |
+| Siblings in the stocked garden | Together about 98 % of the time, overlapping at most about 3 % |
+
+`tests/season.test.ts` guards the first two. If a change shifts the numbers on purpose, update the expected values there and the
+figures in `docs/` that depend on them (*Compared with nature* in `design-decisions.md`).
+
+## Experiments
+
+Import `runSeason()` from `scripts/season.ts` and `stockGarden()` and `makeSafe()` from `src/demo.ts` in a script outside the project, and run it with
+`npx tsx`. `runSeason()` calls `onNight` after each night and `onStep` after each update: use these instead of patching `Night`.
+`npm run sim:csv` writes the seasons of five of the six gardens as CSV files (all but the bare one with dangers).

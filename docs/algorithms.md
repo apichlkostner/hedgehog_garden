@@ -5,10 +5,10 @@ insects come from, how many hedgehogs visit, how a hedgehog decides what to do, 
 happens to the records in the morning. For where these parts sit in the code, see
 [architecture.md](architecture.md).
 
-Balance values (rates, thresholds, weights) are named here by their constant or function
-rather than given as numbers, so this document stays correct when the balance changes. The
-simulation constants are at the top of `night.ts`; the morning rules are in `endNight()` in
-`game.ts`, and the capacity of habitat (`INSECTS_PER_UNIT`) is in `garden.ts`.
+Most balance values are named here by their constant or function rather than given as numbers,
+so this document stays correct when the balance changes. The constants are at the top of
+`night.ts`, `game.ts` and `hedgehog.ts`, those of the items in `garden.ts` (`ITEMS` and below it),
+and the coins in `endNight()` in `game.ts`.
 
 ## Pathfinding
 

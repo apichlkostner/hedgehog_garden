@@ -1,5 +1,5 @@
 // Language selection and access to the current dictionary.
-// Only UI code (main.ts, render.ts) uses this: the simulation and game logic stay language-free.
+// Only UI code uses this: the simulation and game logic stay language-free.
 import { de } from './lang/de';
 import { en, type Messages } from './lang/en';
 import type { Msg } from './messages';

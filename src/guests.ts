@@ -1,5 +1,6 @@
 // Animals that pass through the garden: they come over the fence or fly in, walk about, rest and leave
 // again, each at its own times of the day. They have no effect on hedgehogs, food or insects, and are never saved.
+// An animal that hedgehogs react to, or that eats their food, belongs in night.ts.
 // Unlike in night.ts, the garden may change around them at any time, so nothing about it is kept.
 import { findTiles, isCorner, tileAt, walkCost, walkable } from './garden';
 import { findPath, turnToward } from './pathfinding';

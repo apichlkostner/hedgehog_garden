@@ -64,7 +64,7 @@ const COVER: TileType[] = ['shrub', 'leaves'];
 
 export interface Sleeper { name: string; nest: string }
 
-/** Shaped like an Actor where it is drawn, but its record is made up and not in GameState. */
+/** Shaped like an Actor where it is drawn, but its record is made up: newHedgehog() would change GameState. */
 export interface WinterHog {
   /** `name` is empty for a stranger. */
   rec: { id: number; name: string; weight: number; hoglet: boolean };

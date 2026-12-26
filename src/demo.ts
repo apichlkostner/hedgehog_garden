@@ -1,5 +1,6 @@
 // Demo mode for graphics checks (?demo, development only), and the seeded randomness and
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
+// These run in Node, so import.meta.env stays in main.ts.
 import { NIGHTS_PER_MONTH, SEASON_NIGHTS, WEATHERS, averageTemperature, newGame, preyActivity } from './game';
 import { ITEMS, canFix, canPlace, clearPellets, findTiles, fix, holes, placeItem, removeItem } from './garden';
 import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from './guests';
