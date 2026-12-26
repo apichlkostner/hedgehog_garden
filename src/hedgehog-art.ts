@@ -8,6 +8,8 @@ import { type Ctx, blob, hair, mix, rng, shade } from './draw';
 export const HOG_SPRITE = 34;
 /** Leg positions from one end of a step to the other; the middle one is standing still. */
 const POSES = 5;
+/** Pictures from the usual look to the spines over the face, and as many again to the ball. */
+const CURL_STEPS = 10;
 /** Sprites are drawn larger than shown, so they stay smooth when rotated. */
 const OVERSAMPLE = 2;
 /** Fixed, so the spines stay in place from one pose to the next. */
@@ -18,18 +20,19 @@ const cache = new Map<string, HTMLCanvasElement>();
 let cacheScale = 0;
 
 /**
- * The hedgehog's picture for a moment of its walk. `step` runs from -1 to 1 (0 = standing),
- * or is 'ball' for one that has rolled up.
- * `hooded` is one that has pulled its spines over its face, as in a quarrel.
+ * The hedgehog's picture for a moment of its walk. `step` runs from -1 to 1 (0 = standing).
+ * `curl` runs from 0 (as usual) over 1 (spines pulled over the face, as in a quarrel) to 2 (rolled up).
  * `pxScale` is the number of screen pixels per garden pixel; a new value clears the cache.
  */
-export function hedgehogSprite(hoglet: boolean, step: number | 'ball', pxScale: number, hooded = false): HTMLCanvasElement {
+export function hedgehogSprite(hoglet: boolean, step: number, curl: number, pxScale: number): HTMLCanvasElement {
   if (pxScale !== cacheScale) {
     cache.clear();
     cacheScale = pxScale;
   }
-  const pose = step === 'ball' ? step : Math.round(((step + 1) / 2) * (POSES - 1));
-  const id = `${hoglet},${pose},${hooded}`;
+  const curled = Math.round(curl * CURL_STEPS) / CURL_STEPS;
+  // The feet of one that rolls up are out of sight.
+  const pose = Math.round((((curled > 1 ? 0 : step) + 1) / 2) * (POSES - 1));
+  const id = `${hoglet},${pose},${curled}`;
   let sprite = cache.get(id);
   if (!sprite) {
     sprite = document.createElement('canvas');
@@ -37,8 +40,17 @@ export function hedgehogSprite(hoglet: boolean, step: number | 'ball', pxScale: 
     const ctx = sprite.getContext('2d')!;
     const k = sprite.width / HOG_SPRITE;
     ctx.setTransform(k, 0, 0, k, sprite.width / 2, sprite.height / 2);
-    if (pose === 'ball') paintBall(ctx, hoglet);
-    else paintHedgehog(ctx, hoglet, (pose / (POSES - 1)) * 2 - 1, hooded);
+    const ball = Math.max(0, curled - 1);
+    if (ball < 1) {
+      ctx.save();
+      ctx.scale(1 - ball * 0.3, 1 + ball * 0.05); // it gets shorter and rounder
+      paintHedgehog(ctx, hoglet, (pose / (POSES - 1)) * 2 - 1, Math.min(1, curled), ball);
+      ctx.restore();
+    }
+    if (ball) {
+      ctx.globalAlpha = ball;
+      paintBall(ctx, hoglet);
+    }
     cache.set(id, sprite);
   }
   return sprite;
@@ -46,27 +58,30 @@ export function hedgehogSprite(hoglet: boolean, step: number | 'ball', pxScale: 
 
 // ---------------------------------------------------------------- hedgehog
 
-/** Bottom to top: what is painted later lies above. */
-function paintHedgehog(ctx: Ctx, hoglet: boolean, step: number, hooded: boolean): void {
+/** Bottom to top: what is painted later lies above. `hood` and `ball`, 0 to 1: how far it is on the way there. */
+function paintHedgehog(ctx: Ctx, hoglet: boolean, step: number, hood: number, ball: number): void {
   const r = rng(SEED);
   // The head is larger than in nature, for hoglets even more: at game size the face would get lost.
   const head = hoglet ? 1.4 : 1.18;
   ctx.lineCap = 'round';
-  paintFeet(ctx, step);
+  if (!ball) paintFeet(ctx, step);
   paintFurFringe(ctx, r);
   ctx.save();
-  ctx.translate(hooded ? 3.2 : 4.6, 0); // drawn in under the hood
+  ctx.translate(4.6 - 1.4 * hood - 5 * ball, 0); // drawn in under the hood
   ctx.scale(head, head);
   ctx.rotate(step * 0.05);
   paintHead(ctx, r);
   ctx.restore();
   paintSpines(ctx, r, hoglet);
-  if (hooded) paintHood(ctx, r);
-  else paintForehead(ctx, r, head);
+  if (hood < 1) paintForehead(ctx, r, head);
+  if (hood) paintHood(ctx, hood);
 }
 
-/** The spines of the forehead, pulled forward over the eyes: only the snout still shows. */
-function paintHood(ctx: Ctx, r: () => number): void {
+/** The spines of the forehead, pulled forward over the eyes: only the snout still shows. It slides there from the back. */
+function paintHood(ctx: Ctx, hood: number): void {
+  const r = rng(SEED); // its own, so that the spines are the same in every picture
+  ctx.save();
+  ctx.translate(-4.5 * (1 - hood), 0);
   blob(ctx, 4.2, 0, 4.2, 5, '#38281d');
   const roots = Array.from({ length: 85 }, () => ({ x: -1.2 + r() * 8.3, v: r() * 2 - 1 }));
   // The foremost first, so that the others lie on them.
@@ -75,6 +90,7 @@ function paintHood(ctx: Ctx, r: () => number): void {
     const y = v * (5.6 - Math.max(0, x - 3) * 0.55);
     paintSpine(ctx, x, y, v * 0.75 + (r() - 0.5) * 0.5, 2.6 + r() * 0.8, 1.15 - v * v * 0.35 + (r() - 0.5) * 0.2);
   }
+  ctx.restore();
 }
 
 /** Rolled up: nothing but spines, standing out in all directions. */

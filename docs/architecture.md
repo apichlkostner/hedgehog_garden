@@ -50,7 +50,7 @@ flowchart TD
 | `about-window.ts` | The window *Contact & privacy*. Its text is `about` in the dictionaries; like the gardens' window, it pauses a running night |
 | `contact.ts` | Name and email of the person responsible, and the link to GitHub's privacy statement |
 | `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
-| `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and rolled up, and kept in offscreen canvases |
+| `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and step of rolling up, and kept in offscreen canvases |
 | `cat-art.ts`, `blackbird-art.ts` | `drawCat()`, `drawBlackbird()`: pictures per coat and pose. The head of an animal at rest is a separate picture, so that it can turn |
 | `guest-art.ts` | What they share: `stamp()` keeps the pictures and a darker one for the night, `lookAngle()` lets a resting animal look around |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |

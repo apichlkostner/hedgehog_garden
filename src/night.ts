@@ -73,6 +73,7 @@ const OWN_PREY = 1.5;            // tiles around a hedgehog in which others leav
 const QUARREL_CHANCE = 0.55;
 const UNCURL_TIME = 2.5;         // seconds until the loser dares to uncurl
 const MEAL_TIME = 9;             // seconds per portion: long enough that others come along
+const CURL_TIME = 0.55;          // seconds to pull the spines over the face, and as long again to roll up. Slower than in nature, so that one can see it
 const SHUN_FEEDER = 30;          // seconds for which the loser keeps away from that feeder
 
 /** How far a hoglet of this weight strays from its mother, in tiles. */
@@ -144,6 +145,8 @@ export interface Actor {
   drinkAt: WaterSpot | null;
   facing: number;
   moving: boolean;
+  /** From 0 (as usual) over 1 (spines pulled over the face) to 2 (a ball). Only for the picture. */
+  curl: number;
   appeared: boolean;
   goingHome: boolean;
   /** It leaves through a hole before dawn, also if it has a nest here: to forage elsewhere, or to look for water. */
@@ -362,7 +365,7 @@ export class Night {
       thirst: 0.2 + Math.random() * 0.3,
       ate: 0, bowls: 0, drank: false,
       insect: null, feeder: null, drinkAt: null,
-      facing: Math.random() * Math.PI * 2, moving: false,
+      facing: Math.random() * Math.PI * 2, moving: false, curl: 0,
       appeared: false, goingHome: false, leavesGarden: false, leftThirsty: false,
       elsewhere: 0, leftAt: Infinity, settling: false, shunned: null, claimNest: null, newResident: false,
       rescued: null, mother: null, young: [],
@@ -377,6 +380,7 @@ export class Night {
     this.spawnInsects(dt);
     for (const a of this.actors) this.updateActor(a, dt);
     for (const q of this.fights) this.updateQuarrel(q, dt);
+    for (const a of this.actors) this.updateCurl(a, dt);
     this.keepDistance();
     for (const a of this.actors) this.makeRoom(a, dt);
     for (const m of this.mowers) this.updateMower(m, dt);
@@ -387,6 +391,12 @@ export class Night {
       return !i.dead && (i.claimed !== null || i.age < i.life);
     });
     if (this.t >= this.duration) this.finish();
+  }
+
+  private updateCurl(a: Actor, dt: number): void {
+    const goal = a.state === 'rolledUp' || a.state === 'curledUp' ? 2 : a.state === 'quarrel' ? 1 : 0;
+    const step = dt / CURL_TIME;
+    a.curl += Math.max(-step, Math.min(step, goal - a.curl));
   }
 
   private sumSurfacing(): number {

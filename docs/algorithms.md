@@ -244,6 +244,8 @@ Grown hedgehogs are solitary. Hoglets neither avoid nor are avoided, and a mothe
 - **Quarrels.** One that arrives at a feeder while another eats there starts a quarrel with the probability `QUARREL_CHANCE`; else they eat side
   by side. Small hoglets and families among themselves never quarrel.
 
+`Actor.curl` slides from 0 over 1 (spines over the face) to 2 (a ball) and back within `CURL_TIME` per step, only for the picture.
+
 **A quarrel** (`quarrel.ts`) moves the two itself, until it is over or dawn or a mower interrupts it:
 
 1. They shove each other back and forth, head to head, with their spines pulled over their faces. Every `BOUT_TIME` the other one pushes forward, and they turn a little. The heavier

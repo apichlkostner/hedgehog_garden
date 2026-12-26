@@ -175,6 +175,20 @@ describe('at the feeder', () => {
     expect(b.state).not.toBe('rolledUp');
   });
 
+  it('spines and ball come and go gradually', () => {
+    const { night, a, b } = arrive(0);
+    expect(a.curl).toBeGreaterThan(0);
+    expect(a.curl).toBeLessThan(1);
+    decide(night, 0);
+    expect(a.curl).toBe(1);
+    expect(b.curl).toBeLessThan(1.5);
+    for (let t = 0; t < 1; t += STEP) night.update(STEP);
+    expect(b.curl).toBe(2);
+    seedRandom(1);
+    for (let t = 0; t < 8; t += STEP) night.update(STEP);
+    expect([a.curl, b.curl]).toEqual([0, 0]);
+  });
+
   it('or the loser just goes away', () => {
     const { night, a, b } = arrive(0);
     decide(night, 0.99);
