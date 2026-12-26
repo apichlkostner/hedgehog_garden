@@ -15,7 +15,7 @@ order; the design of each is still to be agreed.
 
 1. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
    earthworms carry worms, insects are safer, and crowded or dirty feeding places spread
-   disease. More insect habitat then means healthier hedgehogs. The largest step.
+   disease (since hedgehogs avoid each other, feeders are where they still meet). More insect habitat then means healthier hedgehogs. The largest step.
    A sick mother who goes to the rescue centre: search for her hoglets as after an accident
    (`searchYoung()` in `night.ts`).
    Idea: a trained search dog finds sick hedgehogs that hide in the garden.
@@ -26,10 +26,8 @@ Undecided. No order, no promise.
 
 ### Simulation
 
-- **Lower the risk at ponds.** `FALL_CHANCE` starts at 25 %, so that the danger is easy to see: about
-  30 falls per season in a stocked garden without a ramp. 4 % gave about 5.
-  It should also shrink a side effect: without a ramp, more hedgehogs are ready for winter (+2.5 in the
-  first year at 25 %, +0.7 at 4 %), probably because the others find more food.
+- **Lower the risk at ponds.** `FALL_CHANCE` is 25 %, so that the danger is easy to see: about 9 falls per season in a
+  stocked garden without a ramp. It was about 30 before hedgehogs stayed for only a part of the night.
 - **Visitors react to insects.** An eaten-out garden attracts fewer hedgehogs, which gives the
   insects a break. A second feedback loop on top of the insect populations; watch for swings.
 - **Hedgehog bodies and minds.** Hunger, thirst and energy instead of weight alone;
@@ -41,8 +39,8 @@ Undecided. No order, no promise.
   hedgehog that wakes up too early, let the light hedgehogs come back from the rescue centre in spring.
 - **Autumn appetite.** Hedgehogs eat much more before winter. In the game residents are heaviest in
   September and lose a little until November.
-- **Encounters.** Males competing at feeders, courtship. Interactions between actors in
-  `night.ts`; the most work for the AI. (Dangers and illness are under *Next*.)
+- **Courtship.** A male circles a female for a long time, and she huffs. The hedgehogs avoid each other and quarrel at the food
+  already (`keepDistance()` in `night.ts`, `quarrel.ts`). Males could also quarrel more often than females, as in nature.
 - **More passing animals.** A squirrel or a hedge sparrow by day, next to the cat and the blackbird in `guests.ts`.
 - **Cats at the feeder.** Seen in real gardens: hedgehogs aren't afraid of cats, rather the other way round.
   Shy and bold cats exist already (`Guest.shy`). Next: a cat eats portions, a shy one only

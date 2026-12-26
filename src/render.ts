@@ -38,7 +38,7 @@ const WINTER_LOOKS: Record<WinterStage, SeasonLook> = {
 };
 
 /** A hedgehog as far as it is drawn: one of the night, or one of the winter. */
-interface Walker extends Pick<Actor, 'x' | 'y' | 'facing' | 'moving' | 'path' | 'timer'> {
+interface Walker extends Pick<Actor, 'x' | 'y' | 'facing' | 'moving' | 'path' | 'timer'>, Partial<Pick<Actor, 'curl'>> {
   rec: Pick<HedgehogRecord, 'id' | 'name' | 'weight' | 'hoglet'>;
   state: Actor['state'] | WinterHog['state'];
   rescued: Actor['rescued'] | WinterHog['rescued'];
@@ -562,7 +562,7 @@ function drawMowers(ctx: Ctx, g: Garden, out: readonly Mower[]): void {
 }
 
 const STATE_ICON: Partial<Record<Walker['state'], string>> = {
-  eat: '🐛', feed: '🍽️', drink: '💧', toNest: '🏠', inPond: '🛟', trapped: '🆘', hurt: '🩹', scared: '❗', weak: '🆘',
+  eat: '🐛', feed: '🍽️', quarrel: '💢', drink: '💧', toNest: '🏠', inPond: '🛟', trapped: '🆘', hurt: '🩹', scared: '❗', weak: '🆘',
 };
 
 /** How deep a hedgehog is in the water or in a pit: 0 on the edge, 1 once it is in the middle of that tile. */
@@ -646,14 +646,15 @@ function drawHedgehog(ctx: Ctx, a: Walker, time: number, selected: boolean, pxSc
   ctx.rotate(a.facing);
   ctx.scale(s, s);
   const step = a.moving ? Math.sin(time * 20 + r.id) : 0;
-  const sniff = a.state === 'sniff' || a.state === 'eat' || a.state === 'feed' ? Math.sin(time * 14) * 0.4 : 0;
+  const curl = a.curl ?? 0, ball = Math.max(0, curl - 1);
+  const sniff = a.state === 'sniff' || a.state === 'avoid' || a.state === 'eat' || a.state === 'feed' ? Math.sin(time * 14) * 0.4 : 0;
 
   if (!a.rescued) {
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ellipse(ctx, 1, 2, 11, 8);
+    ellipse(ctx, 1, 2 - ball * 0.5, 11 - ball * 1.5, 8 + ball * 1.5);
   }
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(hedgehogSprite(r.hoglet, step, pxScale), sniff - HOG_SPRITE / 2, -HOG_SPRITE / 2, HOG_SPRITE, HOG_SPRITE);
+  ctx.drawImage(hedgehogSprite(r.hoglet, step, curl, pxScale), sniff - HOG_SPRITE / 2, -HOG_SPRITE / 2, HOG_SPRITE, HOG_SPRITE);
   ctx.restore();
 
   const icon = STATE_ICON[a.state];

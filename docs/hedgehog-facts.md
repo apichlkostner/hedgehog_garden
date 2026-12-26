@@ -32,6 +32,14 @@ temperature [47].
 
 - **Nocturnal and solitary.** They sleep by day in leaf nests or under piles of brushwood, mostly
   shaded by vegetation [1].
+- **They avoid each other.** They seem to meet rarely, and defend no territory [28] [55]. An observer saw them come within a few metres, stop,
+  sniff the air and turn away [55]. On a golf course only 17 of 2,568 observed interactions were encounters that had nothing to do with
+  mating, four of them fights between males [55].
+- **At feeding places they quarrel.** In videos from British gardens, 55 % of the interactions between hedgehogs there were
+  aggressive or submissive. They often barge and roll the other one out of the way, usually without injury [56]. Small wounds on flanks and face are
+  common, though, and probably come mostly from fights [57].
+- **Males fight more than females.** Females usually ignore each other, or snort and now and then barge [57]. There is
+  no firm pecking order: it seems to depend more on the temper of each animal [57].
 - **They roam.** On a golf course near London males used about 32 ha and females 10 ha, and walked
   about 1.7 km and 1 km per night [7]. Averages elsewhere: 22 and 12 ha in rural England, 56 and
   16.5 ha in Ireland, 82 and 30 ha in Finland [28]. One garden is only a small part of a home
@@ -128,6 +136,7 @@ Hedgehogs mainly eat ground-living invertebrates.
 | **Fresh water** in a shallow dish [18] | **Mealworms, peanuts, sunflower hearts**: much phosphorus and little calcium. Carers link them to weak, breaking bones [16] |
 | | Bread, other nuts, fruit, vegetables, anything seasoned [15] |
 
+Offer the food in several places and at changing times, so that fewer hedgehogs gather [56]; many small bowls far apart may help too [57].
 Remove leftovers every day and wash the dishes, since feeding places spread disease [15]. Stop if
 rats come [5]. Experts disagree on feeding all year: some advise it because insects are declining,
 others only for underweight animals or in spring and autumn. Both sides say that natural habitat
@@ -333,3 +342,6 @@ study in [44]; the summary page only for [21].
 52. epd / Sonntagsblatt, 5 August 2022: [Hedgehogs no longer find enough food](https://www.sonntagsblatt.de/artikel/epd/hitze-und-trockenheit-igel-finden-nicht-mehr-genug-nahrung)
 53. [Temperature and pitfall catches](https://pmc.ncbi.nlm.nih.gov/articles/PMC3607414/) (read only as a search extract)
 54. SRF, 16 July 2026: [Drought and wild animals](https://www.srf.ch/news/schweiz/durstige-wildtiere-wie-die-trockenheit-igel-vogel-co-zusetzt) (interview with the Igelzentrum Zürich)
+55. Wildlife Online: [Behaviour, introduction](https://www.wildlifeonline.me.uk/animals/article/european-hedgehog-behaviour-introduction) (quotes the observations of Reeve; read on 26 December 2026)
+56. Hedgehog Street, 2023: [Fighting over food](https://www.hedgehogstreet.org/research-fighting-over-food/) (summary of a study by Nottingham Trent University, Scott et al.; we did not read the study itself)
+57. Wildlife Online: [Aggression and fighting](https://www.wildlifeonline.me.uk/animals/article/european-hedgehog-behaviour-aggression-fighting)

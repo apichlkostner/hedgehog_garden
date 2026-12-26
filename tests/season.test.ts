@@ -73,7 +73,7 @@ describe('the log of each night', () => {
 });
 
 // Balance guard: these fail if a change makes habitat stop mattering.
-// Bare gardens end with about 2 hedgehogs ready to hibernate, stocked ones with about 13.
+// Bare gardens end with about 2 hedgehogs ready to hibernate, stocked ones with about 17.
 describe('habitat matters', () => {
   it('brings many more visits', () => {
     expect(sum(stocked, (r) => r.visits)).toBeGreaterThan(2 * sum(bare, (r) => r.visits));
@@ -97,7 +97,7 @@ describe('a pond without a ramp', () => {
 });
 
 // Feedback guard: hunting must leave a mark on the insects, but never empty the garden.
-// From June on, a stocked garden's habitat is about 65 % full, a bare one's over 90 %.
+// From June on, a stocked garden's habitat is about 62 % full, a bare one's over 90 %.
 describe('insect populations settle', () => {
   const settled = (rs: SeasonResult[]) => rs.flatMap((r) => r.insectFill.slice(SETTLED_NIGHT));
   const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;

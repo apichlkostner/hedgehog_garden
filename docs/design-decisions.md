@@ -209,9 +209,8 @@ manage alone, but leaving one behind felt like losing it, so the family stays to
 
 **Cost.** The UI needs a few helpers, because a ramp's price and placement rule are not in `ITEMS`. A
 player without coins loses little. For the hedgehogs a rescue is mild: they keep their weight, and the
-centre feeds those that winter there. It is the coins that suffer, about half of a season's income in the
-stocked garden. The number ready for winter even rises without a ramp, probably
-because the rescued ones leave more food to the others.
+centre feeds those that winter there. It is the coins that suffer, about a fifth of a season's income in the
+stocked garden.
 
 ## 15. Weight: a loss that grows with weight, instead of a cap
 
@@ -298,6 +297,24 @@ of some grams would hide.
 **Cost.** Leaving early costs coins, but in a garden with good habitat hardly any weight: those that leave have mostly eaten by then, and those that
 stay lose time at the water. There is no soil moisture either, so the first dry night is as dry as the last.
 
+## 21. Many visitors, but few at a time
+
+**Decision.** Each hedgehog stays for a part of the night, residents too, and finds some food elsewhere for the rest. Grown ones
+avoid each other. They quarrel mostly at feeders, now and then also elsewhere, and nobody is hurt.
+
+**Why.** About eleven were out at once in a stocked garden, and passed within a tile of each other about 36 times a night. Real hedgehogs are
+solitary. Fewer visitors would be simpler, but it is fun to know many. The time elsewhere is only a number per night,
+since nothing outside the garden is simulated. A quarrel shows the drawback of feeding, without a rule that
+forbids it: natural food is spread over the garden, a bowl draws everyone to one place. The morning report therefore recommends
+feeders far apart and, above all, natural food. In the game only the feeders lower the number of quarrels at the bowl; habitat makes the hedgehogs
+heavier. Illness can build on the quarrels.
+
+**Cost.** Several values had to follow: insects breed half as fast, since less is hunted; thirst rises faster on dry nights, or nobody would notice
+them; a meal takes longer, or two would hardly ever meet there. Hedgehogs also have fewer accidents, because they are
+here for a shorter time. With less time in the garden, food from elsewhere counts for more: if the player builds nothing, about three
+first seasons in ten end with no hedgehog ready for winter, or two in ten once the dangers are fixed. Before it was about one in ten. That is
+accepted: building should matter.
+
 ---
 
 ## Known limitations
@@ -334,6 +351,8 @@ point to the sources in [hedgehog-facts.md](hedgehog-facts.md#sources), which ho
 | Place of birth | Only in a hedgehog house | Any good, undisturbed nest |
 | Hoglets leave | At 450 g | At 6 weeks, about 300 g |
 | Mother and young | She nurses them up to 300 g. They forage with her from their first night up to 350 g, which takes about 3 game nights, then alone. A litter appears at 120–160 g; the weeks before are left out. If the mother is rescued, they are all fetched too | She nurses them for about 6 weeks, up to about 300 g, and takes them foraging for the last 10 days or so. After that they manage alone |
+| Living alone | Grown ones avoid each other, and each stays for a part of the night. About 4 are out at once in a stocked garden | They avoid each other too [55]. We found no figures on how many visit a garden, and how long they stay |
+| Quarrels | In 55 % of the meetings at a feeder, and about every second night somewhere else in a stocked garden, whatever the sex. The heavier one wins more often. They pull up their spines and roll up more slowly than in nature, so that one can see it | 55 % fits a study of videos from feeding places [56]. Males are the aggressive ones [57]. That weight helps is an assumption |
 | Father | Not modelled | Right: he takes no part |
 | Prey | Worms, beetles, caterpillars, slugs, woodlice, earwigs | Mostly fits. Woodlice are rarely eaten; millipedes are common prey and missing. Slugs are eaten by most, amount uncertain |
 | Fence hole | 13 cm | Fits |

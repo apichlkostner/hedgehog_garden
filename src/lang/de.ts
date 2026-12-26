@@ -73,6 +73,9 @@ const log: LogTexts = {
   wakesUp: (p) => `🌙 ${p.name} wacht ${inThe(p.item)} auf.`,
   thirstyLeft: (p) => `💧 ${p.name} findet hier nichts zu trinken und sucht anderswo nach Wasser.`,
   thirstyHome: (p) => `💧 ${p.name} findet hier nichts zu trinken und geht früher nach Hause.`,
+  quarrel: (p) => `💢 ${p.winner} und ${p.loser} streiten sich ums Futter. ${p.loser} gibt nach.`,
+  quarrelMet: (p) => `💢 ${p.winner} und ${p.loser} begegnen sich und streiten. ${p.loser} gibt nach.`,
+  quarrels: (p) => `💢 ${p.count} Streitereien an den Futterstellen. Igel fressen lieber allein. Damit sie sich seltener treffen, helfen mehrere Futterstellen mit viel Abstand und vor allem viel natürliche Nahrung: Insekten leben in Totholz, Laub, Kompost, Wildblumen und unter Sträuchern.`,
   movedIn: (p) => `🏡 ${p.name} ist in ${yourAcc(p.item)} eingezogen!`,
   grownUp: (p) => `🎓 ${p.name} ist erwachsen (${p.weight} g) und hat das Nest verlassen.`,
   litter: (p) => `🍼 ${p.mother} hat ${p.names.length} Igelbabys bekommen: ${list(p.names)}!`,
@@ -129,7 +132,7 @@ export const de: Messages = {
   states: {
     waiting: 'noch nicht da', idle: 'schaut sich um', wander: 'erkundet', sniff: 'schnuppert',
     toInsect: 'jagt einen Happen', eat: 'frisst', toFood: 'läuft zur Futterstelle', feed: 'an der Futterstelle',
-    toWater: 'geht trinken', drink: 'trinkt', follow: 'folgt der Mutter', toNest: 'geht schlafen', toHole: 'macht sich auf den Weg',
+    toWater: 'geht trinken', drink: 'trinkt', avoid: 'geht aus dem Weg', quarrel: 'streitet sich', rolledUp: 'hat sich eingerollt', follow: 'folgt der Mutter', toNest: 'geht schlafen', toHole: 'macht sich auf den Weg',
     sleeping: 'schläft', gone: 'hat den Garten verlassen',
     inPond: 'im Teich, wartet auf die Drohne', trapped: 'gefangen, wartet auf die Drohne', hurt: 'verletzt, wartet auf die Drohne',
     airlift: 'fliegt zur Igelstation', curledUp: 'eingerollt, wartet',

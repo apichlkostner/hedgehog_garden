@@ -91,12 +91,13 @@ hedgehog gets there.
 
 `setupActors()` in the `Night` constructor decides who appears.
 
-**Residents** (records with a nest) always come. Before that, any record whose nest tile no
-longer exists loses its nest. Residents wake up in their nest early in the night. A hoglet that follows
+**Residents** (records with a nest) always come out. Before that, any record whose nest tile no
+longer exists loses its nest. Families wake up early in the night, the other residents one after
+another in its first half (`RESIDENT_WAKES`). A hoglet that follows
 its mother comes out within `FAMILY_DELAY` after her; see [Family walks](#family-walks).
 
-**Visitors** enter through a random fence hole at a random time in the first part of the
-night. With no fence hole there are no visitors at all. Their number depends on the
+**Visitors** enter through a random fence hole, at times spread over the first two thirds of the night (`VISITOR_ARRIVES`).
+`takeTurns()` gives everyone a slot of their own, so that few are out at once. With no fence hole there are no visitors at all. Their number depends on the
 garden's **attractiveness** (`attractiveness()` in `garden.ts`):
 
 ```
@@ -117,6 +118,13 @@ so more fence holes allow more visitors, up to a fixed maximum.
 The places are filled first by known hedgehogs without a nest (in random order, each with a
 fixed chance of coming), then by new hedgehogs while the garden knows fewer than
 `MAX_KNOWN`. From September on (`YOUNG_NEWCOMERS_FROM`), new ones count as born this year.
+
+**How long they stay.** One garden is only a part of a hedgehog's home range. At `leaveAt` it moves on (`moveOn()`): it leaves through a
+hole and is gone for the night. A resident does so too, and keeps its nest. Until dawn stay
+
+- hoglets, and a mother with young in the garden,
+- a visitor that may move into a nest, as long as there are free ones for all who wait for one (`settling`),
+- everyone, if there is no way to a hole.
 
 ## Hedgehog AI
 
@@ -160,7 +168,7 @@ smells nothing nearby. This keeps natural habitat more important than a bowl.
 open garden the difference is rarely visible.
 
 **Without water.** Thirst reaches its limit before dawn only on a dry night. A hedgehog that then finds no water in the garden leaves
-through a hole (`leaveThirsty()`, `Actor.seeksWater`) and is gone for the night, also a resident, which keeps its nest. If
+through a hole (`leaveThirsty()`, `Actor.leavesGarden`) and is gone for the night, also a resident, which keeps its nest. If
 there is no way out, it goes to bed early, and so does a mother who has her young with her. Small hoglets never leave on their own.
 
 **Wandering** samples a few random tiles within a square around the hedgehog and scores
@@ -205,16 +213,53 @@ stateDiagram-v2
     drink --> idle: timer
     sniff --> idle: timer
 
+    wander --> avoid: met another hedgehog
+    toInsect --> avoid: met another hedgehog
+    avoid --> wander: another way
+    toFood --> quarrel: someone eats there, bad luck
+    quarrel --> toFood: won
+    quarrel --> avoid: lost
+    quarrel --> rolledUp: lost
+    rolledUp --> idle: timer
+
     idle --> toNest: dawn, has or claims a nest
-    idle --> toHole: dawn, visitor
+    idle --> toHole: dawn, visitor, or time to move on
     toNest --> sleeping: arrived
     toHole --> gone: arrived
     sleeping --> [*]
     gone --> [*]
 ```
 
-The mower and the pits can end any state in which a hedgehog is out, or walks, not just `wander`. Dawn can interrupt any
+The mower and the pits can end any state in which a hedgehog is out, or walks, not just `wander`. When its time is up, a hedgehog moves on before it decides anything else, also in the middle of a
+walk, but not while it eats, drinks, rests or quarrels. Dawn can interrupt any
 state except those after an accident, not just `idle`; the diagram shows it once to stay readable.
+
+### Keeping apart from others
+
+Grown hedgehogs are solitary. Hoglets neither avoid nor are avoided, and a mother with her young out doesn't give way: others do.
+
+- **Goals.** `pickWander()` scores spots within `SHUN_REACH` of another one lower (`SHUN`), and `huntInsect()` leaves it the insects within
+  `OWN_PREY`.
+- **Meetings.** `keepDistance()` looks at every pair. When two come within `NOTICE`, one that has no pressing goal stops, sniffs towards the
+  other and walks off roughly the opposite way (`turnAway()`, state `avoid`). One meeting counts once, until they are `NOTICE_AGAIN` apart.
+- **Quarrels elsewhere.** Instead, two that meet go for each other with the probability `MEETING_QUARREL_CHANCE`, if neither is busy with
+  something more important and nothing is in the way between them. Afterwards the winner goes on.
+- **Seats.** Close to a bowl, `chooseSeat()` picks a place beside it, as near as possible but away from those that eat there already. So they
+  don't stand on each other.
+- **Quarrels at a feeder.** One that arrives at a feeder while another eats there starts a quarrel with the probability `QUARREL_CHANCE`; else they eat side
+  by side. They also quarrel over an empty bowl. Small hoglets never quarrel, nor do mother and child or siblings while one of them
+  still lives in the nest.
+
+`Actor.curl` slides from 0 over 1 (spines over the face) to 2 (a ball) and back within `CURL_TIME` per step, only for the picture.
+
+**A quarrel** (`quarrel.ts`) moves the two itself, until it is over or dawn or a mower interrupts it:
+
+1. They go for each other, if they are not that close yet, and shove each other back and forth, head to head, with their spines pulled over their faces. Every `BOUT_TIME` the other one pushes forward, and they turn a little. The heavier
+   one gains more ground.
+2. One wins, with a chance of `weight² / (weight² + other weight²)`: the heavier one more often, but not always.
+3. With the probability `ROLL_UP_CHANCE` the loser rolls up into a ball (`rolledUp`), and the winner pushes it away shove by shove.
+   Otherwise it goes away at once.
+4. The winner returns to the food. If it was eating before, it finishes that meal and takes no new portion. The loser uncurls after `UNCURL_TIME`. It shuns this feeder for `SHUN_FEEDER` seconds, but not others.
 
 ### Family walks
 
@@ -342,8 +387,12 @@ where a night changes weights, visits and coins.
 **Hedgehogs that came.**
 
 ```
-delta = ate × BUG_GRAMS + bowls × MEAL_GRAMS + milk − nightlyLoss(weight, temperature)
+delta = ate × BUG_GRAMS + bowls × MEAL_GRAMS + milk + elsewhere × FOOD_ON_THE_WAY − nightlyLoss(weight, temperature)
 ```
+
+**On the way.** `elsewhere` is the share of the night, up to dawn, that a hedgehog spent outside: before it came and after it moved on. There it
+finds less than one that stays away completely (`FOOD_ELSEWHERE`), so that this garden still decides how heavy it gets. Hoglets, rescued
+hedgehogs and those that left thirsty get nothing.
 
 **Milk.** A hoglet below `WEANED_WEIGHT` gains `MILK_GRAMS` if its mother was there that night. The amount is
 tuned, not measured: a family shares the insects of one small area, so without milk most young stay too
@@ -414,6 +463,8 @@ capacity.
 
 **Near slug pellets** (`poisonedTiles()`, within `PELLET_REACH`) there is no growth. Instead `PELLET_LOSS` of the insects
 die every night, and the winter doesn't refill these tiles.
+
+**Quarrels.** From `MANY_QUARRELS` in one night on, the report recommends feeders far apart and, above all, natural food. Only those at feeders count.
 
 **Season end.** After `SEASON_NIGHTS` nights (end of November), `endSeason()` checks every
 hedgehog against its `hibernationWeight()`: 500 g for those born this year, 800 g for adults.

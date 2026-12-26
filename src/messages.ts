@@ -15,6 +15,12 @@ export interface LogMessages {
   /** Found no water in the garden: away through a fence hole, or home early if there is no hole or it has its young along. */
   thirstyLeft: { name: string };
   thirstyHome: { name: string };
+  /** At a feeder. */
+  quarrel: { winner: string; loser: string };
+  /** Anywhere else. */
+  quarrelMet: { winner: string; loser: string };
+  /** In the morning, after a night with several at the feeders. */
+  quarrels: { count: number };
   movedIn: { name: string; item: TileType };
   grownUp: { name: string; weight: number };
   litter: { mother: string; names: string[] };

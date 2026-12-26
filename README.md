@@ -21,7 +21,7 @@ npm run sim:csv    # such seasons night by night, as CSV files for plotting
 
 - **Day:** pick a tool and click (or drag) on the garden. Fence holes go on the fence.
 - **Night:** hedgehogs arrive through fence holes, follow the smell of insects,
-  drink, use feeders and go home at dawn. Click a hedgehog to follow it; speed up with 2×/4×/8×.
+  drink, use feeders and move on or go home. Click a hedgehog to follow it; speed up with 2×/4×/8×.
 - **Coins** come from visits, well-fed and watered hedgehogs, new residents and hoglets.
 - A new garden comes with **dangers**: a light well and cellar stairs that hedgehogs fall into, and a robotic
   mower that runs over the lawn at night. **Make safe** puts a grille on the well, bricks on the steps and a
@@ -92,9 +92,9 @@ that is the same on every load. Your saved gardens are not touched.
 
 Some accidents to look at. A change of the balance may shift them:
 
-- `?demo&dangers&seed=3&night=0.4771`: the mower's victim and the drone
-- `?demo&dangers&seed=2&night=0.4087`: a hedgehog in the light well
-- `?demo&steep&seed=2&night=0.3658`: a rescue at the pond
+- `?demo&dangers&seed=1&night=0.4660`: the mower's victim and the drone
+- `?demo&dangers&seed=5&night=0.4021`: a hedgehog in the light well
+- `?demo&steep&seed=80&night=0.7208`: a rescue at the pond
 
 ## Debug view
 
