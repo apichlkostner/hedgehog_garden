@@ -304,8 +304,10 @@ avoid each other. They quarrel mostly at feeders, now and then also elsewhere, a
 
 **Why.** About eleven were out at once in a stocked garden, and passed within a tile of each other about 36 times a night. Real hedgehogs are
 solitary. Fewer visitors would be simpler, but it is fun to know many. The time elsewhere is only a number per night,
-since nothing outside the garden is simulated. A quarrel shows the drawback of a single feeding place, without a rule that
-forbids it, and illness can build on it.
+since nothing outside the garden is simulated. A quarrel shows the drawback of feeding, without a rule that
+forbids it: natural food is spread over the garden, a bowl draws everyone to one place. The morning report therefore recommends
+feeders far apart and, above all, natural food. In the game only the feeders lower the number of quarrels at the bowl; habitat makes the hedgehogs
+heavier. Illness can build on the quarrels.
 
 **Cost.** Several values had to follow: insects breed half as fast, since less is hunted; thirst rises faster on dry nights, or nobody would notice
 them; a meal takes longer, or two would hardly ever meet there. Hedgehogs also have fewer accidents, because they are

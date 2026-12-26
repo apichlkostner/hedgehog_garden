@@ -464,7 +464,7 @@ capacity.
 **Near slug pellets** (`poisonedTiles()`, within `PELLET_REACH`) there is no growth. Instead `PELLET_LOSS` of the insects
 die every night, and the winter doesn't refill these tiles.
 
-**Quarrels.** From `MANY_QUARRELS` in one night on, the report suggests spreading the food. Only those at feeders count.
+**Quarrels.** From `MANY_QUARRELS` in one night on, the report recommends feeders far apart and, above all, natural food. Only those at feeders count.
 
 **Season end.** After `SEASON_NIGHTS` nights (end of November), `endSeason()` checks every
 hedgehog against its `hibernationWeight()`: 500 g for those born this year, 800 g for adults.

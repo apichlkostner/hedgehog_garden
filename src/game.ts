@@ -72,7 +72,7 @@ const WINTER_LOSS = 0.25;
 /** For a visit that ended early because there was no water, instead of the 2 to 5 coins of a usual one. */
 const THIRSTY_COINS = 1;
 
-/** From this many quarrels in a night on, the morning report suggests to spread the food. */
+/** From this many quarrels in a night on, the morning report recommends feeders far apart and natural food. */
 const MANY_QUARRELS = 2;
 
 /** What one drone flight costs the player. More than a fix, so that prevention pays. */
