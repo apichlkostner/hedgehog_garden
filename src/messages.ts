@@ -17,7 +17,9 @@ export interface LogMessages {
   thirstyHome: { name: string };
   /** At a feeder. */
   quarrel: { winner: string; loser: string };
-  /** In the morning, after a night with several. */
+  /** Anywhere else. */
+  quarrelMet: { winner: string; loser: string };
+  /** In the morning, after a night with several at the feeders. */
   quarrels: { count: number };
   movedIn: { name: string; item: TileType };
   grownUp: { name: string; weight: number };

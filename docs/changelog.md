@@ -69,6 +69,6 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
 - 2026-12-26: Short instructions for AI agents: `CLAUDE.md` holds only what is easy to miss, two skills cover checking graphics
   and balance, and rules about one place are comments in the code. The list of source files is only in `architecture.md`.
 - 2026-12-26: Solitary hedgehogs: as many visit as before, but each only for a part of the night, residents too, and they find some food
-  in other gardens. About 4 are out at a time instead of 11. Grown ones avoid each other, and quarrel only at a feeder, where the
+  in other gardens. About 4 are out at a time instead of 11. Grown ones mostly avoid each other, but quarrel at the feeders and now and then elsewhere: they shove with their spines up, and the
   loser often rolls up into a ball, is pushed away and stays unhurt; after several quarrels the morning report suggests spreading the food. Insects breed more slowly, since
   less is hunted. `npm run sim` shows how crowded it is.

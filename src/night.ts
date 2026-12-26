@@ -71,9 +71,14 @@ const SHUN_REACH = 5;
 const OWN_PREY = 1.5;            // tiles around a hedgehog in which others leave the insects to it
 /** Chance that one who comes to a feeder where another is eating starts a quarrel, from a study of garden videos. */
 const QUARREL_CHANCE = 0.55;
+/** Chance that two who meet anywhere else quarrel instead of going different ways. Tuned. */
+const MEETING_QUARREL_CHANCE = 0.4;
 const UNCURL_TIME = 2.5;         // seconds until the loser dares to uncurl
 const MEAL_TIME = 9;             // seconds per portion: long enough that others come along
 const CURL_TIME = 0.55;          // seconds to pull the spines over the face, and as long again to roll up. Slower than in nature, so that one can see it
+const SEAT = 0.62;               // tiles from the middle of the bowl to one who eats there: its nose is in the food
+const CHOOSE_SEAT = 1.4;         // tiles from the bowl at which it looks for a free place
+const SEAT_GAP = 1.9;            // radians around the bowl at which two eat without touching
 const SHUN_FEEDER = 30;          // seconds for which the loser keeps away from that feeder
 
 /** How far a hoglet of this weight strays from its mother, in tiles. */
@@ -160,6 +165,10 @@ export interface Actor {
   /** A visitor that stays until dawn, because it may move into a free nest. */
   settling: boolean;
   /** The feeder that the loser of a quarrel avoids until a certain time. */
+  /** On which side of the bowl it eats, as an angle. Null until it is close. */
+  seat: number | null;
+  /** Seconds left of a meal that a quarrel interrupted. */
+  mealLeft: number;
   shunned: { feeder: TileRef; until: number } | null;
   claimNest: string | null;
   newResident: boolean;
@@ -221,6 +230,17 @@ const canGiveWay = (a: Actor): boolean =>
 
 const between = ([least, most]: number[]): number => least + Math.random() * (most - least);
 
+/** Mother and child, or siblings, as long as one of them still lives in the nest. */
+const isFamily = ({ rec: a }: Actor, { rec: b }: Actor): boolean =>
+  (a.hoglet || b.hoglet) && (a.mother === b.id || b.mother === a.id || (a.mother !== null && a.mother === b.mother));
+
+/** Not busy with anything that matters more than a quarrel. */
+const mayQuarrel = (a: Actor): boolean =>
+  ['wander', 'toInsect', 'sniff', 'idle', 'eat'].includes(a.state) && !a.goingHome && !a.young.some(isOut);
+
+/** The same for both orders. */
+const pairKey = (a: Actor, b: Actor): string => [a.rec.id, b.rec.id].sort((p, q) => p - q).join(' ');
+
 /** Whether they share a nest. Not if the player removed it: then they come and go one by one. */
 const sameNest = (a: Actor, b: Actor): boolean => a.rec.nest !== null && a.rec.nest === b.rec.nest;
 
@@ -245,7 +265,7 @@ export class Night {
   readonly mowers: Mower[];
   /** Insects eaten per habitat item, by tile key. Lawn worms are not counted. */
   readonly eaten = new Map<string, number>();
-  /** Quarrels at the feeders so far. */
+  /** Quarrels at the feeders so far. Those elsewhere don't count: the player can't do much about them. */
   quarrels = 0;
   /** Those going on. */
   private fights = new Set<Quarrel>();
@@ -367,7 +387,7 @@ export class Night {
       insect: null, feeder: null, drinkAt: null,
       facing: Math.random() * Math.PI * 2, moving: false, curl: 0,
       appeared: false, goingHome: false, leavesGarden: false, leftThirsty: false,
-      elsewhere: 0, leftAt: Infinity, settling: false, shunned: null, claimNest: null, newResident: false,
+      elsewhere: 0, leftAt: Infinity, settling: false, seat: null, mealLeft: 0, shunned: null, claimNest: null, newResident: false,
       rescued: null, mother: null, young: [],
     };
   }
@@ -447,11 +467,13 @@ export class Night {
 
     if (a.timer > 0) {
       a.timer -= dt;
+      if (a.state === 'feed' && a.seat !== null) a.facing = turnToward(a.facing, a.seat + Math.PI, Math.min(1, dt * 8));
       if (a.timer > 0) return;
       a.state = a.state === 'avoid' && a.path.length ? 'wander' : 'idle';
       return;
     }
     if (a.path.length) {
+      if (a.state === 'toFood' && a.seat === null) this.chooseSeat(a);
       this.follow(a, dt);
       if (!a.path.length) this.arrive(a);
       return;
@@ -636,7 +658,7 @@ export class Night {
       if (a.hunger > 0.5) {
         const f = nearestOf(a, this.foodTiles.filter((f) =>
           (f.t.portions ?? 0) > 0 && inReach(f.x + 0.5, f.y + 0.5) && !(a.shunned?.feeder === f && this.t < a.shunned.until)));
-        if (f && this.goTo(a, f.x, f.y)) { a.state = 'toFood'; a.feeder = f; return; }
+        if (f && this.goTo(a, f.x, f.y)) { a.state = 'toFood'; a.feeder = f; a.seat = null; return; }
       }
     }
     const dest = this.pickWander(a);
@@ -685,16 +707,36 @@ export class Night {
     const grown = this.actors.filter(isGrownOut);
     grown.forEach((a, i) => {
       for (const b of grown.slice(0, i)) {
-        const pair = `${a.rec.id} ${b.rec.id}`, d = distance(a, b);
+        const pair = pairKey(a, b), d = distance(a, b);
         if (d > NOTICE_AGAIN) this.noticed.delete(pair);
         if (d > NOTICE || this.noticed.has(pair)) continue;
         const giving = [a, b].filter(canGiveWay);
         if (!giving.length) continue;
         this.noticed.add(pair);
+        if (mayQuarrel(a) && mayQuarrel(b) && Math.random() < MEETING_QUARREL_CHANCE && this.isOpen(a, b)) {
+          this.startQuarrel(a, b, null);
+          continue;
+        }
         const one = giving[Math.floor(Math.random() * giving.length)];
         this.turnAway(one, one === a ? b : a);
       }
     });
+  }
+
+  /** Whether nothing is in the way between two hedgehogs. */
+  private isOpen(a: Actor, b: Actor): boolean {
+    const steps = 12;
+    return Array.from({ length: steps + 1 }, (_, i) => i / steps).every((f) =>
+      walkable(this.g, Math.floor(a.x + (b.x - a.x) * f), Math.floor(a.y + (b.y - a.y) * f)));
+  }
+
+  private startQuarrel(a: Actor, b: Actor, feeder: TileRef | null): void {
+    for (const one of [a, b]) {
+      this.release(one);
+      one.mealLeft = one.state === 'feed' ? one.timer : 0;
+    }
+    this.noticed.add(pairKey(a, b)); // once it is over they don't start again at once
+    this.fights.add(new Quarrel(a, b, feeder));
   }
 
   private turnAway(a: Actor, from: Actor): void {
@@ -853,14 +895,10 @@ export class Night {
       case 'toFood': {
         const f = a.feeder!;
         const eating = this.actors.find((o) => o !== a && o.state === 'feed' && o.feeder === f);
-        if (eating && !a.mother && !eating.mother) {
-          // Beside it instead of on the same spot.
-          const x = a.x - Math.cos(a.facing) * 0.6, y = a.y - Math.sin(a.facing) * 0.6;
-          if (walkable(this.g, Math.floor(x), Math.floor(y))) { a.x = x; a.y = y; }
-          const family = a.rec.mother === eating.rec.id || eating.rec.mother === a.rec.id;
-          if (!family && !isSpared(a) && !isSpared(eating) && Math.random() < QUARREL_CHANCE) { this.fights.add(new Quarrel(a, eating)); break; }
-        }
-        this.eatAt(a, f);
+        // Also over an empty bowl.
+        if (eating && !isFamily(a, eating) && !isSpared(a) && !isSpared(eating) && Math.random() < QUARREL_CHANCE) {
+          this.startQuarrel(a, eating, f);
+        } else this.eatAt(a, f);
         break;
       }
       case 'toWater': {
@@ -890,7 +928,29 @@ export class Night {
     }
   }
 
+  /** Close to the bowl: pick the side to eat from, away from the others there, else the nearest one. */
+  private chooseSeat(a: Actor): void {
+    const f = a.feeder!, cx = f.x + 0.5, cy = f.y + 0.5;
+    if (Math.hypot(a.x - cx, a.y - cy) > CHOOSE_SEAT) return;
+    const taken = this.actors.filter((o) => o !== a && o.feeder === f && (o.state === 'feed' || o.state === 'toFood'))
+      .flatMap((o) => (o.seat === null ? [] : [o.seat]));
+    let best = -Infinity;
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2, x = cx + Math.cos(angle) * SEAT, y = cy + Math.sin(angle) * SEAT;
+      if (!walkable(this.g, Math.floor(x), Math.floor(y))) continue;
+      const room = Math.min(SEAT_GAP, ...taken.map((t) => Math.acos(Math.cos(t - angle))));
+      const score = room * 4 - Math.hypot(x - a.x, y - a.y);
+      if (score > best) { best = score; a.seat = angle; a.path = [[x, y]]; }
+    }
+  }
+
   private eatAt(a: Actor, f: TileRef): void {
+    if (a.mealLeft > 0) { // it defended its meal, and finishes it
+      a.state = 'feed';
+      a.timer = a.mealLeft;
+      a.mealLeft = 0;
+      return;
+    }
     if (!f.t.portions) { a.state = 'idle'; return; }
     f.t.portions--;
     a.bowls++;
@@ -899,27 +959,30 @@ export class Night {
     a.timer = MEAL_TIME;
   }
 
-  /** Nobody is hurt. The winner goes back to the food, and the loser, once it has uncurled, away from it. */
+  /** Nobody is hurt. The winner goes back to the food, if it was about that, and the loser, once it has uncurled, away from it. */
   private updateQuarrel(q: Quarrel, dt: number): void {
     const undecided = !q.winner;
     if (q.alive) q.update(dt, (x, y) => walkable(this.g, Math.floor(x), Math.floor(y)));
     const { winner, loser } = q;
     if (undecided && winner && loser) {
-      this.quarrels++;
-      loser.shunned = { feeder: loser.feeder!, until: this.t + SHUN_FEEDER };
-      this.onEvent(msg('quarrel', { winner: winner.rec.name, loser: loser.rec.name }));
+      if (q.feeder) {
+        this.quarrels++;
+        loser.shunned = { feeder: q.feeder, until: this.t + SHUN_FEEDER };
+      }
+      loser.mealLeft = 0;
+      this.onEvent(msg(q.feeder ? 'quarrel' : 'quarrelMet', { winner: winner.rec.name, loser: loser.rec.name }));
     }
     if (q.alive && !q.done) return;
     this.fights.delete(q);
     if (winner?.state === 'quarrel') {
-      const { x, y } = winner.feeder!;
       winner.timer = 0;
-      winner.state = this.goTo(winner, x, y) ? 'toFood' : 'idle';
+      winner.seat = null;
+      winner.state = q.feeder && this.goTo(winner, q.feeder.x, q.feeder.y) ? 'toFood' : 'idle';
     }
     if (winner && loser?.state === 'quarrel') this.turnAway(loser, winner);
     if (loser?.state === 'rolledUp') loser.timer = UNCURL_TIME;
     // Interrupted before it was decided.
-    for (const one of [q.a, q.b]) if (!winner && one.state === 'quarrel') { one.state = 'idle'; one.timer = 0; }
+    for (const one of [q.a, q.b]) if (!winner && one.state === 'quarrel') { one.state = 'idle'; one.timer = 0; one.mealLeft = 0; }
   }
 
   /** One insect fewer on this tile, so fewer surface there for the rest of the night. */

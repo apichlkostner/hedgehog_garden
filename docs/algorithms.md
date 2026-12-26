@@ -230,7 +230,8 @@ stateDiagram-v2
     gone --> [*]
 ```
 
-The mower and the pits can end any state in which a hedgehog is out, or walks, not just `wander`. Dawn can interrupt any
+The mower and the pits can end any state in which a hedgehog is out, or walks, not just `wander`. When its time is up, a hedgehog moves on before it decides anything else, also in the middle of a
+walk, but not while it eats, drinks, rests or quarrels. Dawn can interrupt any
 state except those after an accident, not just `idle`; the diagram shows it once to stay readable.
 
 ### Keeping apart from others
@@ -241,19 +242,24 @@ Grown hedgehogs are solitary. Hoglets neither avoid nor are avoided, and a mothe
   `OWN_PREY`.
 - **Meetings.** `keepDistance()` looks at every pair. When two come within `NOTICE`, one that has no pressing goal stops, sniffs towards the
   other and walks off roughly the opposite way (`turnAway()`, state `avoid`). One meeting counts once, until they are `NOTICE_AGAIN` apart.
-- **Quarrels.** One that arrives at a feeder while another eats there starts a quarrel with the probability `QUARREL_CHANCE`; else they eat side
-  by side. Small hoglets and families among themselves never quarrel.
+- **Quarrels elsewhere.** Instead, two that meet go for each other with the probability `MEETING_QUARREL_CHANCE`, if neither is busy with
+  something more important and nothing is in the way between them. Afterwards the winner goes on.
+- **Seats.** Close to a bowl, `chooseSeat()` picks a place beside it, as near as possible but away from those that eat there already. So they
+  don't stand on each other.
+- **Quarrels at a feeder.** One that arrives at a feeder while another eats there starts a quarrel with the probability `QUARREL_CHANCE`; else they eat side
+  by side. They also quarrel over an empty bowl. Small hoglets never quarrel, nor do mother and child or siblings while one of them
+  still lives in the nest.
 
 `Actor.curl` slides from 0 over 1 (spines over the face) to 2 (a ball) and back within `CURL_TIME` per step, only for the picture.
 
 **A quarrel** (`quarrel.ts`) moves the two itself, until it is over or dawn or a mower interrupts it:
 
-1. They shove each other back and forth, head to head, with their spines pulled over their faces. Every `BOUT_TIME` the other one pushes forward, and they turn a little. The heavier
+1. They go for each other, if they are not that close yet, and shove each other back and forth, head to head, with their spines pulled over their faces. Every `BOUT_TIME` the other one pushes forward, and they turn a little. The heavier
    one gains more ground.
 2. One wins, with a chance of `weight² / (weight² + other weight²)`: the heavier one more often, but not always.
 3. With the probability `ROLL_UP_CHANCE` the loser rolls up into a ball (`rolledUp`), and the winner pushes it away shove by shove.
    Otherwise it goes away at once.
-4. The winner returns to the food. The loser uncurls after `UNCURL_TIME`. It shuns this feeder for `SHUN_FEEDER` seconds, but not others.
+4. The winner returns to the food. If it was eating before, it finishes that meal and takes no new portion. The loser uncurls after `UNCURL_TIME`. It shuns this feeder for `SHUN_FEEDER` seconds, but not others.
 
 ### Family walks
 
@@ -458,7 +464,7 @@ capacity.
 **Near slug pellets** (`poisonedTiles()`, within `PELLET_REACH`) there is no growth. Instead `PELLET_LOSS` of the insects
 die every night, and the winter doesn't refill these tiles.
 
-**Quarrels.** From `MANY_QUARRELS` in one night on, the report suggests spreading the food.
+**Quarrels.** From `MANY_QUARRELS` in one night on, the report suggests spreading the food. Only those at feeders count.
 
 **Season end.** After `SEASON_NIGHTS` nights (end of November), `endSeason()` checks every
 hedgehog against its `hibernationWeight()`: 500 g for those born this year, 800 g for adults.

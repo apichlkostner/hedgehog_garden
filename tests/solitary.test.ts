@@ -84,6 +84,27 @@ describe('a part of the night', () => {
     expect(r.nest).toBe('8,14');
   });
 
+  it('has only as many visitors waiting for a nest as there are free ones', () => {
+    const hogs = [1, 2, 3].map(() => hog({ weight: 900, visits: 3 }));
+    const night = new Night(garden(hogs, ({ garden }) => placeItem(garden, 31, 10, 'hole')));
+    const known = night.actors.filter((a) => hogs.includes(a.rec));
+    expect(known.length).toBeGreaterThan(1);
+    while (!night.done) {
+      night.update(STEP);
+      for (const a of known) a.hunger = Math.min(a.hunger, 0.4);
+      expect(known.filter((a) => a.settling).length).toBeLessThanOrEqual(1);
+    }
+    expect(known.filter((a) => a.newResident)).toHaveLength(1);
+  });
+
+  it('is given to everyone in turn, so that visitors arrive spread out', () => {
+    const night = new Night(garden([], stockGardenWithoutHouse));
+    const at = night.actors.map((a) => a.spawnAt / night.duration).sort((p, q) => p - q);
+    expect(at.length).toBeGreaterThan(3);
+    const slot = 0.65 / at.length;
+    at.forEach((t, i) => { expect(Math.floor((t - 0.03) / slot)).toBe(i); });
+  });
+
   it('brings weight for the time elsewhere', () => {
     const game = plainGame();
     const [here, away] = [hog({ weight: 800 }), hog({ weight: 800 })];
@@ -104,8 +125,34 @@ function pair(over: Partial<HedgehogRecord>[] = [{}, {}], events: Msg[] = []) {
 }
 
 describe('two that meet', () => {
+  it('sometimes go for each other and quarrel, which is not about the food', () => {
+    const events: Msg[] = [];
+    const { night, a, b } = pair([{}, {}], events);
+    Object.assign(a, { x: 14.5, y: 10.5, state: 'wander', path: [[20.5, 10.5]] });
+    Object.assign(b, { x: 16.5, y: 10.5, state: 'sniff', timer: 5 });
+    fixRandom(0);
+    night.update(STEP);
+    expect([a.state, b.state]).toEqual(['quarrel', 'quarrel']);
+    while (a.state === 'quarrel' || b.state === 'quarrel') night.update(STEP);
+    expect(events).toContainEqual({ key: 'quarrelMet', params: expect.anything() });
+    expect(night.quarrels).toBe(0);
+    expect([a.state, b.state].sort()).toEqual(['idle', 'rolledUp']);
+    expect([a.shunned, b.shunned]).toEqual([null, null]);
+  });
+
+  it('do not quarrel across a pond', () => {
+    const { night, a, b } = pair();
+    placeItem(night.g, 15, 10, 'pond');
+    Object.assign(a, { x: 14.5, y: 10.5, state: 'wander', path: [[14.5, 14.5]] });
+    Object.assign(b, { x: 16.5, y: 10.5, state: 'sniff', timer: 5 });
+    fixRandom(0);
+    night.update(STEP);
+    expect(a.state).toBe('avoid');
+  });
+
   it('go different ways', () => {
     const { night, a, b } = pair();
+    fixRandom(0.5);
     Object.assign(a, { x: 14.5, y: 10.5, state: 'wander', path: [[20.5, 10.5]] });
     Object.assign(b, { x: 16.5, y: 10.5, state: 'sniff', timer: 5 });
     night.update(STEP);
@@ -133,10 +180,14 @@ describe('at the feeder', () => {
     const feeder = { x: 20, y: 8, t: night.g.tiles[8 * night.g.w + 20] };
     // The night's own reference to the feeder, as decide() would set it.
     const own = (night as unknown as { foodTiles: (typeof feeder)[] }).foodTiles[0];
-    Object.assign(b, { x: 20.5, y: 8.5, state: 'feed', timer: 9, feeder: own });
-    Object.assign(a, { x: 20.3, y: 8.5, facing: 0, state: 'toFood', feeder: own, path: [[20.5, 8.5]], hunger: 0.9 });
+    Object.assign(b, { x: 21.12, y: 8.5, facing: Math.PI, state: 'feed', timer: 9, feeder: own, seat: 0, bowls: 1 });
+    Object.assign(a, { x: 18.5, y: 8.5, facing: 0, state: 'toFood', feeder: own, path: [[20.5, 8.5]], hunger: 0.9 });
     fixRandom(roll);
-    night.update(STEP); night.update(STEP); night.update(STEP);
+    while (a.state === 'toFood') {
+      const { x } = a;
+      night.update(STEP);
+      expect(Math.abs(a.x - x)).toBeLessThan(0.15); // it walks to its place, without a jump
+    }
     return { night, a, b, events, own };
   }
 
@@ -155,7 +206,7 @@ describe('at the feeder', () => {
     while (!night.quarrels) {
       night.update(STEP);
       furthest = Math.max(furthest, Math.hypot(a.x - start.x, a.y - start.y));
-      expect(distance(a, b)).toBeLessThan(1);
+      expect(distance(a, b)).toBeLessThan(1.3);
     }
     expect(furthest).toBeGreaterThan(0.3);
   });
@@ -177,6 +228,7 @@ describe('at the feeder', () => {
 
   it('spines and ball come and go gradually', () => {
     const { night, a, b } = arrive(0);
+    night.update(STEP);
     expect(a.curl).toBeGreaterThan(0);
     expect(a.curl).toBeLessThan(1);
     decide(night, 0);
@@ -207,8 +259,42 @@ describe('at the feeder', () => {
   it('or they eat side by side', () => {
     const { night, a, b } = arrive(0.9);
     expect([a.state, b.state]).toEqual(['feed', 'feed']);
-    expect(distance(a, b)).toBeGreaterThan(0.4);
+    expect(distance(a, b)).toBeGreaterThan(1);
     expect(night.quarrels).toBe(0);
+  });
+
+  it('the one that was eating finishes its meal if it wins, without another portion', () => {
+    const { night, b, own } = arrive(0);
+    const portions = own.t.portions;
+    expect(b.mealLeft).toBeGreaterThan(0);
+    decide(night, 0.99); // B wins
+    seedRandom(1);
+    while (b.state !== 'feed') night.update(STEP);
+    expect(b.timer).toBeLessThan(9);
+    expect(b.bowls).toBe(1);
+    expect(own.t.portions).toBe(portions);
+  });
+
+  it('the loser finds no food at the feeder it shuns, however hungry it is', () => {
+    const { night, b } = arrive(0);
+    decide(night, 0);
+    seedRandom(1);
+    for (let t = 0; t < 20; t += STEP) {
+      b.hunger = 0.9;
+      night.insects = [];
+      night.update(STEP);
+      expect(b.state).not.toBe('toFood');
+    }
+    while (b.state !== 'toFood') { b.hunger = 0.9; night.insects = []; night.update(STEP); }
+    expect(night.t).toBeGreaterThan(b.shunned!.until - 1);
+  });
+
+  it.each(['siblings', 'mother and child'])('%s never quarrel', (who) => {
+    const child = { weight: 400, hoglet: true };
+    const { a, b } = who === 'siblings'
+      ? arrive(0, [{ ...child, mother: 7 }, { ...child, mother: 7 }])
+      : arrive(0, [{ id: 7 }, { ...child, mother: 7 }]);
+    expect([a.state, b.state]).toEqual(['feed', 'feed']);
   });
 
   it('nobody quarrels with a small hoglet', () => {

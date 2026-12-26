@@ -99,7 +99,7 @@ smells no insects nearby. Coins reward hedgehogs that went home fed and watered,
 player is paid for looking after them rather than for building.
 
 **Solitary.** A garden is only one stop on a hedgehog's way, so many different ones come in a night, but only a few are there at the same
-time. Grown ones go out of each other's way. Only at a feeding station do they meet more closely, and sometimes quarrel: they shove
+time. Grown ones mostly go out of each other's way. At a feeding station they meet more closely, and often quarrel, elsewhere now and then: they shove
 each other around, and the loser often rolls up and is pushed away like a ball, but is never hurt. Several feeding stations far apart help.
 
 **Weight.** A hedgehog gains what it eats and loses what the night costs: more if it is heavy, and more

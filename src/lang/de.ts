@@ -74,6 +74,7 @@ const log: LogTexts = {
   thirstyLeft: (p) => `💧 ${p.name} findet hier nichts zu trinken und sucht anderswo nach Wasser.`,
   thirstyHome: (p) => `💧 ${p.name} findet hier nichts zu trinken und geht früher nach Hause.`,
   quarrel: (p) => `💢 ${p.winner} und ${p.loser} streiten sich ums Futter. ${p.loser} gibt nach.`,
+  quarrelMet: (p) => `💢 ${p.winner} und ${p.loser} begegnen sich und streiten. ${p.loser} gibt nach.`,
   quarrels: (p) => `💢 ${p.count} Streitereien an den Futterstellen. Igel fressen lieber allein: Verteile das Futter auf Plätze, die weit auseinanderliegen.`,
   movedIn: (p) => `🏡 ${p.name} ist in ${yourAcc(p.item)} eingezogen!`,
   grownUp: (p) => `🎓 ${p.name} ist erwachsen (${p.weight} g) und hat das Nest verlassen.`,

@@ -67,6 +67,7 @@ const log: LogTexts = {
   thirstyLeft: (p) => `💧 ${p.name} finds nothing to drink here and leaves to look for water.`,
   thirstyHome: (p) => `💧 ${p.name} finds nothing to drink here and goes home early.`,
   quarrel: (p) => `💢 ${p.winner} and ${p.loser} quarrel over the food. ${p.loser} gives way.`,
+  quarrelMet: (p) => `💢 ${p.winner} and ${p.loser} run into each other and quarrel. ${p.loser} gives way.`,
   quarrels: (p) => `💢 ${p.count} quarrels at the feeding stations. Hedgehogs like to eat alone: spread the food over places far apart.`,
   movedIn: (p) => `🏡 ${p.name} moved into your ${lower(p.item)}!`,
   grownUp: (p) => `🎓 ${p.name} is all grown up (${p.weight} g) and has left the nest.`,

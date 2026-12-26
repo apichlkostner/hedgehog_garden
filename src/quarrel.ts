@@ -1,6 +1,8 @@
-// How two hedgehogs shove each other around at a feeder. First they push back and forth, head to head. Then
+// How two hedgehogs shove each other around, at a feeder or elsewhere. They go for each other and push back and forth, head to head. Then
 // the loser gives way or rolls up into a ball, which the winner pushes a bit further. Night decides what follows.
+import type { TileRef } from './types';
 import type { Actor } from './night';
+import { turnToward } from './pathfinding';
 
 /** Distance between the two, in tiles: nose to nose, and nose to ball. */
 const GAP = 0.8;
@@ -13,6 +15,9 @@ const ROLL_UP_CHANCE = 0.65;
 const PUSH_TIME = 2.8;
 const PUSH_SPEED = 1.1;
 const PUSHES = 1.4;               // per second
+
+/** How fast they turn to each other, as the share of the way per second. */
+const FACE_SPEED = 10;
 
 const between = ([least, most]: number[]): number => least + Math.random() * (most - least);
 
@@ -33,7 +38,8 @@ export class Quarrel {
   private angle: number;
   private gap: number;
 
-  constructor(readonly a: Actor, readonly b: Actor) {
+  /** `feeder` is the one they quarrel over, or null if they just met. */
+  constructor(readonly a: Actor, readonly b: Actor, readonly feeder: TileRef | null) {
     this.angle = Math.atan2(b.y - a.y, b.x - a.x);
     this.gap = Math.hypot(b.x - a.x, b.y - a.y);
     for (const one of [a, b]) {
@@ -41,7 +47,6 @@ export class Quarrel {
       one.path = [];
       one.timer = Infinity; // until this quarrel ends, or something else happens to it
     }
-    this.face();
   }
 
   /** Whether both are still at it: dawn or a mower may have interrupted one of them. */
@@ -52,7 +57,8 @@ export class Quarrel {
 
   /** `free` tells whether a hedgehog can be at a point. */
   update(dt: number, free: (x: number, y: number) => boolean): void {
-    this.time += dt;
+    // At first they may still be some way apart: only then does the shoving begin.
+    if (this.gap < GAP + 0.1) this.time += dt;
     this.gap += Math.max(-dt, Math.min(dt, GAP - this.gap));
     if (this.loser) this.push(dt, free);
     else this.wrestle(dt, free);
@@ -60,8 +66,8 @@ export class Quarrel {
 
   private wrestle(dt: number, free: (x: number, y: number) => boolean): void {
     if (this.time >= this.wrestling) { this.decide(); return; }
-    this.bout -= dt;
-    if (this.bout <= 0) {
+    if (!this.time) this.speed = this.spin = 0;
+    else if ((this.bout -= dt) <= 0) {
       this.bout = between(BOUT_TIME);
       this.side = -this.side;
       // The heavier one gains more ground.
@@ -76,7 +82,7 @@ export class Quarrel {
     this.angle = angle;
     Object.assign(this.a, { x: x - dx, y: y - dy, moving: true });
     Object.assign(this.b, { x: x + dx, y: y + dy, moving: true });
-    this.face();
+    this.face(dt);
   }
 
   /** The heavier one wins more often, but not always. */
@@ -110,8 +116,9 @@ export class Quarrel {
     winner.moving = shove > 0;
   }
 
-  private face(): void {
-    this.a.facing = this.angle;
-    this.b.facing = this.angle + Math.PI;
+  private face(dt: number): void {
+    const turn = Math.min(1, dt * FACE_SPEED);
+    this.a.facing = turnToward(this.a.facing, this.angle, turn);
+    this.b.facing = turnToward(this.b.facing, this.angle + Math.PI, turn);
   }
 }

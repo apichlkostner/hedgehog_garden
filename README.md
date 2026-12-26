@@ -92,9 +92,9 @@ that is the same on every load. Your saved gardens are not touched.
 
 Some accidents to look at. A change of the balance may shift them:
 
-- `?demo&dangers&seed=3&night=0.4771`: the mower's victim and the drone
-- `?demo&dangers&seed=2&night=0.4087`: a hedgehog in the light well
-- `?demo&steep&seed=2&night=0.3658`: a rescue at the pond
+- `?demo&dangers&seed=1&night=0.4660`: the mower's victim and the drone
+- `?demo&dangers&seed=5&night=0.4021`: a hedgehog in the light well
+- `?demo&steep&seed=80&night=0.7208`: a rescue at the pond
 
 ## Debug view
 
