@@ -3,6 +3,8 @@
 A cozy browser game: by **day** you design a wildlife-friendly garden, by **night**
 you watch hedgehogs visit, forage, drink and, if you're lucky, move in.
 
+**[Play it in the browser](https://apichlkostner.github.io/hedgehog_garden/)**
+
 ## Run
 
 ```bash
@@ -11,8 +13,8 @@ npm run dev        # http://localhost:5173
 npm run build      # static build in dist/
 npm run typecheck
 npm test           # Vitest unit and season tests
-npm run sim        # balance report: bare vs stocked garden, safe and with dangers
-npm run sim:csv    # the same seasons night by night, as CSV files for plotting
+npm run sim        # balance report: seasons in a bare and a stocked garden, also with dangers, a steep pond or no water
+npm run sim:csv    # such seasons night by night, as CSV files for plotting
 ```
 
 ## How to play
@@ -73,22 +75,26 @@ Concept, architecture, algorithms and design decisions are in [`docs/`](docs/REA
 For checking graphics, the dev server (`npm run dev`) shows a prepared garden as a still picture
 that is the same on every load. Your saved gardens are not touched.
 
-| URL | Shows |
-| --- | --- |
-| `http://localhost:5173/?demo` | A garden with every item, by day |
-| `http://localhost:5173/?demo&night=0.4` | The same garden at 40 % of the night, paused |
-| `http://localhost:5173/?demo&seed=7` | Another variation (also works with `night`) |
-| `http://localhost:5173/?demo&month=10` | The garden in another month, 4 to 11, or in winter with 12 (also works with `night` and `seed`) |
-| `http://localhost:5173/?demo&weather=rain` | Rain, or a dry spell with `dry` (also works with `night`, `month` and `seed`) |
-| `http://localhost:5173/?demo&winter=0.55` | The winter between two seasons at 55 %, paused: New Year's Eve (also works with `seed`). `P` plays on |
-| `http://localhost:5173/?demo&steep` | The pond without its ramp (also works with `night` and `seed`) |
-| `http://localhost:5173/?demo&dangers` | The dangers of a new garden, none of them fixed (also works with `night` and `seed`) |
-| `http://localhost:5173/?demo&guests` | The passing animals, one of each kind and coat (also works with `night`) |
-| `http://localhost:5173/?demo&family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets (also works with `night` and `seed`). With `&night=0.2` the family is out foraging |
-| `http://localhost:5173/?demo&dangers&seed=3&night=0.4771` | The mower's victim and the drone. `&seed=2&night=0.4087`: a hedgehog in the light well |
-| `http://localhost:5173/?demo&steep&seed=2&night=0.3658` | A rescue at the pond |
+`http://localhost:5173/?demo` is a garden with every item, by day in April. Add parameters to change it, for example
+`?demo&night=0.4&weather=rain`:
 
-The last two depend on the seed, so a change of the balance may shift them.
+| Parameter | Shows |
+| --- | --- |
+| `night=0.4` | The night, paused at 40 % |
+| `seed=7` | Another variation |
+| `month=10` | Another month, 4 to 11, or the garden in winter with 12 |
+| `weather=rain` | Rain, or a dry spell with `dry` |
+| `steep` | The pond without its ramp |
+| `dangers` | The dangers of a new garden, none of them fixed |
+| `guests` | The passing animals, one of each kind and coat; at night only those that come then |
+| `family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets. With `night=0.2` the family is out foraging |
+| `winter=0.55` | The winter between two seasons, paused at 55 %: New Year's Eve. `P` plays on. `night` has no effect then |
+
+Some accidents to look at. A change of the balance may shift them:
+
+- `?demo&dangers&seed=3&night=0.4771`: the mower's victim and the drone
+- `?demo&dangers&seed=2&night=0.4087`: a hedgehog in the light well
+- `?demo&steep&seed=2&night=0.3658`: a rescue at the pond
 
 ## Debug view
 
@@ -119,7 +125,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 ## Data for plots
 
 `npm run sim:csv -- 20` plays 20 seeded seasons (default 10) in each garden (`bare`, `stocked`,
-`steep`: stocked, but the pond has no ramp, and `dangers`: stocked, with the dangers of a new garden) and writes two files to `sim-output/`, replacing older ones:
+`no_water`: stocked, but without any water, `steep`: stocked, but the pond has no ramp, and `dangers`: stocked, with the dangers of a new garden) and writes two files to `sim-output/`, replacing older ones:
 
 - `nights.csv`, one row per night: `temperature` (°C), `weather`, `visits`, `coins` (earned, before paying the
   drone and without the bonus in November), `insect_fill` (at dusk, 0 to 1), `rescues`, `births`,

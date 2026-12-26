@@ -30,7 +30,7 @@ Rules for keeping the layers apart:
   extra visitor), but never hide a rule of the model. A later cozy mode for children and a
   simulation mode for adults can differ mainly in the director and in a gentler set of
   parameters, not in a second simulation.
-- **Tuning values stay in one place** (top of `night.ts`, `game.ts` and `hedgehog.ts`), and harsh outcomes
+- **Tuning values stay in one place** (see [algorithms.md](algorithms.md)), and harsh outcomes
   are separate, named rules, so a mode can soften them.
 - **Detail is optional in the UI.** Exact numbers live in the inspect panel and the
   morning report, so a simpler mode can show less.
@@ -115,7 +115,7 @@ on it goes out alone. Until then it only drinks where it can't fall in. Below 30
 
 Every item meets one or more of the hedgehogs' needs. What an item does is defined by its
 properties in `ITEMS` (`garden.ts`); the AI and the attractiveness score both read those
-properties, so a new item works without special code.
+properties, so a new item rarely needs special code.
 
 | Item | Insects | Cover | Nest | Water | Food | Notes |
 | --- | :-: | :-: | :-: | :-: | :-: | --- |

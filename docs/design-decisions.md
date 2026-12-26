@@ -210,10 +210,8 @@ manage alone, but leaving one behind felt like losing it, so the family stays to
 **Cost.** The UI needs a few helpers, because a ramp's price and placement rule are not in `ITEMS`. A
 player without coins loses little. For the hedgehogs a rescue is mild: they keep their weight, and the
 centre feeds those that winter there. It is the coins that suffer, about half of a season's income in the
-stocked garden. The number ready for winter even rises without a ramp (about 16 instead of 14), probably
+stocked garden. The number ready for winter even rises without a ramp, probably
 because the rescued ones leave more food to the others.
-
----
 
 ## 15. Weight: a loss that grows with weight, instead of a cap
 

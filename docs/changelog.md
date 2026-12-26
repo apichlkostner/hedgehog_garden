@@ -1,0 +1,70 @@
+# Changelog
+
+What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md).
+
+- 2026-12-21: First version: day building, night simulation, season, save.
+- 2026-12-21: All texts in a dictionary, language-free log messages, German translation
+  and language switch.
+- 2026-12-21: Documentation in `docs/`.
+- 2026-12-21: Vitest suite and seeded season report, `npm run sim`.
+- 2026-12-21: Code review fixes: New game during a night resets the night state;
+  `clearSave()` tolerates blocked storage.
+- 2026-12-21: Roadmap and the game's goals in `concept.md`.
+- 2026-12-21: Nicer graphics: seamless noise lawn, soft shadows from one light, objects
+  spilling over their tile, soft pond and bed edges, golden dusk, fireflies and butterflies.
+- 2026-12-21: Living ecosystem: insect populations per habitat item that are eaten down and
+  grow back, shown in the tooltip and in `npm run sim`.
+- 2026-12-22: Hedgehog sprite: a European hedgehog with banded spines, drawn in code once per
+  walking pose and cached (`hedgehog-art.ts`).
+- 2026-12-22: Garden art in the hedgehog's style: plants from single leaves, wood with grain,
+  ponds with stones, depth and round inner corners, recognisable insects and butterflies.
+  Item drawings moved to `items-art.ts`; the renderer keeps a picture of each tile.
+- 2026-12-22: Demo mode for graphics checks, development only: `?demo` shows a garden with every
+  item, `&night=0.4` the night paused at that point, `&seed=n` another variation.
+- 2026-12-22: Safe and unsafe ponds: a pond is a trap until it has a ramp. A hedgehog that falls in
+  is lifted out by a drone, which costs coins, and spends a month at the rescue centre.
+- 2026-12-22: When a mother is rescued, the drone flies again and searches the houses for her
+  hoglets. They stay at the rescue centre with her and come back together. `?demo&family` shows it.
+- 2026-12-22: Realistic weights, birth months and night temperature. A night costs weight according to body
+  weight and temperature, so weight levels off by itself. Winter goals of 500 g for this year's young and
+  800 g for adults, a quarter lost over the winter, and most litters in August and September.
+- 2026-12-23: Simulation data for plots: `npm run sim:csv` writes one row per night and one per
+  hedgehog and night as CSV files.
+- 2026-12-23: Playing on a phone: a header in two rows, building by dragging a finger, tooltips
+  above the finger, and tools as small tiles. Sideways, garden and tools share one screen.
+- 2026-12-23: Playable on GitHub Pages. GitHub Actions runs tests and build on every pull request, and
+  publishes `main` if they pass.
+- 2026-12-23: Several gardens: a window to start, switch, rename, duplicate and delete them, instead of one
+  saved game. Export to a file and import, for backups, other devices and testing.
+- 2026-12-23: *Contact & privacy* window: who made the game, that AI helped, and which data is processed.
+- 2026-12-23: Family walks. Hoglets leave the house with their mother, move with her like a small swarm, eat
+  what they find on the way and go home with her, up to 350 g. They only drink where they can't fall in.
+  Below 300 g they get milk.
+- 2026-12-23: Debug view on the dev server (keys D, P and N): goals, states and leashes over the running night.
+  `npm run sim` reports how closely families keep together.
+- 2026-12-24: Passing animals, starting with a cat: now and then, by day and by night, one jumps over the fence, looks
+  around, sits and leaves. Four coats. It has no effect on hedgehogs or food. `?demo&guests` shows them.
+- 2026-12-24: Blackbirds: by day they fly in, hop, listen and peck, and flee from the cat. Black males, brown females.
+- 2026-12-24: Cats respect hedgehogs: more than half of them are shy, stop when one comes near, watch it and go another way.
+- 2026-12-24: Blackbirds are busiest after sunset and before sunrise, up to three at a time.
+- 2026-12-24: Singing blackbird: from April to July a male sits on a house or the fence at dusk and dawn and sings, with small
+  notes above it.
+- 2026-12-24: Garden sounds, off until switched on: crickets on warm nights, the blackbird.
+  All computed in code; `/sounds.html` on the dev server is a test page.
+- 2026-12-24: More garden dangers: every new garden has a light well, cellar stairs, a robotic mower and slug pellets
+  in front of a house wall. One *Make safe* tool fixes them all, and replaces the ramp. Slug pellets only kill the
+  prey around them, since the evidence for poisoning is weak. `?demo&dangers` shows them. With a timer the mower runs
+  only by day. Blackbirds fly away from it.
+- 2026-12-24: A joke: by day a cat may jump onto the mower and ride along for a while. Otherwise cats step aside.
+- 2026-12-25: Seasons you can see: lawn, shrubs, flowers and pond change from month to month, with blossom in spring, coloured
+  shrubs and fallen leaves in autumn and hoarfrost in November. The report at the end of a season shows the garden in the snow, with the
+  hedgehogs asleep in their nests. No effect on the simulation. `?demo&month=10` shows a month, 12 the winter.
+- 2026-12-25: A winter to watch: after November it runs through the garden in about a minute, with snow, two weak
+  strangers fetched by the drone, New Year's Eve with rockets and frightened hedgehogs, and the thaw. A sentence for each
+  event, more in the tooltips. It can be skipped and changes nothing. It replaces the picture in the report.
+  `?demo&winter=0.55` shows it.
+- 2026-12-25: Weather: rain brings worms and slugs, dry spells of 2 to 4 nights hide them and make hedgehogs without water leave early, which brings fewer coins, and
+  fewer insects are out on cold nights. Shown the day before. Rain and a straw-coloured lawn to see, soft rain to hear, fitted to a recording.
+  `npm run sim` has a stocked garden without water. `?demo&weather=rain` or `dry` shows it.
+- 2026-12-26: Short instructions for AI agents: `CLAUDE.md` holds only what is easy to miss, two skills cover checking graphics
+  and balance, and rules about one place are comments in the code. The list of source files is only in `architecture.md`.

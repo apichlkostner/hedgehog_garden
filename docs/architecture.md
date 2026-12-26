@@ -27,67 +27,10 @@ which uses `localStorage` inside `try` blocks. `demo.ts` and `family.ts` stand b
 
 ```mermaid
 flowchart TD
-    subgraph UI
-        main[main.ts<br/>UI wiring, main loop]
-        window[gardens-window.ts<br/>list of gardens]
-        about[about-window.ts<br/>contact and privacy]
-        contact[contact.ts<br/>name, email]
-        render[render.ts<br/>canvas drawing]
-        hogart[hedgehog-art.ts, cat-art.ts,<br/>blackbird-art.ts, guest-art.ts<br/>animals]
-        art[items-art.ts and the<br/>other art files<br/>how things look]
-        draw[draw.ts<br/>drawing helpers]
-        sound[sound.ts<br/>what is heard]
-        synth[synth.ts<br/>computed sounds]
-        i18n[i18n.ts<br/>language, tr]
-        lang[lang/en.ts, lang/de.ts<br/>dictionaries]
-    end
-    subgraph Simulation
-        night[night.ts<br/>one night: insects, hedgehog AI]
-        mower[mower.ts<br/>how a mower drives]
-        guests[guests.ts<br/>animals passing through]
-        winter[winter.ts<br/>between two seasons]
-        game[game.ts<br/>calendar, end of night]
-        saves[saves.ts<br/>saved gardens, files]
-    end
-    subgraph Model
-        garden[garden.ts<br/>grid, items, queries]
-        path[pathfinding.ts<br/>A*]
-        hog[hedgehog.ts<br/>records, names]
-        msgs[messages.ts<br/>Msg codes]
-        types[types.ts<br/>shared types]
-    end
-    demo[demo.ts<br/>demo mode, development only]
-
-    main --> window & about & saves & render & sound & i18n & game & night & guests & winter & mower & garden & hog & msgs & demo
-    window --> saves & i18n & game
-    about --> contact & i18n
-    lang --> contact
-    saves --> game & garden
-    demo --> game & night & guests & garden & hog
-    render --> night & guests & winter & game & garden & hog & i18n & hogart & art & draw
-    sound --> synth & night
-    sound -. type only .-> guests
-    synth -->|random numbers| draw
-    hogart & art --> draw
-    art --> garden
-    art -. type only .-> night
-    i18n --> lang & msgs
-    game --> garden & hog & msgs
-    game -. type only .-> night
-    night --> garden & path & hog & msgs
-    night -->|month| game
-    night --> mower
-    mower --> garden & path
-    guests --> garden & path
-    winter --> garden & path & night
-    path --> garden
-    garden --> types
-    hog --> types
-    msgs --> types
+    ui["<b>UI</b><br/>main.ts, render.ts, sound.ts, ..."] --> sim["<b>Simulation and rules</b><br/>night.ts, game.ts, saves.ts, ..."]
+    ui --> model["<b>Model</b><br/>garden.ts, hedgehog.ts, types.ts, ..."]
+    sim --> model
 ```
-
-Every module also imports types from `types.ts`; only the most important of those arrows
-are drawn.
 
 | Module | Responsibility |
 | --- | --- |
@@ -116,7 +59,7 @@ are drawn.
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
 | `drone-art.ts` | The rescue drone with its sling (`drawDrone()`) or basket (`drawBasketDrone()`), and its light |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
-| `synth.ts` | `crickets()`, `rain()`, `blackbirdPhrase()`: each computes a finished sound as an array of samples. Runs without a browser |
+| `synth.ts` | `crickets()`, `rain()`, `firework()`, `blackbirdPhrase()`: each computes a finished sound as an array of samples. Runs without a browser |
 | `sound.ts` | `soundScene()`: what is heard now, as a pure function. `Sound`: plays it with Web Audio and keeps the setting |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
@@ -379,7 +322,7 @@ the same seed, so a change to the grass doesn't change how a shrub looks.
 `frame()` calls `sound.update()` after drawing. It has two halves, like a control loop and its driver:
 
 - `soundScene()` gets the state of the game and returns what should be heard: the volume of the crickets and the rain,
-  and the blackbird's phrase with its position from left to right. It keeps nothing.
+  the blackbird's phrase and the bangs of New Year's Eve, both with their position from left to right. It keeps nothing.
 - `Sound` turns that into audio: it moves the volume there gently, and plays a phrase when the blackbird begins one. It fades the
   phrase out when the bird leaves or the game stops, and joins in the middle when the game goes on. Crickets and rain are loops that keep running, at volume 0 if they aren't wanted. The rain is only computed when it first rains.
 

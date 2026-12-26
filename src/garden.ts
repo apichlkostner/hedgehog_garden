@@ -5,6 +5,10 @@ export const W = 32;
 export const H = 20;
 export const TILE = 24;
 
+/**
+ * The mechanics of what can be bought. Two gaps in a new item fail silently: one that stands on the ground is only
+ * drawn with an entry in SHADOWS (render.ts), and one with `insects` brings only beetles without one in PREY (night.ts).
+ */
 export const ITEMS: Record<ItemType, TileDef & { cost: number; icon: string }> = {
   flowers: { cost: 5, icon: '🌼', insects: 0.5, cover: 0.2, walkCost: 1.1 },
   shrub:   { cost: 8, icon: '🌳', insects: 0.3, cover: 1, walkCost: 1.6 },
