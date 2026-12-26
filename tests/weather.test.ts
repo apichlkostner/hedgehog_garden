@@ -123,17 +123,16 @@ describe('thirst', () => {
     expect(resident.rec.nest).toBe('8,14');
   });
 
-  it.each(['mild', 'rain'] as const)('makes nobody leave on a night with %s weather', (weather) => {
-    const { events, ended } = play(weather);
+  it.each(['mild', 'rain'] as const)('lets nobody leave thirsty on a night with %s weather', (weather) => {
+    const { events, resident } = play(weather);
     expect(events).not.toContain('thirstyLeft');
-    expect(ended).toBeGreaterThan(DAWN);
+    expect(resident).toMatchObject({ state: 'gone', leftThirsty: false }); // it only moved on
   });
 
   it('is no problem with a dish of water', () => {
-    const { events, resident, ended } = play('dry', ({ garden }) => placeItem(garden, 12, 12, 'water'));
+    const { events, resident } = play('dry', ({ garden }) => placeItem(garden, 12, 12, 'water'));
     expect(events).not.toContain('thirstyLeft');
-    expect(resident.drank).toBe(true);
-    expect(ended).toBeGreaterThan(DAWN);
+    expect(resident).toMatchObject({ drank: true, leftThirsty: false });
   });
 
   it('sends a resident to bed early if there is no way out', () => {
@@ -151,7 +150,7 @@ describe('thirst', () => {
     expect(events.filter((k) => k === 'thirstyHome')).toHaveLength(1);
     const family = [resident, ...night.actors.filter((a) => a.rec.mother === 1)];
     expect(family).toHaveLength(3);
-    for (const a of family) expect(a).toMatchObject({ state: 'sleeping', goingHome: true, seeksWater: false, leftThirsty: true });
+    for (const a of family) expect(a).toMatchObject({ state: 'sleeping', goingHome: true, leavesGarden: false, leftThirsty: true });
   });
 
   it('does not let a mother without a nest move in where she found no water', () => {

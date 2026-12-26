@@ -66,6 +66,8 @@ const log: LogTexts = {
   wakesUp: (p) => `🌙 ${p.name} wakes up in the ${lower(p.item)}.`,
   thirstyLeft: (p) => `💧 ${p.name} finds nothing to drink here and leaves to look for water.`,
   thirstyHome: (p) => `💧 ${p.name} finds nothing to drink here and goes home early.`,
+  quarrel: (p) => `💢 ${p.winner} and ${p.loser} quarrel over the food. ${p.loser} gives way.`,
+  quarrels: (p) => `💢 ${p.count} quarrels at the feeding stations. Hedgehogs like to eat alone: spread the food over places far apart.`,
   movedIn: (p) => `🏡 ${p.name} moved into your ${lower(p.item)}!`,
   grownUp: (p) => `🎓 ${p.name} is all grown up (${p.weight} g) and has left the nest.`,
   litter: (p) => `🍼 ${p.mother} had ${p.names.length} hoglets: ${list(p.names)}!`,
@@ -124,7 +126,7 @@ export const en = {
   states: {
     waiting: 'not here yet', idle: 'looking around', wander: 'exploring', sniff: 'sniffing',
     toInsect: 'chasing a snack', eat: 'eating', toFood: 'heading to the feeder', feed: 'at the feeder',
-    toWater: 'going for a drink', drink: 'drinking', follow: 'following its mother', toNest: 'going to bed', toHole: 'leaving',
+    toWater: 'going for a drink', drink: 'drinking', avoid: 'keeping out of the way', quarrel: 'quarrelling', rolledUp: 'rolled up into a ball', follow: 'following its mother', toNest: 'going to bed', toHole: 'leaving',
     sleeping: 'asleep', gone: 'left the garden',
     inPond: 'in the pond, waiting for the drone', trapped: 'trapped, waiting for the drone', hurt: 'hurt, waiting for the drone',
     airlift: 'flying to the rescue centre', curledUp: 'curled up, waiting',

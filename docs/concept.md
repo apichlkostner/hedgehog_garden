@@ -47,7 +47,7 @@ flowchart LR
 - **Day.** The player picks a tool and clicks or drags on the 32 × 20 tile garden to place
   or remove items. Nothing moves; the player can take as long as they like.
 - **Night.** The player starts the night and watches. Hedgehogs come in through fence
-  holes, follow the smell of insects, drink, use feeding stations and go home at dawn. The
+  holes, follow the smell of insects, drink, use feeding stations and move on or go home. The
   player can only watch: follow a hedgehog by clicking it, or speed the night up (2×, 4×,
   8×, skip to dawn).
 - **Morning.** A report shows who came, what they ate, how their weight changed, how many
@@ -88,15 +88,19 @@ every hedgehog it has met, up to a limit.
 
 | Role | How it gets there | At night |
 | --- | --- | --- |
-| **Visitor** | A hedgehog the garden knows but that has no nest here | May come in through a fence hole; leaves at dawn |
+| **Visitor** | A hedgehog the garden knows but that has no nest here | May come in through a fence hole, stays for a part of the night and moves on |
 | **New hedgehog** | Meets the garden for the first time. From September on it is a young one born this year | Comes in through a fence hole |
-| **Resident** | A visitor that came back and moved into a free nest | Wakes up in its nest and always appears |
+| **Resident** | A visitor that came back and moved into a free nest | Wakes up in its nest, always appears, and moves on to other gardens later |
 | **Hoglet** | Born in a hedgehog house | Goes foraging with its mother until 350 g, then alone. Lives in her nest until it weighs 450 g |
 
 A hedgehog's needs are **food** and **water**. Food comes mainly from insects, which live in
 the garden's habitat; feeding stations are a backup that a hungry hedgehog uses when it
 smells no insects nearby. Coins reward hedgehogs that went home fed and watered, so the
 player is paid for looking after them rather than for building.
+
+**Solitary.** A garden is only one stop on a hedgehog's way, so many different ones come in a night, but only a few are there at the same
+time. Grown ones go out of each other's way. Only at a feeding station do they meet more closely, and sometimes quarrel: they shove
+each other around, and the loser often rolls up and is pushed away like a ball, but is never hurt. Several feeding stations far apart help.
 
 **Weight.** A hedgehog gains what it eats and loses what the night costs: more if it is heavy, and more
 if the night is cold. So its weight levels off by itself, higher the better the garden feeds it.

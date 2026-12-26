@@ -2,8 +2,9 @@
 // of a new garden, and in the stocked one without its pond ramp or without any water, and prints averages.
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
 import { makeSafe, stockGarden } from '../src/demo';
-import { type HogWeight, NIGHTS_PER_MONTH } from '../src/game';
+import { type HogWeight, NIGHTS_PER_MONTH, SEASON_NIGHTS } from '../src/game';
 import type { GameState } from '../src/types';
+import { type CrowdFigures, crowdRecorder } from './crowd';
 import { type FamilyFigures, familyRecorder } from './family';
 import { runSeason, SETTLED_NIGHT, type SeasonResult } from './season';
 
@@ -13,12 +14,12 @@ declare const process: { argv: string[] };
 const seeds = Number(process.argv[2] ?? 10);
 if (!Number.isInteger(seeds) || seeds < 1) throw new Error(`seeds must be a positive integer, got ${process.argv[2]}`);
 
-interface Result extends SeasonResult { family: FamilyFigures }
+interface Result extends SeasonResult { family: FamilyFigures; crowd: CrowdFigures }
 
 function play(seed: number, setup?: (game: GameState) => void): Result {
-  const { onStep, figures } = familyRecorder();
-  const result = runSeason(seed, setup, undefined, onStep);
-  return { ...result, family: figures() };
+  const family = familyRecorder(), crowd = crowdRecorder();
+  const result = runSeason(seed, setup, undefined, (night) => { family.onStep(night); crowd.onStep(night); });
+  return { ...result, family: family.figures(), crowd: crowd.figures() };
 }
 
 /** Those on the list that were born this season. */
@@ -30,6 +31,10 @@ const AUGUST = 4 * NIGHTS_PER_MONTH;
 
 const metrics: [string, (r: Result) => number][] = [
   ['visits', (r) => r.visits],
+  ['  out at once', (r) => r.crowd.outAtOnce],
+  ['  on average', (r) => r.crowd.outOnAverage],
+  ['  meetings per night', (r) => r.crowd.meetings],
+  ['  quarrels per night', (r) => r.messages.filter((m) => m.key === 'quarrel').length / SEASON_NIGHTS],
   ['ready to hibernate', (r) => r.season.ready.length],
   ['wintering at centre', (r) => r.season.wintering.length],
   ['sent to rescue', (r) => r.season.rescued.length],

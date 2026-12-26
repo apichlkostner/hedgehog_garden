@@ -16,7 +16,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | Layer | Modules | Knows about |
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
-| **Simulation and rules** | `night.ts`, `mower.ts`, `guests.ts`, `winter.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
+| **Simulation and rules** | `night.ts`, `mower.ts`, `quarrel.ts`, `guests.ts`, `winter.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
 | **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, all `*-art.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts`, `debug.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
@@ -41,6 +41,7 @@ flowchart TD
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
 | `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `main.ts` as a mere sight |
+| `quarrel.ts` | `Quarrel`: how two hedgehogs shove each other around at a feeder, and who wins. `Night` decides what follows |
 | `guests.ts` | `Guests`: animals that come over the fence or fly in, look around and leave. Not saved, no effect on hedgehogs, food or insects |
 | `winter.ts` | `Winter`: the minute between two seasons, only to watch. Not saved, no effect on the game |
 | `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, `parseGame()` (reads a save and brings an old one up to date) |
@@ -49,7 +50,7 @@ flowchart TD
 | `about-window.ts` | The window *Contact & privacy*. Its text is `about` in the dictionaries; like the gardens' window, it pauses a running night |
 | `contact.ts` | Name and email of the person responsible, and the link to GitHub's privacy statement |
 | `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
-| `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and kept in offscreen canvases |
+| `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and rolled up, and kept in offscreen canvases |
 | `cat-art.ts`, `blackbird-art.ts` | `drawCat()`, `drawBlackbird()`: pictures per coat and pose. The head of an animal at rest is a separate picture, so that it can turn |
 | `guest-art.ts` | What they share: `stamp()` keeps the pictures and a darker one for the night, `lookAngle()` lets a resting animal look around |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
@@ -72,6 +73,7 @@ flowchart TD
 | `scripts/season.ts` | `runSeason()`: plays a seeded season in Node, for the tests and the two scripts below |
 | `scripts/sim.ts`, `scripts/export.ts` | The balance report (`npm run sim`) and the CSV files (`npm run sim:csv`) |
 | `scripts/family.ts` | Averages the figures of `family.ts` over a season |
+| `scripts/crowd.ts` | How many hedgehogs are out at once, and how often they meet |
 | `tests/helpers.ts` | Builders for hedgehogs and finished nights, and fixed or seeded randomness |
 
 ## State: records and actors

@@ -37,7 +37,7 @@ export const NIGHTS_PER_MONTH = 3;
 export const SEASON_NIGHTS = SEASON_MONTHS * NIGHTS_PER_MONTH;
 
 /** Insects breeding: growth per night of a small population. It slows as the tile fills up. */
-const INSECT_GROWTH = 0.6;
+const INSECT_GROWTH = 0.3;
 /** Insects moving in from next door: the share of the free space filled per night. */
 const INSECT_SETTLING = 0.03;
 /** The share of the insects that slug pellets nearby kill per night. */
@@ -51,6 +51,11 @@ const MEAL_GRAMS = 60;
  * one small area together, so without milk most of the young would be too light for the winter.
  */
 const MILK_GRAMS = 85;
+/**
+ * Grams a hedgehog that visits also finds in other gardens, for a whole night there. Tuned: less than FOOD_ELSEWHERE, so that
+ * it matters what this garden offers.
+ */
+const FOOD_ON_THE_WAY = 60;
 /** How much better or worse than usual a night outside the garden can go, in grams. */
 const LUCK_ELSEWHERE = 10;
 
@@ -66,6 +71,9 @@ const WINTER_LOSS = 0.25;
 
 /** For a visit that ended early because there was no water, instead of the 2 to 5 coins of a usual one. */
 const THIRSTY_COINS = 1;
+
+/** From this many quarrels in a night on, the morning report suggests to spread the food. */
+const MANY_QUARRELS = 2;
 
 /** What one drone flight costs the player. More than a fix, so that prevention pays. */
 const DRONE_COST = 15;
@@ -228,7 +236,7 @@ export function endNight(game: GameState, night: Night): NightReport {
     const r = a.rec;
     r.visits++;
     const nursed = r.hoglet && r.weight < WEANED_WEIGHT && r.mother !== null && presentIds.has(r.mother);
-    const gain = a.ate * BUG_GRAMS + a.bowls * MEAL_GRAMS + (nursed ? MILK_GRAMS : 0);
+    const gain = a.ate * BUG_GRAMS + a.bowls * MEAL_GRAMS + (nursed ? MILK_GRAMS : 0) + a.elsewhere * FOOD_ON_THE_WAY;
     // "+ 0" turns a rounded -0 into 0: a save can't hold -0.
     const delta = Math.round(gain - nightlyLoss(r.weight, game.temperature, r.bornThisYear)) + 0;
     r.weight = clamp(r.weight + delta, MIN_WEIGHT, MAX_WEIGHT);
@@ -305,6 +313,8 @@ export function endNight(game: GameState, night: Night): NightReport {
       lines.push(msg('litter', { mother: mum.name, names }));
     }
   }
+
+  if (night.quarrels >= MANY_QUARRELS) lines.push(msg('quarrels', { count: night.quarrels }));
 
   regrowInsects(game.garden, night.eaten);
 

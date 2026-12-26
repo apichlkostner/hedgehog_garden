@@ -19,15 +19,17 @@ let cacheScale = 0;
 
 /**
  * The hedgehog's picture for a moment of its walk. `step` runs from -1 to 1 (0 = standing),
+ * or is 'ball' for one that has rolled up.
+ * `hooded` is one that has pulled its spines over its face, as in a quarrel.
  * `pxScale` is the number of screen pixels per garden pixel; a new value clears the cache.
  */
-export function hedgehogSprite(hoglet: boolean, step: number, pxScale: number): HTMLCanvasElement {
+export function hedgehogSprite(hoglet: boolean, step: number | 'ball', pxScale: number, hooded = false): HTMLCanvasElement {
   if (pxScale !== cacheScale) {
     cache.clear();
     cacheScale = pxScale;
   }
-  const pose = Math.round(((step + 1) / 2) * (POSES - 1));
-  const id = `${hoglet},${pose}`;
+  const pose = step === 'ball' ? step : Math.round(((step + 1) / 2) * (POSES - 1));
+  const id = `${hoglet},${pose},${hooded}`;
   let sprite = cache.get(id);
   if (!sprite) {
     sprite = document.createElement('canvas');
@@ -35,7 +37,8 @@ export function hedgehogSprite(hoglet: boolean, step: number, pxScale: number): 
     const ctx = sprite.getContext('2d')!;
     const k = sprite.width / HOG_SPRITE;
     ctx.setTransform(k, 0, 0, k, sprite.width / 2, sprite.height / 2);
-    paintHedgehog(ctx, hoglet, (pose / (POSES - 1)) * 2 - 1);
+    if (pose === 'ball') paintBall(ctx, hoglet);
+    else paintHedgehog(ctx, hoglet, (pose / (POSES - 1)) * 2 - 1, hooded);
     cache.set(id, sprite);
   }
   return sprite;
@@ -44,7 +47,7 @@ export function hedgehogSprite(hoglet: boolean, step: number, pxScale: number): 
 // ---------------------------------------------------------------- hedgehog
 
 /** Bottom to top: what is painted later lies above. */
-function paintHedgehog(ctx: Ctx, hoglet: boolean, step: number): void {
+function paintHedgehog(ctx: Ctx, hoglet: boolean, step: number, hooded: boolean): void {
   const r = rng(SEED);
   // The head is larger than in nature, for hoglets even more: at game size the face would get lost.
   const head = hoglet ? 1.4 : 1.18;
@@ -52,13 +55,43 @@ function paintHedgehog(ctx: Ctx, hoglet: boolean, step: number): void {
   paintFeet(ctx, step);
   paintFurFringe(ctx, r);
   ctx.save();
-  ctx.translate(4.6, 0);
+  ctx.translate(hooded ? 3.2 : 4.6, 0); // drawn in under the hood
   ctx.scale(head, head);
   ctx.rotate(step * 0.05);
   paintHead(ctx, r);
   ctx.restore();
   paintSpines(ctx, r, hoglet);
-  paintForehead(ctx, r, head);
+  if (hooded) paintHood(ctx, r);
+  else paintForehead(ctx, r, head);
+}
+
+/** The spines of the forehead, pulled forward over the eyes: only the snout still shows. */
+function paintHood(ctx: Ctx, r: () => number): void {
+  blob(ctx, 4.2, 0, 4.2, 5, '#38281d');
+  const roots = Array.from({ length: 85 }, () => ({ x: -1.2 + r() * 8.3, v: r() * 2 - 1 }));
+  // The foremost first, so that the others lie on them.
+  roots.sort((a, b) => b.x - a.x);
+  for (const { x, v } of roots) {
+    const y = v * (5.6 - Math.max(0, x - 3) * 0.55);
+    paintSpine(ctx, x, y, v * 0.75 + (r() - 0.5) * 0.5, 2.6 + r() * 0.8, 1.15 - v * v * 0.35 + (r() - 0.5) * 0.2);
+  }
+}
+
+/** Rolled up: nothing but spines, standing out in all directions. */
+function paintBall(ctx: Ctx, hoglet: boolean): void {
+  const r = rng(SEED);
+  const skin = ctx.createRadialGradient(-1, -1, 1, 0, 0, 7.6);
+  skin.addColorStop(0, '#5d4735');
+  skin.addColorStop(1, '#38281d');
+  blob(ctx, 0, 0, 7.2, 7, skin);
+  // Evenly spread from the rim to the middle, so that each spine lies on those further out.
+  for (let i = 0; i < SPINES; i++) {
+    const d = Math.sqrt(1 - (i + 0.5) / SPINES), a = i * 2.4 + (r() - 0.5) * 0.5;
+    const light = 1.15 - d * d * 0.5 + (r() - 0.5) * 0.2;
+    // In the middle they point at the viewer, so they look short.
+    const len = (hoglet ? 2.8 : 3.4) * (0.55 + 0.45 * d) + r() * 0.8;
+    paintSpine(ctx, Math.cos(a) * d * 6.8, Math.sin(a) * d * 6.8, a + (r() - 0.5) * 0.7, len, light);
+  }
 }
 
 function paintFeet(ctx: Ctx, step: number): void {
@@ -143,15 +176,20 @@ function paintSpines(ctx: Ctx, r: () => number, hoglet: boolean): void {
     const len = (hoglet ? 3.2 : 3.9) + r() * 0.9 - front * 0.9;
     // Dark towards the edge makes the back look round.
     const light = 1.15 - d * d * 0.5 + (r() - 0.5) * 0.2;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(ang);
-    spinePart(ctx, len, -0.05, 1.04, 0.75, shade([44, 31, 23], light)); // edge that separates the spines
-    spinePart(ctx, len, 0, 0.5, 0.43, shade([160, 128, 92], light));
-    spinePart(ctx, len, 0.5, 0.74, 0.48, shade([80, 56, 40], light));
-    spinePart(ctx, len, 0.74, 1, 0.58, shade([240, 220, 186], light));
-    ctx.restore();
+    paintSpine(ctx, x, y, ang, len, light);
   }
+}
+
+/** One banded spine with its root at x, y. */
+function paintSpine(ctx: Ctx, x: number, y: number, angle: number, len: number, light: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  spinePart(ctx, len, -0.05, 1.04, 0.75, shade([44, 31, 23], light)); // edge that separates the spines
+  spinePart(ctx, len, 0, 0.5, 0.43, shade([160, 128, 92], light));
+  spinePart(ctx, len, 0.5, 0.74, 0.48, shade([80, 56, 40], light));
+  spinePart(ctx, len, 0.74, 1, 0.58, shade([240, 220, 186], light));
+  ctx.restore();
 }
 
 /** The part of a spine from fraction `a` to `b` of its length; it gets thinner towards the tip. */

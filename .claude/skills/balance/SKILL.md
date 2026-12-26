@@ -17,7 +17,9 @@ take over two minutes. For many seeds, write a script that plays only the garden
 | Bare and stocked garden | Habitat clearly matters |
 | Insects in the stocked garden, from June on | Settle at 50–75 % of capacity |
 | This year's young in the stocked garden | About 85 % reach 500 g, hardly any 700 g. Only about 3 are born per season: use many seeds |
-| Accidents per season with all dangers open | About 13 in a new garden, about 46 in the stocked one, most by the mower. High on purpose, so that making a place safe pays off |
+| Hedgehogs in the stocked garden, from May on | About 4 out on average, at most about 7 at once; about 5 meetings and 1 quarrel per night |
+| New garden, first season | At most about one in five ends with nobody ready for winter |
+| Accidents per season with all dangers open | About 6 in a new garden, about 25 in the stocked one, most by the mower. High on purpose, so that making a place safe pays off |
 | Siblings in the stocked garden | Together about 98 % of the time, overlapping at most about 3 % |
 
 `tests/season.test.ts` guards the first two. If a change shifts the numbers on purpose, update the expected values there and the
