@@ -1,5 +1,6 @@
 // How the garden looks in each month, and the frost and snow on it. Only colours and amounts: the drawing
-// code (render.ts, items-art.ts) reads them, and the simulation knows nothing about them.
+// code (render.ts, items-art.ts) reads them, and the simulation knows nothing about them. A drawing must use the same
+// random numbers in every month, so that plants keep their place.
 import { TILE as T } from './garden';
 import type { Tile, TileType } from './types';
 import { type Ctx, type Rgb, blob, mix, rng } from './draw';

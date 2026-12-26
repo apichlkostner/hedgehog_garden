@@ -91,8 +91,8 @@ social interaction, weighing several needs at once) would call for a utility-bas
 
 **Decision.** An item's behaviour is defined only by its properties in `ITEMS`
 (`insects`, `cover`, `nest`, `water`, `food`, `walkCost`, `walkable`, `onFence`). The AI,
-the insect spawner and the attractiveness score read these properties; no code checks for a
-specific item type.
+the insect spawner and the attractiveness score read these properties instead of checking for a
+specific item type. The few exceptions are named in the code, such as litters, which need a hedgehog house.
 
 **Why.** Adding or rebalancing an item is a table edit plus a drawing function; the
 simulation picks it up automatically. The table also documents the game design in one
@@ -104,8 +104,8 @@ ramp is such a case: it lies on a pond, so it is not an item of its own (decisio
 ## 8. The simulation is language-free
 
 **Decision.** Simulation and game logic never produce text. They return codes
-(`PlaceReason`, `ActorState`) or `Msg` objects (a key plus ids and numbers). Only `main.ts`
-and `render.ts` call `tr()`. The log is saved as `Msg` objects. Dictionaries are typed
+(`PlaceReason`, `ActorState`) or `Msg` objects (a key plus ids and numbers). Only UI
+code calls `tr()`. The log is saved as `Msg` objects. Dictionaries are typed
 against the English one, and grammar is handled with functions in each language.
 
 **Why.** Switching the language translates everything, including the saved log. A missing
@@ -152,7 +152,7 @@ simulation.
 
 **Decision.** Nothing dies. A hedgehog too light for hibernation goes to a rescue centre
 and leaves the game; a resident whose nest is removed becomes a visitor again.
-One that falls into a pond is rescued and returns after a month.
+One that has an accident is rescued and returns after a month.
 
 **Why.** The game is meant to be cozy. The player should care about the outcome without
 being punished harshly.
@@ -165,7 +165,7 @@ hoglets, rather than from losing.
 **Decision.** Vitest (dev dependency only) runs unit tests for the pure rules (placement,
 pathfinding, `endNight()`, save/load) and a smoke test that plays seeded seasons in a bare
 and a stocked garden. `npm run sim` prints the same seasons as a balance report. Visuals
-are still checked with headless browser screenshots (see [development.md](development.md)).
+are still checked with headless browser screenshots (see the skill [check-visuals](../.claude/skills/check-visuals/SKILL.md)).
 
 **Why.** The rules in `endNight()` have many branches that a season run hits only by
 chance; unit tests pin them down. Balance and behaviour are still best judged from whole
@@ -196,7 +196,7 @@ second loop, and two loops with a delay can swing.
 
 ## 14. Pond ramps: a flag on the tile, and safety computed on demand
 
-**Decision.** A ramp is a flag on a pond tile (`Tile.ramp`), not an item type. One ramp makes the
+**Decision.** A ramp is a flag on a pond tile (`Tile.fixed`, since then shared by all dangers), not an item type. One ramp makes the
 whole connected pond safe; this is searched for when needed and never stored. A rescue costs the
 player coins in the morning and the hedgehog three nights. Hedgehogs don't avoid unsafe ponds.
 

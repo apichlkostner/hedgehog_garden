@@ -145,6 +145,7 @@ export const exportText = (game: GameState, name?: string): string => JSON.strin
 /**
  * Reads an exported file, or returns null if it isn't one. The file may come from anybody. Names and log
  * texts end up in innerHTML, so the characters that make HTML are removed from every text in the game.
+ * The garden's own name keeps them, so show it only through textContent.
  */
 export function parseImport(text: string): { name?: string; game: GameState } | null {
   try {
@@ -163,7 +164,7 @@ export function parseImport(text: string): { name?: string; game: GameState } | 
 /** No count in a game comes near this, and counting on from here is still exact. */
 const MAX_COUNT = 1e9;
 
-/** Whether a game from a file has the shape and the ranges the rest of the code relies on. */
+/** Whether a game from a file has the shape and the ranges the rest of the code relies on: a huge number can freeze the night. */
 function isSound(g: GameState): boolean {
   const { garden } = g;
   const within = (v: unknown, min: number, max: number): boolean => typeof v === 'number' && v >= min && v <= max;

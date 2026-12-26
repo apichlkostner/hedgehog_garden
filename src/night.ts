@@ -66,6 +66,7 @@ export type PreyActivity = Record<PreyKind, number>;
 
 const USUAL_ACTIVITY: PreyActivity = { worm: 1, beetle: 1, caterpillar: 1, slug: 1, woodlouse: 1, earwig: 1 };
 
+/** What lives where. An item with `insects` needs an entry here. */
 const PREY: Partial<Record<TileType, PreyKind[]>> = {
   grass: ['worm'],
   flowers: ['beetle', 'caterpillar'],
@@ -387,7 +388,7 @@ export class Night {
     this.onEvent(msg('fellIn', { name: a.rec.name, danger }));
   }
 
-  /** After an accident in row `y`: the hedgehog stops what it was doing, and the drone sets off. */
+  /** After any accident, in row `y`: the hedgehog stops what it was doing, and the drone sets off. */
   private callDrone(a: Actor, danger: DangerType, y: number): void {
     this.interrupt(a);
     a.rescued = danger;
@@ -589,7 +590,7 @@ export class Night {
       || (isOut(y) && distance(y, a) > leash(y.rec.weight) + WAIT_SLACK)));
   }
 
-  /** Which points a hedgehog may head for: a hoglet only those near its mother. */
+  /** Which points a hedgehog may head for: a hoglet only those near its mother. Every goal it chooses must pass this. */
   private reach(a: Actor): (x: number, y: number) => boolean {
     const mother = this.leaderOf(a);
     if (!mother) return () => true;

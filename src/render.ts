@@ -112,6 +112,7 @@ export class Renderer {
   /**
    * Draws a tile by copying its picture, which is painted first if there is none yet.
    * So placing one item doesn't repaint the thousands of leaves and boards of all the others.
+   * The drawing may depend only on the tile's type and seed and on the look, not on neighbours, insects or `fixed`.
    */
   private stamp(ctx: Ctx, kept: Map<string, TilePicture>, paint: TilePainter, g: Garden, x: number, y: number): void {
     const tile = tileAt(g, x, y)!, { type, seed } = tile;
@@ -340,6 +341,7 @@ const LIGHT = [0.6, 0.8];   // shadow offset per pixel of height: light from the
 /**
  * The ground an object covers and how high it is, in pixels within its tile. An ellipse
  * has centre (x, y) and radii (w, h); a rect has corner (x, y) and size (w, h).
+ * An object without an entry in SHADOWS is not drawn at all.
  */
 interface Footprint { kind: 'ellipse' | 'rect'; x: number; y: number; w: number; h: number; height: number }
 

@@ -99,7 +99,7 @@ Undecided. No order, no promise.
 
 - **Screenshot script.** `npm run shot` finds an installed Chrome (`$CHROME_PATH`,
   `google-chrome` or `chromium`) and saves the standard views (day, dusk, night) at 2× to a
-  folder, on this PC and in the cloud. `CLAUDE.md` then says: run it and look at the images.
+  folder, on this PC and in the cloud. The skill `check-visuals` then uses it.
   No automatic image comparison: hand-drawn graphics change on purpose too often.
 - **Cloud sessions.** Claude Code cloud sessions run while the PC is off
   and are steered from the Claude mobile app. They clone from GitHub, so push first, and
@@ -183,3 +183,5 @@ Undecided. No order, no promise.
 - 2026-12-25: Weather: rain brings worms and slugs, dry spells of 2 to 4 nights hide them and make hedgehogs without water leave early, which brings fewer coins, and
   fewer insects are out on cold nights. Shown the day before. Rain and a straw-coloured lawn to see, soft rain to hear, fitted to a recording.
   `npm run sim` has a stocked garden without water. `?demo&weather=rain` or `dry` shows it.
+- 2026-12-26: Short instructions for AI agents: `CLAUDE.md` holds only what is easy to miss, two skills cover checking graphics
+  and balance, and rules about one place are comments in the code. The list of source files is only in `architecture.md`.

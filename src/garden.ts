@@ -46,6 +46,7 @@ export const isTileType = (type: string): type is TileType => Object.hasOwn(ITEM
 
 export const def = (type: TileType): TileDef => (isItem(type) ? ITEMS[type] : BASE[type]);
 
+/** Once safe, a danger must not draw random numbers: such a garden plays exactly as if it had none. */
 export const DANGERS: DangerType[] = ['pond', 'lightwell', 'stairs', 'mower'];
 export const isDanger = (type: TileType): type is DangerType => (DANGERS as TileType[]).includes(type);
 
