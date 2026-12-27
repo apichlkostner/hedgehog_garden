@@ -65,9 +65,9 @@ export function drawTrowel(ctx: Ctx): void {
 }
 
 export function drawHammer(ctx: Ctx): void {
-  ctx.translate(12, 12);
+  ctx.translate(12, 13.9); // lower, since the head is wide
   ctx.rotate(Math.PI / 4);
-  drawHandle(ctx, -8, 14, 3.4);
+  drawHandle(ctx, -8, 12.5, 3.4);
   const metal = ctx.createLinearGradient(0, -11, 0, -4);
   metal.addColorStop(0, '#dfe5e4');
   metal.addColorStop(0.5, '#98a3a4');
