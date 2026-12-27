@@ -78,3 +78,6 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
   below their mother in the list, under a heading that marks the whole family.
 - 2026-12-27: At night the list shows the hedgehogs that are out in the garden first, families together. Cards glide to their new place, but
   not while the mouse is on the list or a card is pressed.
+- 2026-12-27: Less work for the processor: the night is drawn once and then copied, fast screens get about 60 frames per second,
+  and the game slows its drawing down while another window is used. Measured without a graphics card, a night runs at 60 frames per
+  second instead of 29. It looks the same.

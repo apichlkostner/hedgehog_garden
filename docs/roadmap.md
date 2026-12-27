@@ -83,6 +83,8 @@ Undecided. No order, no promise.
 - **Hedgehogs under cover.** At night, hide hedgehogs partly under shrubs and leaf piles,
   which shows that these give cover.
 - **Swaying grass.** Needs grass outside the cached layer, or a few animated tufts on top.
+- **Even less drawing.** If the game still keeps a computer busy: two canvases on top of each other, so that only the places
+  where something moves are drawn, and a limit for the resolution on very sharp screens.
 
 ### Sound
 
