@@ -215,6 +215,9 @@ interface HabitatTile extends TileRef {
 export const isOut = (a: Actor): boolean =>
   !a.rescued && a.state !== 'waiting' && a.state !== 'sleeping' && a.state !== 'gone' && a.state !== 'curledUp';
 
+/** To be seen in the garden: out, or waiting for the drone and carried off by it. */
+export const isVisible = (a: Actor): boolean => a.state !== 'waiting' && a.state !== 'sleeping' && a.state !== 'gone';
+
 /** Had an accident tonight. False for hoglets that were only fetched. */
 export const hadAccident = (a: Actor): boolean => a.rescued !== null && a.rescued !== 'nest';
 

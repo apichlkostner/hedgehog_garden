@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RESCUE_NIGHTS } from '../src/game';
 import { hogGroups } from '../src/hedgehog';
-import { statusTonight } from '../src/hog-list';
+import { outInOrder, statusTonight } from '../src/hog-list';
 import { en } from '../src/lang/en';
 import type { Actor } from '../src/night';
 import { hog } from './helpers';
@@ -46,6 +46,20 @@ describe('hogGroups', () => {
     const hogs = [hog({ id: 2 }), hog({ id: 1 })];
     hogGroups(hogs);
     expect(hogs.map((r) => r.id)).toEqual([2, 1]);
+  });
+});
+
+describe('outInOrder', () => {
+  const order = (out: string[], before: string[]) => outInOrder(['a', 'b', 'c', 'd'], (b) => out.includes(b), before);
+
+  it('adds newcomers at the end and closes the gap of those who left', () => {
+    expect(order(['c'], [])).toEqual(['c']);
+    expect(order(['a', 'c'], ['c'])).toEqual(['c', 'a']);
+    expect(order(['a', 'b', 'd'], ['c', 'a'])).toEqual(['a', 'b', 'd']);
+  });
+
+  it('puts one that comes back at the end again', () => {
+    expect(order(['a', 'c'], order(['a'], ['c', 'a']))).toEqual(['a', 'c']);
   });
 });
 
