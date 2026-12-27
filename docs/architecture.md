@@ -260,6 +260,7 @@ and lower objects overlap higher ones:
 
 1. **Lawn.** One texture for the whole garden from layered value noise (`lawnTexture()`), so
    light patches and darker clumps run across tile borders. Built once per month.
+   On it lies the pale ground around slug pellets (`drawPoisonedGround()`).
 2. **Ground** (`drawGround()`): grass blades, fence and holes, flower beds, pond rims.
    Then all ponds together (`drawPonds()`): water, stones, plants, ramps. Each pass covers every
    pond tile, so stones and lilies can cross tile borders. Light well, stairs (`drawPits()`) and the mower's station

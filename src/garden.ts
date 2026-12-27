@@ -188,7 +188,7 @@ export function clearPellets(g: Garden, x: number, y: number): boolean {
 }
 
 /** How far slug pellets kill the prey around them, in tiles. */
-const PELLET_REACH = 3;
+export const PELLET_REACH = 3;
 
 /** The tiles where slug pellets kill the insects, by key. */
 export function poisonedTiles(g: Garden): Set<string> {

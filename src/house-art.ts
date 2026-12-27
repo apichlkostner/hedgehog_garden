@@ -1,6 +1,6 @@
 // Paints the player's house wall and what lies in front of it: light well and cellar stairs, each open or
 // made safe, and slug pellets. Called by items-art.ts and render.ts. Positions are garden pixels.
-import { TILE as T, findTiles, isSafe, tileAt } from './garden';
+import { PELLET_REACH, TILE as T, findTiles, isSafe, tileAt } from './garden';
 import { whiten } from './season-art';
 import type { Garden } from './types';
 import { type Ctx, type Rgb, blob, hair, mix, rng, shade } from './draw';
@@ -143,6 +143,24 @@ function brick(ctx: Ctx, x: number, y: number, w: number, h: number, light: numb
   ctx.fillStyle = shade([196, 98, 66], light * (0.9 + r() * 0.2));
   ctx.fillRect(x, y, w, h);
   hair(ctx, x, y + 0.4, 0, w, 0.7, `rgba(255,214,180,${0.45 * light})`);
+}
+
+/** Pale, sickly ground as far as slug pellets reach. Drawn on the lawn, below the grass and everything else. Snow hides it. */
+export function drawPoisonedGround(ctx: Ctx, g: Garden, white: number): void {
+  if (white > 0.5) return;
+  for (const { x, y, t } of findTiles(g, (t) => t.type === 'pellets')) {
+    const r = rng(t.seed), px = (x + 0.5) * T, py = (y + 0.5) * T, reach = (PELLET_REACH + 0.5) * T;
+    const pale = ctx.createRadialGradient(px, py, 0, px, py, reach);
+    pale.addColorStop(0, 'rgba(206,190,140,0.75)');
+    pale.addColorStop(0.55, 'rgba(204,192,138,0.5)');
+    pale.addColorStop(1, 'rgba(204,192,138,0)');
+    ctx.fillStyle = pale;
+    ctx.fillRect(px - reach, py - reach, 2 * reach, 2 * reach);
+    for (let i = 0; i < 70; i++) {                       // patches of bare earth, fewer towards the edge
+      const a = r() * Math.PI * 2, d = r() * reach * 0.85, size = 2 + r() * 4;
+      blob(ctx, px + Math.cos(a) * d, py + Math.sin(a) * d, size, size * 0.6, `rgba(134,108,66,${0.22 * (1 - d / reach)})`, r() * 3);
+    }
+  }
 }
 
 /** Blue grains strewn over the grass, and the packet they came from. */

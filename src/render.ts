@@ -13,7 +13,7 @@ import { drawCat } from './cat-art';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
 import { BASKET_SEATS, drawBasketDrone, drawBasketInside, drawDrone, drawSearchlight } from './drone-art';
-import { drawCovers, drawGrating, drawPits } from './house-art';
+import { drawCovers, drawGrating, drawPits, drawPoisonedGround } from './house-art';
 import { drawRocketGlow, drawRockets } from './fireworks-art';
 import { drawInsect, paintButterfly } from './insects-art';
 import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
@@ -175,6 +175,7 @@ export class Renderer {
     ctx.imageSmoothingEnabled = true;
     // Three passes, so a shadow falls on the ground but never on another object.
     ctx.drawImage(lawnTexture(this.look), 0, 0, W * T, H * T);
+    drawPoisonedGround(ctx, g, this.look.white);
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
       if (KEPT_GROUND.includes(tileAt(g, x, y)!.type)) this.stamp(ctx, this.groundPictures, drawGround, g, x, y);
       else drawGround(ctx, g, x, y, this.look);

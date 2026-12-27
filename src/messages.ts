@@ -49,6 +49,8 @@ export interface LogMessages {
   freshGarden: Record<string, never>;
   /** A new garden comes with dangers. Doesn't say which: the player is to find them. */
   dangers: Record<string, never>;
+  /** In the morning: slug pellets have just brought the insects of this item below half. Doesn't say what it was. */
+  insectsDying: { item: TileType };
   pelletsGone: Record<string, never>;
   welcome: Record<string, never>;
   tip: Record<string, never>;

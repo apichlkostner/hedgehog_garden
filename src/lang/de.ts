@@ -94,6 +94,7 @@ const log: LogTexts = {
   forecast: (p) => FORECAST[p.weather],
   freshGarden: () => '🌱 Ein neuer Garten. Schaffe Lebensraum und beginne dann die Nacht, um deine ersten Igel kennenzulernen.',
   dangers: () => '🔎 Noch ist hier nicht alles sicher für Igel. Sieh dich in deinem Garten um!',
+  insectsDying: (p) => `🐞 Die Insekten ${inThe(p.item)} sterben, und das liegt nicht an den Igeln. Sieh nach, was dort in der Nähe liegt.`,
   pelletsGone: () => '🧹 Das Schneckenkorn ist weg. Die Insekten im Umkreis können sich erholen.',
   welcome: () => '🌱 Willkommen! Tagsüber gestaltest du deinen Garten, nachts schaust du, wer zu Besuch kommt.',
   tip: () => '💡 Igel brauchen einen Weg hinein (Zaunlöcher), Insekten (Totholz, Kompost, Laub, Blumen), Wasser und einen Platz zum Nisten.',

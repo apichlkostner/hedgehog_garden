@@ -8,7 +8,7 @@ import {
 } from './hedgehog';
 import { type GameDate, type Msg, msg } from './messages';
 import type { Actor, Night, PreyActivity, PreyKind } from './night';
-import type { GameState, Garden, HedgehogRecord, Tile, Weather } from './types';
+import type { GameState, Garden, HedgehogRecord, Tile, TileType, Weather } from './types';
 
 /** Insect multiplier per month of the season, April to November. */
 const INSECT_SEASON = [0.7, 0.9, 1.1, 1.2, 1.2, 1.0, 0.8, 0.6];
@@ -206,17 +206,29 @@ export function evictResidents(game: GameState, x: number, y: number): HedgehogR
   return evicted;
 }
 
-/** Take the eaten insects from their tiles, then let every population grow for a day, or shrink near slug pellets. */
-function regrowInsects(garden: Garden, eaten: Night['eaten']): void {
-  const poisoned = poisonedTiles(garden);
+/** The part of its capacity below which a population near slug pellets makes the morning report hint at them. */
+const FEW_INSECTS = 1 / 2;
+
+/**
+ * Take the eaten insects from their tiles, then let every population grow for a day, or shrink near slug pellets.
+ * Returns the items where slug pellets have just brought it below FEW_INSECTS: once each, as it only shrinks there.
+ */
+function regrowInsects(garden: Garden, eaten: Night['eaten']): TileType[] {
+  const poisoned = poisonedTiles(garden), dying: TileType[] = [];
   for (const { x, y, t } of findTiles(garden, (t) => insectCapacity(t.type) > 0)) {
     const capacity = insectCapacity(t.type);
     const left = insectsLeft(t, eaten.get(key(x, y)));
-    if (poisoned.has(key(x, y))) { t.insects = left * (1 - PELLET_LOSS); continue; }
+    if (poisoned.has(key(x, y))) {
+      const few = capacity * FEW_INSECTS, before = t.insects ?? 0;
+      t.insects = left * (1 - PELLET_LOSS);
+      if (before >= few && t.insects < few) dying.push(t.type);
+      continue;
+    }
     const born = INSECT_GROWTH * left * (1 - left / capacity);
     const settled = INSECT_SETTLING * (capacity - left);
     t.insects = Math.min(capacity, left + born + settled);
   }
+  return dying;
 }
 
 /** Fill every habitat item: nothing hunts the insects over the winter. Near slug pellets they stay as they are. */
@@ -318,7 +330,8 @@ export function endNight(game: GameState, night: Night): NightReport {
 
   if (night.quarrels >= MANY_QUARRELS) lines.push(msg('quarrels', { count: night.quarrels }));
 
-  regrowInsects(game.garden, night.eaten);
+  const [dying] = regrowInsects(game.garden, night.eaten);
+  if (dying) lines.push(msg('insectsDying', { item: dying }));
 
   game.coins += coins;
   payRescues(game, rescued, lines);

@@ -87,6 +87,7 @@ const log: LogTexts = {
   forecast: (p) => FORECAST[p.weather],
   freshGarden: () => '🌱 A fresh garden. Add habitat, then start the night to meet your first hedgehogs.',
   dangers: () => '🔎 Not everything here is safe for hedgehogs yet. Take a look around your garden!',
+  insectsDying: (p) => `🐞 The insects in the ${lower(p.item)} are dying, and it isn't the hedgehogs. Look what is lying around there.`,
   pelletsGone: () => '🧹 The slug pellets are gone. The insects around them can recover.',
   welcome: () => '🌱 Welcome! By day, add habitat to your garden. By night, watch who visits.',
   tip: () => '💡 Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.',

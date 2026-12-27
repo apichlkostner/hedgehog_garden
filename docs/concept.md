@@ -155,7 +155,7 @@ them, by looking around or by a first accident, which costs no coins, and makes 
 | Light well | A hedgehog that walks past may fall in: its grating only lies on the ground and leaves a gap at the wall | A grille that also covers the window |
 | Cellar stairs | The same | Bricks that make the steps lower |
 | Robotic mower | Drives over the lawn, and hurts most hedgehogs that it touches | A timer: it runs only by day |
-| Slug pellets | Kill the insects around them, night after night | Nothing; they are cleared away with *Remove*, for free |
+| Slug pellets | Kill the insects around them, night after night. The pale ground gives them away | Nothing; they are cleared away with *Remove*, for free |
 
 - **No hedgehog dies.** The rescue drone takes it to the rescue centre for a month.
 - **Small hoglets are spared** while they follow their mother. In nature they are the most at risk.

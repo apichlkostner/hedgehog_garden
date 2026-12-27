@@ -464,7 +464,8 @@ insects recover. In the stocked test garden the populations settle at about two 
 capacity.
 
 **Near slug pellets** (`poisonedTiles()`, within `PELLET_REACH`) there is no growth. Instead `PELLET_LOSS` of the insects
-die every night, and the winter doesn't refill these tiles.
+die every night, and the winter doesn't refill these tiles. In the morning after which a population there has fallen below `FEW_INSECTS`
+of its capacity, the report hints that something nearby kills them (`insectsDying`).
 
 **Quarrels.** From `MANY_QUARRELS` in one night on, the report recommends feeders far apart and, above all, natural food. Only those at feeders count.
 

@@ -383,6 +383,15 @@ describe('slug pellets', () => {
     expect(near()).toBeGreaterThan(insectCapacity('logs') * 0.6);
   });
 
+  it('make the morning report hint at them once, when the insects of an established item get few', () => {
+    const { game } = withPellets();
+    const hints = (n: number) => Array.from({ length: n }, () => endNight(game, fakeNight([])).lines.filter((l) => l.key === 'insectsDying'));
+    expect(hints(6).flat()).toEqual([]); // new items were never full
+    tileAt(game.garden, 12, 10)!.insects = insectCapacity('logs');
+    const hint = [{ key: 'insectsDying', params: { item: 'logs' } }];
+    expect(hints(6)).toEqual([[], hint, [], [], [], []]);
+  });
+
   it('also keep them from recovering over the winter', () => {
     const { game, near, far } = withPellets();
     nights(game, 24);
