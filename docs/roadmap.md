@@ -83,6 +83,10 @@ Undecided. No order, no promise.
 - **Hedgehogs under cover.** At night, hide hedgehogs partly under shrubs and leaf piles,
   which shows that these give cover.
 - **Swaying grass.** Needs grass outside the cached layer, or a few animated tufts on top.
+- **Smooth steps.** The simulation runs in 20 steps per second and the drawing shows the last one, so at 1× everything moves
+  20 times per second, a little unevenly at 30 frames. Drawing each animal between its last two places would be smoother than
+  60 frames ever were. Only for the picture: the last place must not go into the simulation, and nothing may glide when it
+  appears.
 - **Even less drawing.** If the game still keeps a computer busy: two canvases on top of each other, so that only the places
   where something moves are drawn, and a limit for the resolution on very sharp screens.
 

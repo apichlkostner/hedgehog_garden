@@ -223,8 +223,8 @@ while (acc >= STEP && steps < 4000) {
 The panels (hedgehog list, selected hedgehog, night progress bar) refresh only every
 0.25 s.
 
-**Pace.** Drawing costs far more than the simulation, so `frame()` skips calls of the browser (`frameDue()` in `pace.ts`): fast
-screens are slowed down to about 60 frames per second, by day it is about 30, and while the player uses another window about 15. A skipped frame
+**Pace.** Drawing costs far more than the simulation, so `frame()` skips calls of the browser (`frameDue()` in `pace.ts`): it draws
+about 30 frames per second, and about 15 while the player uses another window. A skipped frame
 loses no time, since the next one simulates it too. While the windows for the gardens or about the game are open, the picture
 stands still like the game. `renderer.dirty` overrides all this.
 

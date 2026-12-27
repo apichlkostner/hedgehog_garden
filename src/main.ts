@@ -18,7 +18,7 @@ import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, 
 import { type Msg, msg } from './messages';
 import { DayMowers, type Mower } from './mower';
 import { type Actor, Night, STEP, isOut, isVisible } from './night';
-import { type Pace, frameDue } from './pace';
+import { frameDue } from './pace';
 import { type Hover, Renderer, describeGuest, describeMower, describeTile, describeWinterHog, describeWinterTile } from './render';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
 import { Sound } from './sound';
@@ -693,13 +693,10 @@ let uiTimer = 0;
 /** Animation time of the demo's still picture, in seconds. */
 const FROZEN_TIME = 10;
 
-/** Unfocused is mostly behind another window, but also while the player types in the browser's address bar. */
-const pace = (): Pace => (!document.hasFocus() ? 'low' : isDay() ? 'half' : 'full');
-
 function frame(now: number): void {
   requestAnimationFrame(frame);
   // After a change of the garden or of the canvas size at once: until then the canvas may be empty.
-  if (!renderer.dirty && !frameDue(now - last, pace())) return;
+  if (!renderer.dirty && !frameDue(now - last, document.hasFocus())) return;
   const dt = frozen ? 0 : Math.min(0.1, (now - last) / 1000);
   last = now;
   if (night && !windowOpen()) {
