@@ -95,6 +95,8 @@ export interface GameState {
   weather: Weather;
   /** Nights the current dry spell still lasts, the coming one included. 0 unless `weather` is 'dry'. */
   dryNights: number;
+  /** The dangers that have had an accident here. The first night with one costs the player nothing. */
+  knownAccidents: DangerType[];
   hedgehogs: HedgehogRecord[];
   nextId: number;
   log: LogEntry[];

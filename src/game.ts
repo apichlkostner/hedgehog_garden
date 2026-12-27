@@ -120,6 +120,7 @@ export function newGame(): GameState {
     temperature: NIGHT_TEMPERATURE[0],
     weather: 'mild',
     dryNights: 0,
+    knownAccidents: [],
     hedgehogs: [],
     nextId: 1,
     log: [],
@@ -192,6 +193,7 @@ export function parseGame(text: string): GameState | null {
     g.temperature ??= averageTemperature(g); // saves from before temperatures
     g.weather ??= 'mild'; // saves from before the weather
     g.dryNights ??= 0;
+    g.knownAccidents ??= []; // saves from before the free first flight
     return g;
   } catch { return null; }
 }
@@ -341,7 +343,10 @@ export function endNight(game: GameState, night: Night): NightReport {
   return report;
 }
 
-/** One flight for each hedgehog that had an accident, and one for each family of hoglets left in a nest. */
+/**
+ * One flight for each hedgehog that had an accident, and one for each family of hoglets left in a nest. The first night with an
+ * accident at a danger is free: the game doesn't tell the player about its dangers, so the accident is how they may learn of one.
+ */
 function payRescues(game: GameState, rescued: Actor[], lines: Msg[]): void {
   // The drone always comes, even if the player can't pay all of it.
   const pay = (flights: number): number => {
@@ -349,14 +354,23 @@ function payRescues(game: GameState, rescued: Actor[], lines: Msg[]): void {
     game.coins -= coins;
     return coins;
   };
+  const free = DANGERS.filter((d) => !game.knownAccidents.includes(d) && rescued.some((a) => a.rescued === d));
+  game.knownAccidents.push(...free);
   for (const danger of DANGERS) {
     const names = rescued.filter((a) => a.rescued === danger).map((a) => a.rec.name);
-    if (names.length) lines.push(msg('droneRescue', { names, coins: pay(names.length), danger }));
+    if (!names.length) continue;
+    lines.push(msg('droneRescue', free.includes(danger)
+      ? { names, coins: 0, danger, nextCost: DRONE_COST }
+      : { names, coins: pay(names.length), danger }));
   }
-  for (const { rec: mother } of rescued.filter((a) => a.rescued !== 'nest')) {
+  for (const { rec: mother, rescued: danger } of rescued) {
+    if (danger === 'nest') continue;
     const young = rescued.filter((a) => a.rescued === 'nest' && a.rec.mother === mother.id);
     if (!young.length) continue;
-    lines.push(msg('youngRescue', { mother: mother.name, names: young.map((a) => a.rec.name), coins: pay(1) }));
+    const names = young.map((a) => a.rec.name);
+    lines.push(msg('youngRescue', free.includes(danger!)
+      ? { mother: mother.name, names, coins: 0, free: true }
+      : { mother: mother.name, names, coins: pay(1) }));
   }
 }
 

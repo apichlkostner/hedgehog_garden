@@ -429,6 +429,8 @@ left early because there was no water brings only `THIRSTY_COINS`.
 **Rescued hedgehogs** gain and lose weight like the others but bring no coins. They get
 `awayNights = RESCUE_NIGHTS`. After the night's coins are added, the player pays `DRONE_COST` for
 each, at most what there is. The young fetched from one nest cost one more flight together.
+The first night with an accident at a danger is free, whatever the number of flights; `GameState.knownAccidents` lists the dangers that
+have had theirs.
 
 **Hedgehogs at the rescue centre** keep their weight and nest, have no litters and don't take part in
 the night. `awayNights` drops by one each morning; at 0 they are back, hoglets with at least

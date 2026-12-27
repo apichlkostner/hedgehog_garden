@@ -93,7 +93,7 @@ classDiagram
         night
         year
         temperature
-        weather, dryNights
+        weather, dryNights, knownAccidents
         hedgehogs: HedgehogRecord[]
         nextId
         log: LogEntry[]

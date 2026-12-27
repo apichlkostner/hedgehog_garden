@@ -30,10 +30,13 @@ export interface LogMessages {
   /** The drone comes back to look for the young of a mother it has just rescued. */
   searchYoung: { mother: string };
   foundYoung: { names: string[] };
-  /** `coins` is what the player paid, which may be less than the drone costs. `danger` as in fellIn. */
-  droneRescue: { names: string[]; coins: number; danger?: DangerType };
+  /**
+   * `coins` is what the player paid, which may be less than the drone costs. `danger` as in fellIn. With `nextCost` this was
+   * the first accident at the danger and cost nothing; it is what every further flight costs.
+   */
+  droneRescue: { names: string[]; coins: number; danger?: DangerType; nextCost?: number };
   /** The second flight, for the young of a rescued mother. */
-  youngRescue: { mother: string; names: string[]; coins: number };
+  youngRescue: { mother: string; names: string[]; coins: number; free?: boolean };
   backAgain: { name: string };
   /** Several come back on the same morning, such as a mother and her young. */
   allBackAgain: { names: string[] };

@@ -166,6 +166,7 @@ describe('endNight: rescue by drone', () => {
     const [a, b, c] = [hog({ name: 'A', nest: '8,8' }), hog({ name: 'B' }), hog({ name: 'C' })];
     game.hedgehogs.push(a, b, c);
     game.coins = 100;
+    game.knownAccidents = ['pond'];
     const rep = endNight(game, fakeNight([[a, { rescued: 'pond', hunger: 0 }], [b, { rescued: 'pond' }], [c, {}]]));
     expect(rep.coins).toBe(2); // only for C's visit
     expect(game.coins).toBe(100 + 2 - 30);
@@ -174,11 +175,34 @@ describe('endNight: rescue by drone', () => {
     expect(a.nest).toBe('8,8');
   });
 
+  it('is free in the first night with an accident at a danger, also for the young, and never again', () => {
+    const game = plainGame();
+    const mum = hog({ name: 'Mum', sex: 'f', nest: '8,8' });
+    const young = hog({ name: 'A', weight: 200, hoglet: true, mother: mum.id, nest: '8,8' });
+    const other = hog({ name: 'B' });
+    game.hedgehogs.push(mum, young, other);
+    game.coins = 100;
+    const first = endNight(game, fakeNight([[mum, { rescued: 'pond' }], [young, { rescued: 'nest' }], [other, { rescued: 'pond' }]]));
+    expect(game.coins).toBe(100);
+    expect(first.lines).toEqual([
+      { key: 'droneRescue', params: { names: ['Mum', 'B'], coins: 0, danger: 'pond', nextCost: 15 } },
+      { key: 'youngRescue', params: { mother: 'Mum', names: ['A'], coins: 0, free: true } },
+    ]);
+    expect(game.knownAccidents).toEqual(['pond']);
+
+    endNight(game, fakeNight([[other, { rescued: 'pond' }]]));
+    expect(game.coins).toBe(85);
+    endNight(game, fakeNight([[other, { rescued: 'mower' }]])); // another danger
+    expect(game.coins).toBe(85);
+    expect(game.knownAccidents).toEqual(['pond', 'mower']);
+  });
+
   it('takes no more coins than there are, counting those of the night', () => {
     const game = plainGame();
     const [a, b] = [hog(), hog()];
     game.hedgehogs.push(a, b);
     game.coins = 5;
+    game.knownAccidents = ['pond'];
     const rep = endNight(game, fakeNight([[a, { rescued: 'pond' }], [b, {}]]));
     expect(game.coins).toBe(0);
     expect(rep.lines).toContainEqual({ key: 'droneRescue', params: { names: ['Test'], coins: 7, danger: 'pond' } });
@@ -199,6 +223,7 @@ describe('endNight: rescue by drone', () => {
     const [a, b] = ['A', 'B'].map((name) => hog({ name, weight: 200, hoglet: true, mother: mum.id, nest: '8,8' }));
     game.hedgehogs.push(mum, a, b);
     game.coins = 100;
+    game.knownAccidents = ['pond'];
     const rep = endNight(game, fakeNight([
       [mum, { rescued: 'pond' }], [a, { rescued: 'nest' }], [b, { rescued: 'nest', appeared: false }],
     ]));

@@ -172,8 +172,8 @@ them safe with one tool, *Make safe*, which always costs the same and applies wh
 - Coins are earned at night: for every visit, for a hedgehog that went home well fed, for
   one that drank, for a hedgehog that moved in, and for every hoglet born. At the end of
   the season every hedgehog ready to hibernate earns a bonus.
-- A hedgehog that has an accident is fetched by a **rescue drone**, which costs far more than
-  making the place safe. It is paid in the morning. The drone always comes: a player with too few coins pays
+- A hedgehog that has an accident is fetched by a **rescue drone**. The first night with an accident at each danger is free, so that
+  a trap for the hedgehogs isn't one for the player. After that a flight costs far more than making the place safe. It is paid in the morning. The drone always comes: a player with too few coins pays
   what is there, never more.
 - If the rescued hedgehog is a **mother with hoglets**, the drone flies a second time, for the
   same price: it searches the hedgehog houses until it finds them, and takes them all. If their

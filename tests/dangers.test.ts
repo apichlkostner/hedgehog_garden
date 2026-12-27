@@ -126,6 +126,7 @@ describe('saved dangers', () => {
     expect(en.log.fellIn({ name: 'Pip', danger: 'stairs' })).toContain('the cellar stairs');
     expect(en.log.droneRescue({ names: ['Pip'], coins: 15 })).toContain('ramp');
     expect(en.log.droneRescue({ names: ['Pip'], coins: 15, danger: 'mower' })).toContain('timer');
+    expect(en.log.droneRescue({ names: ['Pip'], coins: 0, danger: 'mower', nextCost: 15 })).toMatch(/on the house.*15.*timer/);
   });
 });
 
@@ -323,6 +324,7 @@ it('only open pits have dangerous edges', () => {
 it('the morning report names every danger, and each flight is paid', () => {
   const game = plainGame();
   game.coins = 100;
+  game.knownAccidents = ['pond', 'mower'];
   const hogs = (['pond', 'mower', 'mower'] as const).map((rescued, i) => [hog({ name: `H${i}` }), { rescued }] as const);
   game.hedgehogs.push(...hogs.map(([r]) => r));
   const { lines } = endNight(game, fakeNight(hogs.map(([r, o]) => [r, o])));

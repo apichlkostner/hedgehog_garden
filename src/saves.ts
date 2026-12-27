@@ -1,7 +1,7 @@
 // The player's gardens in localStorage: a list of them, and one entry per garden.
 // Also turns a garden into the text of a file and back.
 import { MAX_DRY_NIGHTS, WEATHERS, SEASON_NIGHTS, newGame, parseGame } from './game';
-import { H, W, def, insectCapacity, isTileType, parseKey, tileAt } from './garden';
+import { DANGERS, H, W, def, insectCapacity, isTileType, parseKey, tileAt } from './garden';
 import { MAX_WEIGHT, MIN_WEIGHT } from './hedgehog';
 import type { GameState } from './types';
 
@@ -176,6 +176,8 @@ function isSound(g: GameState): boolean {
       && (t.insects === undefined || within(t.insects, 0, Infinity)) && (t.portions === undefined || count(t.portions)))
     && [g.coins, g.night, g.year, g.nextId].every(count) && g.night < SEASON_NIGHTS && within(g.temperature, -50, 50)
     && WEATHERS.includes(g.weather) && count(g.dryNights) && g.dryNights <= MAX_DRY_NIGHTS
+    && Array.isArray(g.knownAccidents) && g.knownAccidents.every((d) => DANGERS.includes(d))
+    && new Set(g.knownAccidents).size === g.knownAccidents.length
     && new Set(g.hedgehogs.map((r) => r.id)).size === g.hedgehogs.length
     && g.hedgehogs.every((r) =>
       [r.id, r.visits, r.firstSeen, r.awayNights].every(count) && r.id < g.nextId

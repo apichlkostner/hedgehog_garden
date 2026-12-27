@@ -6,6 +6,20 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
+**Discover the dangers.** A new garden lists its dangers at once, and fixing them is a chore of five clicks. Instead the player
+finds them, by looking around or through a first accident that costs nothing, and sees what the work was good for:
+
+1. **First flight for free.** The first night with an accident at a danger costs no coins, also for the young of a rescued
+   mother. The morning report says so, and what the next flight costs. New field in `GameState`: the dangers that have had it.
+2. **No more spoilers.** The log and the tool texts only hint that not everything here is safe. The day panel counts the
+   dangers of the house that are dealt with, without naming the others. Computed, not saved.
+3. **Slug pellets give themselves away.** Pale ground around them, and one line in the morning when the insects in a habitat
+   nearby drop below half.
+4. **Work that shows.** A short animation and a sound when a danger is made safe or cleared away. At night, at most one line
+   when a hedgehog passes a pit that is safe now.
+5. **A plaque.** With the last danger of the house gone, the player gets some coins once, and a plaque hangs on the house
+   as long as no pond is without a ramp.
+
 **Own icons instead of emojis.** Emojis look different on every system and don't match the garden. The tool buttons
 are done (`tool-icons.ts`). The design of the other steps is still to be agreed:
 
@@ -64,6 +78,9 @@ Undecided. No order, no promise.
 
 ### Modes and fun
 
+- **More to do at the start.** After "Discover the dangers": an overgrown or sterile garden to clear, where some of the mess is
+  valuable habitat; dangers that arrive during the season, such as a new mower; dangers in different places in each garden;
+  a choice of solutions, such as selling the mower and letting the grass grow.
 - **Game director.** Softens runs of bad luck (a milder night, an extra visitor) without
   hiding rules of the model.
 - **Cozy mode.** For children: a gentler parameter set and director, less detail in the

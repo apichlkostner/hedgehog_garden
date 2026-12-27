@@ -80,8 +80,8 @@ describe('reading a saved game', () => {
   });
 
   it('gives a save from before the weather a mild night', () => {
-    const { weather: _w, dryNights: _d, ...old } = newGame();
-    expect(reload(old as GameState)).toMatchObject({ weather: 'mild', dryNights: 0 });
+    const { weather: _w, dryNights: _d, knownAccidents: _k, ...old } = newGame();
+    expect(reload(old as GameState)).toMatchObject({ weather: 'mild', dryNights: 0, knownAccidents: [] });
   });
 
   it('gives no ramp to a pond that was saved without one', () => {
@@ -235,6 +235,8 @@ describe('importing a file', () => {
     ['a weight no hedgehog can have', (g) => { g.hedgehogs[0].weight = 1e300; }],
     ['an impossible temperature', (g) => { g.temperature = 1e300; }],
     ['a weather that doesn\'t exist', (g) => { g.weather = 'fog'; }],
+    ['an unknown accident', (g) => { g.knownAccidents = ['wolf' as never]; }],
+    ['an accident listed twice', (g) => { g.knownAccidents = ['pond', 'pond']; }],
     ['an endless dry spell', (g) => { g.dryNights = 1000; }],
     ['a count too large to count on', (g) => { g.nextId = 2 ** 53; }],
     ['two hedgehogs with one id', (g) => { g.hedgehogs.push({ ...g.hedgehogs[0] }); }],
