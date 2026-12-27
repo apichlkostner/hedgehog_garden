@@ -18,6 +18,11 @@
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
 [hidden] { display: none !important; }
 
+/* The pictures come from icons.ts. In em, so that an icon follows the text beside it. */
+.icon { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.25em; background: center / contain no-repeat; }
+#startNightBtn .icon { filter: brightness(0.2); } /* a pale moon would be lost on the bright button */
+h1 .icon { width: 1.5em; height: 1.5em; vertical-align: -0.35em; }
+
 header {
   display: flex; align-items: center; gap: 1.5rem;
   padding: 0.5rem 1rem; background: #172016; border-bottom: 1px solid #0006;
@@ -134,7 +139,10 @@ footer { padding: 0 0.75rem 0.75rem; }
   padding: 0.5rem 0.9rem; cursor: pointer; box-shadow: 0 4px 16px #000a;
 }
 #gardensBtn.unsaved { border-color: var(--bad); }
-#gardensBtn.unsaved::before { content: '⚠️ '; }
+#gardensBtn.unsaved::before {
+  content: ''; display: inline-block; width: 1.1em; height: 1.1em; margin-right: 0.3em; vertical-align: -0.2em;
+  background: var(--icon-warning) center / contain no-repeat;
+}
 
 dialog.card { border: none; color: inherit; width: min(560px, 92vw); }
 dialog.card::backdrop { background: #000a; }
@@ -249,7 +257,7 @@ dialog .note:empty { display: none; }
   #soundBtn, #fullBtn { padding: 0.1rem 0.2rem; }
   /* On the button's corner, since the row has no room for it. */
   #gardensBtn.unsaved { position: relative; }
-  #gardensBtn.unsaved::before { content: '⚠️'; position: absolute; top: -5px; right: -3px; font-size: 0.75rem; line-height: 1; }
+  #gardensBtn.unsaved::before { position: absolute; top: -6px; right: -4px; margin: 0; }
   #side { grid-area: 2 / 2; width: auto; max-height: none; padding: 6px; }
   footer { grid-area: 3 / 1 / 4 / 3; padding: 0; }
   #tools { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; }
@@ -260,7 +268,7 @@ dialog .note:empty { display: none; }
   #toolHelp { order: -1; min-height: 0; margin: 0 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Below the tools it would be out of sight, and above them there is only room for the count. */
   #dangers { order: -1; margin: 0 0 4px; padding: 3px 6px; font-size: 0.7rem; }
-  #dangers p { display: none; }
+  #dangers p, #dangers .icon { display: none; }
   #modal .plaque { width: 117px; height: 80px; }
   #dangers .progress { height: 3px; margin: 2px 0 1px; }
   #startNightBtn { position: sticky; bottom: 0; margin-top: 4px; padding: 0.3rem; }

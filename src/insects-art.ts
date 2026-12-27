@@ -20,14 +20,7 @@ const PREY_ART: Record<PreyKind, (ctx: Ctx, wave: number) => void> = {
     body(0.9, '#e2a199');
     blob(ctx, 0.9, 0.35 * wave + 0.1, 0.8, 0.8, '#d1837b'); // the saddle
   },
-  beetle(ctx, wave) {
-    legs(ctx, 1.1, 1.9, wave, '#3a4a34');
-    blob(ctx, 2, 0, 0.8, 0.8, '#54704a');
-    blob(ctx, -0.3, 0, 2.1, 1.45, '#6f9a5c');
-    blob(ctx, -0.5, -0.5, 1.2, 0.45, '#b4d49a');            // shine on the wing cases
-    hair(ctx, -2.3, 0, 0, 3.4, 0.25, '#34482e');
-    antennae(ctx, 2.6, 1.3, '#8fae80');
-  },
+  beetle: (ctx, wave) => paintBeetle(ctx, wave, '#3a4a34'),
   caterpillar(ctx, wave) {
     for (let i = 0; i < 6; i++) {
       const x = -3 + i * 1.15, y = Math.sin(i * 1.1 + wave * 1.5) * 0.45;
@@ -71,6 +64,15 @@ const PREY_ART: Record<PreyKind, (ctx: Ctx, wave: number) => void> = {
   },
 };
 
+function paintBeetle(ctx: Ctx, wave: number, legColor: string): void {
+  legs(ctx, 1.1, 1.9, wave, legColor);
+  blob(ctx, 2, 0, 0.8, 0.8, '#54704a');
+  blob(ctx, -0.3, 0, 2.1, 1.45, '#6f9a5c');
+  blob(ctx, -0.5, -0.5, 1.2, 0.45, '#b4d49a');            // shine on the wing cases
+  hair(ctx, -2.3, 0, 0, 3.4, 0.25, '#34482e');
+  antennae(ctx, 2.6, 1.3, '#8fae80');
+}
+
 /** Three pairs of legs that wriggle a little. */
 function legs(ctx: Ctx, spread: number, len: number, wave: number, color: string): void {
   for (const side of [-1, 1]) {
@@ -80,6 +82,11 @@ function legs(ctx: Ctx, spread: number, len: number, wave: number, color: string
 
 function antennae(ctx: Ctx, x: number, len: number, color: string): void {
   for (const side of [-1, 1]) hair(ctx, x, side * 0.2, side * 0.5, len, 0.25, color);
+}
+
+/** The beetle for icons.ts, at the origin with its head to the right. Its legs are lighter, for the dark panels. */
+export function drawBeetle(ctx: Ctx): void {
+  paintBeetle(ctx, 0, '#8fae80');
 }
 
 export function drawInsect(ctx: Ctx, ins: Insect, time: number): void {

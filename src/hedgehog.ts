@@ -59,7 +59,7 @@ function pickName(game: GameState): string {
   const used = new Set(game.hedgehogs.map((h) => h.name));
   const free = namePool.filter((n) => !used.has(n));
   if (free.length) return free[Math.floor(Math.random() * free.length)];
-  if (!namePool.length) return `🦔 ${game.nextId}`;
+  if (!namePool.length) return `#${game.nextId}`;
   return `${namePool[Math.floor(Math.random() * namePool.length)]} ${game.nextId}`;
 }
 

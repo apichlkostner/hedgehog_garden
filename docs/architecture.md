@@ -17,7 +17,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
 | **Simulation and rules** | `night.ts`, `mower.ts`, `quarrel.ts`, `guests.ts`, `winter.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `pace.ts`, `hog-list.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, all `*-art.ts`, `tool-icons.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts`, `debug.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
+| **UI** | `main.ts`, `pace.ts`, `hog-list.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, all `*-art.ts`, `tool-icons.ts`, `icons.ts`, `message-html.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts`, `debug.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
 (`scripts/season.ts`). The one exception is `saves.ts`,
@@ -56,6 +56,10 @@ flowchart TD
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
 | `tool-icons.ts` | `toolIcon()`: the pictures on the tool buttons. Items use the drawings of `items-art.ts` |
 | `tools-art.ts` | The magnifying glass, the trowel and the hammer for the other buttons |
+| `icons.ts` | `installIcons()` paints the icons of the page once, `icon()` returns one as HTML |
+| `icons-art.ts` | The icons that have no counterpart in the garden: coin, sun, moon, weather and so on |
+| `signs-art.ts` | `drawSign()`: the signs above the hedgehogs. Their dark rim makes them readable on grass and snow. The page uses the triangle and the exclamation mark too |
+| `message-html.ts` | `messageHtml()`: a message of the log or the report with its icon |
 | `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
 | `mower-art.ts` | The mower, its lamp and its station |
 | `fireworks-art.ts` | The rockets of New Year's Eve |
@@ -359,6 +363,20 @@ The day is silent. Crickets need a night of at least 10 °C and get louder up to
 pauses the audio. Browsers allow sound only after a click or a key, so after a reload it starts with the first one.
 
 The setting is stored under `hedgehog-garden-sound` in `localStorage`, only while the sound is on.
+
+## Icons
+
+The icons are to look like the garden: lit from the top left, in natural colours, without outlines. Where the garden has the thing itself, the
+icon is that drawing (house, beetle, hedgehog, plaque, tools).
+
+There are no emojis in the game, because they look different on every system; `tests/icons.test.ts` checks that. At the start `installIcons()`
+paints every drawing of the table in `icons.ts` into a picture and offers it as the class `icon-<name>` and the CSS variable
+`--icon-<name>`. HTML in the code uses `icon('coin')`, `index.html` the class, `style.css` the variable. The text
+beside an icon has an element of its own there, since `translatePage()` replaces the whole content of an element. Where the icon says something that no text
+says, it gets a label for screen readers. Texts in the dictionaries contain no icons except the coin before an amount, so only those are HTML.
+
+`LOG_ICONS` in `message-html.ts` names an icon for every key of a message; a new key without one is a compile error. The log saves only
+keys, so old logs get the icons too. The signs above the hedgehogs follow from their state (`STATE_SIGN` in `render.ts`).
 
 ## Coordinates
 
