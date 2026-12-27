@@ -44,8 +44,8 @@ export function toolIcon(tool: Tool): HTMLCanvasElement {
   return canvas;
 }
 
-/** The item in the middle of a tiny garden, without the lawn around it: at the edge, the fence hole would be turned. */
-function drawItem(ctx: Ctx, type: ItemType, px: number): void {
+/** Fills a square of `px` by `px` with an item, in the middle of a tiny garden, without the lawn around it: at the edge, the fence hole would be turned. */
+export function drawItem(ctx: Ctx, type: ItemType, px: number): void {
   const tiles = Array.from({ length: 9 }, (): Tile => ({ type: 'grass', seed: SEED }));
   tiles[4] = { type, seed: SEED };
   const g: Garden = { w: 3, h: 3, tiles };

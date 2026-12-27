@@ -1,5 +1,5 @@
 // The small signs above the hedgehogs, which say what one is doing. Each is painted around the origin, about 9 garden
-// pixels high. Bright colours show on the lawn at night, the dark rim shows on snow. icons.ts uses them too.
+// pixels high. Bright colours show on the lawn at night, the dark rim shows on snow. icons.ts uses two of them too.
 import { type Ctx, blob, hair } from './draw';
 
 export type Sign = 'beetle' | 'bowl' | 'drop' | 'house' | 'warning' | 'exclamation';

@@ -4,16 +4,22 @@ import type { Ctx } from './draw';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { drawPlaque } from './house-art';
 import {
-  drawBulb, drawCoin, drawDroneIcon, drawDryGround, drawForward, drawHeart, drawMoon, drawNest, drawRainCloud, drawSnowflake,
+  drawBulb, drawCoin, drawDroneIcon, drawDrop, drawDryGround, drawForward, drawHeart, drawMoon, drawNest, drawRainCloud, drawSnowflake,
   drawSprout, drawSun, drawThermometer,
 } from './icons-art';
+import { drawBeetle } from './insects-art';
 import { type Sign, drawSign } from './signs-art';
+import { drawItem } from './tool-icons';
 import { drawMagnifier, drawTrowel } from './tools-art';
+import type { ItemType } from './types';
 
 /** Every drawing fills a square of this side. */
 const SIDE = 24;
 /** The side of a finished picture in pixels: enough for the title on a very sharp screen. */
 const PIXELS = 96;
+
+/** The same picture as on the tool button. */
+const item = (type: ItemType) => (ctx: Ctx): void => drawItem(ctx, type, SIDE);
 
 /** How much of a hedgehog's picture is seen: the rest of it is empty. */
 const HOG_VIEW = 27;
@@ -32,9 +38,17 @@ const sign = (name: Sign) => (ctx: Ctx): void => {
   drawSign(ctx, name, 5.5, 5.5);
 };
 
+/** The one that the hedgehogs hunt, large and with its head up. */
+function drawBeetleUp(ctx: Ctx): void {
+  ctx.translate(12, 12.6);
+  ctx.rotate(-Math.PI / 2);
+  ctx.scale(3.7, 3.7);
+  drawBeetle(ctx);
+}
+
 const DRAWINGS = {
   hedgehog: (ctx: Ctx): void => drawHog(ctx, false, 1), hoglet: drawHoglet,
-  beetle: sign('beetle'), drop: sign('drop'), house: sign('house'), warning: sign('warning'), exclamation: sign('exclamation'),
+  beetle: drawBeetleUp, drop: drawDrop, house: item('house'), warning: sign('warning'), exclamation: sign('exclamation'),
   plaque: (ctx: Ctx): void => drawPlaque(ctx, 11.8, 12, 1.2),
   magnifier: drawMagnifier, trowel: drawTrowel,
   coin: drawCoin, sun: drawSun, moon: drawMoon, snowflake: drawSnowflake, sprout: drawSprout, thermometer: drawThermometer,

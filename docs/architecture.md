@@ -58,7 +58,7 @@ flowchart TD
 | `tools-art.ts` | The magnifying glass, the trowel and the hammer for the other buttons |
 | `icons.ts` | `installIcons()` paints the icons of the page once, `icon()` returns one as HTML |
 | `icons-art.ts` | The icons that have no counterpart in the garden: coin, sun, moon, weather and so on |
-| `signs-art.ts` | `drawSign()`: the signs above the hedgehogs, also used as icons |
+| `signs-art.ts` | `drawSign()`: the signs above the hedgehogs. Their dark rim makes them readable on grass and snow. The page uses the triangle and the exclamation mark too |
 | `message-html.ts` | `messageHtml()`: a message of the log or the report with its icon |
 | `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
 | `mower-art.ts` | The mower, its lamp and its station |
@@ -365,6 +365,9 @@ pauses the audio. Browsers allow sound only after a click or a key, so after a r
 The setting is stored under `hedgehog-garden-sound` in `localStorage`, only while the sound is on.
 
 ## Icons
+
+The icons are to look like the garden: lit from the top left, in natural colours, without outlines. Where the garden has the thing itself, the
+icon is that drawing (house, beetle, hedgehog, plaque, tools).
 
 There are no emojis in the game, because they look different on every system; `tests/icons.test.ts` checks that. At the start `installIcons()`
 paints every drawing of the table in `icons.ts` into a picture and offers it as the class `icon-<name>` and the CSS variable
