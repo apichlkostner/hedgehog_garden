@@ -47,7 +47,7 @@ export interface LogMessages {
   /** What the coming night will be like, unless it is mild. */
   forecast: { weather: Exclude<Weather, 'mild'> };
   freshGarden: Record<string, never>;
-  /** A new garden comes with dangers. */
+  /** A new garden comes with dangers. Doesn't say which: the player is to find them. */
   dangers: Record<string, never>;
   pelletsGone: Record<string, never>;
   welcome: Record<string, never>;

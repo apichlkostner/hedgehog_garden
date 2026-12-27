@@ -4,7 +4,7 @@ import { aboutOpen, setupAbout } from './about-window';
 import { drawDebug } from './debug';
 import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './demo';
 import {
-  FIX, ITEMS, type PlaceCheck, canFix, canPlace, clearPellets, fix, isItem, placeItem, removeItem, removeRamp,
+  FIX, ITEMS, type PlaceCheck, canFix, canPlace, clearPellets, fix, houseDangers, isItem, placeItem, removeItem, removeRamp,
   tileAt, tilesBetween,
 } from './garden';
 import {
@@ -243,9 +243,17 @@ function refreshHogs(): void {
   hogList.refresh(game, night, selected);
 }
 
+/** Says how many dangers there are, but not which: the player is to find them. */
+function refreshDangers(): void {
+  const count = houseDangers(game.garden), open = !!count && count.done < count.total;
+  $('dangerCount').hidden = !open;
+  $('dangerCount').textContent = open ? tr().dangerCount(count) : '';
+}
+
 function refreshAll(): void {
   refreshHeader();
   refreshTools();
+  refreshDangers();
   refreshHogs();
   $('dayPanel').hidden = !isDay();
   $('winterPanel').hidden = !winter;

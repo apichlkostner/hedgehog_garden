@@ -93,7 +93,7 @@ const log: LogTexts = {
   morning: (p) => `☀️ Morgen: Du hast 🪙 ${p.coins} verdient.`,
   forecast: (p) => FORECAST[p.weather],
   freshGarden: () => '🌱 Ein neuer Garten. Schaffe Lebensraum und beginne dann die Nacht, um deine ersten Igel kennenzulernen.',
-  dangers: () => '⚠️ In deinem Garten gibt es Gefahren: einen Lichtschacht, eine Kellertreppe, einen Mähroboter und Schneckenkorn. Sieh dich um und mach sie sicher.',
+  dangers: () => '🔎 Noch ist hier nicht alles sicher für Igel. Sieh dich in deinem Garten um!',
   pelletsGone: () => '🧹 Das Schneckenkorn ist weg. Die Insekten im Umkreis können sich erholen.',
   welcome: () => '🌱 Willkommen! Tagsüber gestaltest du deinen Garten, nachts schaust du, wer zu Besuch kommt.',
   tip: () => '💡 Igel brauchen einen Weg hinein (Zaunlöcher), Insekten (Totholz, Kompost, Laub, Blumen), Wasser und einen Platz zum Nisten.',
@@ -194,9 +194,10 @@ export const de: Messages = {
 
   tools: {
     inspect: { name: 'Ansehen', desc: 'Zeige oder tippe auf etwas, um mehr zu erfahren.' },
-    remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Du bekommst die Hälfte der Kosten zurück. Schneckenkorn wegzuräumen kostet nichts.' },
-    fix: { name: 'Absichern', desc: 'Eine Rampe für den Teich (eine reicht), ein Gitter für den Lichtschacht, Ziegelsteine für die Kellertreppe, eine Zeitschaltung für den Mähroboter.' },
+    remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Für Gekauftes bekommst du die Hälfte der Kosten zurück.' },
+    fix: { name: 'Absichern', desc: 'Macht eine Gefahr für Igel sicher. Zeige auf etwas, um zu erfahren, ob es gefährlich ist.' },
   },
+  dangerCount: (p) => `🔎 ${p.done} von ${p.total} Gefahren beseitigt`,
   notEnoughCoins: 'Nicht genug Münzen.',
 
   gardens: {

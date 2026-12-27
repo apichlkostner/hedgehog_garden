@@ -2,9 +2,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { endNight, newGame, parseGame } from '../src/game';
 import {
-  canFix, canPlace, clearPellets, findTiles, fix, insectCapacity, isSafe, pitEdges, placeItem, removeItem, removeRamp, tileAt,
+  canFix, canPlace, clearPellets, findTiles, fix, houseDangers, insectCapacity, isSafe, pitEdges, placeItem, removeItem, removeRamp, tileAt,
 } from '../src/garden';
 import { Guests } from '../src/guests';
+import { de } from '../src/lang/de';
 import { en } from '../src/lang/en';
 import type { Msg } from '../src/messages';
 import { DayMowers, Mower } from '../src/mower';
@@ -95,6 +96,29 @@ describe('a new garden', () => {
       expect(y < 0 && x > 11 && x < 21).toBe(false);
     }
   });
+});
+
+it('counts the dangers of the house that are dealt with, each kind once', () => {
+  const { garden } = newGame();
+  const done = () => houseDangers(garden)!.done;
+  expect(houseDangers(garden)).toEqual({ done: 0, total: 4 });
+  fix(garden, 17, 1); // one of the two tiles of stairs
+  expect(done()).toBe(1);
+  const [first, second] = findTiles(garden, (t) => t.type === 'pellets');
+  clearPellets(garden, first.x, first.y);
+  expect(done()).toBe(1);
+  clearPellets(garden, second.x, second.y);
+  expect(done()).toBe(2);
+  placeItem(garden, 15, 10, 'pond'); // bought, so it isn't one of them
+  fix(garden, 13, 1);
+  fix(garden, 20, 1);
+  expect(houseDangers(garden)).toEqual({ done: 4, total: 4 });
+  expect(houseDangers(plainGame().garden)).toBeNull();
+});
+
+it.each([en, de])('nothing gives the dangers away in $langName', ({ log, tools }) => {
+  const told = [log.welcome({}), log.tip({}), log.dangers({}), log.freshGarden({}), ...Object.values(tools).map((t) => t.desc)].join(' ');
+  expect(told).not.toMatch(/pellet|mower|stairs|well\b|Schneckenkorn|Mäh|treppe|schacht/i);
 });
 
 describe('saved dangers', () => {

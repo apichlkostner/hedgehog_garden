@@ -86,7 +86,7 @@ const log: LogTexts = {
   morning: (p) => `☀️ Morning: you earned 🪙 ${p.coins}.`,
   forecast: (p) => FORECAST[p.weather],
   freshGarden: () => '🌱 A fresh garden. Add habitat, then start the night to meet your first hedgehogs.',
-  dangers: () => '⚠️ Your garden has dangers: a light well, cellar stairs, a robotic mower and slug pellets. Look around, and make them safe.',
+  dangers: () => '🔎 Not everything here is safe for hedgehogs yet. Take a look around your garden!',
   pelletsGone: () => '🧹 The slug pellets are gone. The insects around them can recover.',
   welcome: () => '🌱 Welcome! By day, add habitat to your garden. By night, watch who visits.',
   tip: () => '💡 Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.',
@@ -193,9 +193,10 @@ export const en = {
 
   tools: {
     inspect: { name: 'Look', desc: 'Point at or tap anything to learn about it.' },
-    remove: { name: 'Remove', desc: 'Clear a tile. You get half the cost back. Slug pellets go for free.' },
-    fix: { name: 'Make safe', desc: 'A ramp for a pond (one is enough), a grille for the light well, bricks for the cellar stairs, a timer for the mower.' },
+    remove: { name: 'Remove', desc: 'Clear a tile. You get back half the cost of what you bought.' },
+    fix: { name: 'Make safe', desc: 'Makes a danger to hedgehogs safe. Point at something to find out whether it is dangerous.' },
   },
+  dangerCount: (p: { done: number; total: number }) => `🔎 ${p.done} of ${p.total} dangers dealt with`,
   notEnoughCoins: 'Not enough coins.',
 
   /** The window with all saved gardens. */

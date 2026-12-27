@@ -233,6 +233,17 @@ export function isSafe(g: Garden, x: number, y: number): boolean {
   return false;
 }
 
+/** The dangers that an ordinary house comes with. The player can't buy them, so what is dealt with never comes back. */
+const HOUSE_DANGERS: TileType[] = ['lightwell', 'stairs', 'mower', 'pellets'];
+
+/** How many of the house's dangers are dealt with. Null in a garden without a house, from before there were any. */
+export function houseDangers(g: Garden): { done: number; total: number } | null {
+  if (!g.tiles.some((t) => t.type === 'wall')) return null;
+  const open = new Set(findTiles(g, (t) => HOUSE_DANGERS.includes(t.type))
+    .filter(({ x, y, t }) => t.type === 'pellets' || !isSafe(g, x, y)).map(({ t }) => t.type));
+  return { done: HOUSE_DANGERS.length - open.size, total: HOUSE_DANGERS.length };
+}
+
 export function canFix(g: Garden, x: number, y: number): PlaceCheck {
   const t = tileAt(g, x, y);
   if (t?.type === 'pellets') return { ok: false, reason: 'justRemove' };
