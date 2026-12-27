@@ -274,9 +274,12 @@ function buildSpeedButtons(): void {
 function refreshSelected(): void {
   const el = $('selectedInfo');
   const m = tr().follow;
+  const groups = hogGroups(game.hedgehogs);
+  // Room for three lines, or for the largest family, so that the list below doesn't jump when they are marked.
+  el.style.minHeight = `${1.3 * Math.max(3, ...groups.map((g) => g.length))}em`;
   if (!selected.size || !night) { el.textContent = m.hint; return; }
   const { actors } = night;
-  const marked = hogGroups(game.hedgehogs).flat().filter((r) => selected.has(r.id))
+  const marked = groups.flat().filter((r) => selected.has(r.id))
     .map((r) => ({ r, a: actors.find((o) => o.rec.id === r.id) }));
   const lines = marked.map(({ r, a }) => `<b>${r.name}</b>: ${statusTonight(r, a)}`);
   const [{ a }] = marked;

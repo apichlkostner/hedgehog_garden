@@ -25,18 +25,16 @@ export class HogList {
   private entries: Entry[] = [];
   /** Which entries there are, in which order. Only a change of it replaces the buttons. */
   private layout: string | null = null;
+  private night: Night | null = null;
 
   /** `onPick` gets the ids behind the clicked entry: one hedgehog, or a family. */
   constructor(private readonly el: HTMLElement, private readonly onPick: (ids: number[]) => void) {}
 
   refresh(game: GameState, night: Night | null, selected: ReadonlySet<number>): void {
-    const groups = hogGroups(game.hedgehogs);
-    const layout = groups.map((g) => g.map((r) => r.id).join(' ')).join();
-    if (layout !== this.layout) {
-      this.layout = layout;
-      this.build(groups);
-    }
-    if (!groups.length) { this.el.innerHTML = `<p class="help">${tr().hogs.none}</p>`; return; }
+    // The order holds for the whole night: a visitor that moves in goes up to the residents in the morning.
+    if (!night || night !== this.night) this.arrange(hogGroups(game.hedgehogs));
+    this.night = night;
+    if (!this.entries.length) { this.el.innerHTML = `<p class="help">${tr().hogs.none}</p>`; return; }
 
     const records = new Map(game.hedgehogs.map((r) => [r.id, r]));
     const actors = new Map(night?.actors.map((a) => [a.rec.id, a]));
@@ -62,7 +60,10 @@ export class HogList {
   }
 
   /** The buttons stay in place while their content changes: a replaced one would lose the focus, or a click halfway. */
-  private build(groups: HedgehogRecord[][]): void {
+  private arrange(groups: HedgehogRecord[][]): void {
+    const layout = groups.map((g) => g.map((r) => r.id).join(' ')).join();
+    if (layout === this.layout) return;
+    this.layout = layout;
     this.entries = [];
     this.el.innerHTML = '';
     for (const group of groups) {

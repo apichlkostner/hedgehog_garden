@@ -89,8 +89,9 @@ export function newHedgehog(
  * right after their mother, in one group with her; everyone else is a group of one. Grown young are on their own.
  */
 export function hogGroups(hogs: readonly HedgehogRecord[]): HedgehogRecord[][] {
-  const ids = new Set(hogs.map((r) => r.id));
-  const withMother = (r: HedgehogRecord): boolean => r.hoglet && r.mother !== null && ids.has(r.mother);
+  // Only grown ones count as mothers: an imported file may name any, and everyone must be listed exactly once.
+  const mothers = new Set(hogs.filter((r) => !r.hoglet).map((r) => r.id));
+  const withMother = (r: HedgehogRecord): boolean => r.hoglet && r.mother !== null && mothers.has(r.mother);
   const sorted = [...hogs].sort((a, b) => Number(!!b.nest) - Number(!!a.nest) || a.id - b.id);
   return sorted.filter((r) => !withMother(r))
     .map((r) => [r, ...sorted.filter((y) => withMother(y) && y.mother === r.id)]);
