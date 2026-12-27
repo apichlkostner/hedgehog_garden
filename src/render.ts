@@ -15,6 +15,7 @@ import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
 import { BASKET_SEATS, drawBasketDrone, drawBasketInside, drawDrone, drawSearchlight } from './drone-art';
 import { drawCovers, drawGrating, drawPits, drawPoisonedGround } from './house-art';
 import { drawRocketGlow, drawRockets } from './fireworks-art';
+import { SPARKLE_TIME, drawSparkle } from './safe-art';
 import { drawInsect, paintButterfly } from './insects-art';
 import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import type { Mower } from './mower';
@@ -66,6 +67,8 @@ export class Renderer {
   private groundPictures = new Map<string, TilePicture>();
   private objectPictures = new Map<string, TilePicture>();
   dirty = true;
+  /** Dangers that were dealt with a moment ago. `since` as in performance.now(), because the demo's animation time stands still. */
+  private sparkles: { x: number; y: number; reach: number; since: number }[] = [];
   /** Shows the garden in the snow, whatever the month. Only for the demo. */
   snowed = false;
   /** The garden before the winter changed its look, while one fades into the other. */
@@ -101,6 +104,11 @@ export class Renderer {
     }
     this.before = null;
     this.dirty = true;
+  }
+
+  /** Shows that the danger on this tile is dealt with. `reach` is how far around it that matters, in tiles. */
+  sparkle(x: number, y: number, reach: number): void {
+    this.sparkles.push({ x, y, reach, since: performance.now() });
   }
 
   /** Another month: every plant changes its colours, so no picture can be kept. */
@@ -279,6 +287,9 @@ export class Renderer {
       if (raining) drawRain(ctx, time, DAY_RAIN);
       else drawButterflies(ctx, this.butterflies, time);
     }
+
+    this.sparkles = this.sparkles.filter((s) => performance.now() - s.since < SPARKLE_TIME * 1000);
+    for (const s of this.sparkles) drawSparkle(ctx, s.x, s.y, (performance.now() - s.since) / 1000, s.reach);
 
     if (night) this.debug?.(ctx, night);
 

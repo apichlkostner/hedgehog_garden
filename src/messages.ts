@@ -27,6 +27,8 @@ export interface LogMessages {
   /** Without `danger` in logs from when there was only the pond. */
   fellIn: { name: string; danger?: Exclude<DangerType, 'mower'> };
   mowerHurt: { name: string };
+  /** It walked past a pit that the player has made safe. */
+  passedSafely: { name: string; danger: 'lightwell' | 'stairs' };
   /** The drone comes back to look for the young of a mother it has just rescued. */
   searchYoung: { mother: string };
   foundYoung: { names: string[] };

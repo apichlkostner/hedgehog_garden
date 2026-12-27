@@ -60,6 +60,7 @@ flowchart TD
 | `mower-art.ts` | The mower, its lamp and its station |
 | `fireworks-art.ts` | The rockets of New Year's Eve |
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
+| `safe-art.ts` | The ring and sparks when a danger is dealt with |
 | `drone-art.ts` | The rescue drone with its sling (`drawDrone()`) or basket (`drawBasketDrone()`), and its light |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `synth.ts` | `crickets()`, `rain()`, `firework()`, `blackbirdPhrase()`: each computes a finished sound as an array of samples. Runs without a browser |

@@ -279,6 +279,8 @@ export class Night {
   private water: WaterSpot[];
   /** Tiles beside an open pit, and the pit. */
   private pits: Map<string, TilePos>;
+  /** The same beside those that are safe. Emptied after the first hedgehog that passes, since one message a night is enough. */
+  private safePits: Map<string, TilePos>;
   /** The hedgehogs a mower has just met, so that one meeting counts once. */
   private met = new Map<Mower, Set<Actor>>();
   /** Pairs of grown hedgehogs that have just noticed each other, by their ids. */
@@ -299,6 +301,7 @@ export class Night {
     for (const f of this.foodTiles) f.t.portions = FOOD_PORTIONS;
     this.water = waterSpots(this.g);
     this.pits = pitEdges(this.g);
+    this.safePits = pitEdges(this.g, true);
     this.mowers = findTiles(this.g, (t) => t.type === 'mower').filter(({ x, y }) => !isSafe(this.g, x, y))
       .map((station) => Mower.from(this.g, station)).filter((m) => m !== null);
     this.holes = holes(this.g);
@@ -1017,6 +1020,11 @@ export class Night {
     const next = key(Math.floor(a.x), Math.floor(a.y));
     const pit = next !== tile && this.pits.get(next);
     if (pit && !isSpared(a) && Math.random() < PIT_CHANCE) { this.fallIn(a, pit); return; }
+    const safe = next !== tile && this.safePits.get(next);
+    if (safe && !isSpared(a)) {
+      this.safePits.clear();
+      this.onEvent(msg('passedSafely', { name: a.rec.name, danger: tileAt(this.g, safe.x, safe.y)!.type as 'lightwell' | 'stairs' }));
+    }
 
     // Re-think about once a second: keep up with the mother, smell insects on the way, drop vanished targets.
     a.thinkT -= dt;

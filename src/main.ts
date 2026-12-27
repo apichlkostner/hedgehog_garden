@@ -4,7 +4,7 @@ import { aboutOpen, setupAbout } from './about-window';
 import { drawDebug } from './debug';
 import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './demo';
 import {
-  FIX, ITEMS, type PlaceCheck, canFix, canPlace, clearPellets, fix, houseDangers, isItem, placeItem, removeItem, removeRamp,
+  FIX, ITEMS, PELLET_REACH, type PlaceCheck, canFix, canPlace, clearPellets, fix, houseDangers, isItem, placeItem, removeItem, removeRamp,
   tileAt, tilesBetween,
 } from './garden';
 import {
@@ -190,6 +190,12 @@ function refreshTools(): void {
 
 const canRemove = (type: TileType): boolean => isItem(type) || type === 'pellets';
 
+/** Lets the player see and hear that a danger is dealt with. */
+function showSafe(x: number, y: number, reach: number): void {
+  renderer.sparkle(x, y, reach);
+  sound.knock((x / game.garden.w) * 2 - 1);
+}
+
 /** Uses the tool on a tile. False if nothing could be done there. */
 function applyTool(x: number, y: number): boolean {
   if (!isDay() || tool === 'inspect') return false;
@@ -200,8 +206,10 @@ function applyTool(x: number, y: number): boolean {
     // A ramp goes first; the pond under it needs a second click.
     const rampRefund = removeRamp(g, x, y);
     if (rampRefund !== null) game.coins += rampRefund;
-    else if (clearPellets(g, x, y)) log(msg('pelletsGone', {}));
-    else {
+    else if (clearPellets(g, x, y)) {
+      log(msg('pelletsGone', {}));
+      showSafe(x, y, PELLET_REACH);
+    } else {
       const evicted = evictResidents(game, x, y);
       const res = removeItem(g, x, y)!;
       game.coins += res.refund;
@@ -209,8 +217,10 @@ function applyTool(x: number, y: number): boolean {
     }
   } else {
     if (game.coins < costOf(tool) || !checkPlace(tool, x, y).ok) return false;
-    if (tool === 'fix') fix(g, x, y);
-    else placeItem(g, x, y, tool);
+    if (tool === 'fix') {
+      fix(g, x, y);
+      showSafe(x, y, 1.6);
+    } else placeItem(g, x, y, tool);
     game.coins -= costOf(tool);
   }
   renderer.dirty = true;

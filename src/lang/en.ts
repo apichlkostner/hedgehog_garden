@@ -74,6 +74,7 @@ const log: LogTexts = {
   litter: (p) => `🍼 ${p.mother} had ${p.names.length} hoglets: ${list(p.names)}!`,
   fellIn: (p) => `${p.danger && p.danger !== 'pond' ? '🆘' : '💦'} ${p.name} fell into ${FELL_INTO[p.danger ?? 'pond']} and can't get out. The rescue drone is on its way!`,
   mowerHurt: (p) => `🩹 The robotic mower has hurt ${p.name}. The rescue drone is on its way!`,
+  passedSafely: (p) => `🦔 ${p.name} strolls past the ${p.danger === 'stairs' ? 'cellar stairs. Good that there are bricks on the steps' : 'light well. Good that there is a grille on it'}!`,
   searchYoung: (p) => `🔦 ${p.mother} has hoglets in the garden! The drone is searching the houses for them.`,
   foundYoung: (p) => `🍼 Found! The drone is taking ${list(p.names)} to their mother.`,
   droneRescue: (p) => `🚁 The drone took ${list(p.names)} to the rescue centre for a month. ${p.nextCost ? `This first flight is on the house, every further one costs 🪙 ${p.nextCost}.` : `That cost 🪙 ${p.coins}.`} ${ADVICE[p.danger ?? 'pond']}`,

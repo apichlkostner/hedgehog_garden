@@ -310,7 +310,8 @@ instead of drinking. The random number is drawn only there, so a garden with ram
 as if falling did not exist.
 
 **At a light well or stairs.** Nobody walks onto these tiles. `pitEdges()` lists the tiles beside those that are open.
-Whenever a hedgehog steps onto one of them, on whatever errand, it falls in with the probability `PIT_CHANCE`.
+Whenever a hedgehog steps onto one of them, on whatever errand, it falls in with the probability `PIT_CHANCE`. Beside those that are safe nothing happens, but the first one
+that passes in a night is worth a message (`passedSafely`), without a random number.
 
 **The mower** (`mower.ts`) drives straight on until something that isn't lawn is in its way, then in a random free
 direction. It only notices a hedgehog when it touches it (`MOWER_REACH`), as in the tests with real mowers. It hurts it

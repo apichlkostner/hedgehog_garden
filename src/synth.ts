@@ -164,6 +164,26 @@ export function firework(rate: number, seed: number): Samples {
   return level(out, rate);
 }
 
+// ---------------------------------------------------------------- tools
+
+/** Something is put right: two short knocks on wood, the second one higher, like a small "all done". */
+export function knock(rate: number, seed: number): Samples {
+  const r = random(seed);
+  const out = samples(0.75, rate);
+  const low = 390 + r() * 40;
+  for (const [at, pitch, loud] of [[0.005, low, 0.8], [0.15, low * 1.5, 1]]) {
+    const begin = Math.round(at * rate);
+    for (let i = 0; begin + i < out.length; i++) {
+      const t = i / rate;
+      // A bar of wood: its second tone lies about four times as high and dies away much sooner.
+      const tone = Math.sin(TAU * pitch * t) * Math.exp(-t * 16) + 0.3 * Math.sin(TAU * pitch * 3.93 * t) * Math.exp(-t * 60);
+      out[begin + i] += tone * loud * smooth(Math.min(1, t / 0.002));
+    }
+  }
+  const wet = echo(out, rate, 0.35);
+  return level(wet.map((v, i) => v * smooth(Math.min(1, ((1 - i / wet.length) * 5)))), rate);
+}
+
 // ---------------------------------------------------------------- blackbird
 
 /** One phrase of a blackbird: a few slow, fluted notes, then a short, faint twitter far above them. */

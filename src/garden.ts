@@ -303,11 +303,11 @@ export function waterSpots(g: Garden): WaterSpot[] {
   return [...spots.values()];
 }
 
-/** The tiles beside an unsafe light well or stairs, by key, each with the tile a hedgehog can fall into from there. */
-export function pitEdges(g: Garden): Map<string, TilePos> {
+/** The tiles beside a light well or stairs, by key, each with the tile a hedgehog can fall into from there, or could if it weren't `safe`. */
+export function pitEdges(g: Garden, safe = false): Map<string, TilePos> {
   const edges = new Map<string, TilePos>();
   for (const { x, y } of findTiles(g, (t) => PITS.includes(t.type))) {
-    if (!isSafe(g, x, y)) for (const b of banks(g, x, y)) edges.set(key(b.x, b.y), { x, y });
+    if (isSafe(g, x, y) === safe) for (const b of banks(g, x, y)) edges.set(key(b.x, b.y), { x, y });
   }
   return edges;
 }

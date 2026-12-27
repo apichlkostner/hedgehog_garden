@@ -188,6 +188,20 @@ describe.each(['lightwell', 'stairs'] as const)('walking past: %s', (type) => {
     }
   });
 
+  it('is worth one message a night when somebody passes it and it is safe', () => {
+    for (const fixed of [true, false]) {
+      const { night, mother, young: [small, big], events } = past(fixed);
+      const passed = () => events.filter((m) => m.key === 'passedSafely');
+      fixRandom(0.99);
+      const pass = (a: Actor): void => { a.mother = null; walkPast(a); run(night, () => a.x > 11); };
+      pass(small); // would not have fallen in anyway
+      expect(passed()).toEqual([]);
+      pass(mother);
+      pass(big);
+      expect(passed()).toEqual(fixed ? [{ key: 'passedSafely', params: { name: 'Mum', danger: type } }] : []);
+    }
+  });
+
   it('can happen on the way home, and to a hoglet that goes out alone', () => {
     const { night, young: [, big] } = past(false);
     walkPast(big);

@@ -81,6 +81,7 @@ const log: LogTexts = {
   litter: (p) => `🍼 ${p.mother} hat ${p.names.length} Igelbabys bekommen: ${list(p.names)}!`,
   fellIn: (p) => `${p.danger && p.danger !== 'pond' ? '🆘' : '💦'} ${p.name} ist ${FELL_INTO[p.danger ?? 'pond']} gefallen und kommt nicht heraus. Die Rettungsdrohne ist unterwegs!`,
   mowerHurt: (p) => `🩹 Der Mähroboter hat ${p.name} verletzt. Die Rettungsdrohne ist unterwegs!`,
+  passedSafely: (p) => `🦔 ${p.name} spaziert ${p.danger === 'stairs' ? 'an der Kellertreppe' : 'am Lichtschacht'} vorbei. Gut, dass dort ${p.danger === 'stairs' ? 'Ziegelsteine liegen' : 'ein Gitter liegt'}!`,
   searchYoung: (p) => `🔦 ${p.mother} hat Igelbabys im Garten! Die Drohne sucht in den Häusern nach ihnen.`,
   foundYoung: (p) => `🍼 Gefunden! Die Drohne bringt ${list(p.names)} zu ihrer Mutter.`,
   droneRescue: (p) => `🚁 Die Drohne hat ${list(p.names)} für einen Monat in die Igelstation gebracht. ${p.nextCost ? `Dieser erste Einsatz geht aufs Haus, jeder weitere kostet 🪙 ${p.nextCost}.` : `Das hat 🪙 ${p.coins} gekostet.`} ${ADVICE[p.danger ?? 'pond']}`,

@@ -132,6 +132,15 @@ describe('playing', () => {
     return sound;
   };
 
+  it('knocks when a danger is made safe, but only while the sound is on', () => {
+    const sound = new Sound();
+    sound.knock(0);
+    expect(songs()).toHaveLength(0);
+    sound.toggle();
+    sound.knock(0);
+    expect(songs()).toHaveLength(1);
+  });
+
   it('plays a phrase once, and lets it ring out while the bird pauses', () => {
     const sound = switchedOn(), bird = singing(0.05);
     for (let i = 0; i < 5; i++) sound.update(now([bird]));
