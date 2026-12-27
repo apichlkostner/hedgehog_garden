@@ -72,3 +72,5 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
   in other gardens. About 4 are out at a time instead of 11. Grown ones mostly avoid each other, but quarrel at the feeders and now and then elsewhere: they shove with their spines up, and the
   loser often rolls up into a ball, is pushed away and stays unhurt; after several quarrels the morning report recommends feeders far apart and plenty of natural food. Insects breed more slowly, since
   less is hunted. `npm run sim` shows how crowded it is.
+- 2026-12-27: Drawn icons on the tool buttons instead of emojis: items look as in the garden, and a magnifying glass, a trowel and a
+  hammer stand for looking, removing and making safe.

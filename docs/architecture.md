@@ -1,8 +1,8 @@
 # Architecture
 
 Hedgehog Garden is a single-page browser game written in TypeScript and built with Vite.
-It has no runtime dependencies and no image assets: everything on screen is drawn in code
-on one `<canvas>`.
+It has no runtime dependencies and no image assets: all graphics are drawn in code,
+the garden on one `<canvas>`.
 
 This document explains how the code is split into modules, how data flows through a day
 and a night, and which rules keep the parts independent. The *why* behind several of these
@@ -17,7 +17,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
 | **Simulation and rules** | `night.ts`, `mower.ts`, `quarrel.ts`, `guests.ts`, `winter.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, all `*-art.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts`, `debug.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
+| **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, all `*-art.ts`, `tool-icons.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts`, `debug.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
 (`scripts/season.ts`). The one exception is `saves.ts`,
@@ -54,6 +54,8 @@ flowchart TD
 | `cat-art.ts`, `blackbird-art.ts` | `drawCat()`, `drawBlackbird()`: pictures per coat and pose. The head of an animal at rest is a separate picture, so that it can turn |
 | `guest-art.ts` | What they share: `stamp()` keeps the pictures and a darker one for the night, `lookAngle()` lets a resting animal look around |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
+| `tool-icons.ts` | `toolIcon()`: the pictures on the tool buttons. Items use the drawings of `items-art.ts` |
+| `tools-art.ts` | The magnifying glass, the trowel and the hammer for the other buttons |
 | `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
 | `mower-art.ts` | The mower, its lamp and its station |
 | `fireworks-art.ts` | The rockets of New Year's Eve |
