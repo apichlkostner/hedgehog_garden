@@ -44,7 +44,7 @@ export class HogList {
   private out: Block[] = [];
   private readonly outHeading = document.createElement('h4');
   private readonly restHeading = document.createElement('h4');
-  /** A mouse or finger is on the list: nothing may move under it. */
+  /** A mouse is on the list or a finger presses it: nothing may move under it. */
   private held = false;
   /** Which entries there are, in which order. Only a change of it replaces the buttons. */
   private layout: string | null = null;
@@ -52,7 +52,7 @@ export class HogList {
 
   /** `onPick` gets the ids behind the clicked entry: one hedgehog, or a family. */
   constructor(private readonly el: HTMLElement, private readonly onPick: (ids: number[]) => void) {
-    // A finger enters when it touches and leaves when it is lifted.
+    // A finger enters when it touches and leaves when it is lifted, or is cancelled when it starts to scroll.
     el.addEventListener('pointerenter', () => { this.held = true; });
     for (const end of ['pointerleave', 'pointercancel']) el.addEventListener(end, () => { this.held = false; });
   }
@@ -77,9 +77,10 @@ export class HogList {
       e.button.setAttribute('aria-pressed', String(e.ids.every((id) => selected.has(id))));
     }
 
-    this.outHeading.textContent = tr().hogs.outNow;
-    this.restHeading.textContent = tr().hogs.notOut;
-    if (this.held && !fresh) return;
+    setText(this.outHeading, tr().hogs.outNow);
+    setText(this.restHeading, tr().hogs.notOut);
+    // A button also loses its click if it is moved while a key presses it.
+    if (!fresh && (this.held || this.el.querySelector('button:active'))) return;
     const isOut = (b: Block): boolean => b.ids.some((id) => { const a = actors.get(id); return !!a && isVisible(a); });
     const out = outInOrder(this.blocks, isOut, fresh ? [] : this.out);
     if (!fresh && out.length === this.out.length && out.every((b, i) => b === this.out[i])) return;
@@ -99,7 +100,8 @@ export class HogList {
   }
 
   /** Puts the buttons in order, at night in two parts with headings. Moves them rather than building new ones. */
-  private place(atNight: boolean, glide: boolean): void {
+  private place(atNight: boolean, animate: boolean): void {
+    const glide = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const rest = this.blocks.filter((b) => !this.out.includes(b));
     const nodes: HTMLElement[] = [];
     if (this.out.length) nodes.push(this.outHeading, ...this.out.flatMap((b) => b.buttons));
@@ -107,7 +109,7 @@ export class HogList {
     nodes.push(...rest.flatMap((b) => b.buttons));
 
     const { children } = this.el;
-    const from = new Map([...children].map((c) => [c, c.getBoundingClientRect().top]));
+    const from = new Map((glide ? [...children] : []).map((c) => [c, c.getBoundingClientRect().top]));
     const focused = document.activeElement;
     nodes.forEach((n, i) => { if (children[i] !== n) this.el.insertBefore(n, children[i] ?? null); });
     while (children.length > nodes.length) children[nodes.length].remove();
@@ -116,8 +118,8 @@ export class HogList {
       focused.focus({ preventScroll: true });
     }
 
-    if (!glide || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     nodes.forEach(stopGliding);
+    if (!glide) return;
     const to = nodes.map((n) => n.getBoundingClientRect().top);
     nodes.forEach((n, i) => {
       const dy = (from.get(n) ?? to[i]) - to[i];
@@ -149,6 +151,7 @@ export class HogList {
   }
 }
 
+const setText = (el: HTMLElement, text: string): void => { if (el.textContent !== text) el.textContent = text; };
 const stopGliding = (el: HTMLElement): void => { for (const a of el.getAnimations()) a.cancel(); };
 
 function cardHtml(game: GameState, r: HedgehogRecord, night: Night | null, a: Actor | undefined): string {

@@ -229,7 +229,8 @@ their content, so that a refresh never swallows a click or the keyboard focus.
 
 **Order of the list.** By day `hogGroups()` alone decides. At night the blocks (a card, or a family) with someone to be seen in the
 garden (`isVisible()`) stand in an upper part, in the order they came out (`outInOrder()`). `HogList` moves the buttons, lets them
-glide and gives the focus back. While a mouse or finger is on the list, nothing moves.
+glide and gives the focus back. While a mouse is on the list, or a finger or key presses a card,
+nothing moves.
 
 In demo mode (`?demo`, development only) the loop starts `frozen`: no simulation steps and a
 constant animation time, so the picture stands still while hover and resizing still work.

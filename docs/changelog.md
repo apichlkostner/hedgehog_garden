@@ -77,4 +77,4 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
 - 2026-12-27: Hedgehogs marked in the garden are framed in the list, and a click in the list marks them in the garden. Hoglets stand
   below their mother in the list, under a heading that marks the whole family.
 - 2026-12-27: At night the list shows the hedgehogs that are out in the garden first, families together. Cards glide to their new place, but
-  not while the mouse or a finger is on the list.
+  not while the mouse is on the list or a card is pressed.
