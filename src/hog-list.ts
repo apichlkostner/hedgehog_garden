@@ -3,6 +3,7 @@ import { parseKey, tileAt } from './garden';
 import { RESCUE_NIGHTS } from './game';
 import { MAX_WEIGHT, hibernationWeight, hogGroups } from './hedgehog';
 import { tr } from './i18n';
+import { icon } from './icons';
 import { type Actor, type Night, isVisible } from './night';
 import type { GameState, HedgehogRecord } from './types';
 
@@ -154,14 +155,17 @@ export class HogList {
 const setText = (el: HTMLElement, text: string): void => { if (el.textContent !== text) el.textContent = text; };
 const stopGliding = (el: HTMLElement): void => { for (const a of el.getAnimations()) a.cancel(); };
 
+/** With U+FE0E, which asks for a plain character: some phones would show an emoji. */
+const FEMALE = '♀\uFE0E', MALE = '♂\uFE0E';
+
 function cardHtml(game: GameState, r: HedgehogRecord, night: Night | null, a: Actor | undefined): string {
   const m = tr().hogs;
-  const role = r.hoglet ? m.hoglet : r.nest ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type }) : m.visitor;
+  const role = r.hoglet ? `${icon('hoglet')} ${m.hoglet}` : r.nest ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type }) : m.visitor;
   const status = night || r.awayNights ? statusTonight(r, a) : m.visits({ n: r.visits });
   const pct = (r.weight / MAX_WEIGHT) * 100;
   const mark = (hibernationWeight(r) / MAX_WEIGHT) * 100;
   const hunger = a && a.appeared ? ` · ${m.hunger({ pct: Math.round(a.hunger * 100) })}` : '';
-  return `<span class="top"><span class="name">${r.sex === 'f' ? '♀' : '♂'} ${r.name}</span><span>${r.weight} g</span></span>
+  return `<span class="top"><span class="name">${r.sex === 'f' ? FEMALE : MALE} ${r.name}</span><span>${r.weight} g</span></span>
     <span class="meta">${role} · ${status}${hunger}</span>
     <span class="bar"><span class="fill${r.weight >= hibernationWeight(r) ? ' ok' : ''}" style="width:${pct}%"></span><span class="mark" style="left:${mark}%"></span></span>`;
 }

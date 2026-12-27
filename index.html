@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hedgehog Garden</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦔</text></svg>" />
+  <link rel="icon" href="data:," /> <!-- icons.ts sets the picture -->
 </head>
 <body>
   <header>
-    <h1>🦔 <span data-i18n="appTitle">Hedgehog Garden</span></h1>
+    <h1><span class="icon icon-hedgehog"></span> <span data-i18n="appTitle">Hedgehog Garden</span></h1>
     <div id="date"></div>
     <div id="coins"></div>
     <select id="langSelect" class="ghost" aria-label="Language"></select>
@@ -29,7 +29,7 @@
 
     <aside id="side">
       <div id="dayPanel">
-        <h2 data-i18n="dayHeading">☀️ Daytime: tend your garden</h2>
+        <h2><span class="icon icon-sun"></span> <span data-i18n="dayHeading">Daytime: tend your garden</span></h2>
         <div id="tools"></div>
         <p id="toolHelp" class="help"></p>
         <div id="dangers" hidden>
@@ -37,22 +37,22 @@
           <div class="progress"><div id="dangerBar"></div></div>
           <p data-i18n="dangerHint">Some things here harm hedgehogs.</p>
         </div>
-        <button id="startNightBtn" class="big" data-i18n="startNight">🌙 Start the night</button>
+        <button id="startNightBtn" class="big"><span class="icon icon-moon"></span> <span data-i18n="startNight">Start the night</span></button>
       </div>
 
       <div id="nightPanel" hidden>
-        <h2 data-i18n="nightHeading">🌙 Night</h2>
+        <h2><span class="icon icon-moon"></span> <span data-i18n="nightHeading">Night</span></h2>
         <div class="progress"><div id="nightBar"></div></div>
         <div id="speedBtns" class="row"></div>
-        <button id="skipBtn" class="ghost" data-i18n="skip">⏩ Skip to dawn</button>
+        <button id="skipBtn" class="ghost"><span class="icon icon-forward"></span> <span data-i18n="skip">Skip to dawn</span></button>
         <div id="selectedInfo" class="help"></div>
       </div>
 
       <div id="winterPanel" hidden>
-        <h2 data-i18n="winterHeading">❄️ Winter</h2>
+        <h2><span class="icon icon-snowflake"></span> <span data-i18n="winterHeading">Winter</span></h2>
         <div class="progress"><div id="winterBar"></div></div>
         <p id="winterNote" aria-live="polite"></p>
-        <button id="skipWinterBtn" class="ghost" data-i18n="skipWinter">⏩ Skip to spring</button>
+        <button id="skipWinterBtn" class="ghost"><span class="icon icon-forward"></span> <span data-i18n="skipWinter">Skip to spring</span></button>
       </div>
 
       <div id="hogPanel">
@@ -70,18 +70,18 @@
   <div id="modal" hidden>
     <div class="card">
       <div id="modalBody"></div>
-      <button id="modalOk" class="big" data-i18n="goodMorning">Good morning! ☀️</button>
+      <button id="modalOk" class="big" data-i18n="goodMorning">Good morning!</button>
     </div>
   </div>
 
-  <button id="saveWarning" role="alert" data-i18n="saveWarning" hidden>⚠️ Your garden is not being saved!</button>
+  <button id="saveWarning" role="alert" hidden><span class="icon icon-warning"></span> <span data-i18n="saveWarning">Your garden is not being saved!</span></button>
 
   <dialog id="gardens" class="card" aria-labelledby="gardensTitle">
     <h2 id="gardensTitle" data-i18n="yourGardens">Your gardens</h2>
     <div id="unsavedBox" hidden>
       <p id="unsavedNote" class="note error"></p>
       <div class="row">
-        <button id="gardenSave" class="ghost" data-i18n="saveAgain">💾 Save again</button>
+        <button id="gardenSave" class="ghost" data-i18n="saveAgain">Save again</button>
         <button id="gardenRescue" class="ghost" data-i18n="exportUnsaved">Export this garden</button>
       </div>
     </div>
@@ -89,8 +89,8 @@
     <div id="gardenList"></div>
     <p id="gardensError" class="note error" role="alert"></p>
     <div class="row">
-      <button id="gardenNew" class="ghost" data-i18n="newGarden">🌱 New garden</button>
-      <button id="gardenImport" class="ghost" data-i18n="importGarden">📂 Import a file</button>
+      <button id="gardenNew" class="ghost" data-i18n="newGarden">New garden</button>
+      <button id="gardenImport" class="ghost" data-i18n="importGarden">Import a file</button>
       <input id="gardenFile" type="file" accept=".json,application/json" hidden />
     </div>
     <button id="gardensClose" class="big" data-i18n="close">Close</button>

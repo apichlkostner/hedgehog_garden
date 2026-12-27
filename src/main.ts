@@ -16,6 +16,7 @@ import { Guests } from './guests';
 import { ADULT_HIBERNATION_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hogGroups, setNamePool } from './hedgehog';
 import { HogList, statusTonight } from './hog-list';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
+import { icon, installIcons } from './icons';
 import { type Msg, msg } from './messages';
 import { DayMowers, type Mower } from './mower';
 import { type Actor, Night, STEP, isOut, isVisible } from './night';
@@ -156,7 +157,8 @@ const checkPlace = (t: Buildable, x: number, y: number): PlaceCheck =>
   t === 'fix' ? canFix(game.garden, x, y) : canPlace(game.garden, x, y, t);
 
 const dateLabel = (g: GameState): string => [
-  tr().date(gameDate(g)), tr().temperature({ degrees: g.temperature }), ...(g.weather === 'mild' ? [] : [tr().weather[g.weather]]),
+  tr().date(gameDate(g)), `${icon('thermometer')} ${tr().temperature({ degrees: g.temperature })}`,
+  ...(g.weather === 'mild' ? [] : [`${icon(g.weather)} ${tr().weather[g.weather]}`]),
 ].join(' · ');
 const dateHint = (g: GameState): string =>
   tr().temperatureHint + (g.weather === 'mild' ? '' : `\n${tr().weatherHint[g.weather]}`);
@@ -252,9 +254,9 @@ function applyTool(x: number, y: number): boolean {
 // ---------------------------------------------------------------- panels
 
 function refreshHeader(): void {
-  $('date').textContent = winter ? `❄️ ${tr().winter.months[winter.month]}` : dateLabel(game);
+  $('date').innerHTML = winter ? `${icon('snowflake')} ${tr().winter.months[winter.month]}` : dateLabel(game);
   $('date').title = winter ? '' : dateHint(game);
-  $('coins').textContent = `🪙 ${game.coins}`;
+  $('coins').innerHTML = `${icon('coin', tr().gardens.coins)} ${game.coins}`;
 }
 
 /** A click in the list marks these hedgehogs, or none if they are the marked ones already. */
@@ -278,7 +280,7 @@ function refreshDangers(): void {
   const count = allDangers(game.garden), open = count.done < count.total;
   $('dangers').hidden = !open;
   if (!open) return;
-  $('dangerCount').textContent = tr().dangerCount(count);
+  $('dangerCount').innerHTML = `${icon('magnifier')} ${tr().dangerCount(count)}`;
   $('dangerBar').style.width = `${(count.done / count.total) * 100}%`;
 }
 
@@ -404,7 +406,7 @@ function showSpring(sleepers: readonly Sleeper[]): void {
   const m = tr().winter;
   openSpring = sleepers;
   openReport = openPlaque = null;
-  $('modalBody').innerHTML = `<h2>${m.spring}</h2>` +
+  $('modalBody').innerHTML = `<h2>${icon('sprout')} ${m.spring}</h2>` +
     (sleepers.length ? `<p>${m.awake({ names: sleepers.map((s) => s.name).join(', ') })}</p>` : '') +
     `<p>${m.newYear({ year: game.year })}</p>`;
   $('modalOk').textContent = tr().page.goodMorning;
@@ -416,7 +418,7 @@ function showPlaque(coins: number): void {
   const m = tr().plaque;
   openPlaque = coins;
   openReport = openSpring = null;
-  $('modalBody').innerHTML = `<h2>🏅 ${m.title}</h2><p>${m.text}</p><p>${m.coins({ coins })}</p>`;
+  $('modalBody').innerHTML = `<h2>${icon('plaque')} ${m.title}</h2><p>${m.text}</p><p>${m.coins({ coins })}</p>`;
   const picture = document.createElement('canvas'), ctx = picture.getContext('2d')!, scale = Math.max(2, devicePixelRatio);
   picture.className = 'plaque';
   picture.width = 220 * scale; // its size on the page is in style.css
@@ -435,7 +437,7 @@ function showReport(rep: NightReport): void {
   if (rep.visitors.length) {
     html += `<table><tr><th>${m.hedgehog}</th><th>${m.bugs}</th><th>${m.meals}</th><th>${m.water}</th><th>${m.weight}</th></tr>`;
     for (const v of rep.visitors) {
-      html += `<tr><td>${v.hoglet ? '🍼 ' : ''}${v.name}</td><td>${v.ate}</td><td>${v.bowls}</td><td>${v.drank ? '💧' : '–'}</td>` +
+      html += `<tr><td>${v.hoglet ? `${icon('hoglet', tr().hogs.hoglet)} ` : ''}${v.name}</td><td>${v.ate}</td><td>${v.bowls}</td><td>${v.drank ? icon('drop', m.water) : '–'}</td>` +
         `<td>${v.weight} g <span class="${v.delta >= 0 ? 'pos' : 'neg'}">(${v.delta >= 0 ? '+' : ''}${v.delta})</span></td></tr>`;
     }
     html += '</table>';
@@ -447,7 +449,7 @@ function showReport(rep: NightReport): void {
   if (rep.forecast) html += `<p>${formatMsg(rep.forecast)}</p>`;
   if (rep.seasonEnd) {
     const s = rep.seasonEnd;
-    html += `<h2>${m.winter}</h2>`;
+    html += `<h2>${icon('snowflake')} ${m.winter}</h2>`;
     html += `<p>${s.ready.length
       ? m.ready({
         young: YOUNG_HIBERNATION_WEIGHT, adult: ADULT_HIBERNATION_WEIGHT, names: weights(s.ready), bonus: s.bonus,
@@ -516,7 +518,7 @@ function updateHover(): void {
   const guest = guests.at(pointer.x, pointer.y);
   const mower = mowersOut().find((m) => Math.hypot(m.x - pointer!.x, m.y - pointer!.y) < 0.6);
   if (awake) html = describeWinterHog(awake);
-  else if (hog) html = `<b>🦔 ${hog.rec.name}</b> (${hog.rec.weight} g)<br>${statusTonight(hog.rec, hog)}`;
+  else if (hog) html = `<b>${hog.rec.name}</b> (${hog.rec.weight} g)<br>${statusTonight(hog.rec, hog)}`;
   else if (guest) html = describeGuest(guest);
   else if (mower) html = describeMower(game, mower);
   const problem = `<span style="color:var(--bad)">${reason}</span>`;
@@ -805,6 +807,7 @@ function frame(now: number): void {
   });
 }
 
+installIcons();
 applyLanguage();
 if (!game.log.length) {
   log(msg('welcome', {}));

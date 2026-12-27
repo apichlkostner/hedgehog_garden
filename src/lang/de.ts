@@ -1,5 +1,6 @@
 // German texts. Typed as Messages, so every key of en.ts must be here.
 import { CONTACT } from '../contact';
+import { icon } from '../icons';
 import type { GameDate } from '../messages';
 import type { DangerType, TileType } from '../types';
 import type { InsectLevel, LogTexts, Messages } from './en';
@@ -60,9 +61,12 @@ const ADVICE: Record<DangerType, string> = {
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
+/** An amount with the drawn coin: only for texts that are shown as HTML. */
+const coins = (n: number): string => `${icon('coin', 'Münzen')}\u00a0${n}`;
+
 const FORECAST = {
-  rain: '🌧️ Heute Nacht regnet es. Das lockt Regenwürmer und Schnecken heraus.',
-  dry: '🏜️ Eine trockene Nacht steht bevor. Die Würmer bleiben tief im Boden, und die Igel werden sehr durstig: Gibt es Wasser im Garten?',
+  rain: 'Heute Nacht regnet es. Das lockt Regenwürmer und Schnecken heraus.',
+  dry: 'Eine trockene Nacht steht bevor. Die Würmer bleiben tief im Boden, und die Igel werden sehr durstig: Gibt es Wasser im Garten?',
 };
 
 const log: LogTexts = {
@@ -114,21 +118,21 @@ export const de: Messages = {
     sound: 'Ton',
     soundOff: 'Ton ausschalten',
     soundOn: 'Ton einschalten',
-    dayHeading: '☀️ Tagsüber: Pflege deinen Garten',
-    startNight: '🌙 Nacht beginnen',
+    dayHeading: 'Tagsüber: Pflege deinen Garten',
+    startNight: 'Nacht beginnen',
     dangerHint: 'Manches in deinem Garten schadet Igeln. Zeige auf alles, was verdächtig aussieht: Dort steht, was zu tun ist.',
-    nightHeading: '🌙 Nacht',
-    skip: '⏩ Bis zum Morgen vorspulen',
-    winterHeading: '❄️ Winter',
-    skipWinter: '⏩ Zum Frühling springen',
+    nightHeading: 'Nacht',
+    skip: 'Bis zum Morgen vorspulen',
+    winterHeading: 'Winter',
+    skipWinter: 'Zum Frühling springen',
     yourHedgehogs: 'Deine Igel',
-    goodMorning: 'Guten Morgen! ☀️',
+    goodMorning: 'Guten Morgen!',
     yourGardens: 'Deine Gärten',
-    newGarden: '🌱 Neuer Garten',
-    importGarden: '📂 Datei importieren',
+    newGarden: 'Neuer Garten',
+    importGarden: 'Datei importieren',
     close: 'Schließen',
-    saveWarning: '⚠️ Dein Garten wird nicht gespeichert!',
-    saveAgain: '💾 Noch einmal speichern',
+    saveWarning: 'Dein Garten wird nicht gespeichert!',
+    saveAgain: 'Noch einmal speichern',
     exportUnsaved: 'Diesen Garten exportieren',
     about: 'Kontakt & Datenschutz',
   },
@@ -145,9 +149,9 @@ export const de: Messages = {
   },
 
   date,
-  temperature: (p) => `🌡️ ${p.degrees} °C`,
+  temperature: (p) => `${p.degrees} °C`,
   temperatureHint: 'Die Temperatur dieser Nacht. Je kälter die Nacht, desto mehr Gewicht kostet sie die Igel und desto weniger Insekten sind unterwegs.',
-  weather: { rain: '🌧️ Regen', dry: '🏜️ Trocken' },
+  weather: { rain: 'Regen', dry: 'Trocken' },
   weatherHint: FORECAST,
 
   place: {
@@ -189,13 +193,13 @@ export const de: Messages = {
       mower: 'Sicher: Eine Zeitschaltung lässt ihn nur am Tag fahren',
     },
     unsafe: {
-      pond: '⚠️ Steile Wände: Ein Igel, der hineinfällt, kommt nicht mehr heraus. Baue mit „Absichern“ eine Rampe.',
-      lightwell: '⚠️ An der Wand offen: Ein Igel, der hineinfällt, kommt nicht mehr heraus. Schließe die Lücke mit „Absichern“.',
-      stairs: '⚠️ Zu hohe Stufen: Ein Igel, der hinunterfällt, kommt nicht mehr herauf. Lege mit „Absichern“ Ziegelsteine hin.',
-      mower: '⚠️ Er fährt auch nachts und verletzt Igel. Gib ihm mit „Absichern“ eine Zeitschaltung.',
+      pond: 'Steile Wände: Ein Igel, der hineinfällt, kommt nicht mehr heraus. Baue mit „Absichern“ eine Rampe.',
+      lightwell: 'An der Wand offen: Ein Igel, der hineinfällt, kommt nicht mehr heraus. Schließe die Lücke mit „Absichern“.',
+      stairs: 'Zu hohe Stufen: Ein Igel, der hinunterfällt, kommt nicht mehr herauf. Lege mit „Absichern“ Ziegelsteine hin.',
+      mower: 'Er fährt auch nachts und verletzt Igel. Gib ihm mit „Absichern“ eine Zeitschaltung.',
     },
-    plaque: '🏅 Igelfreundlicher Garten: Hier lauert keine Gefahr mehr auf Igel.',
-    poisoned: '⚠️ Schneckenkorn in der Nähe tötet die Insekten.',
+    plaque: 'Igelfreundlicher Garten: Hier lauert keine Gefahr mehr auf Igel.',
+    poisoned: 'Schneckenkorn in der Nähe tötet die Insekten.',
     insects: (p) => `Insekten: ${INSECT_LEVELS[p.level]} (${p.left} von ${p.total})`,
   },
 
@@ -204,10 +208,11 @@ export const de: Messages = {
     remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Für Gekauftes bekommst du die Hälfte der Kosten zurück.' },
     fix: { name: 'Absichern', desc: 'Macht eine Gefahr für Igel sicher. Zeige auf etwas, um zu erfahren, ob es gefährlich ist.' },
   },
-  dangerCount: (p) => `🔎 Gefahren beseitigt: ${p.done} von ${p.total}`,
+  dangerCount: (p) => `Gefahren beseitigt: ${p.done} von ${p.total}`,
   notEnoughCoins: 'Nicht genug Münzen.',
 
   gardens: {
+    coins: 'Münzen', hedgehogs: 'Igel',
     unnamed: (p) => `Garten ${p.id}`,
     copyOf: (p) => `${p.name} (Kopie)`,
     open: 'Öffnen',
@@ -219,9 +224,9 @@ export const de: Messages = {
     newName: 'Name des Gartens:',
     confirmRemove: (p) => `„${p.name}“ löschen? Der Garten und seine Igel gehen verloren.`,
     nightNote: 'Die Nacht ist angehalten. Wenn du jetzt einen Garten öffnest, geht sie verloren, und dieser Garten ist wieder am Abend davor.',
-    unreadable: '⚠️ Dieser Garten lässt sich nicht lesen.',
-    unsaved: '⚠️ Der Garten, in dem du gerade spielst, wird nicht gespeichert. Der Browser hat keinen Platz dafür, oder er wurde in einem anderen Tab gelöscht. Lösche einen Garten, den du nicht brauchst, und speichere noch einmal, oder exportiere diesen in eine Datei.',
-    noStorage: '⚠️ In diesem Browser kann das Spiel nichts speichern. Dein Garten geht verloren, wenn du die Seite schließt, außer du exportierst ihn in eine Datei.',
+    unreadable: 'Dieser Garten lässt sich nicht lesen.',
+    unsaved: 'Der Garten, in dem du gerade spielst, wird nicht gespeichert. Der Browser hat keinen Platz dafür, oder er wurde in einem anderen Tab gelöscht. Lösche einen Garten, den du nicht brauchst, und speichere noch einmal, oder exportiere diesen in eine Datei.',
+    noStorage: 'In diesem Browser kann das Spiel nichts speichern. Dein Garten geht verloren, wenn du die Seite schließt, außer du exportierst ihn in eine Datei.',
     confirmLeave: 'Der Garten, in dem du gerade spielst, konnte nicht gespeichert werden. Trotzdem verlassen und verlieren, was nicht gespeichert ist?',
     badFile: 'Diese Datei ist kein Garten, den das Spiel lesen kann.',
     full: 'Das hat nicht geklappt: Der Browser hat keinen Platz für einen weiteren Garten. Lösche zuerst einen.',
@@ -261,15 +266,15 @@ export const de: Messages = {
 
   hogs: {
     none: 'Noch keine Igel. Mach den Garten einladend und beginne die Nacht!',
-    hoglet: '🍼 Igelbaby',
-    livesIn: (p) => `🏡 wohnt ${inThe(p.item)}`,
-    visitor: '🚶 zu Besuch',
+    hoglet: 'Igelbaby',
+    livesIn: (p) => `wohnt ${inThe(p.item)}`,
+    visitor: 'zu Besuch',
     elsewhere: 'heute Nacht woanders',
     outNow: 'Unterwegs im Garten', notOut: 'Im Nest oder woanders',
-    atCentre: (p) => `🚑 noch ${plural(p.nights, 'Nacht', 'Nächte')} in der Igelstation`,
+    atCentre: (p) => `noch ${plural(p.nights, 'Nacht', 'Nächte')} in der Igelstation`,
     visits: (p) => plural(p.n, 'Besuch', 'Besuche'),
     hunger: (p) => `Hunger ${p.pct} %`,
-    family: (p) => `👪 Familie von ${p.name}`,
+    family: (p) => `Familie von ${p.name}`,
   },
 
   follow: {
@@ -284,7 +289,7 @@ export const de: Messages = {
   plaque: {
     title: 'Igelfreundlicher Garten',
     text: 'Du hast alle Gefahren in deinem Garten beseitigt. Igel können sich hier nun ohne Fallen bewegen. Die Plakette hängt an deinem Haus, solange auch jeder Teich eine Rampe hat.',
-    coins: (p) => `Du bekommst <b>🪙 ${p.coins}</b>.`,
+    coins: (p) => `Du bekommst <b>${coins(p.coins)}</b>.`,
     ok: 'Weiter gärtnern',
   },
 
@@ -292,9 +297,9 @@ export const de: Messages = {
     title: (p) => `Der Morgen nach Nacht ${p.night}`,
     hedgehog: 'Igel', bugs: 'Insekten', meals: 'Mahlzeiten', water: 'Wasser', weight: 'Gewicht',
     noVisitors: 'Letzte Nacht kam kein Igel. Versuch es mit mehr Lebensraum, Futter, Wasser oder einem weiteren Zaunloch.',
-    earned: (p) => `Du hast <b>🪙 ${p.coins}</b> für die Pflege deiner Besucher verdient.`,
-    winter: '❄️ Der Winter naht',
-    ready: (p) => `Bereit für den Winterschlaf (≥ ${p.young} g für Jungtiere dieses Jahres, ≥ ${p.adult} g für Erwachsene): <b>${p.names}</b>. Bonus 🪙 ${p.bonus}.`,
+    earned: (p) => `Du hast <b>${coins(p.coins)}</b> für die Pflege deiner Besucher verdient.`,
+    winter: 'Der Winter naht',
+    ready: (p) => `Bereit für den Winterschlaf (≥ ${p.young} g für Jungtiere dieses Jahres, ≥ ${p.adult} g für Erwachsene): <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
     noneReady: 'Dieses Jahr war kein Igel schwer genug für einen sicheren Winterschlaf.',
     wintering: (p) => `Noch zu leicht, aber den Winter über sicher in der Igelstation und im Frühling zurück: ${p.names}.`,
     rescued: (p) => `Zu leicht für den Winter, in eine Igelstation gebracht: ${p.names}.`,
@@ -302,7 +307,7 @@ export const de: Messages = {
   },
 
   winter: {
-    enter: '❄️ In den Winter',
+    enter: 'In den Winter',
     months: { december: 'Dezember', newYearsEve: 'Silvester', january: 'Januar', march: 'März' },
     notes: {
       sleep: 'Igel schlafen jetzt tief. Ihr Herz schlägt nur noch wenige Male pro Minute.',
@@ -327,7 +332,7 @@ export const de: Messages = {
       flowers: 'In den alten Stängeln überwintern Insekten.',
       pond: 'Kalt und still.',
     },
-    spring: '🌱 Der Frühling kommt',
+    spring: 'Der Frühling kommt',
     awake: (p) => `In deinem Garten aufgewacht, dünn und hungrig: ${p.names}.`,
     newYear: (p) => `Willkommen im Jahr ${p.year}!`,
   },

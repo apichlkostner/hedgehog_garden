@@ -1,6 +1,7 @@
 // The window with the player's gardens: open, start, rename, copy, export, import and delete them.
 import { gameDate } from './game';
 import { tr } from './i18n';
+import { icon } from './icons';
 import {
   type GardenEntry, type OpenGarden, addGarden, deleteGarden, duplicateGarden, exportText, openCurrent, openNew,
   parseImport, readGarden, readList, renameGarden, setCurrent,
@@ -55,7 +56,7 @@ function refresh(error = ''): void {
   $('gardenList').replaceChildren(...gardens.map(gardenCard));
   const unsaved = host.unsaved() !== null;
   $('unsavedBox').hidden = !unsaved;
-  $('unsavedNote').textContent = gardens.length ? m.unsaved : m.noStorage;
+  $('unsavedNote').innerHTML = `${icon('warning')} ${gardens.length ? m.unsaved : m.noStorage}`;
   $('gardensNote').textContent = host.atNight() ? m.nightNote : '';
   $('gardensError').textContent = error;
 }
@@ -66,9 +67,12 @@ function gardenCard(g: GardenEntry): HTMLElement {
   const current = g.id === host.current();
   const card = element('div', current ? 'garden current' : 'garden');
   card.append(element('div', 'name', nameOf(g)));
-  card.append(element('div', 'meta', game
-    ? `${tr().date(gameDate(game))} · 🪙 ${game.coins} · 🦔 ${game.hedgehogs.length}`
-    : m.unreadable));
+  const meta = element('div', 'meta');
+  // Only numbers and texts of the game, no names: this is HTML.
+  meta.innerHTML = game
+    ? `${tr().date(gameDate(game))} · ${icon('coin', m.coins)} ${game.coins} · ${icon('hedgehog', m.hedgehogs)} ${game.hedgehogs.length}`
+    : `${icon('warning')} ${m.unreadable}`;
+  card.append(meta);
 
   const row = element('div', 'row');
   const button = (text: string, action: () => void): void => {

@@ -2,6 +2,7 @@
 // Messages, so a missing or misspelt key is a type error.
 // Messages that need grammar (plurals, gender, articles) are functions of their parameters.
 import { CONTACT } from '../contact';
+import { icon } from '../icons';
 import type { PlaceReason } from '../garden';
 import type { GuestKind, GuestState } from '../guests';
 import type { GameDate, LogMessages } from '../messages';
@@ -52,9 +53,12 @@ const ADVICE: Record<DangerType, string> = {
 const list = (names: string[]): string =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
+/** An amount with the drawn coin: only for texts that are shown as HTML. */
+const coins = (n: number): string => `${icon('coin', 'coins')}\u00a0${n}`;
+
 const FORECAST = {
-  rain: '🌧️ Rain tonight. It brings worms and slugs to the surface.',
-  dry: '🏜️ A dry night ahead. Worms stay deep in the ground, and hedgehogs get very thirsty: is there water in the garden?',
+  rain: 'Rain tonight. It brings worms and slugs to the surface.',
+  dry: 'A dry night ahead. Worms stay deep in the ground, and hedgehogs get very thirsty: is there water in the garden?',
 };
 
 /** Log and morning-report messages, one per key in LogMessages (src/messages.ts). */
@@ -108,21 +112,21 @@ export const en = {
     sound: 'Sound',
     soundOff: 'Turn the sound off',
     soundOn: 'Turn the sound on',
-    dayHeading: '☀️ Daytime: tend your garden',
-    startNight: '🌙 Start the night',
+    dayHeading: 'Daytime: tend your garden',
+    startNight: 'Start the night',
     dangerHint: 'Some things in your garden harm hedgehogs. Point at anything that looks suspicious to read what can be done.',
-    nightHeading: '🌙 Night',
-    skip: '⏩ Skip to dawn',
-    winterHeading: '❄️ Winter',
-    skipWinter: '⏩ Skip to spring',
+    nightHeading: 'Night',
+    skip: 'Skip to dawn',
+    winterHeading: 'Winter',
+    skipWinter: 'Skip to spring',
     yourHedgehogs: 'Your hedgehogs',
-    goodMorning: 'Good morning! ☀️',
+    goodMorning: 'Good morning!',
     yourGardens: 'Your gardens',
-    newGarden: '🌱 New garden',
-    importGarden: '📂 Import a file',
+    newGarden: 'New garden',
+    importGarden: 'Import a file',
     close: 'Close',
-    saveWarning: '⚠️ Your garden is not being saved!',
-    saveAgain: '💾 Save again',
+    saveWarning: 'Your garden is not being saved!',
+    saveAgain: 'Save again',
     exportUnsaved: 'Export this garden',
     about: 'Contact & privacy',
   },
@@ -157,10 +161,10 @@ export const en = {
   singing: 'singing',
 
   date,
-  temperature: (p: { degrees: number }) => `🌡️ ${p.degrees} °C`,
+  temperature: (p: { degrees: number }) => `${p.degrees} °C`,
   temperatureHint: 'Tonight\'s temperature. The colder the night, the more weight it costs the hedgehogs, and the fewer insects are out.',
   /** Next to the temperature; nothing on a mild night. The hint explains it. */
-  weather: { rain: '🌧️ Rain', dry: '🏜️ Dry' } satisfies Record<Exclude<Weather, 'mild'>, string>,
+  weather: { rain: 'Rain', dry: 'Dry' } satisfies Record<Exclude<Weather, 'mild'>, string>,
   weatherHint: FORECAST satisfies Record<Exclude<Weather, 'mild'>, string>,
 
   place: {
@@ -187,13 +191,13 @@ export const en = {
       mower: 'Safe: a timer lets it run only by day',
     } satisfies Record<DangerType, string>,
     unsafe: {
-      pond: '⚠️ Steep sides: a hedgehog that falls in is trapped. Add a ramp with “Make safe”.',
-      lightwell: '⚠️ Open at the wall: a hedgehog that falls in is trapped. Close the gap with “Make safe”.',
-      stairs: '⚠️ Steps too high to climb: a hedgehog that falls in is trapped. Add bricks with “Make safe”.',
-      mower: '⚠️ It also runs at night and hurts hedgehogs. Give it a timer with “Make safe”.',
+      pond: 'Steep sides: a hedgehog that falls in is trapped. Add a ramp with “Make safe”.',
+      lightwell: 'Open at the wall: a hedgehog that falls in is trapped. Close the gap with “Make safe”.',
+      stairs: 'Steps too high to climb: a hedgehog that falls in is trapped. Add bricks with “Make safe”.',
+      mower: 'It also runs at night and hurts hedgehogs. Give it a timer with “Make safe”.',
     } satisfies Record<DangerType, string>,
-    plaque: '🏅 Hedgehog-friendly garden: no danger is lying in wait for hedgehogs here.',
-    poisoned: '⚠️ Slug pellets nearby are killing the insects.',
+    plaque: 'Hedgehog-friendly garden: no danger is lying in wait for hedgehogs here.',
+    poisoned: 'Slug pellets nearby are killing the insects.',
     insects: (p: { level: InsectLevel; left: number; total: number }) =>
       `Insects: ${INSECT_LEVELS[p.level]} (${p.left} of ${p.total})`,
   },
@@ -203,11 +207,12 @@ export const en = {
     remove: { name: 'Remove', desc: 'Clear a tile. You get back half the cost of what you bought.' },
     fix: { name: 'Make safe', desc: 'Makes a danger to hedgehogs safe. Point at something to find out whether it is dangerous.' },
   },
-  dangerCount: (p: { done: number; total: number }) => `🔎 Dangers dealt with: ${p.done} of ${p.total}`,
+  dangerCount: (p: { done: number; total: number }) => `Dangers dealt with: ${p.done} of ${p.total}`,
   notEnoughCoins: 'Not enough coins.',
 
   /** The window with all saved gardens. */
   gardens: {
+    coins: 'Coins', hedgehogs: 'Hedgehogs',
     unnamed: (p: { id: number }) => `Garden ${p.id}`,
     copyOf: (p: { name: string }) => `${p.name} (copy)`,
     open: 'Open',
@@ -219,9 +224,9 @@ export const en = {
     newName: 'Name of the garden:',
     confirmRemove: (p: { name: string }) => `Delete “${p.name}”? The garden and its hedgehogs will be lost.`,
     nightNote: 'The night is paused. If you open a garden now, this night is lost, and this garden goes back to the evening before.',
-    unreadable: '⚠️ This garden can\'t be read.',
-    unsaved: '⚠️ The garden you are playing is not being saved. The browser has no room for it, or it was deleted in another tab. Delete a garden you don\'t need and save again, or export this one to a file.',
-    noStorage: '⚠️ This browser doesn\'t let the game save anything. Your garden is lost when you close the page, unless you export it to a file.',
+    unreadable: 'This garden can\'t be read.',
+    unsaved: 'The garden you are playing is not being saved. The browser has no room for it, or it was deleted in another tab. Delete a garden you don\'t need and save again, or export this one to a file.',
+    noStorage: 'This browser doesn\'t let the game save anything. Your garden is lost when you close the page, unless you export it to a file.',
     confirmLeave: 'The garden you are playing could not be saved. Leave it anyway and lose what is not saved?',
     badFile: 'This file is not a garden that the game can read.',
     full: 'That didn\'t work: the browser has no room for another garden. Delete one first.',
@@ -263,15 +268,15 @@ export const en = {
 
   hogs: {
     none: 'No hedgehogs yet. Make the garden inviting and start the night!',
-    hoglet: '🍼 hoglet',
-    livesIn: (p: { item: TileType }) => `🏡 lives in ${lower(p.item)}`,
-    visitor: '🚶 visitor',
+    hoglet: 'hoglet',
+    livesIn: (p: { item: TileType }) => `lives in ${lower(p.item)}`,
+    visitor: 'visitor',
     elsewhere: 'elsewhere tonight',
     outNow: 'Out in the garden', notOut: 'In the nest or elsewhere',
-    atCentre: (p: { nights: number }) => `🚑 at the rescue centre for ${p.nights} more night${p.nights === 1 ? '' : 's'}`,
+    atCentre: (p: { nights: number }) => `at the rescue centre for ${p.nights} more night${p.nights === 1 ? '' : 's'}`,
     visits: (p: { n: number }) => `${p.n} visit${p.n === 1 ? '' : 's'}`,
     hunger: (p: { pct: number }) => `hunger ${p.pct}%`,
-    family: (p: { name: string }) => `👪 ${p.name}’s family`,
+    family: (p: { name: string }) => `${p.name}’s family`,
   },
 
   follow: {
@@ -286,7 +291,7 @@ export const en = {
   plaque: {
     title: 'Hedgehog-friendly garden',
     text: 'You have dealt with all the dangers in your garden. Hedgehogs can now walk around without traps. The plaque stays on your house as long as every pond has a ramp too.',
-    coins: (p: { coins: number }) => `You get <b>🪙 ${p.coins}</b>.`,
+    coins: (p: { coins: number }) => `You get <b>${coins(p.coins)}</b>.`,
     ok: 'Back to the garden',
   },
 
@@ -294,10 +299,10 @@ export const en = {
     title: (p: { night: number }) => `Morning after night ${p.night}`,
     hedgehog: 'Hedgehog', bugs: 'Bugs', meals: 'Meals', water: 'Water', weight: 'Weight',
     noVisitors: 'No hedgehogs visited last night. Try more habitat, food, water, or another fence hole.',
-    earned: (p: { coins: number }) => `You earned <b>🪙 ${p.coins}</b> for looking after your visitors.`,
-    winter: '❄️ Winter is coming',
+    earned: (p: { coins: number }) => `You earned <b>${coins(p.coins)}</b> for looking after your visitors.`,
+    winter: 'Winter is coming',
     ready: (p: { young: number; adult: number; names: string; bonus: number }) =>
-      `Ready to hibernate (≥ ${p.young} g if born this year, ≥ ${p.adult} g for adults): <b>${p.names}</b>. Bonus 🪙 ${p.bonus}.`,
+      `Ready to hibernate (≥ ${p.young} g if born this year, ≥ ${p.adult} g for adults): <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
     noneReady: 'No hedgehog was heavy enough to hibernate safely this year.',
     wintering: (p: { names: string }) => `Still light, but safe at the rescue centre for the winter and back in spring: ${p.names}.`,
     rescued: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,
@@ -306,7 +311,7 @@ export const en = {
 
   /** The minute between November and April. Say "can" about the fireworks: there is no study of hedgehogs. */
   winter: {
-    enter: '❄️ On to winter',
+    enter: 'On to winter',
     months: { december: 'December', newYearsEve: 'New Year\'s Eve', january: 'January', march: 'March' } as Record<WinterMonth, string>,
     notes: {
       sleep: 'Hedgehogs sleep deeply now. Their hearts beat only a few times a minute.',
@@ -331,7 +336,7 @@ export const en = {
       flowers: 'Insects spend the winter in the old stems.',
       pond: 'Cold and quiet.',
     } as Partial<Record<TileType, string>>,
-    spring: '🌱 Spring arrives',
+    spring: 'Spring arrives',
     awake: (p: { names: string }) => `Woken up in your garden, thin and hungry: ${p.names}.`,
     newYear: (p: { year: number }) => `Welcome to year ${p.year}!`,
   },

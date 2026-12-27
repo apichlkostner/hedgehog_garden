@@ -5,7 +5,7 @@ import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insects
 import { type Guest, type GuestKind, PHRASE_TIME, isResting } from './guests';
 import { monthIndex } from './game';
 import { DRY_LOOKS, MONTH_LOOKS, type SeasonLook, THAW_LOOK, WINTER_LOOK, drawWhite } from './season-art';
-import type { GameState, Garden, HedgehogRecord, Tile, TileRef, TileType } from './types';
+import type { DangerType, GameState, Garden, HedgehogRecord, Tile, TileRef, TileType } from './types';
 import type { Winter, WinterHog, WinterStage } from './winter';
 import { MAX_WEIGHT } from './hedgehog';
 import { drawBlackbird } from './blackbird-art';
@@ -20,6 +20,7 @@ import { drawInsect, paintButterfly } from './insects-art';
 import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import type { Mower } from './mower';
 import { drawMower, drawMowerLamp, drawStation } from './mower-art';
+import { icon } from './icons';
 import { type Sign, drawSign } from './signs-art';
 import { tr } from './i18n';
 
@@ -767,7 +768,6 @@ function drawHedgehog(ctx: Ctx, a: Walker, time: number, selected: boolean, pxSc
 type GuestPainter = (ctx: Ctx, a: Guest, time: number, dark: number, pxScale: number) => void;
 
 interface GuestLook {
-  icon: string;
   /** Paints it at the origin, facing right. */
   paint: GuestPainter;
   /** How much larger than painted, shadow included. */
@@ -784,10 +784,8 @@ interface GuestLook {
 
 const GUEST_LOOKS: Record<GuestKind, GuestLook> = {
   // The body of a cat is about twice as long as a hedgehog, as in nature; a blackbird with its tail is as long as one.
-  cat: { icon: '🐈', paint: drawCat, size: 1.3, shadow: [17, 5.5], restShadow: [12, 8], lift: 9, grow: 0.15, hop: 0 },
-  blackbird: {
-    icon: '🐦', paint: drawBlackbird, size: 1, shadow: [10, 4], restShadow: [10, 4], lift: 32, grow: 0.3, hop: 0.12,
-  },
+  cat: { paint: drawCat, size: 1.3, shadow: [17, 5.5], restShadow: [12, 8], lift: 9, grow: 0.15, hop: 0 },
+  blackbird: { paint: drawBlackbird, size: 1, shadow: [10, 4], restShadow: [10, 4], lift: 32, grow: 0.3, hop: 0.12 },
 };
 
 /** On a mower it huddles at the back, or it would hide the mower: how much smaller, and how far back in pixels. */
@@ -853,19 +851,21 @@ function drawNotes(ctx: Ctx, x: number, y: number, elapsed: number, phrase: numb
 /** The tooltip of a passing animal. */
 export function describeGuest(a: Guest): string {
   const m = tr().guests[a.kind];
-  return `<b>${GUEST_LOOKS[a.kind].icon} ${m.name}</b><br>${a.state === 'sing' ? tr().singing : m.states[a.state]}`;
+  return `<b>${m.name}</b><br>${a.state === 'sing' ? tr().singing : m.states[a.state]}`;
 }
 
 /** The tooltip of a mower on its way. */
 export function describeMower(game: GameState, { station }: Mower): string {
-  const m = tr();
-  return `<b>${m.tiles.mower.name}</b><br>${m.tooltip[isSafe(game.garden, station.x, station.y) ? 'safe' : 'unsafe'].mower}`;
+  return `<b>${tr().tiles.mower.name}</b><br>${dangerText('mower', isSafe(game.garden, station.x, station.y))}`;
 }
+
+const dangerText = (type: DangerType, safe: boolean): string =>
+  safe ? tr().tooltip.safe[type] : `${icon('warning')} ${tr().tooltip.unsafe[type]}`;
 
 /** The tooltip of a hedgehog in winter. Under the drone it is also the one of the drone. */
 export function describeWinterHog({ rec, state }: WinterHog): string {
   const m = tr().winter;
-  return `<b>🦔 ${rec.name || m.stranger}</b><br>${m.states[state]}`;
+  return `<b>${rec.name || m.stranger}</b><br>${m.states[state]}`;
 }
 
 /** The tooltip of a tile in winter: who sleeps there, or what the cold does to it. */
@@ -891,8 +891,8 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
   if (t.type === 'food') {
     s += `<br><i>${m.tooltip.portions({ left: night ? t.portions ?? 0 : FOOD_PORTIONS, total: FOOD_PORTIONS })}</i>`;
   }
-  if (t.type === 'wall' && isHedgehogFriendly(game.garden)) s += `<br><i>${m.tooltip.plaque}</i>`;
-  if (isDanger(t.type)) s += `<br><i>${m.tooltip[isSafe(game.garden, x, y) ? 'safe' : 'unsafe'][t.type]}</i>`;
+  if (t.type === 'wall' && isHedgehogFriendly(game.garden)) s += `<br><i>${icon('plaque')} ${m.tooltip.plaque}</i>`;
+  if (isDanger(t.type)) s += `<br><i>${dangerText(t.type, isSafe(game.garden, x, y))}</i>`;
   const capacity = insectCapacity(t.type);
   if (capacity) {
     // The saved population changes only in the morning, so take off what was eaten tonight.
@@ -900,7 +900,7 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
     const fill = left / capacity;
     const level = fill < 0.3 ? 'scarce' : fill < 2 / 3 ? 'some' : 'plenty';
     s += `<br><i>${m.tooltip.insects({ level, left: Math.round(left), total: Math.round(capacity) })}</i>`;
-    if (poisonedTiles(game.garden).has(key(x, y))) s += `<br><i>${m.tooltip.poisoned}</i>`;
+    if (poisonedTiles(game.garden).has(key(x, y))) s += `<br><i>${icon('warning')} ${m.tooltip.poisoned}</i>`;
   }
   return s;
 }
