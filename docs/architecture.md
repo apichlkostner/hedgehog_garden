@@ -336,8 +336,8 @@ The night overlay blends from golden dusk light into night blue and warms up aga
 (`DUSK_TINT`, `NIGHT_TINT`, `DAWN_TINT`).
 
 The layer is redrawn only when `renderer.dirty` is `true`: after the garden changes, when the month
-changes, after a resize and after a language change. Food pellets are drawn every frame rather than in the
-layer, because their number goes down during the night.
+changes and after a resize. Food pellets are in `still` rather than in the layer, because their number goes down
+during the night.
 
 Each tile has a random `seed`, set once when the garden is created and saved with it. The
 renderer feeds it to a small seeded random generator, so a shrub or a pile of leaves looks
