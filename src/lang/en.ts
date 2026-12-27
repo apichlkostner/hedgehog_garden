@@ -74,10 +74,11 @@ const log: LogTexts = {
   litter: (p) => `🍼 ${p.mother} had ${p.names.length} hoglets: ${list(p.names)}!`,
   fellIn: (p) => `${p.danger && p.danger !== 'pond' ? '🆘' : '💦'} ${p.name} fell into ${FELL_INTO[p.danger ?? 'pond']} and can't get out. The rescue drone is on its way!`,
   mowerHurt: (p) => `🩹 The robotic mower has hurt ${p.name}. The rescue drone is on its way!`,
+  passedSafely: (p) => `🦔 ${p.name} strolls past the ${p.danger === 'stairs' ? 'cellar stairs. Good that there are bricks on the steps' : 'light well. Good that there is a grille on it'}!`,
   searchYoung: (p) => `🔦 ${p.mother} has hoglets in the garden! The drone is searching the houses for them.`,
   foundYoung: (p) => `🍼 Found! The drone is taking ${list(p.names)} to their mother.`,
-  droneRescue: (p) => `🚁 The drone took ${list(p.names)} to the rescue centre for a month. That cost 🪙 ${p.coins}. ${ADVICE[p.danger ?? 'pond']}`,
-  youngRescue: (p) => `🔦 The drone flew again to bring ${list(p.names)} to their mother ${p.mother}. That cost 🪙 ${p.coins}.`,
+  droneRescue: (p) => `🚁 The drone took ${list(p.names)} to the rescue centre for a month. ${p.nextCost ? `That was free, because it was the first accident of this kind here. From the next one on, each flight costs 🪙 ${p.nextCost}.` : `That cost 🪙 ${p.coins}.`} ${ADVICE[p.danger ?? 'pond']}`,
+  youngRescue: (p) => `🔦 The drone flew again to bring ${list(p.names)} to their mother ${p.mother}. ${p.free ? 'This flight was free.' : `That cost 🪙 ${p.coins}.`}`,
   backAgain: (p) => `💚 ${p.name} is well again and back from the rescue centre.`,
   allBackAgain: (p) => `💚 ${list(p.names)} are well again and back from the rescue centre.`,
   evicted: (p) => `😟 ${p.name} lost their home when you removed the ${lower(p.item)}.`,
@@ -86,8 +87,12 @@ const log: LogTexts = {
   morning: (p) => `☀️ Morning: you earned 🪙 ${p.coins}.`,
   forecast: (p) => FORECAST[p.weather],
   freshGarden: () => '🌱 A fresh garden. Add habitat, then start the night to meet your first hedgehogs.',
-  dangers: () => '⚠️ Your garden has dangers: a light well, cellar stairs, a robotic mower and slug pellets. Look around, and make them safe.',
+  dangers: () => '🔎 Not everything here is safe for hedgehogs yet. Take a look around your garden!',
+  insectsDying: (p) => `🐞 The insects in the ${lower(p.item)} are dying, and it isn't only the hedgehogs. Look what is lying around there.`,
   pelletsGone: () => '🧹 The slug pellets are gone. The insects around them can recover.',
+  houseSafe: (p) => `🏅 Well done: everything around the house is safe for hedgehogs now! You get 🪙 ${p.coins}. ${p.plaque ? 'The house now wears the plaque “Hedgehog-friendly garden”.' : 'As soon as every pond has a ramp too, the house gets the plaque “Hedgehog-friendly garden”.'}`,
+  plaqueGone: () => '🏅 The plaque was taken down: a pond has no ramp, and hedgehogs could fall in.',
+  plaqueUp: () => '🏅 Everything is safe: the plaque “Hedgehog-friendly garden” is on the house!',
   welcome: () => '🌱 Welcome! By day, add habitat to your garden. By night, watch who visits.',
   tip: () => '💡 Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.',
 };
@@ -105,6 +110,7 @@ export const en = {
     soundOn: 'Turn the sound on',
     dayHeading: '☀️ Daytime: tend your garden',
     startNight: '🌙 Start the night',
+    dangerHint: 'Some things in your garden harm hedgehogs. Point at anything that looks suspicious to read what can be done.',
     nightHeading: '🌙 Night',
     skip: '⏩ Skip to dawn',
     winterHeading: '❄️ Winter',
@@ -186,6 +192,7 @@ export const en = {
       stairs: '⚠️ Steps too high to climb: a hedgehog that falls in is trapped. Add bricks with “Make safe”.',
       mower: '⚠️ It also runs at night and hurts hedgehogs. Give it a timer with “Make safe”.',
     } satisfies Record<DangerType, string>,
+    plaque: '🏅 Hedgehog-friendly garden: no danger is lying in wait for hedgehogs here.',
     poisoned: '⚠️ Slug pellets nearby are killing the insects.',
     insects: (p: { level: InsectLevel; left: number; total: number }) =>
       `Insects: ${INSECT_LEVELS[p.level]} (${p.left} of ${p.total})`,
@@ -193,9 +200,10 @@ export const en = {
 
   tools: {
     inspect: { name: 'Look', desc: 'Point at or tap anything to learn about it.' },
-    remove: { name: 'Remove', desc: 'Clear a tile. You get half the cost back. Slug pellets go for free.' },
-    fix: { name: 'Make safe', desc: 'A ramp for a pond (one is enough), a grille for the light well, bricks for the cellar stairs, a timer for the mower.' },
+    remove: { name: 'Remove', desc: 'Clear a tile. You get back half the cost of what you bought.' },
+    fix: { name: 'Make safe', desc: 'Makes a danger to hedgehogs safe. Point at something to find out whether it is dangerous.' },
   },
+  dangerCount: (p: { done: number; total: number }) => `🔎 Dangers dealt with: ${p.done} of ${p.total}`,
   notEnoughCoins: 'Not enough coins.',
 
   /** The window with all saved gardens. */
@@ -274,6 +282,13 @@ export const en = {
   },
 
   log,
+
+  plaque: {
+    title: 'Hedgehog-friendly garden',
+    text: 'You have dealt with all the dangers in your garden. Hedgehogs can now walk around without traps. The plaque stays on your house as long as every pond has a ramp too.',
+    coins: (p: { coins: number }) => `You get <b>🪙 ${p.coins}</b>.`,
+    ok: 'Back to the garden',
+  },
 
   report: {
     title: (p: { night: number }) => `Morning after night ${p.night}`,

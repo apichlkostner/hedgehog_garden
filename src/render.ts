@@ -1,7 +1,7 @@
 // Canvas rendering: a kept picture of everything that stands still, with the night over it, and on top of it
 // what moves: insects, hedgehogs, guests, weather and the cursor.
 import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDrone, hadAccident } from './night';
-import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, isDanger, isSafe, key, parseKey, poisonedTiles, tileAt } from './garden';
+import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, isDanger, isHedgehogFriendly, isSafe, key, parseKey, plaquePlace, poisonedTiles, tileAt } from './garden';
 import { type Guest, type GuestKind, PHRASE_TIME, isResting } from './guests';
 import { monthIndex } from './game';
 import { DRY_LOOKS, MONTH_LOOKS, type SeasonLook, THAW_LOOK, WINTER_LOOK, drawWhite } from './season-art';
@@ -13,8 +13,9 @@ import { drawCat } from './cat-art';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
 import { BASKET_SEATS, drawBasketDrone, drawBasketInside, drawDrone, drawSearchlight } from './drone-art';
-import { drawCovers, drawGrating, drawPits } from './house-art';
+import { drawCovers, drawGrating, drawPits, drawPlaque, drawPoisonedGround } from './house-art';
 import { drawRocketGlow, drawRockets } from './fireworks-art';
+import { SPARKLE_TIME, drawSparkle } from './safe-art';
 import { drawInsect, paintButterfly } from './insects-art';
 import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import type { Mower } from './mower';
@@ -66,6 +67,8 @@ export class Renderer {
   private groundPictures = new Map<string, TilePicture>();
   private objectPictures = new Map<string, TilePicture>();
   dirty = true;
+  /** Dangers that were dealt with a moment ago. `since` as in performance.now(), because the demo's animation time stands still. */
+  private sparkles: { x: number; y: number; reach: number; since: number }[] = [];
   /** Shows the garden in the snow, whatever the month. Only for the demo. */
   snowed = false;
   /** The garden before the winter changed its look, while one fades into the other. */
@@ -102,6 +105,14 @@ export class Renderer {
     this.before = null;
     this.dirty = true;
   }
+
+  /** Shows that the danger on this tile is dealt with. `reach` is how far around it that matters, in tiles. */
+  sparkle(x: number, y: number, reach: number): void {
+    this.sparkles.push({ x, y, reach, since: performance.now() });
+  }
+
+  /** For another garden. */
+  clearSparkles(): void { this.sparkles = []; }
 
   /** Another month: every plant changes its colours, so no picture can be kept. */
   private setLook(look: SeasonLook): void {
@@ -175,6 +186,7 @@ export class Renderer {
     ctx.imageSmoothingEnabled = true;
     // Three passes, so a shadow falls on the ground but never on another object.
     ctx.drawImage(lawnTexture(this.look), 0, 0, W * T, H * T);
+    drawPoisonedGround(ctx, g, this.look.white);
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
       if (KEPT_GROUND.includes(tileAt(g, x, y)!.type)) this.stamp(ctx, this.groundPictures, drawGround, g, x, y);
       else drawGround(ctx, g, x, y, this.look);
@@ -191,6 +203,8 @@ export class Renderer {
       this.stamp(ctx, this.objectPictures, drawObject, g, x, y);
     }
     drawCovers(ctx, g);
+    const plaque = isHedgehogFriendly(g) && plaquePlace(g);
+    if (plaque) drawPlaque(ctx, (plaque.x + 0.5) * T, (plaque.y + 0.5) * T + 1.5, 1.3);
     this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, this.look.fireflies);
     this.butterflies = fliersNear(g, ['flowers'], 0.6, this.look.butterflies);
     this.stillKey = null;
@@ -278,6 +292,9 @@ export class Renderer {
       if (raining) drawRain(ctx, time, DAY_RAIN);
       else drawButterflies(ctx, this.butterflies, time);
     }
+
+    this.sparkles = this.sparkles.filter((s) => performance.now() - s.since < SPARKLE_TIME * 1000);
+    for (const s of this.sparkles) drawSparkle(ctx, s.x, s.y, (performance.now() - s.since) / 1000, s.reach);
 
     if (night) this.debug?.(ctx, night);
 
@@ -876,6 +893,7 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
   if (t.type === 'food') {
     s += `<br><i>${m.tooltip.portions({ left: night ? t.portions ?? 0 : FOOD_PORTIONS, total: FOOD_PORTIONS })}</i>`;
   }
+  if (t.type === 'wall' && isHedgehogFriendly(game.garden)) s += `<br><i>${m.tooltip.plaque}</i>`;
   if (isDanger(t.type)) s += `<br><i>${m.tooltip[isSafe(game.garden, x, y) ? 'safe' : 'unsafe'][t.type]}</i>`;
   const capacity = insectCapacity(t.type);
   if (capacity) {

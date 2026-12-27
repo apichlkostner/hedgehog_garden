@@ -310,7 +310,8 @@ instead of drinking. The random number is drawn only there, so a garden with ram
 as if falling did not exist.
 
 **At a light well or stairs.** Nobody walks onto these tiles. `pitEdges()` lists the tiles beside those that are open.
-Whenever a hedgehog steps onto one of them, on whatever errand, it falls in with the probability `PIT_CHANCE`.
+Whenever a hedgehog steps onto one of them, on whatever errand, it falls in with the probability `PIT_CHANCE`. Beside those that are safe nothing happens, but the first one
+that passes in a night is worth a message (`passedSafely`), without a random number.
 
 **The mower** (`mower.ts`) drives straight on until something that isn't lawn is in its way, then in a random free
 direction. It only notices a hedgehog when it touches it (`MOWER_REACH`), as in the tests with real mowers. It hurts it
@@ -429,6 +430,8 @@ left early because there was no water brings only `THIRSTY_COINS`.
 **Rescued hedgehogs** gain and lose weight like the others but bring no coins. They get
 `awayNights = RESCUE_NIGHTS`. After the night's coins are added, the player pays `DRONE_COST` for
 each, at most what there is. The young fetched from one nest cost one more flight together.
+The first night with an accident at a danger is free, whatever the number of flights; `GameState.knownAccidents` lists the dangers that
+have had theirs.
 
 **Hedgehogs at the rescue centre** keep their weight and nest, have no litters and don't take part in
 the night. `awayNights` drops by one each morning; at 0 they are back, hoglets with at least
@@ -462,7 +465,8 @@ insects recover. In the stocked test garden the populations settle at about two 
 capacity.
 
 **Near slug pellets** (`poisonedTiles()`, within `PELLET_REACH`) there is no growth. Instead `PELLET_LOSS` of the insects
-die every night, and the winter doesn't refill these tiles.
+die every night, and the winter doesn't refill these tiles. In the morning after which a population there has fallen below `FEW_INSECTS`
+of its capacity, the report hints that something nearby kills them (`insectsDying`).
 
 **Quarrels.** From `MANY_QUARRELS` in one night on, the report recommends feeders far apart and, above all, natural food. Only those at feeders count.
 

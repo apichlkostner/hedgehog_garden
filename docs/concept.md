@@ -146,8 +146,8 @@ properties, so a new item rarely needs special code.
 
 ## Dangers
 
-Every new garden belongs to a house and has the dangers of an ordinary garden. The player finds them and makes
-them safe with one tool, *Make safe*, which always costs the same and applies what fits the place.
+Every new garden belongs to a house and has the dangers of an ordinary garden. The game only says how many there are, and counts ponds as one more once there is one. The player finds
+them, by looking around or by a first accident, which costs no coins, and makes them safe with one tool, *Make safe*, which always costs the same and applies what fits the place.
 
 | Danger | At night | Made safe by |
 | --- | --- | --- |
@@ -155,8 +155,11 @@ them safe with one tool, *Make safe*, which always costs the same and applies wh
 | Light well | A hedgehog that walks past may fall in: its grating only lies on the ground and leaves a gap at the wall | A grille that also covers the window |
 | Cellar stairs | The same | Bricks that make the steps lower |
 | Robotic mower | Drives over the lawn, and hurts most hedgehogs that it touches | A timer: it runs only by day |
-| Slug pellets | Kill the insects around them, night after night | Nothing; they are cleared away with *Remove*, for free |
+| Slug pellets | Kill the insects around them, night after night. The pale ground gives them away | Nothing; they are cleared away with *Remove*, for free |
 
+- **Once the house is safe**, the player gets some coins, a little more than all its fixes cost, and a plaque hangs on the house as
+  long as no pond is without a ramp. A window shows it in large together with the
+  coins; if a pond had no ramp then, only the log mentions it when it goes up later.
 - **No hedgehog dies.** The rescue drone takes it to the rescue centre for a month.
 - **Small hoglets are spared** while they follow their mother. In nature they are the most at risk.
 - **By day every mower runs**, where it harms nobody and only scares the birds. With a timer it stops at dusk.
@@ -172,8 +175,8 @@ them safe with one tool, *Make safe*, which always costs the same and applies wh
 - Coins are earned at night: for every visit, for a hedgehog that went home well fed, for
   one that drank, for a hedgehog that moved in, and for every hoglet born. At the end of
   the season every hedgehog ready to hibernate earns a bonus.
-- A hedgehog that has an accident is fetched by a **rescue drone**, which costs far more than
-  making the place safe. It is paid in the morning. The drone always comes: a player with too few coins pays
+- A hedgehog that has an accident is fetched by a **rescue drone**. The first night with an accident at each danger is free, so that
+  a trap for the hedgehogs isn't one for the player. After that a flight costs far more than making the place safe. It is paid in the morning. The drone always comes: a player with too few coins pays
   what is there, never more.
 - If the rescued hedgehog is a **mother with hoglets**, the drone flies a second time, for the
   same price: it searches the hedgehog houses until it finds them, and takes them all. If their

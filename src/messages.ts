@@ -27,13 +27,18 @@ export interface LogMessages {
   /** Without `danger` in logs from when there was only the pond. */
   fellIn: { name: string; danger?: Exclude<DangerType, 'mower'> };
   mowerHurt: { name: string };
+  /** It walked past a pit that the player has made safe. */
+  passedSafely: { name: string; danger: 'lightwell' | 'stairs' };
   /** The drone comes back to look for the young of a mother it has just rescued. */
   searchYoung: { mother: string };
   foundYoung: { names: string[] };
-  /** `coins` is what the player paid, which may be less than the drone costs. `danger` as in fellIn. */
-  droneRescue: { names: string[]; coins: number; danger?: DangerType };
+  /**
+   * `coins` is what the player paid, which may be less than the drone costs. `danger` as in fellIn. With `nextCost` this was
+   * the first accident at the danger and cost nothing; it is what every further flight costs.
+   */
+  droneRescue: { names: string[]; coins: number; danger?: DangerType; nextCost?: number };
   /** The second flight, for the young of a rescued mother. */
-  youngRescue: { mother: string; names: string[]; coins: number };
+  youngRescue: { mother: string; names: string[]; coins: number; free?: boolean };
   backAgain: { name: string };
   /** Several come back on the same morning, such as a mother and her young. */
   allBackAgain: { names: string[] };
@@ -44,9 +49,16 @@ export interface LogMessages {
   /** What the coming night will be like, unless it is mild. */
   forecast: { weather: Exclude<Weather, 'mild'> };
   freshGarden: Record<string, never>;
-  /** A new garden comes with dangers. */
+  /** A new garden comes with dangers. Doesn't say which: the player is to find them. */
   dangers: Record<string, never>;
+  /** In the morning: slug pellets have just brought the insects of this item below half. Doesn't say what it was. */
+  insectsDying: { item: TileType };
   pelletsGone: Record<string, never>;
+  /** The last danger of the house is gone. `plaque` is false as long as a pond has no ramp. */
+  houseSafe: { coins: number; plaque: boolean };
+  /** Later, when a pond has cost the plaque, or its ramp has brought it. */
+  plaqueGone: Record<string, never>;
+  plaqueUp: Record<string, never>;
   welcome: Record<string, never>;
   tip: Record<string, never>;
 }

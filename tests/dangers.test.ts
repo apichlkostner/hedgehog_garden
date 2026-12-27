@@ -1,10 +1,12 @@
 // The dangers of a new garden: light well, cellar stairs, mower and slug pellets, open and made safe.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { endNight, newGame, parseGame } from '../src/game';
+import { endNight, newGame, parseGame, rewardSafeHouse } from '../src/game';
 import {
-  canFix, canPlace, clearPellets, findTiles, fix, insectCapacity, isSafe, pitEdges, placeItem, removeItem, removeRamp, tileAt,
+  allDangers, canFix, canPlace, clearPellets, findTiles, fix, houseDangers, insectCapacity, isHedgehogFriendly,
+  isSafe, pitEdges, placeItem, plaquePlace, removeItem, removeRamp, tileAt,
 } from '../src/garden';
 import { Guests } from '../src/guests';
+import { de } from '../src/lang/de';
 import { en } from '../src/lang/en';
 import type { Msg } from '../src/messages';
 import { DayMowers, Mower } from '../src/mower';
@@ -97,6 +99,80 @@ describe('a new garden', () => {
   });
 });
 
+it('counts the dangers of the house that are dealt with, each kind once', () => {
+  const { garden } = newGame();
+  const done = () => houseDangers(garden)!.done;
+  expect(houseDangers(garden)).toEqual({ done: 0, total: 4 });
+  fix(garden, 17, 1); // one of the two tiles of stairs
+  expect(done()).toBe(1);
+  const [first, second] = findTiles(garden, (t) => t.type === 'pellets');
+  clearPellets(garden, first.x, first.y);
+  expect(done()).toBe(1);
+  clearPellets(garden, second.x, second.y);
+  expect(done()).toBe(2);
+  placeItem(garden, 15, 10, 'pond'); // bought, so it isn't one of them
+  fix(garden, 13, 1);
+  fix(garden, 20, 1);
+  expect(houseDangers(garden)).toEqual({ done: 4, total: 4 });
+  expect(houseDangers(plainGame().garden)).toBeNull();
+});
+
+it('counts all ponds as one more danger, also in a garden without a house', () => {
+  const { garden } = plainGame();
+  expect(allDangers(garden)).toEqual({ done: 0, total: 0 });
+  placeItem(garden, 5, 5, 'pond');
+  placeItem(garden, 15, 10, 'pond');
+  fix(garden, 5, 5);
+  expect(allDangers(garden)).toEqual({ done: 0, total: 1 });
+  fix(garden, 15, 10);
+  expect(allDangers(garden)).toEqual({ done: 1, total: 1 });
+});
+
+describe('a safe house', () => {
+  /** Deals with all dangers of the house but the light well. */
+  const nearlySafe = () => {
+    const game = newGame(), { garden } = game;
+    for (const { x, y } of findTiles(garden, (t) => t.type === 'pellets')) clearPellets(garden, x, y);
+    fix(garden, 17, 1);
+    fix(garden, 20, 1);
+    return { game, garden };
+  };
+
+  it('is rewarded once, for the last of its dangers', () => {
+    const { game, garden } = nearlySafe(), before = houseDangers(garden);
+    expect(rewardSafeHouse(game, before)).toBeNull();
+    fix(garden, 13, 1);
+    expect(rewardSafeHouse(game, before)).toEqual({ key: 'houseSafe', params: { coins: 15, plaque: true } });
+    expect(rewardSafeHouse(game, houseDangers(garden))).toBeNull();
+    expect(game.coins).toBe(75);
+  });
+
+  it('wears a plaque as long as no pond is without a ramp', () => {
+    const { game, garden } = nearlySafe(), before = houseDangers(garden);
+    placeItem(garden, 15, 10, 'pond');
+    fix(garden, 13, 1);
+    expect(rewardSafeHouse(game, before)).toMatchObject({ params: { plaque: false } });
+    expect(isHedgehogFriendly(garden)).toBe(false);
+    expect(allDangers(garden)).toEqual({ done: 4, total: 5 });
+    fix(garden, 15, 10);
+    expect(allDangers(garden)).toEqual({ done: 5, total: 5 });
+    expect(isHedgehogFriendly(garden)).toBe(true);
+    expect(tileAt(garden, plaquePlace(garden)!.x, plaquePlace(garden)!.y)!.type).toBe('wall');
+    removeRamp(garden, 15, 10);
+    expect(isHedgehogFriendly(garden)).toBe(false);
+  });
+
+  it('is not there in a garden from before the house', () => {
+    const { garden } = plainGame();
+    expect([isHedgehogFriendly(garden), plaquePlace(garden)]).toEqual([false, null]);
+  });
+});
+
+it.each([en, de])('nothing gives the dangers away in $langName', ({ log, tools, page }) => {
+  const told = [log.welcome({}), log.tip({}), log.dangers({}), log.freshGarden({}), page.dangerHint, ...Object.values(tools).map((t) => t.desc)].join(' ');
+  expect(told).not.toMatch(/pellet|mower|stairs|well\b|Schneckenkorn|Mäh|treppe|schacht/i);
+});
+
 describe('saved dangers', () => {
   it('turn the ramp of an older save into a fix, and add nothing to its garden', () => {
     const game = plainGame();
@@ -126,6 +202,7 @@ describe('saved dangers', () => {
     expect(en.log.fellIn({ name: 'Pip', danger: 'stairs' })).toContain('the cellar stairs');
     expect(en.log.droneRescue({ names: ['Pip'], coins: 15 })).toContain('ramp');
     expect(en.log.droneRescue({ names: ['Pip'], coins: 15, danger: 'mower' })).toContain('timer');
+    expect(en.log.droneRescue({ names: ['Pip'], coins: 0, danger: 'mower', nextCost: 15 })).toMatch(/free.*15.*timer/);
   });
 });
 
@@ -160,6 +237,20 @@ describe.each(['lightwell', 'stairs'] as const)('walking past: %s', (type) => {
       fixRandom(roll);
       run(night, () => a.x > 11);
       expect(a.rescued).toBeNull();
+    }
+  });
+
+  it('is worth one message a night when somebody passes it and it is safe', () => {
+    for (const fixed of [true, false]) {
+      const { night, mother, young: [small, big], events } = past(fixed);
+      const passed = () => events.filter((m) => m.key === 'passedSafely');
+      fixRandom(0.99);
+      const pass = (a: Actor): void => { a.mother = null; walkPast(a); run(night, () => a.x > 11); };
+      pass(small); // would not have fallen in anyway
+      expect(passed()).toEqual([]);
+      pass(mother);
+      pass(big);
+      expect(passed()).toEqual(fixed ? [{ key: 'passedSafely', params: { name: 'Mum', danger: type } }] : []);
     }
   });
 
@@ -323,6 +414,7 @@ it('only open pits have dangerous edges', () => {
 it('the morning report names every danger, and each flight is paid', () => {
   const game = plainGame();
   game.coins = 100;
+  game.knownAccidents = ['pond', 'mower'];
   const hogs = (['pond', 'mower', 'mower'] as const).map((rescued, i) => [hog({ name: `H${i}` }), { rescued }] as const);
   game.hedgehogs.push(...hogs.map(([r]) => r));
   const { lines } = endNight(game, fakeNight(hogs.map(([r, o]) => [r, o])));
@@ -355,6 +447,15 @@ describe('slug pellets', () => {
     clearPellets(game.garden, 10, 10);
     nights(game, 12);
     expect(near()).toBeGreaterThan(insectCapacity('logs') * 0.6);
+  });
+
+  it('make the morning report hint at them once, when the insects of an established item get few', () => {
+    const { game } = withPellets();
+    const hints = (n: number) => Array.from({ length: n }, () => endNight(game, fakeNight([])).lines.filter((l) => l.key === 'insectsDying'));
+    expect(hints(6).flat()).toEqual([]); // new items were never full
+    tileAt(game.garden, 12, 10)!.insects = insectCapacity('logs');
+    const hint = [{ key: 'insectsDying', params: { item: 'logs' } }];
+    expect(hints(6)).toEqual([[], hint, [], [], [], []]);
   });
 
   it('also keep them from recovering over the winter', () => {

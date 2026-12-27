@@ -64,6 +64,9 @@ Undecided. No order, no promise.
 
 ### Modes and fun
 
+- **More to do at the start.** The player already discovers the dangers. Next: an overgrown or sterile garden to clear, where some of the mess is
+  valuable habitat; dangers that arrive during the season, such as a new mower; dangers in different places in each garden;
+  a choice of solutions, such as selling the mower and letting the grass grow.
 - **Game director.** Softens runs of bad luck (a milder night, an extra visitor) without
   hiding rules of the model.
 - **Cozy mode.** For children: a gentler parameter set and director, less detail in the
@@ -96,6 +99,8 @@ Undecided. No order, no promise.
   a recording, so this needs short clips with a licence that allows it, and a change of the rule that there are no files.
   Measured from a real one: eating is a bite every 0.21 s, wet noise at 4–6.5 kHz with crackles of 5–20 ms;
   snuffling is dull taps of 5–15 ms at 700–1100 Hz, about 60 ms apart in small groups, with faint rustling.
+
+- **A sound for making a danger safe.** Tried and dropped: two knocks on wood, a music box, a whistle and a drop, all computed, were not pleasant.
 
 - **Wind by day.** The day is silent now. Computed wind was annoying in every version: a low rumble sounds like a storm, regular gusts
   like a machine, bright rustling like foil, and a wave out of complete silence unnatural. Best was faint, steady air

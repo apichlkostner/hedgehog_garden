@@ -60,6 +60,7 @@ flowchart TD
 | `mower-art.ts` | The mower, its lamp and its station |
 | `fireworks-art.ts` | The rockets of New Year's Eve |
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
+| `safe-art.ts` | The ring and sparks when a danger is dealt with |
 | `drone-art.ts` | The rescue drone with its sling (`drawDrone()`) or basket (`drawBasketDrone()`), and its light |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `synth.ts` | `crickets()`, `rain()`, `firework()`, `blackbirdPhrase()`: each computes a finished sound as an array of samples. Runs without a browser |
@@ -93,7 +94,7 @@ classDiagram
         night
         year
         temperature
-        weather, dryNights
+        weather, dryNights, knownAccidents
         hedgehogs: HedgehogRecord[]
         nextId
         log: LogEntry[]
@@ -168,7 +169,7 @@ stateDiagram-v2
 
 The player picks a tool and clicks tiles. `applyTool()` in `main.ts` calls `canPlace()` and
 `placeItem()` or `removeItem()` from `garden.ts` (or `fix()`, `removeRamp()`, `clearPellets()`), updates the coins, sets
-`renderer.dirty = true` and saves. Removing a nest also calls `evictResidents()`, so its
+`renderer.dirty = true` and saves. `allDangers()` counts what is dealt with for the day panel: the dangers of the house, and ponds as one more. It is computed, not saved. Removing a nest also calls `evictResidents()`, so its
 residents become visitors again. `applyTool()` returns early while a night is running.
 
 ### Night
@@ -260,6 +261,7 @@ and lower objects overlap higher ones:
 
 1. **Lawn.** One texture for the whole garden from layered value noise (`lawnTexture()`), so
    light patches and darker clumps run across tile borders. Built once per month.
+   On it lies the pale ground around slug pellets (`drawPoisonedGround()`).
 2. **Ground** (`drawGround()`): grass blades, fence and holes, flower beds, pond rims.
    Then all ponds together (`drawPonds()`): water, stones, plants, ramps. Each pass covers every
    pond tile, so stones and lilies can cross tile borders. Light well, stairs (`drawPits()`) and the mower's station
@@ -271,7 +273,7 @@ and lower objects overlap higher ones:
 4. **Objects** (`drawObject()`): shrubs, logs, leaves, compost, house, dish, feeder, row by
    row from the top. Some are bigger than their tile (a shrub, the house roof), so lower ones
    cover the ones above. Last the covers of safe light wells (`drawCovers()`), which
-   go up the wall over the cellar window.
+   go up the wall over the cellar window, and the plaque of a hedgehog-friendly garden.
 
 **Tile pictures.** Fences, holes, flower beds and all objects consist of many small strokes.
 `Renderer.stamp()` paints each of them once into a canvas of its own and copies it when the

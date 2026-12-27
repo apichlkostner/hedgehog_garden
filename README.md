@@ -28,7 +28,7 @@ npm run sim:csv    # such seasons night by night, as CSV files for plotting
   mower that runs over the lawn at night. **Make safe** puts a grille on the well, bricks on the steps and a
   timer on the mower. **Slug pellets** kill the insects around them: clear them away with **Remove**.
 - **Ponds** are a trap until **Make safe** adds a ramp. After any accident the hedgehog is lifted out by a drone,
-  which costs coins, and spends a month at the rescue centre. If it is a mother, the drone also
+  which costs coins from the second time at the same danger on, and spends a month at the rescue centre. If it is a mother, the drone also
   searches the houses for her hoglets.
 - **Cats** from the neighbourhood drop in now and then, by day and by night. They only look around.
   Many are wary of hedgehogs: they stop, watch and go another way. Hedgehogs don't mind cats.

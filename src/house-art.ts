@@ -1,6 +1,6 @@
 // Paints the player's house wall and what lies in front of it: light well and cellar stairs, each open or
 // made safe, and slug pellets. Called by items-art.ts and render.ts. Positions are garden pixels.
-import { TILE as T, findTiles, isSafe, tileAt } from './garden';
+import { PELLET_REACH, TILE as T, findTiles, isSafe, tileAt } from './garden';
 import { whiten } from './season-art';
 import type { Garden } from './types';
 import { type Ctx, type Rgb, blob, hair, mix, rng, shade } from './draw';
@@ -120,6 +120,42 @@ function drawCover(ctx: Ctx, px: number, py: number): void {
   hair(ctx, x, py, 0, w, 1, '#eef1f1');                  // the bend at the foot of the wall
 }
 
+/** The plaque of a hedgehog-friendly garden: green enamel with a hedgehog on it. It is 19 wide and 13 high, times `size`. */
+export function drawPlaque(ctx: Ctx, x: number, y: number, size: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.fillStyle = 'rgba(30,20,8,0.4)';
+  ctx.beginPath();
+  ctx.roundRect(-9, -5.6, 19, 12.6, 3);          // its shade on the wall
+  ctx.fill();
+  ctx.fillStyle = '#f3ead0';
+  ctx.beginPath();
+  ctx.roundRect(-9.6, -6.4, 19.2, 12.6, 3);
+  ctx.fill();
+  ctx.fillStyle = '#2f7a3f';
+  ctx.beginPath();
+  ctx.roundRect(-8.5, -5.3, 17, 10.4, 2.2);
+  ctx.fill();
+  ctx.fillStyle = '#f3ead0';                             // the hedgehog: a spiny back, and a face to the right
+  ctx.beginPath();
+  ctx.moveTo(-6.4, 3);
+  for (let i = 0; i <= 12; i++) {
+    const a = Math.PI + (i / 12) * Math.PI * 0.72, d = i % 2 ? 6.6 : 5.3;
+    ctx.lineTo(-1.2 + Math.cos(a) * d, 2.2 + Math.sin(a) * d);
+  }
+  ctx.quadraticCurveTo(4.6, -0.9, 5.6, 1);               // forehead, then the pointed snout
+  ctx.quadraticCurveTo(6.4, 1.8, 7.5, 2);
+  ctx.quadraticCurveTo(7.2, 3.2, 5, 3.3);
+  ctx.lineTo(-5.4, 3.3);
+  ctx.closePath();
+  ctx.fill();
+  for (const foot of [-3.4, 2.6]) blob(ctx, foot, 3.4, 1.2, 0.7, '#f3ead0');
+  blob(ctx, 4.1, 1, 0.55, 0.6, '#2f7a3f');               // eye and nose
+  blob(ctx, 7.3, 2.1, 0.6, 0.55, '#24331f');
+  ctx.restore();
+}
+
 /** Steps that lead down from right to left, into the dark. */
 function drawStairs(ctx: Ctx, px: number, py: number, tiles: number, safe: boolean, r: () => number, rimColor: string): void {
   const left = px + 1.5, w = tiles * T - 3, h = 19, rim = 2;
@@ -143,6 +179,24 @@ function brick(ctx: Ctx, x: number, y: number, w: number, h: number, light: numb
   ctx.fillStyle = shade([196, 98, 66], light * (0.9 + r() * 0.2));
   ctx.fillRect(x, y, w, h);
   hair(ctx, x, y + 0.4, 0, w, 0.7, `rgba(255,214,180,${0.45 * light})`);
+}
+
+/** Pale, sickly ground as far as slug pellets reach. Drawn on the lawn, below the grass and everything else. Snow hides it. */
+export function drawPoisonedGround(ctx: Ctx, g: Garden, white: number): void {
+  if (white > 0.5) return;
+  for (const { x, y, t } of findTiles(g, (t) => t.type === 'pellets')) {
+    const r = rng(t.seed), px = (x + 0.5) * T, py = (y + 0.5) * T, reach = (PELLET_REACH + 0.5) * T;
+    const pale = ctx.createRadialGradient(px, py, 0, px, py, reach);
+    pale.addColorStop(0, 'rgba(206,190,140,0.75)');
+    pale.addColorStop(0.55, 'rgba(204,192,138,0.5)');
+    pale.addColorStop(1, 'rgba(204,192,138,0)');
+    ctx.fillStyle = pale;
+    ctx.fillRect(px - reach, py - reach, 2 * reach, 2 * reach);
+    for (let i = 0; i < 70; i++) {                       // patches of bare earth, fewer towards the edge
+      const a = r() * Math.PI * 2, d = r() * reach * 0.85, size = 2 + r() * 4;
+      blob(ctx, px + Math.cos(a) * d, py + Math.sin(a) * d, size, size * 0.6, `rgba(134,108,66,${0.22 * (1 - d / reach)})`, r() * 3);
+    }
+  }
 }
 
 /** Blue grains strewn over the grass, and the packet they came from. */

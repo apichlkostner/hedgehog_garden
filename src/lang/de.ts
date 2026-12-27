@@ -81,10 +81,11 @@ const log: LogTexts = {
   litter: (p) => `🍼 ${p.mother} hat ${p.names.length} Igelbabys bekommen: ${list(p.names)}!`,
   fellIn: (p) => `${p.danger && p.danger !== 'pond' ? '🆘' : '💦'} ${p.name} ist ${FELL_INTO[p.danger ?? 'pond']} gefallen und kommt nicht heraus. Die Rettungsdrohne ist unterwegs!`,
   mowerHurt: (p) => `🩹 Der Mähroboter hat ${p.name} verletzt. Die Rettungsdrohne ist unterwegs!`,
+  passedSafely: (p) => `🦔 ${p.name} spaziert ${p.danger === 'stairs' ? 'an der Kellertreppe' : 'am Lichtschacht'} vorbei. Gut, dass dort ${p.danger === 'stairs' ? 'Ziegelsteine liegen' : 'ein Gitter liegt'}!`,
   searchYoung: (p) => `🔦 ${p.mother} hat Igelbabys im Garten! Die Drohne sucht in den Häusern nach ihnen.`,
   foundYoung: (p) => `🍼 Gefunden! Die Drohne bringt ${list(p.names)} zu ihrer Mutter.`,
-  droneRescue: (p) => `🚁 Die Drohne hat ${list(p.names)} für einen Monat in die Igelstation gebracht. Das hat 🪙 ${p.coins} gekostet. ${ADVICE[p.danger ?? 'pond']}`,
-  youngRescue: (p) => `🔦 Die Drohne ist noch einmal geflogen, um ${list(p.names)} zur Mutter ${p.mother} zu bringen. Das hat 🪙 ${p.coins} gekostet.`,
+  droneRescue: (p) => `🚁 Die Drohne hat ${list(p.names)} für einen Monat in die Igelstation gebracht. ${p.nextCost ? `Das hat nichts gekostet, weil es hier der erste Unfall dieser Art war. Beim nächsten kostet jeder Flug 🪙 ${p.nextCost}.` : `Das hat 🪙 ${p.coins} gekostet.`} ${ADVICE[p.danger ?? 'pond']}`,
+  youngRescue: (p) => `🔦 Die Drohne ist noch einmal geflogen, um ${list(p.names)} zur Mutter ${p.mother} zu bringen. ${p.free ? 'Dieser Flug hat nichts gekostet.' : `Das hat 🪙 ${p.coins} gekostet.`}`,
   backAgain: (p) => `💚 ${p.name} ist wieder gesund und zurück aus der Igelstation.`,
   allBackAgain: (p) => `💚 ${list(p.names)} sind wieder gesund und zurück aus der Igelstation.`,
   evicted: (p) => `😟 ${p.name} hat kein Zuhause mehr, weil du ${theAcc(p.item)} entfernt hast.`,
@@ -93,8 +94,12 @@ const log: LogTexts = {
   morning: (p) => `☀️ Morgen: Du hast 🪙 ${p.coins} verdient.`,
   forecast: (p) => FORECAST[p.weather],
   freshGarden: () => '🌱 Ein neuer Garten. Schaffe Lebensraum und beginne dann die Nacht, um deine ersten Igel kennenzulernen.',
-  dangers: () => '⚠️ In deinem Garten gibt es Gefahren: einen Lichtschacht, eine Kellertreppe, einen Mähroboter und Schneckenkorn. Sieh dich um und mach sie sicher.',
+  dangers: () => '🔎 Noch ist hier nicht alles sicher für Igel. Sieh dich in deinem Garten um!',
+  insectsDying: (p) => `🐞 Die Insekten ${inThe(p.item)} sterben, und das liegt nicht nur an den Igeln. Sieh nach, was dort in der Nähe liegt.`,
   pelletsGone: () => '🧹 Das Schneckenkorn ist weg. Die Insekten im Umkreis können sich erholen.',
+  houseSafe: (p) => `🏅 Geschafft: Rund ums Haus ist jetzt alles sicher für Igel! Dafür bekommst du 🪙 ${p.coins}. ${p.plaque ? 'Am Haus hängt nun die Plakette „Igelfreundlicher Garten“.' : 'Sobald auch jeder Teich eine Rampe hat, hängt am Haus die Plakette „Igelfreundlicher Garten“.'}`,
+  plaqueGone: () => '🏅 Die Plakette ist abgenommen: Ein Teich hat keine Rampe, und Igel könnten hineinfallen.',
+  plaqueUp: () => '🏅 Alles sicher: Am Haus hängt die Plakette „Igelfreundlicher Garten“!',
   welcome: () => '🌱 Willkommen! Tagsüber gestaltest du deinen Garten, nachts schaust du, wer zu Besuch kommt.',
   tip: () => '💡 Igel brauchen einen Weg hinein (Zaunlöcher), Insekten (Totholz, Kompost, Laub, Blumen), Wasser und einen Platz zum Nisten.',
 };
@@ -111,6 +116,7 @@ export const de: Messages = {
     soundOn: 'Ton einschalten',
     dayHeading: '☀️ Tagsüber: Pflege deinen Garten',
     startNight: '🌙 Nacht beginnen',
+    dangerHint: 'Manches in deinem Garten schadet Igeln. Zeige auf alles, was verdächtig aussieht: Dort steht, was zu tun ist.',
     nightHeading: '🌙 Nacht',
     skip: '⏩ Bis zum Morgen vorspulen',
     winterHeading: '❄️ Winter',
@@ -188,15 +194,17 @@ export const de: Messages = {
       stairs: '⚠️ Zu hohe Stufen: Ein Igel, der hinunterfällt, kommt nicht mehr herauf. Lege mit „Absichern“ Ziegelsteine hin.',
       mower: '⚠️ Er fährt auch nachts und verletzt Igel. Gib ihm mit „Absichern“ eine Zeitschaltung.',
     },
+    plaque: '🏅 Igelfreundlicher Garten: Hier lauert keine Gefahr mehr auf Igel.',
     poisoned: '⚠️ Schneckenkorn in der Nähe tötet die Insekten.',
     insects: (p) => `Insekten: ${INSECT_LEVELS[p.level]} (${p.left} von ${p.total})`,
   },
 
   tools: {
     inspect: { name: 'Ansehen', desc: 'Zeige oder tippe auf etwas, um mehr zu erfahren.' },
-    remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Du bekommst die Hälfte der Kosten zurück. Schneckenkorn wegzuräumen kostet nichts.' },
-    fix: { name: 'Absichern', desc: 'Eine Rampe für den Teich (eine reicht), ein Gitter für den Lichtschacht, Ziegelsteine für die Kellertreppe, eine Zeitschaltung für den Mähroboter.' },
+    remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Für Gekauftes bekommst du die Hälfte der Kosten zurück.' },
+    fix: { name: 'Absichern', desc: 'Macht eine Gefahr für Igel sicher. Zeige auf etwas, um zu erfahren, ob es gefährlich ist.' },
   },
+  dangerCount: (p) => `🔎 Gefahren beseitigt: ${p.done} von ${p.total}`,
   notEnoughCoins: 'Nicht genug Münzen.',
 
   gardens: {
@@ -272,6 +280,13 @@ export const de: Messages = {
   },
 
   log,
+
+  plaque: {
+    title: 'Igelfreundlicher Garten',
+    text: 'Du hast alle Gefahren in deinem Garten beseitigt. Igel können sich hier nun ohne Fallen bewegen. Die Plakette hängt an deinem Haus, solange auch jeder Teich eine Rampe hat.',
+    coins: (p) => `Du bekommst <b>🪙 ${p.coins}</b>.`,
+    ok: 'Weiter gärtnern',
+  },
 
   report: {
     title: (p) => `Der Morgen nach Nacht ${p.night}`,

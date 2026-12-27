@@ -188,7 +188,7 @@ export function clearPellets(g: Garden, x: number, y: number): boolean {
 }
 
 /** How far slug pellets kill the prey around them, in tiles. */
-const PELLET_REACH = 3;
+export const PELLET_REACH = 3;
 
 /** The tiles where slug pellets kill the insects, by key. */
 export function poisonedTiles(g: Garden): Set<string> {
@@ -231,6 +231,36 @@ export function isSafe(g: Garden, x: number, y: number): boolean {
     }
   }
   return false;
+}
+
+/** The dangers that an ordinary house comes with. The player can't buy them, so what is dealt with never comes back. */
+const HOUSE_DANGERS: TileType[] = ['lightwell', 'stairs', 'mower', 'pellets'];
+
+/** How many of the house's dangers are dealt with. Null in a garden without a house, from before there were any. */
+export function houseDangers(g: Garden): { done: number; total: number } | null {
+  if (!g.tiles.some((t) => t.type === 'wall')) return null;
+  const open = new Set(findTiles(g, (t) => HOUSE_DANGERS.includes(t.type))
+    .filter(({ x, y, t }) => t.type === 'pellets' || !isSafe(g, x, y)).map(({ t }) => t.type));
+  return { done: HOUSE_DANGERS.length - open.size, total: HOUSE_DANGERS.length };
+}
+
+/** The same for the whole garden: once there is a pond, ponds are one more danger, dealt with when each has its ramp. */
+export function allDangers(g: Garden): { done: number; total: number } {
+  const { done, total } = houseDangers(g) ?? { done: 0, total: 0 }, ponds = findTiles(g, (t) => t.type === 'pond');
+  if (!ponds.length) return { done, total };
+  return { done: done + (ponds.every(({ x, y }) => isSafe(g, x, y)) ? 1 : 0), total: total + 1 };
+}
+
+/** Whether the plaque hangs on the house: no danger is left in the garden. */
+export function isHedgehogFriendly(g: Garden): boolean {
+  const { done, total } = allDangers(g);
+  return houseDangers(g) !== null && done === total;
+}
+
+/** The wall tile where the plaque hangs: in the middle of the house. */
+export function plaquePlace(g: Garden): TilePos | null {
+  const walls = findTiles(g, (t) => t.type === 'wall');
+  return walls.length ? walls[Math.floor(walls.length / 2)] : null;
 }
 
 export function canFix(g: Garden, x: number, y: number): PlaceCheck {
@@ -292,11 +322,11 @@ export function waterSpots(g: Garden): WaterSpot[] {
   return [...spots.values()];
 }
 
-/** The tiles beside an unsafe light well or stairs, by key, each with the tile a hedgehog can fall into from there. */
-export function pitEdges(g: Garden): Map<string, TilePos> {
+/** The tiles beside a light well or stairs, by key, each with the tile a hedgehog can fall into from there, or could if it weren't `safe`. */
+export function pitEdges(g: Garden, safe = false): Map<string, TilePos> {
   const edges = new Map<string, TilePos>();
   for (const { x, y } of findTiles(g, (t) => PITS.includes(t.type))) {
-    if (!isSafe(g, x, y)) for (const b of banks(g, x, y)) edges.set(key(b.x, b.y), { x, y });
+    if (isSafe(g, x, y) === safe) for (const b of banks(g, x, y)) edges.set(key(b.x, b.y), { x, y });
   }
   return edges;
 }

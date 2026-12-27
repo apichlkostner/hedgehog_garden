@@ -4,12 +4,13 @@ import { aboutOpen, setupAbout } from './about-window';
 import { drawDebug } from './debug';
 import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './demo';
 import {
-  FIX, ITEMS, type PlaceCheck, canFix, canPlace, clearPellets, fix, isItem, placeItem, removeItem, removeRamp,
+  FIX, ITEMS, PELLET_REACH, type PlaceCheck, allDangers, canFix, canPlace, clearPellets, fix, houseDangers, isHedgehogFriendly, isItem, placeItem, plaquePlace, removeItem, removeRamp,
   tileAt, tilesBetween,
 } from './garden';
 import {
-  type HogWeight, type NightReport, endNight, evictResidents, gameDate, monthIndex, preyActivity,
+  type HogWeight, type NightReport, endNight, evictResidents, gameDate, monthIndex, preyActivity, rewardSafeHouse,
 } from './game';
+import { drawPlaque } from './house-art';
 import { gardensOpen, setupGardens } from './gardens-window';
 import { Guests } from './guests';
 import { ADULT_HIBERNATION_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hogGroups, setNamePool } from './hedgehog';
@@ -84,6 +85,8 @@ const fingers = new Set<number>();
 let openReport: NightReport | null = null;
 /** The same for the window after the winter: who woke up. */
 let openSpring: readonly Sleeper[] | null = null;
+/** The same for the window about the plaque: the coins that came with it. */
+let openPlaque: number | null = null;
 
 const renderer = new Renderer(canvas);
 renderer.snowed = demo?.month === 12;
@@ -190,18 +193,42 @@ function refreshTools(): void {
 
 const canRemove = (type: TileType): boolean => isItem(type) || type === 'pellets';
 
+/** Seconds between the last danger dealt with and the window about the plaque: first the player sees the plaque go up. */
+const PLAQUE_DELAY = 1.3;
+
+/** After every change of the garden: the reward for a safe house, and whether the plaque goes up or comes down. */
+function updatePlaque(dangers: ReturnType<typeof houseDangers>, hung: boolean): void {
+  const reward = rewardSafeHouse(game, dangers), hangs = isHedgehogFriendly(game.garden);
+  if (reward) log(reward);
+  else if (hangs !== hung) log(msg(hangs ? 'plaqueUp' : 'plaqueGone', {}));
+  if (!hangs || hung) return;
+  const { x, y } = plaquePlace(game.garden)!;
+  renderer.sparkle(x, y, 3);
+  if (reward?.key !== 'houseSafe') return;
+  const { coins } = reward.params, { garden } = game;
+  const present = (): void => {
+    // Not over a night, another garden or a window that the player has opened in the meantime, nor if a new pond took the plaque.
+    if (!isDay() || game.garden !== garden || windowOpen() || !$('modal').hidden || !isHedgehogFriendly(garden)) return;
+    if (gesture) setTimeout(present, 200); // still building: the window would hide what the player does
+    else showPlaque(coins);
+  };
+  setTimeout(present, PLAQUE_DELAY * 1000);
+}
+
 /** Uses the tool on a tile. False if nothing could be done there. */
 function applyTool(x: number, y: number): boolean {
   if (!isDay() || tool === 'inspect') return false;
-  const g = game.garden;
+  const g = game.garden, dangers = houseDangers(g), hung = isHedgehogFriendly(g);
   if (tool === 'remove') {
     const t = tileAt(g, x, y);
     if (!t || !canRemove(t.type)) return false;
     // A ramp goes first; the pond under it needs a second click.
     const rampRefund = removeRamp(g, x, y);
     if (rampRefund !== null) game.coins += rampRefund;
-    else if (clearPellets(g, x, y)) log(msg('pelletsGone', {}));
-    else {
+    else if (clearPellets(g, x, y)) {
+      log(msg('pelletsGone', {}));
+      renderer.sparkle(x, y, PELLET_REACH);
+    } else {
       const evicted = evictResidents(game, x, y);
       const res = removeItem(g, x, y)!;
       game.coins += res.refund;
@@ -209,10 +236,13 @@ function applyTool(x: number, y: number): boolean {
     }
   } else {
     if (game.coins < costOf(tool) || !checkPlace(tool, x, y).ok) return false;
-    if (tool === 'fix') fix(g, x, y);
-    else placeItem(g, x, y, tool);
+    if (tool === 'fix') {
+      fix(g, x, y);
+      renderer.sparkle(x, y, 1.6);
+    } else placeItem(g, x, y, tool);
     game.coins -= costOf(tool);
   }
+  updatePlaque(dangers, hung);
   renderer.dirty = true;
   persist();
   refreshAll();
@@ -243,9 +273,19 @@ function refreshHogs(): void {
   hogList.refresh(game, night, selected);
 }
 
+/** Says how many dangers there are, but not which: the player is to find them. */
+function refreshDangers(): void {
+  const count = allDangers(game.garden), open = count.done < count.total;
+  $('dangers').hidden = !open;
+  if (!open) return;
+  $('dangerCount').textContent = tr().dangerCount(count);
+  $('dangerBar').style.width = `${(count.done / count.total) * 100}%`;
+}
+
 function refreshAll(): void {
   refreshHeader();
   refreshTools();
+  refreshDangers();
   refreshHogs();
   $('dayPanel').hidden = !isDay();
   $('winterPanel').hidden = !winter;
@@ -363,10 +403,27 @@ function finishWinter(): void {
 function showSpring(sleepers: readonly Sleeper[]): void {
   const m = tr().winter;
   openSpring = sleepers;
+  openReport = openPlaque = null;
   $('modalBody').innerHTML = `<h2>${m.spring}</h2>` +
     (sleepers.length ? `<p>${m.awake({ names: sleepers.map((s) => s.name).join(', ') })}</p>` : '') +
     `<p>${m.newYear({ year: game.year })}</p>`;
   $('modalOk').textContent = tr().page.goodMorning;
+  $('modal').hidden = false;
+}
+
+/** The plaque in large, together with the reward. If a pond had no ramp then, the plaque goes up later without this window. */
+function showPlaque(coins: number): void {
+  const m = tr().plaque;
+  openPlaque = coins;
+  openReport = openSpring = null;
+  $('modalBody').innerHTML = `<h2>🏅 ${m.title}</h2><p>${m.text}</p><p>${m.coins({ coins })}</p>`;
+  const picture = document.createElement('canvas'), ctx = picture.getContext('2d')!, scale = Math.max(2, devicePixelRatio);
+  picture.className = 'plaque';
+  picture.width = 220 * scale; // its size on the page is in style.css
+  picture.height = 150 * scale;
+  drawPlaque(ctx, picture.width / 2, picture.height / 2, 10 * scale);
+  $('modalBody').querySelector('h2')!.after(picture);
+  $('modalOk').textContent = m.ok;
   $('modal').hidden = false;
 }
 
@@ -401,6 +458,7 @@ function showReport(rep: NightReport): void {
     if (s.asleep.length) html += `<p>${m.asleep({ names: s.asleep.map((h) => h.name).join(', ') })}</p>`;
   }
   openReport = rep;
+  openSpring = openPlaque = null;
   $('modalBody').innerHTML = html;
   $('modalOk').textContent = rep.seasonEnd ? tr().winter.enter : tr().page.goodMorning;
   $('modal').hidden = false;
@@ -585,7 +643,7 @@ window.addEventListener('pointerdown', (e) => {
 
 $('startNightBtn').addEventListener('click', startNight);
 $('skipBtn').addEventListener('click', () => setSpeed(200));
-$('modalOk').addEventListener('click', () => { $('modal').hidden = true; openReport = openSpring = null; });
+$('modalOk').addEventListener('click', () => { $('modal').hidden = true; openReport = openSpring = openPlaque = null; });
 $('skipWinterBtn').addEventListener('click', finishWinter);
 // Hides the browser's own bars. iPhones can't do this for a page.
 $('fullBtn').hidden = !document.fullscreenEnabled;
@@ -611,9 +669,10 @@ function playGarden(next: OpenGarden): void {
   guests = new Guests();
   dayMowers = new DayMowers();
   $('modal').hidden = true;
-  openReport = openSpring = null;
+  openReport = openSpring = openPlaque = null;
   clearPointer();
   renderer.dirty = true;
+  renderer.clearSparkles();
   if (!game.log.length) {
     log(msg('freshGarden', {}));
     log(msg('dangers', {}));
@@ -678,6 +737,7 @@ function applyLanguage(): void {
   refreshWinter();
   if (openReport) showReport(openReport);
   if (openSpring) showSpring(openSpring);
+  if (openPlaque !== null) showPlaque(openPlaque);
 }
 
 const langSelect = $<HTMLSelectElement>('langSelect');
