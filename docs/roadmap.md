@@ -6,12 +6,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**Own icons instead of emojis.** Emojis look different on every system and don't match the garden. The tool buttons
-are done (`tool-icons.ts`). The design of the other steps is still to be agreed:
-
-1. Small drawn signs above the hedgehogs instead of `STATE_ICON` in `render.ts`: a beetle (eating an insect), a bowl,
-   a water drop, a house. No faces.
-2. Header, headings, buttons, tooltips and lists. In the messages of the log, probably no icons at all.
+Nothing at the moment.
 
 ## Next
 

@@ -15,8 +15,9 @@ import { gardensOpen, setupGardens } from './gardens-window';
 import { Guests } from './guests';
 import { ADULT_HIBERNATION_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hogGroups, setNamePool } from './hedgehog';
 import { HogList, statusTonight } from './hog-list';
-import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
+import { type Lang, LANGS, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { icon, installIcons } from './icons';
+import { messageHtml } from './message-html';
 import { type Msg, msg } from './messages';
 import { DayMowers, type Mower } from './mower';
 import { type Actor, Night, STEP, isOut, isVisible } from './night';
@@ -139,7 +140,7 @@ function log(message: Msg): void {
 
 function renderLog(): void {
   const el = $('log');
-  el.innerHTML = game.log.slice(-60).map((e) => `<div>${e.message ? formatMsg(e.message) : e.msg ?? ''}</div>`).join('');
+  el.innerHTML = game.log.slice(-60).map((e) => `<div>${e.message ? messageHtml(e.message) : e.msg ?? ''}</div>`).join('');
   el.scrollTop = el.scrollHeight;
 }
 
@@ -444,9 +445,9 @@ function showReport(rep: NightReport): void {
   } else {
     html += `<p>${m.noVisitors}</p>`;
   }
-  for (const l of rep.lines) html += `<p>${formatMsg(l)}</p>`;
+  for (const l of rep.lines) html += `<p>${messageHtml(l)}</p>`;
   html += `<p>${m.earned({ coins: rep.coins })}</p>`;
-  if (rep.forecast) html += `<p>${formatMsg(rep.forecast)}</p>`;
+  if (rep.forecast) html += `<p>${messageHtml(rep.forecast)}</p>`;
   if (rep.seasonEnd) {
     const s = rep.seasonEnd;
     html += `<h2>${icon('snowflake')} ${m.winter}</h2>`;

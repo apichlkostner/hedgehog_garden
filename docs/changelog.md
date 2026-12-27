@@ -83,3 +83,6 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
 - 2026-12-27: The dangers of a new garden are to be discovered: the game only counts them. The first night with an accident at each danger
   costs no coins, pale ground and a hint in the morning give the slug pellets away, and a ring of light shows when something is made safe.
   Now and then a hedgehog walks past a pit that is safe now, and the log says so. A safe house brings 15 coins and a plaque.
+- 2026-12-27: Own icons instead of emojis everywhere, drawn in code: signs above the hedgehogs (a beetle, a bowl, a drop, a house, a red
+  triangle for those that need the drone, a yellow exclamation mark for quarrels and fright), and small pictures in the header, headings, buttons,
+  tooltips and lists where they help. Each message in the log and the report starts with one; related messages share a picture.
