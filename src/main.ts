@@ -20,6 +20,7 @@ import { type Actor, Night, STEP, isOut } from './night';
 import { type Hover, Renderer, describeGuest, describeMower, describeTile, describeWinterHog, describeWinterTile } from './render';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
 import { Sound } from './sound';
+import { toolIcon } from './tool-icons';
 import type { GameState, ItemType, TilePos, TileType } from './types';
 import { type Sleeper, WINTER_LENGTH, Winter, type WinterHog } from './winter';
 
@@ -141,13 +142,7 @@ function renderLog(): void {
 /** The buttons in order. */
 const TOOLS: Tool[] = ['inspect', 'remove', 'fix', ...(Object.keys(ITEMS) as ItemType[])];
 
-const TOOL_ICON = { inspect: '🔍', remove: '🧹', fix: FIX.icon };
-
-function toolInfo(t: Tool): { name: string; icon: string; desc: string } {
-  return isFree(t) || t === 'fix'
-    ? { ...tr().tools[t], icon: TOOL_ICON[t] }
-    : { ...tr().tiles[t], icon: ITEMS[t].icon };
-}
+const toolInfo = (t: Tool): { name: string; desc: string } => (isFree(t) || t === 'fix' ? tr().tools[t] : tr().tiles[t]);
 
 const isFree = (t: Tool): t is 'inspect' | 'remove' => t === 'inspect' || t === 'remove';
 const costOf = (t: Tool): number => (isFree(t) ? 0 : t === 'fix' ? FIX.cost : ITEMS[t].cost);
@@ -173,8 +168,8 @@ function buildTools(): void {
     btn.className = 'tool';
     btn.dataset.tool = t;
     btn.setAttribute('aria-label', isFree(t) ? info.name : `${info.name}, ${costOf(t)}`); // phones show no name
-    btn.innerHTML = `<span class="ic">${info.icon}</span><span class="nm">${info.name}</span>` +
-      (isFree(t) ? '' : `<span class="cost">${costOf(t)}</span>`);
+    btn.innerHTML = `<span class="nm">${info.name}</span>` + (isFree(t) ? '' : `<span class="cost">${costOf(t)}</span>`);
+    btn.prepend(toolIcon(t));
     btn.addEventListener('click', () => { tool = t; refreshTools(); });
     el.appendChild(btn);
   }

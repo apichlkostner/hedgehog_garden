@@ -9,21 +9,21 @@ export const TILE = 24;
  * The mechanics of what can be bought. Two gaps in a new item fail silently: one that stands on the ground is only
  * drawn with an entry in SHADOWS (render.ts), and one with `insects` brings only beetles without one in PREY (night.ts).
  */
-export const ITEMS: Record<ItemType, TileDef & { cost: number; icon: string }> = {
-  flowers: { cost: 5, icon: '🌼', insects: 0.5, cover: 0.2, walkCost: 1.1 },
-  shrub:   { cost: 8, icon: '🌳', insects: 0.3, cover: 1, walkCost: 1.6 },
-  logs:    { cost: 6, icon: '🪵', insects: 1.0, cover: 0.6, walkCost: 1.5 },
-  leaves:  { cost: 4, icon: '🍂', insects: 0.5, cover: 0.7, nest: 1, walkCost: 1.2 },
-  compost: { cost: 10, icon: '🪱', insects: 1.4, cover: 0.3, walkCost: 1.3 },
-  pond:    { cost: 12, icon: '💧', water: true, walkable: false },
-  water:   { cost: 3, icon: '🥣', water: true, walkCost: 1 },
-  food:    { cost: 7, icon: '🍽️', food: 4, walkCost: 1 },
-  house:   { cost: 20, icon: '🏠', nest: 2, cover: 1, walkCost: 1 },
-  hole:    { cost: 5, icon: '🕳️', walkCost: 1, onFence: true },
+export const ITEMS: Record<ItemType, TileDef & { cost: number }> = {
+  flowers: { cost: 5, insects: 0.5, cover: 0.2, walkCost: 1.1 },
+  shrub:   { cost: 8, insects: 0.3, cover: 1, walkCost: 1.6 },
+  logs:    { cost: 6, insects: 1.0, cover: 0.6, walkCost: 1.5 },
+  leaves:  { cost: 4, insects: 0.5, cover: 0.7, nest: 1, walkCost: 1.2 },
+  compost: { cost: 10, insects: 1.4, cover: 0.3, walkCost: 1.3 },
+  pond:    { cost: 12, water: true, walkable: false },
+  water:   { cost: 3, water: true, walkCost: 1 },
+  food:    { cost: 7, food: 4, walkCost: 1 },
+  house:   { cost: 20, nest: 2, cover: 1, walkCost: 1 },
+  hole:    { cost: 5, walkCost: 1, onFence: true },
 };
 
 /** Makes a danger safe: a pond's ramp, a grille, bricks on the stairs, a mower's timer. Not an item: see Tile.fixed. */
-export const FIX = { cost: 4, icon: '🛠️' };
+export const FIX = { cost: 4 };
 
 export const FOOD_PORTIONS = ITEMS.food.food!;
 

@@ -31,7 +31,6 @@ export interface Garden {
 /** Mechanics of a tile type. Names and descriptions are in the dictionaries (src/lang/). */
 export interface TileDef {
   cost?: number;
-  icon?: string;
   /** Relative rate at which the tile produces prey. */
   insects?: number;
   /** How much hedgehogs like lingering here. */
