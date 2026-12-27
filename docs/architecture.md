@@ -169,7 +169,7 @@ stateDiagram-v2
 
 The player picks a tool and clicks tiles. `applyTool()` in `main.ts` calls `canPlace()` and
 `placeItem()` or `removeItem()` from `garden.ts` (or `fix()`, `removeRamp()`, `clearPellets()`), updates the coins, sets
-`renderer.dirty = true` and saves. `houseDangers()` counts what is dealt with around the house for the day panel; it is computed, not saved. Removing a nest also calls `evictResidents()`, so its
+`renderer.dirty = true` and saves. `allDangers()` counts what is dealt with for the day panel: the dangers of the house, and ponds as one more. It is computed, not saved. Removing a nest also calls `evictResidents()`, so its
 residents become visitors again. `applyTool()` returns early while a night is running.
 
 ### Night

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { endNight, newGame, parseGame, rewardSafeHouse } from '../src/game';
 import {
-  canFix, canPlace, clearPellets, findTiles, fix, houseDangers, insectCapacity, isHedgehogFriendly,
+  allDangers, canFix, canPlace, clearPellets, findTiles, fix, houseDangers, insectCapacity, isHedgehogFriendly,
   isSafe, pitEdges, placeItem, plaquePlace, removeItem, removeRamp, tileAt,
 } from '../src/garden';
 import { Guests } from '../src/guests';
@@ -117,6 +117,17 @@ it('counts the dangers of the house that are dealt with, each kind once', () => 
   expect(houseDangers(plainGame().garden)).toBeNull();
 });
 
+it('counts all ponds as one more danger, also in a garden without a house', () => {
+  const { garden } = plainGame();
+  expect(allDangers(garden)).toEqual({ done: 0, total: 0 });
+  placeItem(garden, 5, 5, 'pond');
+  placeItem(garden, 15, 10, 'pond');
+  fix(garden, 5, 5);
+  expect(allDangers(garden)).toEqual({ done: 0, total: 1 });
+  fix(garden, 15, 10);
+  expect(allDangers(garden)).toEqual({ done: 1, total: 1 });
+});
+
 describe('a safe house', () => {
   /** Deals with all dangers of the house but the light well. */
   const nearlySafe = () => {
@@ -142,7 +153,9 @@ describe('a safe house', () => {
     fix(garden, 13, 1);
     expect(rewardSafeHouse(game, before)).toMatchObject({ params: { plaque: false } });
     expect(isHedgehogFriendly(garden)).toBe(false);
+    expect(allDangers(garden)).toEqual({ done: 4, total: 5 });
     fix(garden, 15, 10);
+    expect(allDangers(garden)).toEqual({ done: 5, total: 5 });
     expect(isHedgehogFriendly(garden)).toBe(true);
     expect(tileAt(garden, plaquePlace(garden)!.x, plaquePlace(garden)!.y)!.type).toBe('wall');
     removeRamp(garden, 15, 10);

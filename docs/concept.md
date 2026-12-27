@@ -146,7 +146,7 @@ properties, so a new item rarely needs special code.
 
 ## Dangers
 
-Every new garden belongs to a house and has the dangers of an ordinary garden. The game only says how many there are. The player finds
+Every new garden belongs to a house and has the dangers of an ordinary garden. The game only says how many there are, and counts ponds as one more once there is one. The player finds
 them, by looking around or by a first accident, which costs no coins, and makes them safe with one tool, *Make safe*, which always costs the same and applies what fits the place.
 
 | Danger | At night | Made safe by |

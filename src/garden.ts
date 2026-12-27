@@ -244,10 +244,17 @@ export function houseDangers(g: Garden): { done: number; total: number } | null 
   return { done: HOUSE_DANGERS.length - open.size, total: HOUSE_DANGERS.length };
 }
 
-/** Whether the plaque hangs on the house: no danger is left around it, and every pond has its ramp. */
+/** The same for the whole garden: once there is a pond, ponds are one more danger, dealt with when each has its ramp. */
+export function allDangers(g: Garden): { done: number; total: number } {
+  const { done, total } = houseDangers(g) ?? { done: 0, total: 0 }, ponds = findTiles(g, (t) => t.type === 'pond');
+  if (!ponds.length) return { done, total };
+  return { done: done + (ponds.every(({ x, y }) => isSafe(g, x, y)) ? 1 : 0), total: total + 1 };
+}
+
+/** Whether the plaque hangs on the house: no danger is left in the garden. */
 export function isHedgehogFriendly(g: Garden): boolean {
-  const count = houseDangers(g);
-  return !!count && count.done === count.total && findTiles(g, (t) => t.type === 'pond').every(({ x, y }) => isSafe(g, x, y));
+  const { done, total } = allDangers(g);
+  return houseDangers(g) !== null && done === total;
 }
 
 /** The wall tile where the plaque hangs: in the middle of the house. */

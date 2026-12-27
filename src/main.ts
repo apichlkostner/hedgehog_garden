@@ -4,7 +4,7 @@ import { aboutOpen, setupAbout } from './about-window';
 import { drawDebug } from './debug';
 import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './demo';
 import {
-  FIX, ITEMS, PELLET_REACH, type PlaceCheck, canFix, canPlace, clearPellets, fix, houseDangers, isHedgehogFriendly, isItem, placeItem, plaquePlace, removeItem, removeRamp,
+  FIX, ITEMS, PELLET_REACH, type PlaceCheck, allDangers, canFix, canPlace, clearPellets, fix, houseDangers, isHedgehogFriendly, isItem, placeItem, plaquePlace, removeItem, removeRamp,
   tileAt, tilesBetween,
 } from './garden';
 import {
@@ -275,7 +275,7 @@ function refreshHogs(): void {
 
 /** Says how many dangers there are, but not which: the player is to find them. */
 function refreshDangers(): void {
-  const count = houseDangers(game.garden), open = !!count && count.done < count.total;
+  const count = allDangers(game.garden), open = count.done < count.total;
   $('dangers').hidden = !open;
   if (!open) return;
   $('dangerCount').textContent = tr().dangerCount(count);
