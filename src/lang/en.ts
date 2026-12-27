@@ -90,6 +90,7 @@ const log: LogTexts = {
   dangers: () => '🔎 Not everything here is safe for hedgehogs yet. Take a look around your garden!',
   insectsDying: (p) => `🐞 The insects in the ${lower(p.item)} are dying, and it isn't the hedgehogs. Look what is lying around there.`,
   pelletsGone: () => '🧹 The slug pellets are gone. The insects around them can recover.',
+  houseSafe: (p) => `🏅 Well done: everything around the house is safe for hedgehogs now! You get 🪙 ${p.coins}. ${p.plaque ? 'The house now wears the plaque “Hedgehog-friendly garden”.' : 'As soon as every pond has a ramp too, the house gets the plaque “Hedgehog-friendly garden”.'}`,
   welcome: () => '🌱 Welcome! By day, add habitat to your garden. By night, watch who visits.',
   tip: () => '💡 Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.',
 };
@@ -188,6 +189,7 @@ export const en = {
       stairs: '⚠️ Steps too high to climb: a hedgehog that falls in is trapped. Add bricks with “Make safe”.',
       mower: '⚠️ It also runs at night and hurts hedgehogs. Give it a timer with “Make safe”.',
     } satisfies Record<DangerType, string>,
+    plaque: '🏅 Hedgehog-friendly garden: no danger is lying in wait for hedgehogs here.',
     poisoned: '⚠️ Slug pellets nearby are killing the insects.',
     insects: (p: { level: InsectLevel; left: number; total: number }) =>
       `Insects: ${INSECT_LEVELS[p.level]} (${p.left} of ${p.total})`,

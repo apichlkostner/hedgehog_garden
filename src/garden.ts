@@ -244,6 +244,18 @@ export function houseDangers(g: Garden): { done: number; total: number } | null 
   return { done: HOUSE_DANGERS.length - open.size, total: HOUSE_DANGERS.length };
 }
 
+/** Whether the plaque hangs on the house: no danger is left around it, and every pond has its ramp. */
+export function isHedgehogFriendly(g: Garden): boolean {
+  const count = houseDangers(g);
+  return !!count && count.done === count.total && findTiles(g, (t) => t.type === 'pond').every(({ x, y }) => isSafe(g, x, y));
+}
+
+/** The wall tile where the plaque hangs: in the middle of the house. */
+export function plaquePlace(g: Garden): TilePos | null {
+  const walls = findTiles(g, (t) => t.type === 'wall');
+  return walls.length ? walls[Math.floor(walls.length / 2)] : null;
+}
+
 export function canFix(g: Garden, x: number, y: number): PlaceCheck {
   const t = tileAt(g, x, y);
   if (t?.type === 'pellets') return { ok: false, reason: 'justRemove' };

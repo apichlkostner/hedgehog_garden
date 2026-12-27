@@ -1,7 +1,7 @@
 // Canvas rendering: a kept picture of everything that stands still, with the night over it, and on top of it
 // what moves: insects, hedgehogs, guests, weather and the cursor.
 import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDrone, hadAccident } from './night';
-import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, isDanger, isSafe, key, parseKey, poisonedTiles, tileAt } from './garden';
+import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, isDanger, isHedgehogFriendly, isSafe, key, parseKey, plaquePlace, poisonedTiles, tileAt } from './garden';
 import { type Guest, type GuestKind, PHRASE_TIME, isResting } from './guests';
 import { monthIndex } from './game';
 import { DRY_LOOKS, MONTH_LOOKS, type SeasonLook, THAW_LOOK, WINTER_LOOK, drawWhite } from './season-art';
@@ -13,7 +13,7 @@ import { drawCat } from './cat-art';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
 import { BASKET_SEATS, drawBasketDrone, drawBasketInside, drawDrone, drawSearchlight } from './drone-art';
-import { drawCovers, drawGrating, drawPits, drawPoisonedGround } from './house-art';
+import { drawCovers, drawGrating, drawPits, drawPlaque, drawPoisonedGround } from './house-art';
 import { drawRocketGlow, drawRockets } from './fireworks-art';
 import { SPARKLE_TIME, drawSparkle } from './safe-art';
 import { drawInsect, paintButterfly } from './insects-art';
@@ -200,6 +200,8 @@ export class Renderer {
       this.stamp(ctx, this.objectPictures, drawObject, g, x, y);
     }
     drawCovers(ctx, g);
+    const plaque = isHedgehogFriendly(g) && plaquePlace(g);
+    if (plaque) drawPlaque(ctx, plaque.x, plaque.y);
     this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, this.look.fireflies);
     this.butterflies = fliersNear(g, ['flowers'], 0.6, this.look.butterflies);
     this.stillKey = null;
@@ -888,6 +890,7 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
   if (t.type === 'food') {
     s += `<br><i>${m.tooltip.portions({ left: night ? t.portions ?? 0 : FOOD_PORTIONS, total: FOOD_PORTIONS })}</i>`;
   }
+  if (t.type === 'wall' && isHedgehogFriendly(game.garden)) s += `<br><i>${m.tooltip.plaque}</i>`;
   if (isDanger(t.type)) s += `<br><i>${m.tooltip[isSafe(game.garden, x, y) ? 'safe' : 'unsafe'][t.type]}</i>`;
   const capacity = insectCapacity(t.type);
   if (capacity) {

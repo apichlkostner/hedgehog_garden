@@ -273,7 +273,7 @@ and lower objects overlap higher ones:
 4. **Objects** (`drawObject()`): shrubs, logs, leaves, compost, house, dish, feeder, row by
    row from the top. Some are bigger than their tile (a shrub, the house roof), so lower ones
    cover the ones above. Last the covers of safe light wells (`drawCovers()`), which
-   go up the wall over the cellar window.
+   go up the wall over the cellar window, and the plaque of a hedgehog-friendly garden.
 
 **Tile pictures.** Fences, holes, flower beds and all objects consist of many small strokes.
 `Renderer.stamp()` paints each of them once into a canvas of its own and copies it when the

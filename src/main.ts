@@ -8,7 +8,7 @@ import {
   tileAt, tilesBetween,
 } from './garden';
 import {
-  type HogWeight, type NightReport, endNight, evictResidents, gameDate, monthIndex, preyActivity,
+  type HogWeight, type NightReport, endNight, evictResidents, gameDate, monthIndex, preyActivity, rewardSafeHouse,
 } from './game';
 import { gardensOpen, setupGardens } from './gardens-window';
 import { Guests } from './guests';
@@ -199,7 +199,7 @@ function showSafe(x: number, y: number, reach: number): void {
 /** Uses the tool on a tile. False if nothing could be done there. */
 function applyTool(x: number, y: number): boolean {
   if (!isDay() || tool === 'inspect') return false;
-  const g = game.garden;
+  const g = game.garden, dangers = houseDangers(g);
   if (tool === 'remove') {
     const t = tileAt(g, x, y);
     if (!t || !canRemove(t.type)) return false;
@@ -223,6 +223,8 @@ function applyTool(x: number, y: number): boolean {
     } else placeItem(g, x, y, tool);
     game.coins -= costOf(tool);
   }
+  const reward = rewardSafeHouse(game, dangers);
+  if (reward) log(reward);
   renderer.dirty = true;
   persist();
   refreshAll();

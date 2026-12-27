@@ -1,8 +1,9 @@
 // The dangers of a new garden: light well, cellar stairs, mower and slug pellets, open and made safe.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { endNight, newGame, parseGame } from '../src/game';
+import { endNight, newGame, parseGame, rewardSafeHouse } from '../src/game';
 import {
-  canFix, canPlace, clearPellets, findTiles, fix, houseDangers, insectCapacity, isSafe, pitEdges, placeItem, removeItem, removeRamp, tileAt,
+  canFix, canPlace, clearPellets, findTiles, fix, houseDangers, insectCapacity, isHedgehogFriendly,
+  isSafe, pitEdges, placeItem, plaquePlace, removeItem, removeRamp, tileAt,
 } from '../src/garden';
 import { Guests } from '../src/guests';
 import { de } from '../src/lang/de';
@@ -114,6 +115,44 @@ it('counts the dangers of the house that are dealt with, each kind once', () => 
   fix(garden, 20, 1);
   expect(houseDangers(garden)).toEqual({ done: 4, total: 4 });
   expect(houseDangers(plainGame().garden)).toBeNull();
+});
+
+describe('a safe house', () => {
+  /** Deals with all dangers of the house but the light well. */
+  const nearlySafe = () => {
+    const game = newGame(), { garden } = game;
+    for (const { x, y } of findTiles(garden, (t) => t.type === 'pellets')) clearPellets(garden, x, y);
+    fix(garden, 17, 1);
+    fix(garden, 20, 1);
+    return { game, garden };
+  };
+
+  it('is rewarded once, for the last of its dangers', () => {
+    const { game, garden } = nearlySafe(), before = houseDangers(garden);
+    expect(rewardSafeHouse(game, before)).toBeNull();
+    fix(garden, 13, 1);
+    expect(rewardSafeHouse(game, before)).toEqual({ key: 'houseSafe', params: { coins: 15, plaque: true } });
+    expect(rewardSafeHouse(game, houseDangers(garden))).toBeNull();
+    expect(game.coins).toBe(75);
+  });
+
+  it('wears a plaque as long as no pond is without a ramp', () => {
+    const { game, garden } = nearlySafe(), before = houseDangers(garden);
+    placeItem(garden, 15, 10, 'pond');
+    fix(garden, 13, 1);
+    expect(rewardSafeHouse(game, before)).toMatchObject({ params: { plaque: false } });
+    expect(isHedgehogFriendly(garden)).toBe(false);
+    fix(garden, 15, 10);
+    expect(isHedgehogFriendly(garden)).toBe(true);
+    expect(tileAt(garden, plaquePlace(garden)!.x, plaquePlace(garden)!.y)!.type).toBe('wall');
+    removeRamp(garden, 15, 10);
+    expect(isHedgehogFriendly(garden)).toBe(false);
+  });
+
+  it('is not there in a garden from before the house', () => {
+    const { garden } = plainGame();
+    expect([isHedgehogFriendly(garden), plaquePlace(garden)]).toEqual([false, null]);
+  });
 });
 
 it.each([en, de])('nothing gives the dangers away in $langName', ({ log, tools }) => {

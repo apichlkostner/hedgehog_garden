@@ -54,6 +54,8 @@ export interface LogMessages {
   /** In the morning: slug pellets have just brought the insects of this item below half. Doesn't say what it was. */
   insectsDying: { item: TileType };
   pelletsGone: Record<string, never>;
+  /** The last danger of the house is gone. `plaque` is false as long as a pond has no ramp. */
+  houseSafe: { coins: number; plaque: boolean };
   welcome: Record<string, never>;
   tip: Record<string, never>;
 }

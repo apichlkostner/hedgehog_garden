@@ -80,3 +80,6 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
   not while the mouse is on the list or a card is pressed.
 - 2026-12-27: Less work for the processor: the night is drawn once and then copied, and the game draws about 30 frames per
   second, or about 15 while another window is used. The pictures look the same.
+- 2026-12-27: The dangers of a new garden are to be discovered: the game only counts them. The first night with an accident at each danger
+  costs no coins, pale ground and a hint in the morning give the slug pellets away, and making something safe can be seen and heard.
+  Now and then a hedgehog walks past a pit that is safe now, and the log says so. A safe house brings 15 coins and a plaque.

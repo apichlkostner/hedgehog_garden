@@ -1,6 +1,6 @@
 // Game state, season calendar, end-of-night bookkeeping and reading saves.
 import {
-  DANGERS, addDangers, canFix, createGarden, findTiles, insectCapacity, insectsLeft, key, parseKey, poisonedTiles, tileAt,
+  DANGERS, addDangers, canFix, createGarden, findTiles, houseDangers, insectCapacity, insectsLeft, isHedgehogFriendly, key, parseKey, poisonedTiles, tileAt,
 } from './garden';
 import {
   ADULT_WEIGHT, FOOD_ELSEWHERE, HOGLET_WEIGHT, HOGLET_WEIGHT_SPREAD, MAX_WEIGHT, MIN_WEIGHT, WEANED_WEIGHT,
@@ -196,6 +196,20 @@ export function parseGame(text: string): GameState | null {
     g.knownAccidents ??= []; // saves from before the free first flight
     return g;
   } catch { return null; }
+}
+
+/** What the player gets for the last danger of the house: a little more than all its fixes cost. */
+const SAFE_HOUSE_COINS = 15;
+
+/**
+ * Pays the player if the house has just become safe. `before` is what houseDangers() said before the last change. Happens only
+ * once in a garden, without anything to remember, because the house's dangers don't come back.
+ */
+export function rewardSafeHouse(game: GameState, before: ReturnType<typeof houseDangers>): Msg | null {
+  const now = houseDangers(game.garden);
+  if (!before || !now || before.done === before.total || now.done < now.total) return null;
+  game.coins += SAFE_HOUSE_COINS;
+  return msg('houseSafe', { coins: SAFE_HOUSE_COINS, plaque: isHedgehogFriendly(game.garden) });
 }
 
 /** Residents of a nest that was removed during the day lose their home. */

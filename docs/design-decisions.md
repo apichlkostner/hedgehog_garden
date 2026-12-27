@@ -317,6 +317,18 @@ here for a shorter time. With less time in the garden, food from elsewhere count
 first seasons in ten end with no hedgehog ready for winter, or two in ten once the dangers are fixed. Before it was about one in ten. That is
 accepted: building should matter.
 
+## 22. Dangers are discovered, and the first accident is free
+
+**Decision.** The game says that there are dangers and how many are dealt with, but not which. The first night with an accident at each
+kind of danger costs no coins. Only `knownAccidents` is saved for this. The count, the plaque and the reward for a safe house are computed.
+
+**Why.** At first the log listed all dangers, because an accident cost a quarter of the first coins. So the start was a list to work off. With a
+free first accident the traps are for the hedgehogs only, and the night itself explains them, without staging anything. The reward needs no
+memory, since what is dealt with around the house can't come back.
+
+**Cost.** The count shows what is dealt with, not what was found. Players who don't look around will have a hedgehog away for a month that a
+warning would have spared. The pond is free the first time too, though its tooltip warns: one rule for all is easier to understand.
+
 ---
 
 ## Known limitations
