@@ -20,6 +20,7 @@ import { drawInsect, paintButterfly } from './insects-art';
 import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import type { Mower } from './mower';
 import { drawMower, drawMowerLamp, drawStation } from './mower-art';
+import { type Sign, drawSign } from './signs-art';
 import { tr } from './i18n';
 
 type TilePainter = typeof drawObject;
@@ -651,8 +652,11 @@ function drawMowerInTheDark(ctx: Ctx, m: Mower, colour: NightColour, pxScale: nu
   ctx.restore();
 }
 
-const STATE_ICON: Partial<Record<Walker['state'], string>> = {
-  eat: '🐛', feed: '🍽️', quarrel: '💢', drink: '💧', toNest: '🏠', inPond: '🛟', trapped: '🆘', hurt: '🩹', scared: '❗', weak: '🆘',
+/** What stands above a hedgehog. All that need the drone share a sign: the tooltip says what happened. */
+const STATE_SIGN: Partial<Record<Walker['state'], Sign>> = {
+  eat: 'beetle', feed: 'bowl', drink: 'drop', toNest: 'house',
+  quarrel: 'exclamation', scared: 'exclamation',
+  inPond: 'warning', trapped: 'warning', hurt: 'warning', weak: 'warning',
 };
 
 /** How deep a hedgehog is in the water or in a pit: 0 on the edge, 1 once it is in the middle of that tile. */
@@ -747,14 +751,8 @@ function drawHedgehog(ctx: Ctx, a: Walker, time: number, selected: boolean, pxSc
   ctx.drawImage(hedgehogSprite(r.hoglet, step, curl, pxScale), sniff - HOG_SPRITE / 2, -HOG_SPRITE / 2, HOG_SPRITE, HOG_SPRITE);
   ctx.restore();
 
-  const icon = STATE_ICON[a.state];
-  if (icon) {
-    ctx.font = '8px sans-serif';
-    ctx.fillStyle = '#fff'; // emojis have their own colours but take over the fill's transparency
-    ctx.textAlign = 'center';
-    ctx.fillText(icon, x, y - 10 * s - 2);
-    ctx.textAlign = 'start';
-  }
+  const sign = STATE_SIGN[a.state];
+  if (sign) drawSign(ctx, sign, x, y - 10 * s - 5);
   if (selected) {
     ctx.font = 'bold 7px sans-serif';
     ctx.textAlign = 'center';
