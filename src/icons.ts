@@ -4,7 +4,7 @@ import type { Ctx } from './draw';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { drawPlaque } from './house-art';
 import {
-  drawBulb, drawCoin, drawDroneIcon, drawDryGround, drawForward, drawHeart, drawMoon, drawRainCloud, drawSnowflake,
+  drawBulb, drawCoin, drawDroneIcon, drawDryGround, drawForward, drawHeart, drawMoon, drawNest, drawRainCloud, drawSnowflake,
   drawSprout, drawSun, drawThermometer,
 } from './icons-art';
 import { type Sign, drawSign } from './signs-art';
@@ -17,18 +17,23 @@ const PIXELS = 96;
 
 /** How much of a hedgehog's picture is seen: the rest of it is empty. */
 const HOG_VIEW = 27;
-const hog = (hoglet: boolean) => (ctx: Ctx): void => {
-  const side = (HOG_SPRITE / HOG_VIEW) * SIDE, at = (SIDE - side) / 2;
+function drawHog(ctx: Ctx, hoglet: boolean, size: number): void {
+  const side = (HOG_SPRITE / HOG_VIEW) * SIDE * size, at = (SIDE - side) / 2;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(hedgehogSprite(hoglet, 0, 0, PIXELS / HOG_VIEW), at, at, side, side);
-};
+}
+/** In a nest: at the size of the text beside it, a hoglet alone looks like any other hedgehog. */
+function drawHoglet(ctx: Ctx): void {
+  drawNest(ctx);
+  drawHog(ctx, true, 0.72);
+}
 const sign = (name: Sign) => (ctx: Ctx): void => {
   ctx.scale(SIDE / 11, SIDE / 11);
   drawSign(ctx, name, 5.5, 5.5);
 };
 
 const DRAWINGS = {
-  hedgehog: hog(false), hoglet: hog(true),
+  hedgehog: (ctx: Ctx): void => drawHog(ctx, false, 1), hoglet: drawHoglet,
   beetle: sign('beetle'), drop: sign('drop'), house: sign('house'), warning: sign('warning'), exclamation: sign('exclamation'),
   plaque: (ctx: Ctx): void => drawPlaque(ctx, 11.8, 12, 1.2),
   magnifier: drawMagnifier, trowel: drawTrowel,

@@ -4,10 +4,8 @@ import { ICON_NAMES, icon } from '../src/icons';
 import { messageHtml } from '../src/message-html';
 import { type Msg, msg } from '../src/messages';
 
-vi.mock('../src/i18n', async () => {
-  const { en } = await import('../src/lang/en');
-  return { formatMsg: (m: Msg) => { try { return (en.log[m.key] as (p: unknown) => string)(m.params); } catch { return ''; } } };
-});
+// The real formatMsg(), in English whatever the computer's language is.
+vi.hoisted(() => { vi.stubGlobal('navigator', { languages: ['en'] }); });
 
 /** The text of index.html and of every source file. */
 const files = import.meta.glob<string>(['../index.html', '../src/**/*.{ts,css}'], { query: '?raw', import: 'default', eager: true });
@@ -35,6 +33,7 @@ describe('messageHtml', () => {
 
   it('shows nothing for a broken message of an imported garden', () => {
     expect(messageHtml({ key: 'nonsense', params: {} } as unknown as Msg)).toBe('');
+    expect(messageHtml({ key: 'toString', params: {} } as unknown as Msg)).toBe('');
     expect(messageHtml({ key: 'litter', params: {} } as unknown as Msg)).toBe('');
   });
 });

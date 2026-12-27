@@ -1,8 +1,17 @@
 // The icons of the header, the panels and the log that have no counterpart in the garden. Each is painted in a square of
 // 24 by 24, like the tools in tools-art.ts, and shown at 16 to 20 pixels: a few large shapes, no fine detail.
-import { type Ctx, blob, circle, hair } from './draw';
+import { type Ctx, blob, circle, hair, rng, shade } from './draw';
 
 const TAU = Math.PI * 2;
+
+/** A fill for a round shape that is lit from the top left, like everything in the garden. */
+function lit(ctx: Ctx, x: number, y: number, r: number, light: string, middle: string, dark: string): CanvasGradient {
+  const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, 0, x, y, r * 1.1);
+  g.addColorStop(0, light);
+  g.addColorStop(0.5, middle);
+  g.addColorStop(1, dark);
+  return g;
+}
 
 export function drawCoin(ctx: Ctx): void {
   blob(ctx, 12, 12, 10.5, 10.5, '#9a6716');
@@ -117,6 +126,17 @@ export function drawHeart(ctx: Ctx): void {
   ctx.bezierCurveTo(21, 2, 27, 11, 12, 21.5);
   ctx.fill();
   blob(ctx, 7.2, 7.4, 1.9, 1.3, 'rgba(255,255,255,0.55)', -0.7);
+}
+
+/** A round nest of straw, seen from above like the hoglet that lies in it. */
+export function drawNest(ctx: Ctx): void {
+  const r = rng(0.57);
+  blob(ctx, 12, 12, 11, 10.4, '#5d4220');
+  for (let i = 0; i < 90; i++) {                               // straw laid round, darker where it is deeper
+    const a = r() * TAU, d = 7.8 + r() * 2.6, light = 0.7 + r() * 0.45;
+    hair(ctx, 12 + Math.cos(a) * d, 12 + Math.sin(a) * d * 0.95, a + 1.75 + r() * 0.5, 2.4 + r() * 2.4, 0.6, shade([222, 184, 108], light));
+  }
+  blob(ctx, 12, 12, 8.4, 7.9, lit(ctx, 12, 12, 8.4, '#cbb078', '#ddc48c', '#ecd9a6')); // a hollow: lit on the far side
 }
 
 export function drawBulb(ctx: Ctx): void {

@@ -38,6 +38,7 @@ export const tr = (): Messages => DICTS[lang];
 /** Turn a language-free message into text in the current language. Empty if an imported log has a broken one. */
 export function formatMsg(m: Msg): string {
   // TypeScript cannot pair the key with its params type through a union; Msg guarantees they match.
+  if (!Object.hasOwn(tr().log, m.key)) return '';
   try { return (tr().log[m.key] as (p: Msg['params']) => string)(m.params); } catch { return ''; }
 }
 

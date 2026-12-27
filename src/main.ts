@@ -117,6 +117,12 @@ function store(): boolean {
 function showSaved(before: boolean): void {
   $('gardensBtn').classList.toggle('unsaved', !saved);
   if (saved !== before) $('saveWarning').hidden = saved;
+  describeSaved();
+}
+
+/** The mark as text, for the mouse and for screen readers. */
+function describeSaved(): void {
+  $('gardensBtn').title = saved ? '' : tr().page.saveWarning;
 }
 
 /** Tries once more, after the player made room. A garden that is no longer in the list is added again. */
@@ -731,6 +737,7 @@ function applyLanguage(): void {
   translatePage();
   $('fullBtn').title = tr().page.fullscreen;
   refreshSoundButton();
+  describeSaved();
   setNamePool(tr().hogNames);
   buildTools();
   renderLog();
