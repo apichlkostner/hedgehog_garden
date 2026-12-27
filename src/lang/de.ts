@@ -260,10 +260,11 @@ export const de: Messages = {
     atCentre: (p) => `🚑 noch ${plural(p.nights, 'Nacht', 'Nächte')} in der Igelstation`,
     visits: (p) => plural(p.n, 'Besuch', 'Besuche'),
     hunger: (p) => `Hunger ${p.pct} %`,
+    family: (p) => `👪 Familie von ${p.name}`,
   },
 
   follow: {
-    hint: 'Klicke oder tippe auf einen Igel, um ihm zu folgen.',
+    hint: 'Klicke oder tippe auf einen Igel im Garten oder in der Liste, um ihm zu folgen.',
     needs: (p) => `Hunger ${p.hunger} % · Durst ${p.thirst} %`,
     tonight: (p) =>
       `Heute Nacht: ${plural(p.bugs, 'Insekt', 'Insekten')}, ${plural(p.meals, 'Mahlzeit', 'Mahlzeiten')}${p.drank ? ', hat getrunken' : ''}`,

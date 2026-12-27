@@ -262,10 +262,11 @@ export const en = {
     atCentre: (p: { nights: number }) => `🚑 at the rescue centre for ${p.nights} more night${p.nights === 1 ? '' : 's'}`,
     visits: (p: { n: number }) => `${p.n} visit${p.n === 1 ? '' : 's'}`,
     hunger: (p: { pct: number }) => `hunger ${p.pct}%`,
+    family: (p: { name: string }) => `👪 ${p.name}’s family`,
   },
 
   follow: {
-    hint: 'Click or tap a hedgehog to follow it.',
+    hint: 'Click or tap a hedgehog, in the garden or in the list, to follow it.',
     needs: (p: { hunger: number; thirst: number }) => `Hunger ${p.hunger}% · thirst ${p.thirst}%`,
     tonight: (p: { bugs: number; meals: number; drank: boolean }) =>
       `Tonight: ${p.bugs} bugs, ${p.meals} meals${p.drank ? ', had a drink' : ''}`,

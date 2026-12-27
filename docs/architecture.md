@@ -17,7 +17,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
 | **Simulation and rules** | `night.ts`, `mower.ts`, `quarrel.ts`, `guests.ts`, `winter.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, all `*-art.ts`, `tool-icons.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts`, `debug.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
+| **UI** | `main.ts`, `hog-list.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, all `*-art.ts`, `tool-icons.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts`, `debug.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
 (`scripts/season.ts`). The one exception is `saves.ts`,
@@ -37,7 +37,7 @@ flowchart TD
 | `types.ts` | Shared data types: `Tile`, `Garden`, `TileDef`, `HedgehogRecord`, `LogEntry`, `GameState` |
 | `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items, the dangers and their fixes, and spatial queries (`findTiles`, `waterSpots`, `isSafe`, `pitEdges`, `poisonedTiles`, `nestSites`, `attractiveness`, `insectCapacity`) |
 | `pathfinding.ts` | `findPath()`: A* on the tile grid; `turnToward()` |
-| `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs |
+| `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs, the order and the families of the list (`hogGroups()`) |
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
 | `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `main.ts` as a mere sight |
@@ -70,6 +70,7 @@ flowchart TD
 | `debug.ts` | Debug view, dev server only: draws goals, states and leashes over the night. `main.ts` hands it to the renderer |
 | `family.ts` | `measureFamily()`: the distances within a family, read by `debug.ts` and `npm run sim` |
 | `demo.ts` | Demo mode: reads `?demo` and its options and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
+| `hog-list.ts` | `HogList`: the hedgehogs in the side panel, whose buttons mark them in the garden |
 | `main.ts` | Builds the side panel, handles input (mouse, pen and finger) and buttons, runs the main loop |
 | `sounds-page.ts` | The test page `sounds.html` for the sounds, dev server only |
 | `scripts/season.ts` | `runSeason()`: plays a seeded season in Node, for the tests and the two scripts below |
@@ -220,6 +221,11 @@ while (acc >= STEP && steps < 4000) {
 
 The panels (hedgehog list, selected hedgehog, night progress bar) refresh only every
 0.25 s. The canvas is drawn every frame, by day and by night.
+
+**Marked hedgehogs.** `selected` in `main.ts` is a set of hedgehog ids, valid for one night and not saved. Ids rather than
+`Actor`s, because the list also shows hedgehogs that aren't here tonight. A click in the garden or in the list goes through
+`select()`; the renderer draws the rings, `HogList` the frames. The list keeps its buttons and only replaces
+their content, so that a refresh never swallows a click or the keyboard focus.
 
 In demo mode (`?demo`, development only) the loop starts `frozen`: no simulation steps and a
 constant animation time, so the picture stands still while hover and resizing still work.

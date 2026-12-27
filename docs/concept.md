@@ -48,8 +48,8 @@ flowchart LR
   or remove items. Nothing moves; the player can take as long as they like.
 - **Night.** The player starts the night and watches. Hedgehogs come in through fence
   holes, follow the smell of insects, drink, use feeding stations and move on or go home. The
-  player can only watch: follow a hedgehog by clicking it, or speed the night up (2×, 4×,
-  8×, skip to dawn).
+  player can only watch: follow a hedgehog or a whole family by clicking it, in the garden or
+  in the list, or speed the night up (2×, 4×, 8×, skip to dawn).
 - **Morning.** A report shows who came, what they ate, how their weight changed, how many
   coins the night earned, and any news (a hedgehog moved in, hoglets were born, a hoglet
   grew up, the drone had to come).

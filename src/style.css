@@ -62,6 +62,8 @@ main { flex: 1; display: flex; gap: 0.75rem; padding: 0.75rem; min-height: 0; }
 .help { font-size: 0.8rem; color: var(--muted); min-height: 2.4em; margin: 0.5rem 0; }
 
 #toolHelp b { display: none; }
+/* Three lines, so that the list below doesn't jump when a hedgehog is marked. */
+#selectedInfo { min-height: 3.9em; line-height: 1.3; }
 
 button { font: inherit; }
 .big {
@@ -83,14 +85,25 @@ select.ghost option { background: var(--panel); color: var(--text); }
 /* Room for the longest sentence, so that the button below doesn't jump. */
 #winterNote { min-height: 4.2em; margin: 0.6rem 0; font-size: 0.9rem; line-height: 1.4; }
 
-.hog { background: var(--panel2); border-radius: 6px; padding: 0.35rem 0.5rem; margin-bottom: 0.3rem; font-size: 0.8rem; cursor: default; }
-.hog.out { opacity: 0.55; }
+/* Buttons: at night they mark hedgehogs in the garden, in the colour of the ring there. */
+.hog, .family {
+  display: block; width: 100%; text-align: left; color: var(--text); font-size: 0.8rem;
+  border: 2px solid transparent; border-radius: 6px; margin-bottom: 0.3rem; cursor: pointer;
+}
+.hog { background: var(--panel2); padding: 0.25rem 0.4rem; }
+.hog.young { width: calc(100% - 0.9rem); margin-left: 0.9rem; }
+.family { background: none; padding: 0.1rem 0.4rem; font-weight: 600; }
+.hog:disabled, .family:disabled { cursor: default; }
+.hog[aria-pressed='true'], .family[aria-pressed='true'] { border-color: #ffe066; }
+/* The content is replaced several times a second. A click must start and end on the button itself. */
+.hog *, .family * { pointer-events: none; }
+.hog.out > * { opacity: 0.55; }
 .hog .top { display: flex; justify-content: space-between; gap: 0.5rem; }
 .hog .name { font-weight: 600; }
-.hog .meta { color: var(--muted); font-size: 0.72rem; }
-.bar { position: relative; height: 5px; background: #0006; border-radius: 3px; margin-top: 0.25rem; }
-.bar > div { height: 100%; border-radius: 3px; background: var(--bad); }
-.bar > div.ok { background: var(--good); }
+.hog .meta { display: block; color: var(--muted); font-size: 0.72rem; }
+.bar { display: block; position: relative; height: 5px; background: #0006; border-radius: 3px; margin-top: 0.25rem; }
+.bar .fill { display: block; height: 100%; border-radius: 3px; background: var(--bad); }
+.bar .fill.ok { background: var(--good); }
 .bar .mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #fff9; }
 
 footer { padding: 0 0.75rem 0.75rem; }
@@ -146,6 +159,7 @@ dialog .note:empty { display: none; }
 /* Only for a real pointer: on a touch screen, hover colours stick after a tap. */
 @media (hover: hover) {
   .tool:hover { background: #3f5540; }
+  .hog:enabled:hover, .family:enabled:hover { background: #3f5540; }
   .big:hover { filter: brightness(1.08); }
   .ghost:not(.sel):hover { background: #fff1; }
 }

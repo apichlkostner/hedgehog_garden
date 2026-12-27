@@ -4,15 +4,16 @@ import { aboutOpen, setupAbout } from './about-window';
 import { drawDebug } from './debug';
 import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './demo';
 import {
-  FIX, ITEMS, type PlaceCheck, canFix, canPlace, clearPellets, fix, isItem, parseKey, placeItem, removeItem, removeRamp,
+  FIX, ITEMS, type PlaceCheck, canFix, canPlace, clearPellets, fix, isItem, placeItem, removeItem, removeRamp,
   tileAt, tilesBetween,
 } from './garden';
 import {
-  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, monthIndex, preyActivity,
+  type HogWeight, type NightReport, endNight, evictResidents, gameDate, monthIndex, preyActivity,
 } from './game';
 import { gardensOpen, setupGardens } from './gardens-window';
 import { Guests } from './guests';
-import { ADULT_HIBERNATION_WEIGHT, MAX_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hibernationWeight, setNamePool } from './hedgehog';
+import { ADULT_HIBERNATION_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hogGroups, setNamePool } from './hedgehog';
+import { HogList, statusTonight } from './hog-list';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
 import { DayMowers, type Mower } from './mower';
@@ -58,7 +59,8 @@ let hover: Hover | null = null;
 /** Where the mouse, pen or finger is: in tiles, and in pixels within #view, which scrolls with the page. */
 interface Pointer { x: number; y: number; vx: number; vy: number; touch: boolean }
 let pointer: Pointer | null = null;
-let selected: Actor | null = null;
+/** The ids of the hedgehogs marked tonight, in the garden and in the list. Some may not be out. */
+let selected: ReadonlySet<number> = new Set();
 /** A press on the garden, from pointerdown until it is lifted or cancelled. Only one at a time. */
 interface Gesture {
   /** The mouse, pen or finger it belongs to. */
@@ -155,9 +157,6 @@ const dateLabel = (g: GameState): string => [
 const dateHint = (g: GameState): string =>
   tr().temperatureHint + (g.weather === 'mild' ? '' : `\n${tr().weatherHint[g.weather]}`);
 
-const stateLabel = (a: Actor): string =>
-  a.rescued && a.state === 'gone' ? tr().hogs.atCentre({ nights: RESCUE_NIGHTS }) : tr().states[a.state];
-
 function buildTools(): void {
   const el = $('tools');
   el.innerHTML = '';
@@ -227,30 +226,20 @@ function refreshHeader(): void {
   $('coins').textContent = `🪙 ${game.coins}`;
 }
 
-function hogListHtml(): string {
-  const present = new Map<number, Actor>();
-  if (night) for (const a of night.actors) present.set(a.rec.id, a);
-  const m = tr().hogs;
-  if (!game.hedgehogs.length) return `<p class="help">${m.none}</p>`;
-  const hogs = [...game.hedgehogs].sort((a, b) => Number(!!b.nest) - Number(!!a.nest) || a.id - b.id);
-  return hogs.map((r) => {
-    const a = present.get(r.id);
-    const here = !r.awayNights && (!night || (a && a.appeared && a.state !== 'gone'));
-    const role = r.hoglet ? m.hoglet : r.nest ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type }) : m.visitor;
-    const status = r.awayNights ? m.atCentre({ nights: r.awayNights }) : night ? (a ? stateLabel(a) : m.elsewhere) : m.visits({ n: r.visits });
-    const pct = (r.weight / MAX_WEIGHT) * 100;
-    const mark = (hibernationWeight(r) / MAX_WEIGHT) * 100;
-    const hunger = night && a && a.appeared ? ` · ${m.hunger({ pct: Math.round(a.hunger * 100) })}` : '';
-    return `<div class="hog${here ? '' : ' out'}">
-      <div class="top"><span class="name">${r.sex === 'f' ? '♀' : '♂'} ${r.name}</span><span>${r.weight} g</span></div>
-      <div class="meta">${role} · ${status}${hunger}</div>
-      <div class="bar"><div class="${r.weight >= hibernationWeight(r) ? 'ok' : ''}" style="width:${pct}%"></div><span class="mark" style="left:${mark}%"></span></div>
-    </div>`;
-  }).join('');
+/** A click in the list marks these hedgehogs, or none if they are the marked ones already. */
+const hogList = new HogList($('hogList'), (ids) => {
+  if (!night) return;
+  select(ids.length === selected.size && ids.every((id) => selected.has(id)) ? [] : ids);
+});
+
+function select(ids: number[]): void {
+  selected = new Set(ids);
+  refreshSelected();
+  refreshHogs();
 }
 
 function refreshHogs(): void {
-  $('hogList').innerHTML = hogListHtml();
+  hogList.refresh(game, night, selected);
 }
 
 function refreshAll(): void {
@@ -285,11 +274,19 @@ function buildSpeedButtons(): void {
 function refreshSelected(): void {
   const el = $('selectedInfo');
   const m = tr().follow;
-  if (!selected || !night) { el.textContent = m.hint; return; }
-  const a = selected;
-  el.innerHTML = `<b>${a.rec.name}</b>: ${stateLabel(a)}<br>` +
-    `${m.needs({ hunger: Math.round(a.hunger * 100), thirst: Math.round(a.thirst * 100) })}<br>` +
-    m.tonight({ bugs: a.ate, meals: a.bowls, drank: a.drank });
+  if (!selected.size || !night) { el.textContent = m.hint; return; }
+  const { actors } = night;
+  const marked = hogGroups(game.hedgehogs).flat().filter((r) => selected.has(r.id))
+    .map((r) => ({ r, a: actors.find((o) => o.rec.id === r.id) }));
+  const lines = marked.map(({ r, a }) => `<b>${r.name}</b>: ${statusTonight(r, a)}`);
+  const [{ a }] = marked;
+  if (marked.length === 1 && a) {
+    lines.push(
+      m.needs({ hunger: Math.round(a.hunger * 100), thirst: Math.round(a.thirst * 100) }),
+      m.tonight({ bugs: a.ate, meals: a.bowls, drank: a.drank }),
+    );
+  }
+  el.innerHTML = lines.join('<br>');
 }
 
 // ---------------------------------------------------------------- phases
@@ -299,18 +296,18 @@ function startNight(): void {
   frozen = false;
   dayMowers = new DayMowers(); // they set out again in the morning
   night = new Night(game, log, preyActivity(game));
-  selected = null;
+  selected = new Set();
   log(msg('dusk', { date: gameDate(game) }));
   if (!night.actors.length) log(msg('quiet', {}));
   buildSpeedButtons();
   refreshAll();
 }
 
-/** Drop all state of a running night or winter: the night itself, the followed actor, the speed, the demo's pause. */
+/** Drop all state of a running night or winter: the night itself, the marked hedgehogs, the speed, the demo's pause. */
 function leaveNight(): void {
   night = null;
   winter = null;
-  selected = null;
+  selected = new Set();
   gesture = null; // a finger still down must not build when it is lifted by day
   speed = 1;
   acc = 0;
@@ -457,7 +454,7 @@ function updateHover(): void {
   const guest = guests.at(pointer.x, pointer.y);
   const mower = mowersOut().find((m) => Math.hypot(m.x - pointer!.x, m.y - pointer!.y) < 0.6);
   if (awake) html = describeWinterHog(awake);
-  else if (hog) html = `<b>🦔 ${hog.rec.name}</b> (${hog.rec.weight} g)<br>${stateLabel(hog)}`;
+  else if (hog) html = `<b>🦔 ${hog.rec.name}</b> (${hog.rec.weight} g)<br>${statusTonight(hog.rec, hog)}`;
   else if (guest) html = describeGuest(guest);
   else if (mower) html = describeMower(game, mower);
   const problem = `<span style="color:var(--bad)">${reason}</span>`;
@@ -568,7 +565,11 @@ window.addEventListener('pointerup', (e) => {
   if (gesture?.id !== e.pointerId) return;
   buildFirst(gesture);
   // Chosen on release, so that scrolling the page across the garden doesn't change who is followed.
-  if (night) { selected = gesture.hog; refreshSelected(); }
+  if (night) {
+    const id = gesture.hog?.rec.id;
+    select(id === undefined ? [] : [id]);
+    if (id !== undefined) hogList.reveal(id, $('side'));
+  }
   // After building, the marked tile goes with the finger. After a tap to look, the tooltip stays.
   if (pointer?.touch && gesture.building) clearPointer();
   gesture = null;
