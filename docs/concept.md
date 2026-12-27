@@ -158,7 +158,7 @@ them, by looking around or by a first accident, which costs no coins, and makes 
 | Slug pellets | Kill the insects around them, night after night. The pale ground gives them away | Nothing; they are cleared away with *Remove*, for free |
 
 - **Once the house is safe**, the player gets some coins, a little more than all its fixes cost, and a plaque hangs on the house as
-  long as no pond is without a ramp.
+  long as no pond is without a ramp. A window shows it in large the first time.
 - **No hedgehog dies.** The rescue drone takes it to the rescue centre for a month.
 - **Small hoglets are spared** while they follow their mother. In nature they are the most at risk.
 - **By day every mower runs**, where it harms nobody and only scares the birds. With a timer it stops at dusk.

@@ -164,25 +164,46 @@ export function firework(rate: number, seed: number): Samples {
   return level(out, rate);
 }
 
-// ---------------------------------------------------------------- tools
+// ---------------------------------------------------------------- a danger is dealt with
 
-/** Something is put right: two short knocks on wood, the second one higher, like a small "all done". */
-export function knock(rate: number, seed: number): Samples {
-  const r = random(seed);
-  const out = samples(0.75, rate);
-  const low = 390 + r() * 40;
-  for (const [at, pitch, loud] of [[0.005, low, 0.8], [0.15, low * 1.5, 1]]) {
-    const begin = Math.round(at * rate);
+// Three candidates, to be compared on sounds.html. The game plays SAFE_SOUND in sound.ts.
+
+/** Pure, soft tones that ring out, like a small music box: each begins gently, so that nothing clicks. */
+export function chime(rate: number, seed: number): Samples {
+  const out = samples(1.5, rate), low = 520 + random(seed)() * 12;
+  for (const [at, step, loud] of [[0, 1, 0.8], [0.14, 5 / 4, 0.8], [0.28, 3 / 2, 1]]) {
+    const begin = Math.round(at * rate), pitch = low * step;
     for (let i = 0; begin + i < out.length; i++) {
       const t = i / rate;
-      // A bar of wood: its second tone lies about four times as high and dies away much sooner.
-      const tone = Math.sin(TAU * pitch * t) * Math.exp(-t * 16) + 0.3 * Math.sin(TAU * pitch * 3.93 * t) * Math.exp(-t * 60);
-      out[begin + i] += tone * loud * smooth(Math.min(1, t / 0.002));
+      const tone = Math.sin(TAU * pitch * t) * Math.exp(-t * 4.5) + 0.12 * Math.sin(TAU * 2 * pitch * t) * Math.exp(-t * 9);
+      out[begin + i] += tone * loud * smooth(Math.min(1, t / 0.025));
     }
   }
-  const wet = echo(out, rate, 0.35);
-  return level(wet.map((v, i) => v * smooth(Math.min(1, ((1 - i / wet.length) * 5)))), rate);
+  return level(softEnd(echo(out, rate, 0.4)), rate);
 }
+
+/** Someone whistles two notes, content with the work: made like the blackbird's, but lower and slower. */
+export function contentWhistle(rate: number, seed: number): Samples {
+  const out = samples(1.1, rate), low = 1050 + random(seed)() * 30;
+  whistle(out, rate, { at: 0.02, length: 0.2, from: low * 0.97, to: low, bend: 0.01, loud: 0.8 });
+  whistle(out, rate, { at: 0.25, length: 0.34, from: low * 1.3, to: low * 4 / 3, bend: 0.01, loud: 1 });
+  return level(softEnd(echo(out, rate, 0.5)), rate);
+}
+
+/** A single, round drop: one low tone that glides up a little. The plainest of the three. */
+export function drop(rate: number, seed: number): Samples {
+  const out = samples(0.5, rate), low = 300 + random(seed)() * 15;
+  let turn = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate;
+    turn += (TAU * low * (1 + 0.7 * smooth(Math.min(1, t / 0.12)))) / rate;
+    out[i] = Math.sin(turn) * Math.exp(-t * 14) * smooth(Math.min(1, t / 0.015));
+  }
+  return level(softEnd(echo(out, rate, 0.3)), rate);
+}
+
+/** Fades the last fifth out, so that no echo is cut off. */
+const softEnd = (out: Samples): Samples => out.map((v, i) => v * smooth(Math.min(1, (1 - (i + 1) / out.length) * 5)));
 
 // ---------------------------------------------------------------- blackbird
 

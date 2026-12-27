@@ -120,36 +120,40 @@ function drawCover(ctx: Ctx, px: number, py: number): void {
   hair(ctx, x, py, 0, w, 1, '#eef1f1');                  // the bend at the foot of the wall
 }
 
-/** The plaque of a hedgehog-friendly garden: green enamel with a hedgehog on it. */
-export function drawPlaque(ctx: Ctx, x: number, y: number): void {
-  const cx = (x + 0.5) * T, cy = (y + 0.5) * T + 2;
+/** The plaque of a hedgehog-friendly garden: green enamel with a hedgehog on it. It is 19 wide and 13 high, times `size`. */
+export function drawPlaque(ctx: Ctx, x: number, y: number, size: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
   ctx.fillStyle = 'rgba(30,20,8,0.4)';
   ctx.beginPath();
-  ctx.roundRect(cx - 9, cy - 5.6, 19, 12.6, 3);          // its shade on the wall
+  ctx.roundRect(-9, -5.6, 19, 12.6, 3);          // its shade on the wall
   ctx.fill();
   ctx.fillStyle = '#f3ead0';
   ctx.beginPath();
-  ctx.roundRect(cx - 9.6, cy - 6.4, 19.2, 12.6, 3);
+  ctx.roundRect(-9.6, -6.4, 19.2, 12.6, 3);
   ctx.fill();
   ctx.fillStyle = '#2f7a3f';
   ctx.beginPath();
-  ctx.roundRect(cx - 8.5, cy - 5.3, 17, 10.4, 2.2);
+  ctx.roundRect(-8.5, -5.3, 17, 10.4, 2.2);
   ctx.fill();
-  ctx.fillStyle = '#f3ead0';                             // the hedgehog: a spiny back, and a snout to the right
+  ctx.fillStyle = '#f3ead0';                             // the hedgehog: a spiny back, and a face to the right
   ctx.beginPath();
-  ctx.moveTo(cx - 6, cy + 3.2);
+  ctx.moveTo(-6.4, 3);
   for (let i = 0; i <= 12; i++) {
-    const a = Math.PI + (i / 12) * Math.PI * 0.9, d = i % 2 ? 6.4 : 5;
-    ctx.lineTo(cx - 0.8 + Math.cos(a) * d, cy + 2.4 + Math.sin(a) * d);
+    const a = Math.PI + (i / 12) * Math.PI * 0.72, d = i % 2 ? 6.6 : 5.3;
+    ctx.lineTo(-1.2 + Math.cos(a) * d, 2.2 + Math.sin(a) * d);
   }
-  ctx.lineTo(cx + 7.2, cy + 2.4);
-  ctx.lineTo(cx + 5.6, cy + 3.4);
+  ctx.quadraticCurveTo(4.6, -0.9, 5.6, 1);               // forehead, then the pointed snout
+  ctx.quadraticCurveTo(6.4, 1.8, 7.5, 2);
+  ctx.quadraticCurveTo(7.2, 3.2, 5, 3.3);
+  ctx.lineTo(-5.4, 3.3);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#2f7a3f';
-  ctx.beginPath();
-  ctx.arc(cx + 3.9, cy + 1, 0.7, 0, Math.PI * 2);
-  ctx.fill();
+  for (const foot of [-3.4, 2.6]) blob(ctx, foot, 3.4, 1.2, 0.7, '#f3ead0');
+  blob(ctx, 4.1, 1, 0.55, 0.6, '#2f7a3f');               // eye and nose
+  blob(ctx, 7.3, 2.1, 0.6, 0.55, '#24331f');
+  ctx.restore();
 }
 
 /** Steps that lead down from right to left, into the dark. */

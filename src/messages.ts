@@ -56,6 +56,9 @@ export interface LogMessages {
   pelletsGone: Record<string, never>;
   /** The last danger of the house is gone. `plaque` is false as long as a pond has no ramp. */
   houseSafe: { coins: number; plaque: boolean };
+  /** Later, when a pond has cost the plaque, or its ramp has brought it. */
+  plaqueGone: Record<string, never>;
+  plaqueUp: Record<string, never>;
   welcome: Record<string, never>;
   tip: Record<string, never>;
 }

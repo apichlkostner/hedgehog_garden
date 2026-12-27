@@ -201,7 +201,7 @@ export class Renderer {
     }
     drawCovers(ctx, g);
     const plaque = isHedgehogFriendly(g) && plaquePlace(g);
-    if (plaque) drawPlaque(ctx, plaque.x, plaque.y);
+    if (plaque) drawPlaque(ctx, (plaque.x + 0.5) * T, (plaque.y + 0.5) * T + 1.5, 1.3);
     this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, this.look.fireflies);
     this.butterflies = fliersNear(g, ['flowers'], 0.6, this.look.butterflies);
     this.stillKey = null;

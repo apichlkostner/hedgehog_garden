@@ -137,6 +137,7 @@ dialog.card::backdrop { background: #000a; }
 #modal h2, dialog h2 { margin-top: 0; }
 #modal table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.5rem 0; }
 #modal td, #modal th { padding: 0.2rem 0.3rem; text-align: left; border-bottom: 1px solid #fff1; }
+#modal .plaque { display: block; width: 220px; height: 150px; margin: 0 auto; }
 #modal .pos { color: var(--good); }
 #modal .neg { color: var(--bad); }
 

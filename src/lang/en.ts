@@ -91,6 +91,8 @@ const log: LogTexts = {
   insectsDying: (p) => `🐞 The insects in the ${lower(p.item)} are dying, and it isn't the hedgehogs. Look what is lying around there.`,
   pelletsGone: () => '🧹 The slug pellets are gone. The insects around them can recover.',
   houseSafe: (p) => `🏅 Well done: everything around the house is safe for hedgehogs now! You get 🪙 ${p.coins}. ${p.plaque ? 'The house now wears the plaque “Hedgehog-friendly garden”.' : 'As soon as every pond has a ramp too, the house gets the plaque “Hedgehog-friendly garden”.'}`,
+  plaqueGone: () => '🏅 The plaque was taken down: a pond has no ramp, and hedgehogs could fall in.',
+  plaqueUp: () => '🏅 Everything is safe: the plaque “Hedgehog-friendly garden” is on the house!',
   welcome: () => '🌱 Welcome! By day, add habitat to your garden. By night, watch who visits.',
   tip: () => '💡 Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.',
 };
@@ -279,6 +281,13 @@ export const en = {
   },
 
   log,
+
+  plaque: {
+    title: 'Hedgehog-friendly garden',
+    text: 'You have dealt with all the dangers in your garden. Hedgehogs can now walk around without traps. The plaque stays on your house as long as every pond has a ramp too.',
+    coins: (p: { coins: number }) => `You get <b>🪙 ${p.coins}</b>.`,
+    ok: 'Back to the garden',
+  },
 
   report: {
     title: (p: { night: number }) => `Morning after night ${p.night}`,

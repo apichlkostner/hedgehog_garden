@@ -1,7 +1,7 @@
 // The test page sounds.html, on the dev server only: listen to the sounds of synth.ts and see their spectrum.
 // The texts are for developers, so there is no tr().
 import { loop } from './sound';
-import { type Recipe, type Samples, blackbirdPhrase, crickets, firework, knock, rain } from './synth';
+import { type Recipe, type Samples, blackbirdPhrase, chime, contentWhistle, crickets, drop, firework, rain } from './synth';
 
 interface Entry {
   name: string;
@@ -20,7 +20,9 @@ const ENTRIES: Entry[] = [
   { name: 'Rain', hint: 'On rainy nights, very quiet. Best heard with headphones: it is spread from left to right. A loop of 12 seconds.', recipe: rain, volume: 0.03, pause: null, wide: true },
   { name: 'Blackbird', hint: 'A new phrase every time, with the pauses a real one makes.', recipe: blackbirdPhrase, volume: 0.35, pause: [1.5, 3] },
   { name: 'Firework', hint: 'New Year\'s Eve, a few streets away. It should sound dull and far off, not frightening.', recipe: firework, volume: 0.22, pause: [0.3, 1.2] },
-  { name: 'Knock', hint: 'A danger was made safe or cleared away. Short, wooden and friendly.', recipe: knock, volume: 0.25, pause: [0.8, 1.6] },
+  { name: 'Danger dealt with, A: chime', hint: 'Three soft tones, like a music box. The game plays this one.', recipe: chime, volume: 0.17, pause: [1.5, 2.5] },
+  { name: 'Danger dealt with, B: whistle', hint: 'Someone whistles two notes, content with the work.', recipe: contentWhistle, volume: 0.17, pause: [1.5, 2.5] },
+  { name: 'Danger dealt with, C: drop', hint: 'One round, low tone.', recipe: drop, volume: 0.17, pause: [1.5, 2.5] },
 ];
 
 const TOP = 8000;      // the highest pitch shown, in Hz

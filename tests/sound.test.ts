@@ -132,12 +132,12 @@ describe('playing', () => {
     return sound;
   };
 
-  it('knocks when a danger is made safe, but only while the sound is on', () => {
+  it('is heard when a danger is made safe, but only while the sound is on', () => {
     const sound = new Sound();
-    sound.knock(0);
+    sound.madeSafe(0);
     expect(songs()).toHaveLength(0);
     sound.toggle();
-    sound.knock(0);
+    sound.madeSafe(0);
     expect(songs()).toHaveLength(1);
   });
 

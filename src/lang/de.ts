@@ -98,6 +98,8 @@ const log: LogTexts = {
   insectsDying: (p) => `🐞 Die Insekten ${inThe(p.item)} sterben, und das liegt nicht an den Igeln. Sieh nach, was dort in der Nähe liegt.`,
   pelletsGone: () => '🧹 Das Schneckenkorn ist weg. Die Insekten im Umkreis können sich erholen.',
   houseSafe: (p) => `🏅 Geschafft: Rund ums Haus ist jetzt alles sicher für Igel! Dafür bekommst du 🪙 ${p.coins}. ${p.plaque ? 'Am Haus hängt nun die Plakette „Igelfreundlicher Garten“.' : 'Sobald auch jeder Teich eine Rampe hat, hängt am Haus die Plakette „Igelfreundlicher Garten“.'}`,
+  plaqueGone: () => '🏅 Die Plakette ist abgenommen: Ein Teich hat keine Rampe, und Igel könnten hineinfallen.',
+  plaqueUp: () => '🏅 Alles sicher: Am Haus hängt die Plakette „Igelfreundlicher Garten“!',
   welcome: () => '🌱 Willkommen! Tagsüber gestaltest du deinen Garten, nachts schaust du, wer zu Besuch kommt.',
   tip: () => '💡 Igel brauchen einen Weg hinein (Zaunlöcher), Insekten (Totholz, Kompost, Laub, Blumen), Wasser und einen Platz zum Nisten.',
 };
@@ -277,6 +279,13 @@ export const de: Messages = {
   },
 
   log,
+
+  plaque: {
+    title: 'Igelfreundlicher Garten',
+    text: 'Du hast alle Gefahren in deinem Garten beseitigt. Igel können sich hier nun ohne Fallen bewegen. Die Plakette hängt an deinem Haus, solange auch jeder Teich eine Rampe hat.',
+    coins: (p) => `Du bekommst <b>🪙 ${p.coins}</b>.`,
+    ok: 'Weiter gärtnern',
+  },
 
   report: {
     title: (p) => `Der Morgen nach Nacht ${p.night}`,
