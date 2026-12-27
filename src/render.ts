@@ -1,11 +1,11 @@
-// Canvas rendering: a cached static layer for the garden tiles, plus a dynamic
-// layer for food, insects, hedgehogs, the night overlay and the cursor.
+// Canvas rendering: a kept picture of everything that stands still, with the night over it, and on top of it
+// what moves: insects, hedgehogs, guests, weather and the cursor.
 import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDrone, hadAccident } from './night';
 import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, isDanger, isSafe, key, parseKey, poisonedTiles, tileAt } from './garden';
 import { type Guest, type GuestKind, PHRASE_TIME, isResting } from './guests';
 import { monthIndex } from './game';
 import { DRY_LOOKS, MONTH_LOOKS, type SeasonLook, THAW_LOOK, WINTER_LOOK, drawWhite } from './season-art';
-import type { GameState, Garden, HedgehogRecord, Tile, TileType } from './types';
+import type { GameState, Garden, HedgehogRecord, Tile, TileRef, TileType } from './types';
 import type { Winter, WinterHog, WinterStage } from './winter';
 import { MAX_WEIGHT } from './hedgehog';
 import { drawBlackbird } from './blackbird-art';
@@ -48,7 +48,15 @@ export interface Hover { x: number; y: number; ok: boolean | null }
 
 export class Renderer {
   private ctx: Ctx;
+  /** The garden by day, without food and mowers. */
   private layer = document.createElement('canvas');
+  /** `layer` with the food, the parked mowers and the night over it: what every frame starts from. */
+  private still = document.createElement('canvas');
+  /** What `still` shows; null if it must be drawn anew. */
+  private stillKey: string | null = null;
+  /** Found when the layer is drawn, so that not every frame has to search the garden. */
+  private food: TileRef[] = [];
+  private stations: TileRef[] = [];
   private pxScale = 1;
   /** Draws over everything else at night. Only set on the dev server; see debug.ts. */
   debug: ((ctx: Ctx, night: Night) => void) | null = null;
@@ -65,7 +73,8 @@ export class Renderer {
   private look: SeasonLook = MONTH_LOOKS[0];
 
   constructor(private canvas: HTMLCanvasElement) {
-    this.ctx = canvas.getContext('2d')!;
+    // The garden covers all of it. Told so, the browser needn't blend it with the page.
+    this.ctx = canvas.getContext('2d', { alpha: false })!;
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
@@ -83,8 +92,8 @@ export class Renderer {
     if (this.pxScale === s * dpr && this.canvas.width === width && this.canvas.height === height) return;
     this.canvas.style.width = `${Math.round(W * T * s)}px`;
     this.canvas.style.height = `${Math.round(H * T * s)}px`;
-    this.canvas.width = this.layer.width = width;
-    this.canvas.height = this.layer.height = height;
+    this.canvas.width = this.layer.width = this.still.width = width;
+    this.canvas.height = this.layer.height = this.still.height = height;
     if (this.pxScale !== s * dpr) {
       this.pxScale = s * dpr;
       this.groundPictures.clear();
@@ -172,7 +181,9 @@ export class Renderer {
     }
     drawPonds(ctx, g, this.look);
     drawPits(ctx, g, this.look.white);
-    for (const { x, y } of findTiles(g, (t) => t.type === 'mower')) drawStation(ctx, x * T, y * T, isSafe(g, x, y), this.look.white);
+    this.food = findTiles(g, (t) => t.type === 'food');
+    this.stations = findTiles(g, (t) => t.type === 'mower');
+    for (const { x, y } of this.stations) drawStation(ctx, x * T, y * T, isSafe(g, x, y), this.look.white);
     ctx.globalAlpha = SHADOW_ALPHA;
     ctx.drawImage(shadowLayer(g, this.look.shadow), 0, 0, W * T, H * T);
     ctx.globalAlpha = 1;
@@ -182,19 +193,21 @@ export class Renderer {
     drawCovers(ctx, g);
     this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, this.look.fireflies);
     this.butterflies = fliersNear(g, ['flowers'], 0.6, this.look.butterflies);
+    this.stillKey = null;
     this.dirty = false;
   }
 
-  draw(
-    game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], hover: Hover | null,
-    selected: ReadonlySet<number>, time: number,
-  ): void {
-    const g = game.garden;
-    const raining = !winter && !this.snowed && game.weather === 'rain';
-    if (winter) this.setWinterLook(winter);
-    else this.setLook(this.snowed ? WINTER_LOOK : (game.weather === 'dry' ? DRY_LOOKS : MONTH_LOOKS)[monthIndex(game)]);
-    if (this.dirty) this.drawStatic(g);
-    const ctx = this.ctx;
+  /**
+   * Brings `still` up to date. The night over the whole garden is by far the most expensive thing to draw, so this
+   * only does something when a part of the picture has changed.
+   */
+  private drawStill(night: Night | null, winter: Winter | null, out: readonly Mower[], colour: NightColour | null): void {
+    const portions = this.food.map(({ t }) => (winter ? 0 : night ? t.portions ?? 0 : FOOD_PORTIONS));
+    const parked = this.stations.filter(({ x, y }) => !out.some(({ station }) => station.x === x && station.y === y));
+    const now = JSON.stringify([portions, parked.map(({ x, y }) => key(x, y)), colour]);
+    if (now === this.stillKey && !this.before) return;
+    this.stillKey = now;
+    const ctx = this.still.getContext('2d')!;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.layer, 0, 0);
     if (this.before) {
@@ -206,17 +219,35 @@ export class Renderer {
       } else this.before = null;
     }
     ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
+    this.food.forEach(({ x, y, t }, i) => drawPellets(ctx, x, y, portions[i], t.seed));
+    for (const { x, y } of parked) drawMower(ctx, (x + 0.5) * T, (y + 0.5) * T, -Math.PI / 2);
+    if (colour) drawNightOverlay(ctx, colour);
+  }
 
-    for (const { x, y, t } of findTiles(g, (t) => t.type === 'food')) {
-      drawPellets(ctx, x, y, winter ? 0 : night ? t.portions ?? 0 : FOOD_PORTIONS, t.seed);
+  draw(
+    game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], hover: Hover | null,
+    selected: ReadonlySet<number>, time: number,
+  ): void {
+    const g = game.garden;
+    const raining = !winter && !this.snowed && game.weather === 'rain';
+    if (winter) this.setWinterLook(winter);
+    else this.setLook(this.snowed ? WINTER_LOOK : (game.weather === 'dry' ? DRY_LOOKS : MONTH_LOOKS)[monthIndex(game)]);
+    if (this.dirty) this.drawStatic(g);
+    const colour = winter ? winterNight(winter.dark) : night && overlay(night.phase);
+    this.drawStill(night, winter, mowers, colour);
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(this.still, 0, 0);
+    ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
+
+    for (const m of mowers) {
+      if (colour) drawMowerInTheDark(ctx, m, colour, this.pxScale);
+      else drawMower(ctx, m.x * T, m.y * T, m.facing);
     }
-
-    drawMowers(ctx, g, mowers);
 
     const lowestFirst = [...guests].sort((a, b) => a.up - b.up);
     if (winter) this.drawWinter(winter, time);
     else if (night) {
-      drawNightOverlay(ctx, overlay(night.phase));
       for (const m of mowers) drawMowerLamp(ctx, m.x * T, m.y * T, m.facing);
       if (raining) drawRain(ctx, time, 1);
       for (const ins of night.insects) drawInsect(ctx, ins, time);
@@ -236,7 +267,7 @@ export class Renderer {
         if (hadAccident(a) && a.state !== 'gone') drawRescue(ctx, a, time, night.phase, selected.has(a.rec.id), this.pxScale);
       }
       for (const d of night.drones) drawSearch(ctx, d, time, selected, this.pxScale);
-      if (!raining) drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase));
+      if (!raining) drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase), this.pxScale);
     } else {
       const occupied = new Set(game.hedgehogs.filter((r) => r.nest && !r.awayNights).map((r) => r.nest!));
       for (const k of occupied) {
@@ -261,7 +292,6 @@ export class Renderer {
 
   private drawWinter(winter: Winter, time: number): void {
     const { ctx } = this, { dark, rockets } = winter;
-    if (dark > 0) drawNightOverlay(ctx, { alpha: SNOW_NIGHT_ALPHA * dark, tint: mix(DUSK_TINT, NIGHT_TINT, dark) });
     drawRocketGlow(ctx, rockets);
     for (const nest of new Set(winter.sleepers.map((s) => s.nest))) {
       if (!winter.asleepIn(nest).length) continue;
@@ -406,7 +436,26 @@ function fireflyAlpha(phase: number): number {
   return Math.max(0, Math.min(1, rise, fall));
 }
 
-function drawFireflies(ctx: Ctx, flies: Flier[], time: number, alpha: number): void {
+/** How far the light around a firefly reaches, in garden pixels. */
+const HALO = 7;
+let halo: { pxScale: number; canvas: HTMLCanvasElement } | null = null;
+
+/** The light around a firefly at its brightest. */
+function haloPicture(pxScale: number): HTMLCanvasElement {
+  if (halo?.pxScale === pxScale) return halo.canvas;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = Math.ceil(2 * HALO * pxScale);
+  const ctx = canvas.getContext('2d')!, r = canvas.width / 2;
+  const light = ctx.createRadialGradient(r, r, 0, r, r, r);
+  light.addColorStop(0, 'rgba(210,255,120,0.5)');
+  light.addColorStop(1, 'rgba(210,255,120,0)');
+  ctx.fillStyle = light;
+  ctx.fillRect(0, 0, 2 * r, 2 * r);
+  halo = { pxScale, canvas };
+  return canvas;
+}
+
+function drawFireflies(ctx: Ctx, flies: Flier[], time: number, alpha: number, pxScale: number): void {
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter'; // light adds up, it doesn't cover
@@ -418,12 +467,9 @@ function drawFireflies(ctx: Ctx, flies: Flier[], time: number, alpha: number): v
     if (glow < 0.02) continue;
     const x = (f.x + 0.5 + Math.sin(time * speed + ph) * 1.2 + Math.sin(time * speed * 2.3 + ph * 2) * 0.4) * T;
     const y = (f.y + 0.5 + Math.cos(time * speed * 0.8 + ph) * 0.9) * T - 4;
-    const halo = ctx.createRadialGradient(x, y, 0, x, y, 7);
-    halo.addColorStop(0, `rgba(210,255,120,${0.5 * glow})`);
-    halo.addColorStop(1, 'rgba(210,255,120,0)');
-    ctx.fillStyle = halo;
-    ctx.fillRect(x - 7, y - 7, 14, 14);
-    ctx.fillStyle = `rgba(250,255,200,${glow})`;
+    ctx.globalAlpha = glow;
+    ctx.drawImage(haloPicture(pxScale), x - HALO, y - HALO, 2 * HALO, 2 * HALO);
+    ctx.fillStyle = 'rgb(250,255,200)';
     circle(ctx, x, y, 0.9);
   }
   ctx.restore();
@@ -464,20 +510,33 @@ const DAWN_TINT: [number, number, number] = [80, 48, 68];
 const NIGHT_ALPHA = 0.62;                             // how much the overlay covers at its darkest
 const SNOW_NIGHT_ALPHA = 0.74;                        // more, because snow is so much brighter than grass
 
+/** What lies over the garden when it is dark. */
+interface NightColour { alpha: number; tint: Rgb }
+
+/** Twilight changes in so many steps, too small to be seen: each one draws the still picture anew. */
+const TWILIGHT_STEPS = 60;
+const inSteps = (f: number): number => Math.round(f * TWILIGHT_STEPS) / TWILIGHT_STEPS;
+
 /** Dusk fades from a rosy sunset into night blue; dawn warms up again. */
-function overlay(phase: number): { alpha: number; tint: Rgb } {
+function overlay(phase: number): NightColour {
   if (phase < DUSK) {
-    const f = phase / DUSK;
+    const f = inSteps(phase / DUSK);
     return { alpha: 0.25 + f * (NIGHT_ALPHA - 0.25), tint: mix(DUSK_TINT, NIGHT_TINT, f) };
   }
   if (phase > DAWN) {
-    const f = (phase - DAWN) / (1 - DAWN);
+    const f = inSteps((phase - DAWN) / (1 - DAWN));
     return { alpha: NIGHT_ALPHA - f * 0.4, tint: mix(NIGHT_TINT, DAWN_TINT, f) };
   }
   return { alpha: NIGHT_ALPHA, tint: NIGHT_TINT };
 }
 
-function drawNightOverlay(ctx: Ctx, { alpha: a, tint }: { alpha: number; tint: Rgb }): void {
+/** The same between two seasons. `dark` is from 0 (day) to 1. */
+function winterNight(dark: number): NightColour | null {
+  const f = inSteps(dark);
+  return f > 0 ? { alpha: SNOW_NIGHT_ALPHA * f, tint: mix(DUSK_TINT, NIGHT_TINT, f) } : null;
+}
+
+function drawNightOverlay(ctx: Ctx, { alpha: a, tint }: NightColour): void {
   ctx.fillStyle = `rgba(${tint.map(Math.round).join(',')},${a})`;
   ctx.fillRect(0, 0, W * T, H * T);
   const grad = ctx.createRadialGradient(W * T * 0.5, H * T * 0.45, 40, W * T * 0.5, H * T * 0.5, W * T * 0.65);
@@ -552,13 +611,27 @@ const SPLASH_TIME = 0.55; // seconds
 /** By day it only drizzles, so that it doesn't get in the way of building. */
 const DAY_RAIN = 0.4;
 
-/** Where they drive. A mower that isn't out stands at its station. */
-function drawMowers(ctx: Ctx, g: Garden, out: readonly Mower[]): void {
-  for (const { x, y } of findTiles(g, (t) => t.type === 'mower')) {
-    if (out.some(({ station }) => station.x === x && station.y === y)) continue;
-    drawMower(ctx, (x + 0.5) * T, (y + 0.5) * T, -Math.PI / 2);
-  }
-  for (const m of out) drawMower(ctx, m.x * T, m.y * T, m.facing);
+/** How far a mower reaches from its middle, with its shadow, in garden pixels. */
+const MOWER_SIZE = 20;
+let mowerPicture: HTMLCanvasElement | null = null;
+
+/**
+ * A driving mower lies above the still picture, which has the night in it already. So it gets the night's colour on
+ * its own: painted beside the garden, and then coloured only where there is paint.
+ */
+function drawMowerInTheDark(ctx: Ctx, m: Mower, colour: NightColour, pxScale: number): void {
+  const left = Math.floor((m.x * T - MOWER_SIZE) * pxScale), top = Math.floor((m.y * T - MOWER_SIZE) * pxScale);
+  mowerPicture ??= document.createElement('canvas');
+  mowerPicture.width = mowerPicture.height = Math.ceil(2 * MOWER_SIZE * pxScale) + 1; // also clears it
+  const mctx = mowerPicture.getContext('2d')!;
+  mctx.setTransform(pxScale, 0, 0, pxScale, -left, -top);
+  drawMower(mctx, m.x * T, m.y * T, m.facing);
+  mctx.globalCompositeOperation = 'source-atop';
+  drawNightOverlay(mctx, colour);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(mowerPicture, left, top);
+  ctx.restore();
 }
 
 const STATE_ICON: Partial<Record<Walker['state'], string>> = {

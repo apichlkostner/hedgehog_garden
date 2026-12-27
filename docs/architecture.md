@@ -17,7 +17,7 @@ The code falls into three layers. Lower layers never import from higher ones.
 | --- | --- | --- |
 | **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
 | **Simulation and rules** | `night.ts`, `mower.ts`, `quarrel.ts`, `guests.ts`, `winter.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `hog-list.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, all `*-art.ts`, `tool-icons.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts`, `debug.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
+| **UI** | `main.ts`, `pace.ts`, `hog-list.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, all `*-art.ts`, `tool-icons.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts`, `debug.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
 
 Because the two lower layers never touch the browser, the whole season can run in Node
 (`scripts/season.ts`). The one exception is `saves.ts`,
@@ -66,6 +66,7 @@ flowchart TD
 | `sound.ts` | `soundScene()`: what is heard now, as a pure function. `Sound`: plays it with Web Audio and keeps the setting |
 | `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
 | `lang/*.ts` | One dictionary per language with every player-facing text |
+| `pace.ts` | `frameDue()`: how often the game is drawn |
 | `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
 | `debug.ts` | Debug view, dev server only: draws goals, states and leashes over the night. `main.ts` hands it to the renderer |
 | `family.ts` | `measureFamily()`: the distances within a family, read by `debug.ts` and `npm run sim` |
@@ -220,7 +221,12 @@ while (acc >= STEP && steps < 4000) {
 ```
 
 The panels (hedgehog list, selected hedgehog, night progress bar) refresh only every
-0.25 s. The canvas is drawn every frame, by day and by night.
+0.25 s.
+
+**Pace.** Drawing costs far more than the simulation, so `frame()` skips calls of the browser (`frameDue()` in `pace.ts`): it draws
+about 30 frames per second, and about 15 while the player uses another window. A skipped frame
+loses no time, since the next one simulates it too. While the windows for the gardens or about the game are open, the picture
+stands still like the game. `renderer.dirty` overrides all this.
 
 **Marked hedgehogs.** `selected` in `main.ts` is a set of hedgehog ids, valid for one night and not saved. Ids rather than
 `Actor`s, because the list also shows hedgehogs that aren't here tonight. A click in the garden or in the list goes through
@@ -240,8 +246,14 @@ dawn* or a new game ends the freeze.
 ## Rendering
 
 `Renderer` keeps an offscreen canvas (`layer`) with the whole garden already drawn. Each frame
-it copies that layer to the screen and draws the changing parts on top: food pellets, the night
-overlay, insects, hedgehogs, fireflies or butterflies, the hover highlight.
+it copies a finished picture to the screen and draws the changing parts on top: driving mowers, insects, hedgehogs,
+fireflies or butterflies, the hover highlight.
+
+That picture is a second canvas, `still`: the layer with the food pellets, the parked mowers and the night overlay.
+`drawStill()` redraws it only when one of these changes, since filling the whole garden with the night is the most expensive
+part. In the twilight the colour changes in small steps (`TWILIGHT_STEPS`). What is drawn later lies above the night, so
+anything new that should be darkened belongs into `still`, or must be coloured on its own like a driving mower
+(`drawMowerInTheDark()`).
 
 The layer is built in passes, so that shadows fall on the ground but never on another object,
 and lower objects overlap higher ones:
@@ -305,8 +317,8 @@ to come is a male singer, unless one is there. It flies to a house or the fence 
 (`Guest.phrase`), until its time is up, the twilight ends or a cat comes close. The notes above it and the sound both
 follow `Guest.phrase`, so they fit together, and the notes also show with the sound off.
 
-**The mower** is drawn every frame, below the night overlay: where it drives (`night.mowers`, by day
-`DayMowers`), or at its station. Only its lamp shines over the overlay.
+**The mower** is part of `still` while it is parked. Where it drives (`night.mowers`, by day `DayMowers`) it is drawn every
+frame, at night in the colour of the night overlay. Only its lamp shines brightly.
 
 **The rescue drone.** After an accident, the simulation only knows how long the flight takes. `drawRescue()` works out
 where the drone is from the hedgehog's state and timer, and draws it after all other hedgehogs, so
@@ -324,8 +336,8 @@ The night overlay blends from golden dusk light into night blue and warms up aga
 (`DUSK_TINT`, `NIGHT_TINT`, `DAWN_TINT`).
 
 The layer is redrawn only when `renderer.dirty` is `true`: after the garden changes, when the month
-changes, after a resize and after a language change. Food pellets are drawn every frame rather than in the
-layer, because their number goes down during the night.
+changes and after a resize. Food pellets are in `still` rather than in the layer, because their number goes down
+during the night.
 
 Each tile has a random `seed`, set once when the garden is created and saved with it. The
 renderer feeds it to a small seeded random generator, so a shrub or a pile of leaves looks

@@ -18,6 +18,7 @@ import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, 
 import { type Msg, msg } from './messages';
 import { DayMowers, type Mower } from './mower';
 import { type Actor, Night, STEP, isOut, isVisible } from './night';
+import { frameDue } from './pace';
 import { type Hover, Renderer, describeGuest, describeMower, describeTile, describeWinterHog, describeWinterTile } from './render';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
 import { Sound } from './sound';
@@ -693,6 +694,9 @@ let uiTimer = 0;
 const FROZEN_TIME = 10;
 
 function frame(now: number): void {
+  requestAnimationFrame(frame);
+  // After a change of the garden or of the canvas size at once: until then the canvas may be empty.
+  if (!renderer.dirty && !frameDue(now - last, document.hasFocus())) return;
   const dt = frozen ? 0 : Math.min(0.1, (now - last) / 1000);
   last = now;
   if (night && !windowOpen()) {
@@ -732,11 +736,13 @@ function frame(now: number): void {
       if (pointer) updateHover(); // a guest or mower may move under a mouse that stands still
     }
   }
-  renderer.draw(game, night, winter, guests.list, mowersOut(), hover, selected, frozen ? FROZEN_TIME : now / 1000);
+  // Behind a window the game stands still, and so does its picture.
+  if (renderer.dirty || !windowOpen()) {
+    renderer.draw(game, night, winter, guests.list, mowersOut(), hover, selected, frozen ? FROZEN_TIME : now / 1000);
+  }
   sound.update({
     game, night, guests: guests.list, rockets: winter?.rockets ?? [], speed, paused: frozen || windowOpen(),
   });
-  requestAnimationFrame(frame);
 }
 
 applyLanguage();
