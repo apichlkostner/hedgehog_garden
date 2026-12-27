@@ -3,7 +3,7 @@ import { parseKey, tileAt } from './garden';
 import { RESCUE_NIGHTS } from './game';
 import { MAX_WEIGHT, hibernationWeight, hogGroups } from './hedgehog';
 import { tr } from './i18n';
-import type { Actor, Night } from './night';
+import { type Actor, type Night, isVisible } from './night';
 import type { GameState, HedgehogRecord } from './types';
 
 /** What a hedgehog does tonight. Without an actor it isn't expected here. */
@@ -21,18 +21,46 @@ interface Entry {
   html: string;
 }
 
+/** What stays together in the list: a single card, or a family with its heading. */
+interface Block {
+  ids: number[];
+  buttons: HTMLButtonElement[];
+}
+
+/** How long the cards take to glide to a new place, in milliseconds. */
+const GLIDE = 250;
+
+/**
+ * The blocks in the upper part of the list: those that are out. Who comes goes to the end, so that the cards
+ * above stay where they are. `before` is the last result.
+ */
+export const outInOrder = <B>(blocks: readonly B[], isOut: (b: B) => boolean, before: readonly B[]): B[] =>
+  [...before.filter(isOut), ...blocks.filter((b) => isOut(b) && !before.includes(b))];
+
 export class HogList {
   private entries: Entry[] = [];
+  private blocks: Block[] = [];
+  /** The blocks in the upper part, tonight. */
+  private out: Block[] = [];
+  private readonly outHeading = document.createElement('h4');
+  private readonly restHeading = document.createElement('h4');
+  /** A mouse is on the list or a finger presses it: nothing may move under it. */
+  private held = false;
   /** Which entries there are, in which order. Only a change of it replaces the buttons. */
   private layout: string | null = null;
   private night: Night | null = null;
 
   /** `onPick` gets the ids behind the clicked entry: one hedgehog, or a family. */
-  constructor(private readonly el: HTMLElement, private readonly onPick: (ids: number[]) => void) {}
+  constructor(private readonly el: HTMLElement, private readonly onPick: (ids: number[]) => void) {
+    // A finger enters when it touches and leaves when it is lifted, or is cancelled when it starts to scroll.
+    el.addEventListener('pointerenter', () => { this.held = true; });
+    for (const end of ['pointerleave', 'pointercancel']) el.addEventListener(end, () => { this.held = false; });
+  }
 
   refresh(game: GameState, night: Night | null, selected: ReadonlySet<number>): void {
-    // The order holds for the whole night: a visitor that moves in goes up to the residents in the morning.
-    if (!night || night !== this.night) this.arrange(hogGroups(game.hedgehogs));
+    // Within the lower part the order holds all night: a visitor that moves in joins the residents in the morning.
+    const fresh = !night || night !== this.night;
+    if (fresh) this.arrange(hogGroups(game.hedgehogs));
     this.night = night;
     if (!this.entries.length) { this.el.innerHTML = `<p class="help">${tr().hogs.none}</p>`; return; }
 
@@ -48,38 +76,83 @@ export class HogList {
       e.button.disabled = !night;
       e.button.setAttribute('aria-pressed', String(e.ids.every((id) => selected.has(id))));
     }
+
+    setText(this.outHeading, tr().hogs.outNow);
+    setText(this.restHeading, tr().hogs.notOut);
+    // A button also loses its click if it is moved while a key presses it.
+    if (!fresh && (this.held || this.el.querySelector('button:active'))) return;
+    const isOut = (b: Block): boolean => b.ids.some((id) => { const a = actors.get(id); return !!a && isVisible(a); });
+    const out = outInOrder(this.blocks, isOut, fresh ? [] : this.out);
+    if (!fresh && out.length === this.out.length && out.every((b, i) => b === this.out[i])) return;
+    this.out = out;
+    this.place(!!night, !fresh);
   }
 
   /** Scrolls the panel, but never the page, until this hedgehog's card is in sight. */
   reveal(id: number, panel: HTMLElement): void {
-    const card = this.entries.find((e) => e.ids.length === 1 && e.ids[0] === id)?.button.getBoundingClientRect();
-    if (!card) return;
+    const button = this.entries.find((e) => e.ids.length === 1 && e.ids[0] === id)?.button;
+    if (!button) return;
+    stopGliding(button); // where it is going counts, not where it is
+    const card = button.getBoundingClientRect();
     const { top, bottom } = panel.getBoundingClientRect();
     if (card.top < top) panel.scrollTop -= top - card.top + 8;
     else if (card.bottom > bottom) panel.scrollTop += card.bottom - bottom + 8;
   }
 
-  /** The buttons stay in place while their content changes: a replaced one would lose the focus, or a click halfway. */
+  /** Puts the buttons in order, at night in two parts with headings. Moves them rather than building new ones. */
+  private place(atNight: boolean, animate: boolean): void {
+    const glide = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const rest = this.blocks.filter((b) => !this.out.includes(b));
+    const nodes: HTMLElement[] = [];
+    if (this.out.length) nodes.push(this.outHeading, ...this.out.flatMap((b) => b.buttons));
+    if (atNight && rest.length) nodes.push(this.restHeading);
+    nodes.push(...rest.flatMap((b) => b.buttons));
+
+    const { children } = this.el;
+    const from = new Map((glide ? [...children] : []).map((c) => [c, c.getBoundingClientRect().top]));
+    const focused = document.activeElement;
+    nodes.forEach((n, i) => { if (children[i] !== n) this.el.insertBefore(n, children[i] ?? null); });
+    while (children.length > nodes.length) children[nodes.length].remove();
+    // A button that is moved loses the focus.
+    if (focused instanceof HTMLElement && focused !== document.activeElement && this.el.contains(focused)) {
+      focused.focus({ preventScroll: true });
+    }
+
+    nodes.forEach(stopGliding);
+    if (!glide) return;
+    const to = nodes.map((n) => n.getBoundingClientRect().top);
+    nodes.forEach((n, i) => {
+      const dy = (from.get(n) ?? to[i]) - to[i];
+      if (dy) n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: GLIDE, easing: 'ease-out' });
+    });
+  }
+
+  /** The buttons are kept while their content changes: a replaced one would lose the focus, or a click halfway. */
   private arrange(groups: HedgehogRecord[][]): void {
     const layout = groups.map((g) => g.map((r) => r.id).join(' ')).join();
     if (layout === this.layout) return;
     this.layout = layout;
     this.entries = [];
+    this.blocks = [];
     this.el.innerHTML = '';
     for (const group of groups) {
-      if (group.length > 1) this.add('family', group.map((r) => r.id));
-      group.forEach((r, i) => this.add(i ? 'hog young' : 'hog', [r.id]));
+      const ids = group.map((r) => r.id);
+      const cards = ids.map((id, i) => this.button(i ? 'hog young' : 'hog', [id]));
+      this.blocks.push({ ids, buttons: ids.length > 1 ? [this.button('family', ids), ...cards] : cards });
     }
   }
 
-  private add(className: string, ids: number[]): void {
+  private button(className: string, ids: number[]): HTMLButtonElement {
     const button = document.createElement('button');
     button.className = className;
     button.addEventListener('click', () => this.onPick(ids));
-    this.el.appendChild(button);
     this.entries.push({ ids, button, html: '' });
+    return button;
   }
 }
+
+const setText = (el: HTMLElement, text: string): void => { if (el.textContent !== text) el.textContent = text; };
+const stopGliding = (el: HTMLElement): void => { for (const a of el.getAnimations()) a.cancel(); };
 
 function cardHtml(game: GameState, r: HedgehogRecord, night: Night | null, a: Actor | undefined): string {
   const m = tr().hogs;

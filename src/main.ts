@@ -17,7 +17,7 @@ import { HogList, statusTonight } from './hog-list';
 import { type Lang, LANGS, formatMsg, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
 import { type Msg, msg } from './messages';
 import { DayMowers, type Mower } from './mower';
-import { type Actor, Night, STEP, isOut } from './night';
+import { type Actor, Night, STEP, isOut, isVisible } from './night';
 import { type Hover, Renderer, describeGuest, describeMower, describeTile, describeWinterHog, describeWinterTile } from './render';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
 import { Sound } from './sound';
@@ -489,7 +489,7 @@ function actorAt(x: number, y: number): Actor | null {
   let best: Actor | null = null;
   let bd = 0.8 * 0.8;
   for (const a of night.actors) {
-    if (a.state === 'waiting' || a.state === 'gone' || a.state === 'sleeping') continue;
+    if (!isVisible(a)) continue;
     const d = (a.x - x) ** 2 + (a.y - y) ** 2;
     if (d < bd) { bd = d; best = a; }
   }

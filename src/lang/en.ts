@@ -259,6 +259,7 @@ export const en = {
     livesIn: (p: { item: TileType }) => `🏡 lives in ${lower(p.item)}`,
     visitor: '🚶 visitor',
     elsewhere: 'elsewhere tonight',
+    outNow: 'Out in the garden', notOut: 'In the nest or elsewhere',
     atCentre: (p: { nights: number }) => `🚑 at the rescue centre for ${p.nights} more night${p.nights === 1 ? '' : 's'}`,
     visits: (p: { n: number }) => `${p.n} visit${p.n === 1 ? '' : 's'}`,
     hunger: (p: { pct: number }) => `hunger ${p.pct}%`,

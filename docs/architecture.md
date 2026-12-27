@@ -225,7 +225,12 @@ The panels (hedgehog list, selected hedgehog, night progress bar) refresh only e
 **Marked hedgehogs.** `selected` in `main.ts` is a set of hedgehog ids, valid for one night and not saved. Ids rather than
 `Actor`s, because the list also shows hedgehogs that aren't here tonight. A click in the garden or in the list goes through
 `select()`; the renderer draws the rings, `HogList` the frames. The list keeps its buttons and only replaces
-their content, so that a refresh never swallows a click or the keyboard focus. For the same reason its order stays fixed during a night.
+their content, so that a refresh never swallows a click or the keyboard focus.
+
+**Order of the list.** By day `hogGroups()` alone decides. At night the blocks (a card, or a family) with someone to be seen in the
+garden (`isVisible()`) stand in an upper part, in the order they came out (`outInOrder()`). `HogList` moves the buttons, lets them
+glide and gives the focus back. While a mouse is on the list, or a finger or key presses a card,
+nothing moves.
 
 In demo mode (`?demo`, development only) the loop starts `frozen`: no simulation steps and a
 constant animation time, so the picture stands still while hover and resizing still work.

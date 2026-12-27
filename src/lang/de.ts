@@ -257,6 +257,7 @@ export const de: Messages = {
     livesIn: (p) => `🏡 wohnt ${inThe(p.item)}`,
     visitor: '🚶 zu Besuch',
     elsewhere: 'heute Nacht woanders',
+    outNow: 'Unterwegs im Garten', notOut: 'Im Nest oder woanders',
     atCentre: (p) => `🚑 noch ${plural(p.nights, 'Nacht', 'Nächte')} in der Igelstation`,
     visits: (p) => plural(p.n, 'Besuch', 'Besuche'),
     hunger: (p) => `Hunger ${p.pct} %`,

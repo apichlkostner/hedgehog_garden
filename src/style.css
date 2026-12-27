@@ -89,6 +89,7 @@ select.ghost option { background: var(--panel); color: var(--text); }
   display: block; width: 100%; text-align: left; color: var(--text); font-size: 0.8rem;
   border: 2px solid transparent; border-radius: 6px; margin-bottom: 0.3rem; cursor: pointer;
 }
+#hogList h4 { font-size: 0.75rem; font-weight: 600; margin: 0.5rem 0 0.3rem; color: var(--muted); }
 .hog { background: var(--panel2); padding: 0.25rem 0.4rem; }
 .hog.young { width: calc(100% - 0.9rem); margin-left: 0.9rem; }
 .family { background: none; padding: 0.1rem 0.4rem; font-weight: 600; }
