@@ -3,7 +3,7 @@
 // The sounds themselves are computed in synth.ts.
 import { type Guest, PHRASE_TIME } from './guests';
 import { type Night, DAWN } from './night';
-import { LOOP, type Recipe, blackbirdPhrase, chime, crickets, firework, rain } from './synth';
+import { LOOP, type Recipe, blackbirdPhrase, crickets, firework, rain } from './synth';
 import type { GameState } from './types';
 import { ROCKET_RISE, type Rocket } from './winter';
 
@@ -41,9 +41,6 @@ const CRICKETS = 0.04;
 const RAIN = 0.015; // for each ear, see loop()
 const SONG = 0.45;
 const BANG = 0.2;
-/** What is heard when a danger is made safe or cleared away. */
-const SAFE_SOUND: Recipe = chime;
-const SAFE = 0.12;
 /** For how many seconds after its burst a rocket is in the scene. Longer than a frame, so that none is missed. */
 const JUST_NOW = 0.3;
 /** How many different bangs there are. */
@@ -197,18 +194,9 @@ export class Sound {
   }
 
   private bang({ id, volume, pan }: Scene['bangs'][number]): void {
-    this.once('firework', firework, id % BANGS, volume, pan);
-  }
-
-  /** The player has just made a danger safe. Not part of the scene, since it follows an action and not the state of the game. */
-  madeSafe(pan: number): void {
-    if (this.on && this.player?.ctx.state === 'running') this.once('safe', SAFE_SOUND, 0, SAFE, pan);
-  }
-
-  private once(name: string, recipe: Recipe, variant: number, volume: number, pan: number): void {
     const { ctx, master } = this.player!;
     const source = ctx.createBufferSource(), gain = ctx.createGain(), side = ctx.createStereoPanner();
-    source.buffer = this.buffer(ctx, name, recipe, variant);
+    source.buffer = this.buffer(ctx, 'firework', firework, id % BANGS);
     gain.gain.value = volume;
     side.pan.value = pan * WIDTH;
     source.connect(gain).connect(side).connect(master);

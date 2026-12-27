@@ -193,12 +193,6 @@ function refreshTools(): void {
 
 const canRemove = (type: TileType): boolean => isItem(type) || type === 'pellets';
 
-/** Lets the player see and hear that a danger is dealt with. */
-function showSafe(x: number, y: number, reach: number): void {
-  renderer.sparkle(x, y, reach);
-  sound.madeSafe((x / game.garden.w) * 2 - 1);
-}
-
 /** Seconds between the last danger dealt with and the window about the plaque: first the player sees the plaque go up. */
 const PLAQUE_DELAY = 1.3;
 
@@ -230,7 +224,7 @@ function applyTool(x: number, y: number): boolean {
     if (rampRefund !== null) game.coins += rampRefund;
     else if (clearPellets(g, x, y)) {
       log(msg('pelletsGone', {}));
-      showSafe(x, y, PELLET_REACH);
+      renderer.sparkle(x, y, PELLET_REACH);
     } else {
       const evicted = evictResidents(game, x, y);
       const res = removeItem(g, x, y)!;
@@ -241,7 +235,7 @@ function applyTool(x: number, y: number): boolean {
     if (game.coins < costOf(tool) || !checkPlace(tool, x, y).ok) return false;
     if (tool === 'fix') {
       fix(g, x, y);
-      showSafe(x, y, 1.6);
+      renderer.sparkle(x, y, 1.6);
     } else placeItem(g, x, y, tool);
     game.coins -= costOf(tool);
   }
@@ -279,8 +273,10 @@ function refreshHogs(): void {
 /** Says how many dangers there are, but not which: the player is to find them. */
 function refreshDangers(): void {
   const count = houseDangers(game.garden), open = !!count && count.done < count.total;
-  $('dangerCount').hidden = !open;
-  $('dangerCount').textContent = open ? tr().dangerCount(count) : '';
+  $('dangers').hidden = !open;
+  if (!open) return;
+  $('dangerCount').textContent = tr().dangerCount(count);
+  $('dangerBar').style.width = `${(count.done / count.total) * 100}%`;
 }
 
 function refreshAll(): void {

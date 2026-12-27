@@ -155,8 +155,8 @@ describe('a safe house', () => {
   });
 });
 
-it.each([en, de])('nothing gives the dangers away in $langName', ({ log, tools }) => {
-  const told = [log.welcome({}), log.tip({}), log.dangers({}), log.freshGarden({}), ...Object.values(tools).map((t) => t.desc)].join(' ');
+it.each([en, de])('nothing gives the dangers away in $langName', ({ log, tools, page }) => {
+  const told = [log.welcome({}), log.tip({}), log.dangers({}), log.freshGarden({}), page.dangerHint, ...Object.values(tools).map((t) => t.desc)].join(' ');
   expect(told).not.toMatch(/pellet|mower|stairs|well\b|Schneckenkorn|Mäh|treppe|schacht/i);
 });
 

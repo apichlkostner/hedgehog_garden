@@ -355,9 +355,7 @@ the same seed, so a change to the grass doesn't change how a shrub looks.
 - `Sound` turns that into audio: it moves the volume there gently, and plays a phrase when the blackbird begins one. It fades the
   phrase out when the bird leaves or the game stops, and joins in the middle when the game goes on. Crickets and rain are loops that keep running, at volume 0 if they aren't wanted. The rain is only computed when it first rains.
 
-`Sound.madeSafe()` is the exception: it follows an action of the player and not the state of the game, so it is called directly.
-
-Otherwise the day is silent. Crickets need a night of at least 10 °C and get louder up to 17 °C. On rainy nights soft rain plays instead. A hidden tab
+The day is silent. Crickets need a night of at least 10 °C and get louder up to 17 °C. On rainy nights soft rain plays instead. A hidden tab
 pauses the audio. Browsers allow sound only after a click or a key, so after a reload it starts with the first one.
 
 The setting is stored under `hedgehog-garden-sound` in `localStorage`, only while the sound is on.

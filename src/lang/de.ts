@@ -116,6 +116,7 @@ export const de: Messages = {
     soundOn: 'Ton einschalten',
     dayHeading: '☀️ Tagsüber: Pflege deinen Garten',
     startNight: '🌙 Nacht beginnen',
+    dangerHint: 'Manches in deinem Garten schadet Igeln. Zeige auf alles, was verdächtig aussieht: Dort steht, was zu tun ist.',
     nightHeading: '🌙 Nacht',
     skip: '⏩ Bis zum Morgen vorspulen',
     winterHeading: '❄️ Winter',
@@ -203,7 +204,7 @@ export const de: Messages = {
     remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Für Gekauftes bekommst du die Hälfte der Kosten zurück.' },
     fix: { name: 'Absichern', desc: 'Macht eine Gefahr für Igel sicher. Zeige auf etwas, um zu erfahren, ob es gefährlich ist.' },
   },
-  dangerCount: (p) => `🔎 ${p.done} von ${p.total} Gefahren beseitigt`,
+  dangerCount: (p) => `🔎 Gefahren beseitigt: ${p.done} von ${p.total}`,
   notEnoughCoins: 'Nicht genug Münzen.',
 
   gardens: {

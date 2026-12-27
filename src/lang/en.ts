@@ -110,6 +110,7 @@ export const en = {
     soundOn: 'Turn the sound on',
     dayHeading: '☀️ Daytime: tend your garden',
     startNight: '🌙 Start the night',
+    dangerHint: 'Some things in your garden harm hedgehogs. Point at anything that looks suspicious to read what can be done.',
     nightHeading: '🌙 Night',
     skip: '⏩ Skip to dawn',
     winterHeading: '❄️ Winter',
@@ -202,7 +203,7 @@ export const en = {
     remove: { name: 'Remove', desc: 'Clear a tile. You get back half the cost of what you bought.' },
     fix: { name: 'Make safe', desc: 'Makes a danger to hedgehogs safe. Point at something to find out whether it is dangerous.' },
   },
-  dangerCount: (p: { done: number; total: number }) => `🔎 ${p.done} of ${p.total} dangers dealt with`,
+  dangerCount: (p: { done: number; total: number }) => `🔎 Dangers dealt with: ${p.done} of ${p.total}`,
   notEnoughCoins: 'Not enough coins.',
 
   /** The window with all saved gardens. */

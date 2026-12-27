@@ -100,6 +100,8 @@ Undecided. No order, no promise.
   Measured from a real one: eating is a bite every 0.21 s, wet noise at 4–6.5 kHz with crackles of 5–20 ms;
   snuffling is dull taps of 5–15 ms at 700–1100 Hz, about 60 ms apart in small groups, with faint rustling.
 
+- **A sound for making a danger safe.** Tried and dropped: two knocks on wood, a music box, a whistle and a drop, all computed, were not pleasant.
+
 - **Wind by day.** The day is silent now. Computed wind was annoying in every version: a low rumble sounds like a storm, regular gusts
   like a machine, bright rustling like foil, and a wave out of complete silence unnatural. Best was faint, steady air
   with a slow wave every 16 to 28 s, but still not good enough. Try a recording, or birds in the distance instead.

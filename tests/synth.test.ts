@@ -1,9 +1,9 @@
 // The computed sounds: what can be checked without ears.
 import { describe, expect, it } from 'vitest';
-import { LOUDNESS, MAX_PHRASE, type Recipe, type Samples, blackbirdPhrase, chime, contentWhistle, crickets, drop, firework, loudness, rain } from '../src/synth';
+import { LOUDNESS, MAX_PHRASE, type Recipe, type Samples, blackbirdPhrase, crickets, firework, loudness, rain } from '../src/synth';
 
 const RATE = 24000;
-const ALL: [string, Recipe][] = Object.entries({ crickets, rain, blackbirdPhrase, firework, chime, contentWhistle, drop });
+const ALL: [string, Recipe][] = Object.entries({ crickets, rain, blackbirdPhrase, firework });
 const SEEDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 const peak = (s: Samples): number => s.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
@@ -55,7 +55,7 @@ it.each([['crickets', crickets], ['rain', rain]])('the %s repeat without a jump'
   expect(Math.abs(s[0] - s[s.length - 1])).toBeLessThanOrEqual(step);
 });
 
-it.each([['the blackbird', blackbirdPhrase], ['a firework', firework], ['a chime', chime], ['a whistle', contentWhistle], ['a drop', drop]])('%s starts and ends quietly', (_, recipe) => {
+it.each([['the blackbird', blackbirdPhrase], ['a firework', firework]])('%s starts and ends quietly', (_, recipe) => {
   for (const seed of SEEDS) {
     const s = recipe(RATE, seed);
     expect(Math.abs(s[0])).toBeLessThan(0.01);
