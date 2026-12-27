@@ -74,3 +74,5 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
   less is hunted. `npm run sim` shows how crowded it is.
 - 2026-12-27: Drawn icons on the tool buttons instead of emojis: items look as in the garden, and a magnifying glass, a trowel and a
   hammer stand for looking, removing and making safe.
+- 2026-12-27: Hedgehogs marked in the garden are framed in the list, and a click in the list marks them in the garden. Hoglets stand
+  below their mother in the list, under a heading that marks the whole family.

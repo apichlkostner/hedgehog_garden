@@ -187,7 +187,7 @@ export class Renderer {
 
   draw(
     game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], hover: Hover | null,
-    selected: Actor | null, time: number,
+    selected: ReadonlySet<number>, time: number,
   ): void {
     const g = game.garden;
     const raining = !winter && !this.snowed && game.weather === 'rain';
@@ -228,12 +228,12 @@ export class Renderer {
       drawSome(false); // on the ground, below the hedgehogs, so that these are never hidden
       for (const a of night.actors) {
         if (a.state === 'sleeping') drawZzz(ctx, a.x, a.y, time + a.rec.id);
-        else if (a.state !== 'waiting' && a.state !== 'gone' && !a.rescued) drawHedgehog(ctx, a, time, a === selected, this.pxScale);
+        else if (a.state !== 'waiting' && a.state !== 'gone' && !a.rescued) drawHedgehog(ctx, a, time, selected.has(a.rec.id), this.pxScale);
       }
       drawSome(true);
       // Rescues last: the drone and what it carries fly above all others.
       for (const a of night.actors) {
-        if (hadAccident(a) && a.state !== 'gone') drawRescue(ctx, a, time, night.phase, a === selected, this.pxScale);
+        if (hadAccident(a) && a.state !== 'gone') drawRescue(ctx, a, time, night.phase, selected.has(a.rec.id), this.pxScale);
       }
       for (const d of night.drones) drawSearch(ctx, d, time, selected, this.pxScale);
       if (!raining) drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase));
@@ -598,7 +598,7 @@ function drawRescue(ctx: Ctx, a: Walker, time: number, phase: number, selected: 
 }
 
 /** The drone on its second flight, with the hoglets it has found so far in its basket. */
-function drawSearch(ctx: Ctx, d: SearchDrone, time: number, selected: Actor | null, pxScale: number): void {
+function drawSearch(ctx: Ctx, d: SearchDrone, time: number, selected: ReadonlySet<number>, pxScale: number): void {
   const x = d.x * T, y = d.y * T;
   // While it hovers over a house or a hoglet, the light circles over the spot.
   const looking = !d.leaving && d.target && d.hover < SEARCH_TIME;
@@ -611,7 +611,7 @@ function drawSearch(ctx: Ctx, d: SearchDrone, time: number, selected: Actor | nu
     ctx.translate(x + dx, y + dy);
     ctx.scale(0.8, 0.8);
     ctx.translate(-x, -y);
-    drawHedgehog(ctx, a, time, a === selected, pxScale);
+    drawHedgehog(ctx, a, time, selected.has(a.rec.id), pxScale);
     ctx.restore();
   });
   drawBasketDrone(ctx, x, y, time);
