@@ -197,6 +197,22 @@ describe('endNight: rescue by drone', () => {
     expect(game.knownAccidents).toEqual(['pond', 'mower']);
   });
 
+  it('is free only at the danger that is new, when there are accidents at two in one night', () => {
+    const game = plainGame();
+    const [mum, other] = [hog({ name: 'Mum', sex: 'f', nest: '8,8' }), hog({ name: 'B' })];
+    const young = hog({ name: 'A', weight: 200, hoglet: true, mother: mum.id, nest: '8,8' });
+    game.hedgehogs.push(mum, young, other);
+    game.coins = 100;
+    game.knownAccidents = ['pond'];
+    const { lines } = endNight(game, fakeNight([[mum, { rescued: 'pond' }], [young, { rescued: 'nest' }], [other, { rescued: 'mower' }]]));
+    expect(lines).toEqual([
+      { key: 'droneRescue', params: { names: ['Mum'], coins: 15, danger: 'pond' } },
+      { key: 'droneRescue', params: { names: ['B'], coins: 0, danger: 'mower', nextCost: 15 } },
+      { key: 'youngRescue', params: { mother: 'Mum', names: ['A'], coins: 15 } },
+    ]);
+    expect(game.coins).toBe(70);
+  });
+
   it('takes no more coins than there are, counting those of the night', () => {
     const game = plainGame();
     const [a, b] = [hog(), hog()];

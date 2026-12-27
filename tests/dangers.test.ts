@@ -189,7 +189,7 @@ describe('saved dangers', () => {
     expect(en.log.fellIn({ name: 'Pip', danger: 'stairs' })).toContain('the cellar stairs');
     expect(en.log.droneRescue({ names: ['Pip'], coins: 15 })).toContain('ramp');
     expect(en.log.droneRescue({ names: ['Pip'], coins: 15, danger: 'mower' })).toContain('timer');
-    expect(en.log.droneRescue({ names: ['Pip'], coins: 0, danger: 'mower', nextCost: 15 })).toMatch(/on the house.*15.*timer/);
+    expect(en.log.droneRescue({ names: ['Pip'], coins: 0, danger: 'mower', nextCost: 15 })).toMatch(/free.*15.*timer/);
   });
 });
 

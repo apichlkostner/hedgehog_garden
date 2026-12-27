@@ -261,6 +261,7 @@ dialog .note:empty { display: none; }
   /* Below the tools it would be out of sight, and above them there is only room for the count. */
   #dangers { order: -1; margin: 0 0 4px; padding: 3px 6px; font-size: 0.7rem; }
   #dangers p { display: none; }
+  #modal .plaque { width: 117px; height: 80px; }
   #dangers .progress { height: 3px; margin: 2px 0 1px; }
   #startNightBtn { position: sticky; bottom: 0; margin-top: 4px; padding: 0.3rem; }
 }

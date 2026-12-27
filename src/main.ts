@@ -205,11 +205,14 @@ function updatePlaque(dangers: ReturnType<typeof houseDangers>, hung: boolean): 
   const { x, y } = plaquePlace(game.garden)!;
   renderer.sparkle(x, y, 3);
   if (reward?.key !== 'houseSafe') return;
-  const { coins } = reward.params, garden = game.garden;
-  setTimeout(() => {
-    // Not over a night, another garden or a window that the player has opened in the meantime.
-    if (isDay() && game.garden === garden && !windowOpen() && $('modal').hidden) showPlaque(coins);
-  }, PLAQUE_DELAY * 1000);
+  const { coins } = reward.params, { garden } = game;
+  const present = (): void => {
+    // Not over a night, another garden or a window that the player has opened in the meantime, nor if a new pond took the plaque.
+    if (!isDay() || game.garden !== garden || windowOpen() || !$('modal').hidden || !isHedgehogFriendly(garden)) return;
+    if (gesture) setTimeout(present, 200); // still building: the window would hide what the player does
+    else showPlaque(coins);
+  };
+  setTimeout(present, PLAQUE_DELAY * 1000);
 }
 
 /** Uses the tool on a tile. False if nothing could be done there. */
@@ -400,6 +403,7 @@ function finishWinter(): void {
 function showSpring(sleepers: readonly Sleeper[]): void {
   const m = tr().winter;
   openSpring = sleepers;
+  openReport = openPlaque = null;
   $('modalBody').innerHTML = `<h2>${m.spring}</h2>` +
     (sleepers.length ? `<p>${m.awake({ names: sleepers.map((s) => s.name).join(', ') })}</p>` : '') +
     `<p>${m.newYear({ year: game.year })}</p>`;
@@ -407,10 +411,11 @@ function showSpring(sleepers: readonly Sleeper[]): void {
   $('modal').hidden = false;
 }
 
-/** The plaque in large, once in a garden's life. */
+/** The plaque in large, together with the reward. If a pond had no ramp then, the plaque goes up later without this window. */
 function showPlaque(coins: number): void {
   const m = tr().plaque;
   openPlaque = coins;
+  openReport = openSpring = null;
   $('modalBody').innerHTML = `<h2>🏅 ${m.title}</h2><p>${m.text}</p><p>${m.coins({ coins })}</p>`;
   const picture = document.createElement('canvas'), ctx = picture.getContext('2d')!, scale = Math.max(2, devicePixelRatio);
   picture.className = 'plaque';
@@ -453,6 +458,7 @@ function showReport(rep: NightReport): void {
     if (s.asleep.length) html += `<p>${m.asleep({ names: s.asleep.map((h) => h.name).join(', ') })}</p>`;
   }
   openReport = rep;
+  openSpring = openPlaque = null;
   $('modalBody').innerHTML = html;
   $('modalOk').textContent = rep.seasonEnd ? tr().winter.enter : tr().page.goodMorning;
   $('modal').hidden = false;
@@ -666,6 +672,7 @@ function playGarden(next: OpenGarden): void {
   openReport = openSpring = openPlaque = null;
   clearPointer();
   renderer.dirty = true;
+  renderer.clearSparkles();
   if (!game.log.length) {
     log(msg('freshGarden', {}));
     log(msg('dangers', {}));

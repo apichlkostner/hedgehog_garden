@@ -111,6 +111,9 @@ export class Renderer {
     this.sparkles.push({ x, y, reach, since: performance.now() });
   }
 
+  /** For another garden. */
+  clearSparkles(): void { this.sparkles = []; }
+
   /** Another month: every plant changes its colours, so no picture can be kept. */
   private setLook(look: SeasonLook): void {
     if (look === this.look) return;
