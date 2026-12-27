@@ -20,13 +20,12 @@ import { type Actor, Night, STEP, isOut } from './night';
 import { type Hover, Renderer, describeGuest, describeMower, describeTile, describeWinterHog, describeWinterTile } from './render';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
 import { Sound } from './sound';
-import { toolIcon } from './tool-icons';
+import { type Tool, toolIcon } from './tool-icons';
 import type { GameState, ItemType, TilePos, TileType } from './types';
 import { type Sleeper, WINTER_LENGTH, Winter, type WinterHog } from './winter';
 
-/** What the player can buy and use on a tile. A fix is not an item: it makes a danger safe. */
-type Buildable = ItemType | 'fix';
-type Tool = Buildable | 'inspect' | 'remove';
+/** What the player can buy and use on a tile. */
+type Buildable = Exclude<Tool, 'inspect' | 'remove'>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('canvas');

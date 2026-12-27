@@ -54,7 +54,8 @@ flowchart TD
 | `cat-art.ts`, `blackbird-art.ts` | `drawCat()`, `drawBlackbird()`: pictures per coat and pose. The head of an animal at rest is a separate picture, so that it can turn |
 | `guest-art.ts` | What they share: `stamp()` keeps the pictures and a darker one for the night, `lookAngle()` lets a resting animal look around |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
-| `tool-icons.ts` | `toolIcon()`: the pictures on the tool buttons. Items use the drawings of `items-art.ts`, the other tools have their own |
+| `tool-icons.ts` | `toolIcon()`: the pictures on the tool buttons. Items use the drawings of `items-art.ts` |
+| `tools-art.ts` | The magnifying glass, the trowel and the hammer for the other buttons |
 | `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
 | `mower-art.ts` | The mower, its lamp and its station |
 | `fireworks-art.ts` | The rockets of New Year's Eve |
