@@ -389,6 +389,6 @@ point to the sources in [hedgehog-facts.md](hedgehog-facts.md#sources), which ho
 | Slug pellets | Kill all insects around them, but harm no hedgehog | They kill prey; the evidence for poisoning is weak [30]. How fast the insects die in the game is tuning |
 | Worms | From slugs and earthworms, the same share in every garden; a thin hedgehog fights them off badly | Lungworms need slugs or snails in between, hairworms can also come with earthworms or directly from droppings [22] [23]. Most hedgehogs have some [16] [37]. That fewer insects mean more worms is plausible, but not measured [25] |
 | Germs at feeders | Only dirty feeders pass them on, after several nights with many guests. The soil recovers in some nights | Coccidia and others spread through droppings [23] [37]. In Norway 71 % carried salmonella near feeding places, 25 % elsewhere [24]. For coccidia we found no such study, nor one on whether hedgehogs avoid droppings |
-| Course of an illness | Cough or green droppings, then out by day. All recover at the rescue centre | Fits the signs. That ill ones walk more slowly is an assumption. In nature many die |
+| Course of an illness | Cough or green droppings, then out by day. All recover at the rescue centre | Fits the signs: worms in the lungs cause a cough [22], and slimy, dark green droppings are a warning sign [58]. That ill ones walk more slowly is an assumption. In nature many die |
 | Skin parasites, ringworm, other illnesses | None | Common |
 | Other dangers, such as traffic | None | Major causes of death |

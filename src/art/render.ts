@@ -662,14 +662,44 @@ function drawMowerInTheDark(ctx: Ctx, m: Mower, colour: NightColour, pxScale: nu
   ctx.restore();
 }
 
-/** Loose and greenish: the sign of an upset stomach. They lie above the night, so they are lighter than by day. */
+/** The line along which a sausage lies curled up. Stretched out, it looks like a grub at this size. */
+const CURL = [[-3.4, 1.8], [0, 2.4], [3, 1], [1.8, -1.5], [-1.4, -1.2]];
+
+/** Dark green and slimy: the sign of an upset stomach. Matt and lumpy, and each a little different. */
 function drawDroppings(ctx: Ctx, droppings: Night['droppings']): void {
   for (const { x, y } of droppings) {
-    for (const [dx, dy, r] of [[0, 0, 1.7], [2.2, 0.9, 1.2], [-1.4, 1.6, 1]]) {
-      blob(ctx, x * T + dx, y * T + dy + 0.4, r * 1.25, r, '#1d2410');
-      blob(ctx, x * T + dx, y * T + dy, r * 1.15, r * 0.85, '#7c8f3a');
+    const r = rng((x * 0.37 + y * 0.73) % 1), about = (spread: number): number => (r() - 0.5) * spread;
+    ctx.save();
+    ctx.translate(x * T, y * T);
+    ctx.rotate(r() * Math.PI * 2);
+    drawSlime(ctx, r);
+    const lumps = CURL.slice(1).flatMap(([x1, y1], i) => [0, 0.34, 0.68].map((f) => {
+      const [x0, y0] = CURL[i];
+      return [x0 + (x1 - x0) * f + about(0.5), y0 + (y1 - y0) * f + about(0.5), 1.45 * (0.8 + r() * 0.4)];
+    }));
+    for (const [lx, ly, size] of lumps) blob(ctx, lx, ly + 0.35, size + 0.5, size + 0.45, '#10190f');
+    for (const [lx, ly, size] of lumps) blob(ctx, lx, ly, size, size * 0.95, '#2a4025');
+    for (const [lx, ly, size] of lumps) {
+      blob(ctx, lx + about(size), ly - r() * size * 0.6, size * 0.45, size * 0.35, '#3c5230');
+      if (r() < 0.4) blob(ctx, lx + about(size), ly + about(size), 0.35, 0.3, r() < 0.5 ? '#120f0a' : '#566b40'); // crumbs
     }
+    ctx.restore();
   }
+}
+
+/** A flat, uneven stain. */
+function drawSlime(ctx: Ctx, r: () => number): void {
+  const rim = Array.from({ length: 8 }, (_, i) => {
+    const angle = (i / 8) * Math.PI * 2, d = 4.8 * (0.7 + r() * 0.5);
+    return { x: Math.cos(angle) * d * 1.25, y: 0.5 + Math.sin(angle) * d };
+  });
+  ctx.fillStyle = 'rgba(104,122,70,0.42)';
+  ctx.beginPath();
+  rim.forEach((p, i) => {
+    const next = rim[(i + 1) % rim.length];
+    ctx.quadraticCurveTo(p.x, p.y, (p.x + next.x) / 2, (p.y + next.y) / 2);
+  });
+  ctx.fill();
 }
 
 /** Seconds from one fit of coughing to the next, and how long one lasts: two coughs. */

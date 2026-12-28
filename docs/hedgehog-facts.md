@@ -182,6 +182,10 @@ no study that measures this at garden feeding places. In rescue care, stress and
 groups often trigger the disease [38]. *Cryptosporidium* and *Giardia* spread through droppings too,
 and also survive for a long time outside [37].
 
+**Green droppings.** Slimy, dark green droppings, sometimes with blood, are a warning sign: a German hedgehog association names
+infectious diarrhoea, hairworms in the gut and coccidia as possible causes [58]. Stress or a change of food can turn them green for a
+short time too [59]. These are carers' experience, not studies, and the colour alone does not tell the cause.
+
 **Finding the cause.** One clean sample of droppings does not prove that a hedgehog is healthy. The
 eggs of the intestinal fluke are tiny and easily missed [37], and they are not shed all the time, so
 Pro Igel advises collecting droppings over three days [41]. *Cryptosporidium* is hard to see under
@@ -345,3 +349,5 @@ study in [44]; the summary page only for [21].
 55. Wildlife Online: [Behaviour, introduction](https://www.wildlifeonline.me.uk/animals/article/european-hedgehog-behaviour-introduction) (quotes the observations of Reeve; read on 26 December 2026)
 56. Hedgehog Street, 2023: [Fighting over food](https://www.hedgehogstreet.org/research-fighting-over-food/) (summary of a study by Nottingham Trent University, Scott et al.; we did not read the study itself)
 57. Wildlife Online: [Aggression and fighting](https://www.wildlifeonline.me.uk/animals/article/european-hedgehog-behaviour-aggression-fighting)
+58. igelverein.de: [Kotproben und Therapietipps](https://www.igelverein.de/kotproben-und-therapietipps.html) (read on 28 December 2026)
+59. Hornbeam Wood Hedgehog Sanctuary: [Green, gummy droppings](https://www.hornbeamwood.org.uk/post/hedgehog-green-gummy-poop-stool-faeces-infection-food-water-stress) (read on 28 December 2026)
