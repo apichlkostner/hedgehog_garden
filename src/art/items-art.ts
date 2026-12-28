@@ -564,6 +564,23 @@ function drawBowl(ctx: Ctx, px: number, py: number, r: () => number): void {
   blob(ctx, cx + 0.4, cy + 0.5, 5, 5, '#83472e');
 }
 
+/** Leftovers and droppings around a bowl, or on the lawn where one stood. `dirt` runs from 0 to 1. */
+export function drawDirt(ctx: Ctx, x: number, y: number, dirt: number, seed: number): void {
+  const r = rng((seed * 0.53 + 0.21) % 1), px = x * T + 12, py = y * T + 12;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, 0.35 + dirt);
+  for (let i = 0; i < dirt * 46; i++) {
+    const a = r() * Math.PI * 2, d = 7.4 + r() * 5.2, turn = r() * 3, size = 0.9 + r() * 1.1;
+    const fx = px + Math.cos(a) * d, fy = py + Math.sin(a) * d;
+    if (i % 4 === 0) {                                          // droppings
+      blob(ctx, fx + 0.3, fy + 0.4, 1.9, 1, 'rgba(20,16,8,0.45)', turn);
+      blob(ctx, fx, fy, 1.8, 0.9, '#3a3a1c', turn);
+      blob(ctx, fx - 0.3, fy - 0.2, 0.8, 0.35, '#6a6a38', turn);
+    } else blob(ctx, fx, fy, size, size * 0.7, i % 2 ? 'rgba(84,58,30,0.75)' : 'rgba(112,96,44,0.6)', turn); // smeared food
+  }
+  ctx.restore();
+}
+
 export function drawPellets(ctx: Ctx, x: number, y: number, n: number, seed: number): void {
   const r = rng(seed * 0.77);
   const cx = x * T + 12, cy = y * T + 12;

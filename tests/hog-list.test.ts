@@ -64,13 +64,14 @@ describe('outInOrder', () => {
 });
 
 describe('statusTonight', () => {
-  const actor = (over: Partial<Actor>): Actor => ({ state: 'eat', rescued: null, ...over }) as Actor;
+  const actor = (over: Partial<Actor>): Actor => ({ rec: hog(), state: 'eat', rescued: null, ...over }) as Actor;
 
   it('tells what a hedgehog does, or where it is instead', () => {
     const m = en.hogs;
-    expect(statusTonight(hog(), actor({}))).toBe(en.states.eat);
-    expect(statusTonight(hog(), undefined)).toBe(m.elsewhere);
-    expect(statusTonight(hog({ awayNights: 2 }), undefined)).toBe(m.atCentre({ nights: 2 }));
-    expect(statusTonight(hog(), actor({ state: 'gone', rescued: 'pond' }))).toBe(m.atCentre({ nights: RESCUE_NIGHTS }));
+    expect(statusTonight(hog(), actor({}), [])).toBe(en.states.eat);
+    expect(statusTonight(hog(), undefined, [])).toBe(m.elsewhere);
+    expect(statusTonight(hog({ awayNights: 2 }), undefined, [])).toBe(m.atCentre({ nights: 2 }));
+    expect(statusTonight(hog(), actor({ state: 'gone', rescued: 'pond' }), [])).toBe(m.atCentre({ nights: RESCUE_NIGHTS }));
+    expect(statusTonight(hog(), actor({ state: 'gone', rescued: 'sick' }), [])).toBe(m.atCentre({ nights: 2 * RESCUE_NIGHTS }));
   });
 });

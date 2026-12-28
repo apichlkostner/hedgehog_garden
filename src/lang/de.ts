@@ -1,6 +1,7 @@
 // German texts. Typed as Messages, so every key of en.ts must be here.
 import { CONTACT } from '../ui/contact';
 import { icon } from '../art/icons';
+import type { Illness } from '../model/health';
 import type { GameDate } from '../model/messages';
 import type { DangerType, TileType } from '../model/types';
 import type { InsectLevel, LogTexts, Messages } from './en';
@@ -21,10 +22,10 @@ const TILES: Record<TileType, { name: string; desc: string; g: Gender }> = {
   shrub:   { g: 'm', name: 'Wild\u00ADstrauch', desc: 'Dichtes Gebüsch, in dem sich Igel sicher fühlen.' },
   logs:    { g: 'm', name: 'Totholz\u00ADhaufen', desc: 'Morsches Holz voller Käfer und Asseln.' },
   leaves:  { g: 'm', name: 'Laub\u00ADhaufen', desc: 'Insekten und ein einfacher Nistplatz für einen Igel.' },
-  compost: { g: 'm', name: 'Kompost\u00ADhaufen', desc: 'Würmer und Schnecken: ein Igel-Büfett.' },
+  compost: { g: 'm', name: 'Kompost\u00ADhaufen', desc: 'Würmer, Schnecken, Käfer und Asseln: ein Igel-Büfett.' },
   pond:    { g: 'm', name: 'Teich', desc: 'Igel trinken am Ufer. Nur mit einer Rampe als Ausstieg ist er sicher.' },
   water:   { g: 'f', name: 'Wasser\u00ADschale', desc: 'Eine flache Schale mit frischem Wasser. Niemals Milch geben!' },
-  food:    { g: 'f', name: 'Futter\u00ADstelle', desc: 'Wird jeden Abend mit 4 Portionen Igelfutter aufgefüllt.' },
+  food:    { g: 'f', name: 'Futter\u00ADstelle', desc: 'Wird jeden Abend mit 4 Portionen Igelfutter aufgefüllt. Je mehr Igel hier fressen, desto eher muss sie gereinigt werden.' },
   house:   { g: 'n', name: 'Igel\u00ADhaus', desc: 'Der beste Nistplatz. Hier ziehen Igelmütter ihre Jungen groß.' },
   hole:    { g: 'n', name: 'Zaun\u00ADloch', desc: 'Eine 13 cm große Lücke, durch die Igel hereinkommen. Gehört in den Zaun.' },
 };
@@ -64,6 +65,11 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 /** An amount with the drawn coin: only for texts that are shown as HTML. */
 const coins = (n: number): string => `${icon('coin', 'Münzen')}\u00a0${n}`;
 
+const SIGNS: Record<Illness, (name: string) => string> = {
+  worms: (name) => `${name} hustet: zu viele Würmer. Sie kommen mit Schnecken und Regenwürmern, und ein Igel wird davon mit der Zeit dünner. Wo es reichlich Insekten gibt, erholt er sich oft von selbst.`,
+  germs: (name) => `${name} hat Durchfall und hinterlässt grünen Kot. Solche Keime verbreiten sich, wo viele Igel an einer schmutzigen Futterstelle fressen.`,
+};
+
 const FORECAST = {
   rain: 'Heute Nacht regnet es. Das lockt Regenwürmer und Schnecken heraus.',
   dry: 'Eine trockene Nacht steht bevor. Die Würmer bleiben tief im Boden, und die Igel werden sehr durstig: Gibt es Wasser im Garten?',
@@ -90,6 +96,13 @@ const log: LogTexts = {
   foundYoung: (p) => `Gefunden! Die Drohne bringt ${list(p.names)} zu ihrer Mutter.`,
   droneRescue: (p) => `Die Drohne hat ${list(p.names)} für einen Monat in die Igelstation gebracht. ${p.nextCost ? `Das hat nichts gekostet, weil es hier der erste Unfall dieser Art war. Beim nächsten kostet jeder Flug ${coins(p.nextCost)}.` : `Das hat ${coins(p.coins)} gekostet.`} ${ADVICE[p.danger ?? 'pond']}`,
   youngRescue: (p) => `Die Drohne ist noch einmal geflogen, um ${list(p.names)} zur Mutter ${p.mother} zu bringen. ${p.free ? 'Dieser Flug hat nichts gekostet.' : `Das hat ${coins(p.coins)} gekostet.`}`,
+  signs: (p) => SIGNS[p.illness](p.name),
+  fellIll: (p) => `${p.name} liegt am hellen Tag im Garten, zu krank, um sich zu verstecken. Klicke oder tippe auf ${p.name}, um die Igelstation zu rufen!`,
+  centreCalled: (p) => `Die Igelstation hat ${list([p.name, ...p.young])} abgeholt und kümmert sich gut um ${p.young.length ? 'alle' : 'das Tier'}. Gut, dass du hingesehen hast!`,
+  sickFound: (p) => `${p.name} liegt noch immer im Garten und ist sehr krank. Die Rettungsdrohne ist unterwegs!`,
+  sickRescue: (p) => `Die Drohne hat ${list(p.names)} in die Igelstation gebracht. Nach so langer Zeit ohne Hilfe dauert die Pflege zwei Monate. Das hat ${coins(p.coins)} gekostet. Wenn du tagsüber anrufst, kommt die Station kostenlos.`,
+  feederDirty: () => 'Eine Futterstelle ist sehr schmutzig, und dort verbreiten sich Keime. Klicke oder tippe mit „Ansehen“ darauf, um sie zu reinigen.',
+  feederCleaned: () => 'Die Futterstelle ist wieder sauber.',
   backAgain: (p) => `${p.name} ist wieder gesund und zurück aus der Igelstation.`,
   allBackAgain: (p) => `${list(p.names)} sind wieder gesund und zurück aus der Igelstation.`,
   evicted: (p) => `${p.name} hat kein Zuhause mehr, weil du ${theAcc(p.item)} entfernt hast.`,
@@ -145,7 +158,7 @@ export const de: Messages = {
     toWater: 'geht trinken', drink: 'trinkt', avoid: 'geht aus dem Weg', quarrel: 'streitet sich', rolledUp: 'hat sich eingerollt', follow: 'folgt der Mutter', toNest: 'geht schlafen', toHole: 'macht sich auf den Weg',
     sleeping: 'schläft', gone: 'hat den Garten verlassen',
     inPond: 'im Teich, wartet auf die Drohne', trapped: 'gefangen, wartet auf die Drohne', hurt: 'verletzt, wartet auf die Drohne',
-    airlift: 'fliegt zur Igelstation', curledUp: 'eingerollt, wartet',
+    sick: 'krank, wartet auf die Drohne', airlift: 'fliegt zur Igelstation', curledUp: 'eingerollt, wartet',
   },
 
   date,
@@ -186,6 +199,8 @@ export const de: Messages = {
     emptyNest: 'Leer: wartet auf Bewohner',
     hoglet: '(Igelbaby)',
     portions: (p) => `${p.left} von ${p.total} Portionen übrig`,
+    dirty: 'Schmutzig: Hier verbreiten sich Keime.',
+    clickToClean: 'Klicke oder tippe mit „Ansehen“ darauf, um sie zu reinigen.',
     safe: {
       pond: 'Sicher: Eine Rampe führt hinaus',
       lightwell: 'Sicher: Ein Gitter deckt Schacht und Fenster lückenlos ab',
@@ -204,7 +219,7 @@ export const de: Messages = {
   },
 
   tools: {
-    inspect: { name: 'Ansehen', desc: 'Zeige oder tippe auf etwas, um mehr zu erfahren.' },
+    inspect: { name: 'Ansehen', desc: 'Zeige oder tippe auf etwas, um mehr zu erfahren. Ein Klick auf eine schmutzige Futterstelle reinigt sie.' },
     remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Für Gekauftes bekommst du die Hälfte der Kosten zurück.' },
     fix: { name: 'Absichern', desc: 'Macht eine Gefahr für Igel sicher. Zeige auf etwas, um zu erfahren, ob es gefährlich ist.' },
   },
@@ -275,6 +290,9 @@ export const de: Messages = {
     visits: (p) => plural(p.n, 'Besuch', 'Besuche'),
     hunger: (p) => `Hunger ${p.pct} %`,
     family: (p) => `Familie von ${p.name}`,
+    signs: { worms: 'hustet', germs: 'hat Durchfall' },
+    lyingIll: 'liegt krank im Garten',
+    callCentre: 'Zu krank, um sich zu verstecken. Klicke oder tippe, um die Igelstation zu rufen: Sie kommt kostenlos.',
   },
 
   follow: {
@@ -301,7 +319,7 @@ export const de: Messages = {
     winter: 'Der Winter naht',
     ready: (p) => `Bereit für den Winterschlaf (≥ ${p.young} g für Jungtiere dieses Jahres, ≥ ${p.adult} g für Erwachsene): <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
     noneReady: 'Dieses Jahr war kein Igel schwer genug für einen sicheren Winterschlaf.',
-    wintering: (p) => `Noch zu leicht, aber den Winter über sicher in der Igelstation und im Frühling zurück: ${p.names}.`,
+    wintering: (p) => `Zu leicht oder zu krank für den Winterschlaf, aber in der Igelstation gut versorgt und im Frühling zurück: ${p.names}.`,
     rescued: (p) => `Zu leicht für den Winter, in eine Igelstation gebracht: ${p.names}.`,
     asleep: (p) => `Bis zum Frühling im Winterschlaf in deinem Garten: ${p.names}.`,
   },

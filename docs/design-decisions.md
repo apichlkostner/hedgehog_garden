@@ -309,7 +309,7 @@ solitary. Fewer visitors would be simpler, but it is fun to know many. The time 
 since nothing outside the garden is simulated. A quarrel shows the drawback of feeding, without a rule that
 forbids it: natural food is spread over the garden, a bowl draws everyone to one place. The morning report therefore recommends
 feeders far apart and, above all, natural food. In the game only the feeders lower the number of quarrels at the bowl; habitat makes the hedgehogs
-heavier. Illness can build on the quarrels.
+heavier.
 
 **Cost.** Several values had to follow: insects breed half as fast, since less is hunted; thirst rises faster on dry nights, or nobody would notice
 them; a meal takes longer, or two would hardly ever meet there. Hedgehogs also have fewer accidents, because they are
@@ -328,6 +328,19 @@ memory, since what is dealt with around the house can't come back.
 
 **Cost.** The count shows what is dealt with, not what was found. Players who don't look around will have a hedgehog away for a month that a
 warning would have spared. The pond is free the first time too, though its tooltip warns: one rule for all is easier to understand.
+
+## 23. Illness: two loads with a tipping point
+
+**Decision.** Two numbers per hedgehog, worms and germs, and one per tile for the dirt. How ill a hedgehog is, where it lies by day and why it is at the
+rescue centre are computed from them. The defence is weakest at high loads, so a load either settles unnoticed or runs away.
+
+**Why.** Real hedgehogs all have parasites, and it is late when it shows. A load that only rises with the food would make all of them a little ill at
+the same time. With the tipping point most stay well and a few fall ill, for reasons the player can see and change. One number would have been simpler, but
+worms need slugs or other prey in between and can't be caught at a bowl. Two causes with different signs let the player find out what to do.
+An own infection of the garden's slugs by droppings was left out: hedgehogs roam through many gardens.
+
+**Cost.** All figures are tuning. A sick hedgehog that the rescue centre feeds up is ready for the winter, so in a bare garden an illness can even save one that
+would have been too light. That fits a rescue centre, and it brings no coins while it is away.
 
 ---
 
@@ -374,4 +387,8 @@ point to the sources in [hedgehog-facts.md](hedgehog-facts.md#sources), which ho
 | Light well, cellar stairs | A trap for those that walk past, until a grille or bricks make them safe | Fits: a hedgehog can't leave them by itself [5] |
 | Robotic mower | Runs at night until it has a timer. Hurts about four in five hedgehogs that it touches, never small hoglets, and all recover | It has to touch a hedgehog to react, and none of the tested models noticed young under 200 g [19]. Sparing these is a cozy exception; the four in five is tuning, not a measured figure |
 | Slug pellets | Kill all insects around them, but harm no hedgehog | They kill prey; the evidence for poisoning is weak [30]. How fast the insects die in the game is tuning |
-| Illness, other dangers | None | Major causes of death |
+| Worms | From slugs and earthworms, the same share in every garden; a thin hedgehog fights them off badly | Lungworms need slugs or snails in between, hairworms can also come with earthworms or directly from droppings [22] [23]. Most hedgehogs have some [16] [37]. That fewer insects mean more worms is plausible, but not measured [25] |
+| Germs at feeders | Only dirty feeders pass them on, after several nights with many guests. The soil recovers in some nights | Coccidia and others spread through droppings [23] [37]. In Norway 71 % carried salmonella near feeding places, 25 % elsewhere [24]. For coccidia we found no such study, nor one on whether hedgehogs avoid droppings |
+| Course of an illness | Cough or green droppings, then out by day. All recover at the rescue centre | Fits the signs: worms in the lungs cause a cough [22], and slimy, dark green droppings are a warning sign [58]. That ill ones walk more slowly is an assumption. In nature many die |
+| Skin parasites, ringworm, other illnesses | None | Common |
+| Other dangers, such as traffic | None | Major causes of death |

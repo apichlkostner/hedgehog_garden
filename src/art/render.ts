@@ -11,13 +11,15 @@ import { MAX_WEIGHT } from '../model/hedgehog';
 import { drawBlackbird } from './blackbird-art';
 import { drawCat } from './cat-art';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
-import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
+import { type Ctx, type Rgb, blob, circle, ellipse, mix, rng } from './draw';
 import { BASKET_SEATS, drawBasketDrone, drawBasketInside, drawDrone, drawSearchlight } from './drone-art';
 import { drawCovers, drawGrating, drawPits, drawPlaque, drawPoisonedGround } from './house-art';
 import { drawRocketGlow, drawRockets } from './fireworks-art';
 import { SPARKLE_TIME, drawSparkle } from './safe-art';
 import { drawInsect, paintButterfly } from './insects-art';
-import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
+import { drawDirt, drawGround, drawObject, drawPellets, drawPonds } from './items-art';
+import { health, illnessOf, isDirty } from '../model/health';
+import type { SickHog } from '../sim/illness';
 import type { Mower } from '../sim/mower';
 import { drawMower, drawMowerLamp, drawStation } from './mower-art';
 import { icon } from './icons';
@@ -42,7 +44,7 @@ const WINTER_LOOKS: Record<WinterStage, SeasonLook> = {
 
 /** A hedgehog as far as it is drawn: one of the night, or one of the winter. */
 interface Walker extends Pick<Actor, 'x' | 'y' | 'facing' | 'moving' | 'path' | 'timer'>, Partial<Pick<Actor, 'curl'>> {
-  rec: Pick<HedgehogRecord, 'id' | 'name' | 'weight' | 'hoglet'>;
+  rec: Pick<HedgehogRecord, 'id' | 'name' | 'weight' | 'hoglet'> & Partial<Pick<HedgehogRecord, 'worms' | 'germs'>>;
   state: Actor['state'] | WinterHog['state'];
   rescued: Actor['rescued'] | WinterHog['rescued'];
 }
@@ -205,6 +207,7 @@ export class Renderer {
       this.stamp(ctx, this.objectPictures, drawObject, g, x, y);
     }
     drawCovers(ctx, g);
+    for (const { x, y, t } of findTiles(g, (t) => !!t.dirt && (t.type === 'food' || t.type === 'grass'))) drawDirt(ctx, x, y, t.dirt!, t.seed);
     const plaque = isHedgehogFriendly(g) && plaquePlace(g);
     if (plaque) drawPlaque(ctx, (plaque.x + 0.5) * T, (plaque.y + 0.5) * T + 1.5, 1.3);
     this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, this.look.fireflies);
@@ -241,7 +244,7 @@ export class Renderer {
   }
 
   draw(
-    game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], hover: Hover | null,
+    game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], sick: readonly SickHog[], hover: Hover | null,
     selected: ReadonlySet<number>, time: number,
   ): void {
     const g = game.garden;
@@ -266,6 +269,7 @@ export class Renderer {
     else if (night) {
       for (const m of mowers) drawMowerLamp(ctx, m.x * T, m.y * T, m.facing);
       if (raining) drawRain(ctx, time, 1);
+      drawDroppings(ctx, night.droppings);
       for (const ins of night.insects) drawInsect(ctx, ins, time);
       const drawSome = (flying: boolean): void => {
         for (const a of lowestFirst) {
@@ -285,10 +289,15 @@ export class Renderer {
       for (const d of night.drones) drawSearch(ctx, d, time, selected, this.pxScale);
       if (!raining) drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase), this.pxScale);
     } else {
-      const occupied = new Set(game.hedgehogs.filter((r) => r.nest && !r.awayNights).map((r) => r.nest!));
+      const lyingOut = new Set(sick.map((s) => s.rec));
+      const occupied = new Set(game.hedgehogs.filter((r) => r.nest && !r.awayNights && !lyingOut.has(r)).map((r) => r.nest!));
       for (const k of occupied) {
         const [x, y] = parseKey(k);
         drawZzz(ctx, x + 0.5, y + 0.5, time + x);
+      }
+      for (const { rec, x, y, facing } of sick) {
+        const lying: Walker = { rec, x: x + 0.5, y: y + 0.5, facing, moving: false, path: [], timer: 0, state: 'sick', rescued: null };
+        drawHedgehog(ctx, lying, time, false, this.pxScale);
       }
       for (const a of lowestFirst) drawGuest(ctx, a, time, 0, this.pxScale);
       if (raining) drawRain(ctx, time, DAY_RAIN);
@@ -653,11 +662,74 @@ function drawMowerInTheDark(ctx: Ctx, m: Mower, colour: NightColour, pxScale: nu
   ctx.restore();
 }
 
+/** The line along which a sausage lies curled up. Stretched out, it looks like a grub at this size. */
+const CURL = [[-3.4, 1.8], [0, 2.4], [3, 1], [1.8, -1.5], [-1.4, -1.2]];
+
+/** Dark green and slimy: the sign of an upset stomach. Matt and lumpy, and each a little different. */
+function drawDroppings(ctx: Ctx, droppings: Night['droppings']): void {
+  for (const { x, y } of droppings) {
+    const r = rng((x * 0.37 + y * 0.73) % 1), about = (spread: number): number => (r() - 0.5) * spread;
+    ctx.save();
+    ctx.translate(x * T, y * T);
+    ctx.rotate(r() * Math.PI * 2);
+    drawSlime(ctx, r);
+    const lumps = CURL.slice(1).flatMap(([x1, y1], i) => [0, 0.34, 0.68].map((f) => {
+      const [x0, y0] = CURL[i];
+      return [x0 + (x1 - x0) * f + about(0.5), y0 + (y1 - y0) * f + about(0.5), 1.45 * (0.8 + r() * 0.4)];
+    }));
+    for (const [lx, ly, size] of lumps) blob(ctx, lx, ly + 0.35, size + 0.5, size + 0.45, '#10190f');
+    for (const [lx, ly, size] of lumps) blob(ctx, lx, ly, size, size * 0.95, '#2a4025');
+    for (const [lx, ly, size] of lumps) {
+      blob(ctx, lx + about(size), ly - r() * size * 0.6, size * 0.45, size * 0.35, '#3c5230');
+      if (r() < 0.4) blob(ctx, lx + about(size), ly + about(size), 0.35, 0.3, r() < 0.5 ? '#120f0a' : '#566b40'); // crumbs
+    }
+    ctx.restore();
+  }
+}
+
+/** A flat, uneven stain. */
+function drawSlime(ctx: Ctx, r: () => number): void {
+  const rim = Array.from({ length: 8 }, (_, i) => {
+    const angle = (i / 8) * Math.PI * 2, d = 4.8 * (0.7 + r() * 0.5);
+    return { x: Math.cos(angle) * d * 1.25, y: 0.5 + Math.sin(angle) * d };
+  });
+  ctx.fillStyle = 'rgba(104,122,70,0.42)';
+  ctx.beginPath();
+  rim.forEach((p, i) => {
+    const next = rim[(i + 1) % rim.length];
+    ctx.quadraticCurveTo(p.x, p.y, (p.x + next.x) / 2, (p.y + next.y) / 2);
+  });
+  ctx.fill();
+}
+
+/** Seconds from one fit of coughing to the next, and how long one lasts: two coughs. */
+const COUGH_EVERY = 4.5;
+const COUGH_TIME = 1;
+
+/** How far into a fit of coughing one with too many worms is: 0 to 1, or null between them. */
+function coughing(r: Walker['rec'], time: number): number | null {
+  if (r.worms === undefined || r.germs === undefined) return null;
+  const load = { worms: r.worms, germs: r.germs };
+  if (health(load) === 'fit' || illnessOf(load) !== 'worms') return null;
+  const t = (time + r.id * 1.9) % COUGH_EVERY;
+  return t < COUGH_TIME ? t / COUGH_TIME : null;
+}
+
+/** Two small clouds in front of the nose, one after the other. Painted in the hedgehog's own frame. */
+function drawCough(ctx: Ctx, f: number): void {
+  for (const from of [0, 0.4]) {
+    const age = (f - from) / 0.6;
+    if (age <= 0 || age >= 1) continue;
+    ctx.fillStyle = `rgba(240,244,250,${0.75 * (1 - age)})`;
+    for (const [dx, dy, r] of [[0, 0, 1.6], [2.4, -1.5, 1.2], [2.2, 1.7, 1]]) circle(ctx, 14 + age * 5 + dx, dy * (1 + age), r * (0.7 + age));
+  }
+}
+
 /** What stands above a hedgehog. All that need the drone share a sign: the tooltip says what happened. */
 const STATE_SIGN: Partial<Record<Walker['state'], Sign>> = {
   eat: 'beetle', feed: 'bowl', drink: 'drop', toNest: 'house',
   quarrel: 'exclamation', scared: 'exclamation',
-  inPond: 'warning', trapped: 'warning', hurt: 'warning', weak: 'warning',
+  inPond: 'warning', trapped: 'warning', hurt: 'warning', sick: 'warning', weak: 'warning',
 };
 
 /** How deep a hedgehog is in the water or in a pit: 0 on the edge, 1 once it is in the middle of that tile. */
@@ -744,12 +816,16 @@ function drawHedgehog(ctx: Ctx, a: Walker, time: number, selected: boolean, pxSc
   const curl = a.curl ?? 0, ball = Math.max(0, curl - 1);
   const sniff = a.state === 'sniff' || a.state === 'avoid' || a.state === 'eat' || a.state === 'feed' ? Math.sin(time * 14) * 0.4 : 0;
 
+  const cough = ball || a.state === 'airlift' ? null : coughing(r, time);
+  const jerk = cough === null ? 0 : -1.4 * Math.abs(Math.sin(cough * Math.PI * 2)); // back, with every cough
+
   if (!a.rescued) {
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ellipse(ctx, 1, 2 - ball * 0.5, 11 - ball * 1.5, 8 + ball * 1.5);
   }
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(hedgehogSprite(r.hoglet, step, curl, pxScale), sniff - HOG_SPRITE / 2, -HOG_SPRITE / 2, HOG_SPRITE, HOG_SPRITE);
+  ctx.drawImage(hedgehogSprite(r.hoglet, step, curl, pxScale), sniff + jerk - HOG_SPRITE / 2, -HOG_SPRITE / 2, HOG_SPRITE, HOG_SPRITE);
+  if (cough !== null) drawCough(ctx, cough);
   ctx.restore();
 
   const sign = STATE_SIGN[a.state];
@@ -854,6 +930,11 @@ export function describeGuest(a: Guest): string {
   return `<b>${m.name}</b><br>${a.state === 'sing' ? tr().singing : m.states[a.state]}`;
 }
 
+/** The tooltip of a hedgehog that lies ill in the garden by day. */
+export function describeSick({ rec }: SickHog): string {
+  return `<b>${rec.name}</b> (${rec.weight} g)<br>${icon('warning')} ${tr().hogs.callCentre}`;
+}
+
 /** The tooltip of a mower on its way. */
 export function describeMower(game: GameState, { station }: Mower): string {
   return `<b>${tr().tiles.mower.name}</b><br>${dangerText('mower', isSafe(game.garden, station.x, station.y))}`;
@@ -890,6 +971,7 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
   }
   if (t.type === 'food') {
     s += `<br><i>${m.tooltip.portions({ left: night ? t.portions ?? 0 : FOOD_PORTIONS, total: FOOD_PORTIONS })}</i>`;
+    if (isDirty(t)) s += `<br><i>${icon('warning')} ${m.tooltip.dirty}${night ? '' : ` ${m.tooltip.clickToClean}`}</i>`;
   }
   if (t.type === 'wall' && isHedgehogFriendly(game.garden)) s += `<br><i>${icon('plaque')} ${m.tooltip.plaque}</i>`;
   if (isDanger(t.type)) s += `<br><i>${dangerText(t.type, isSafe(game.garden, x, y))}</i>`;

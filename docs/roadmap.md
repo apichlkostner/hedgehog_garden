@@ -13,12 +13,12 @@ Nothing at the moment.
 Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested
 order; the design of each is still to be agreed.
 
-1. **Illness and the rescue centre.** Parasites depend on food and hygiene: slugs, snails and
-   earthworms carry worms, insects are safer, and crowded or dirty feeding places spread
-   disease (since hedgehogs avoid each other, feeders are where they still meet). More insect habitat then means healthier hedgehogs. The largest step.
-   A sick mother who goes to the rescue centre: search for her hoglets as after an accident
-   (`searchYoung()` in `night.ts`).
-   Idea: a trained search dog finds sick hedgehogs that hide in the garden.
+1. **Search for the hoglets of a sick mother.** A female, also a visitor, can have a litter that the game doesn't mention until the young leave
+   the nest. If she falls ill before that, the rescue centre says that she may be nursing. The player looks for the nest by day with the
+   magnifying glass, in a few places only; whoever watched where she came from has an advantage. The centre takes young that are found for
+   free. If they are not found, the drone searches the next night (`searchYoung()` in `night.ts`), also in other gardens, and costs coins if
+   there are any.
+   Idea: a trained search dog helps, and also finds sick hedgehogs that hide in the garden.
 
 ## Ideas
 
@@ -56,6 +56,8 @@ Undecided. No order, no promise.
 - **Bog bed.** A new item beside the pond that stays moist in a dry spell and still sends up worms and slugs, so that it matters what
   the player builds and where. The lawn around it could stay green. Making the tiles next to every pond moist instead was considered: the lawn there would
   give under 2 % more food in dry nights, and a pond with a liner hardly wets the ground.
+
+- **Ringworm.** Spreads through quarrels, mating and old nests, so it could build on `quarrel.ts` once there is illness.
 
 ### Modes and fun
 

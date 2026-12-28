@@ -2,7 +2,7 @@
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
 // These run in Node, so import.meta.env stays in main.ts.
 import { NIGHTS_PER_MONTH, SEASON_NIGHTS, WEATHERS, averageTemperature, newGame, preyActivity } from '../sim/game';
-import { ITEMS, canFix, canPlace, clearPellets, findTiles, fix, holes, placeItem, removeItem } from '../model/garden';
+import { ITEMS, canFix, canPlace, clearPellets, findTiles, fix, holes, placeItem, removeItem, tileAt } from '../model/garden';
 import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from '../sim/guests';
 import { newHedgehog } from '../model/hedgehog';
 import { Night, STEP } from '../sim/night';
@@ -19,6 +19,8 @@ export interface Demo {
   dangers: boolean;
   /** A mother with hoglets instead of visitors; she falls into the pond. See openDemo(). */
   family: boolean;
+  /** Hedgehogs with worms, with germs, and one lying ill in the garden, and dirty feeders. See addPatients(). */
+  ill: boolean;
   /** Passing animals of every kind and coat. See demoGuests(). */
   guests: boolean;
   /** April (4) to November (11), or 12 for the garden in winter. Null for the usual one: April, or August for the family. */
@@ -33,7 +35,7 @@ export const demoSleepers: readonly Sleeper[] = [
   { name: 'Bramble', nest: '8,14' }, { name: 'Hazel', nest: '24,6' }, { name: 'Moss', nest: '6,5' },
 ];
 
-/** Reads `?demo&night=0.4&seed=7&steep&dangers&family&guests&month=10&weather=rain&winter=0.5` from the URL's query; null without `demo`. */
+/** Reads `?demo&night=0.4&seed=7&steep&dangers&family&ill&guests&month=10&weather=rain&winter=0.5` from the URL's query; null without `demo`. */
 export function readDemo(search: string): Demo | null {
   const params = new URLSearchParams(search);
   if (!params.has('demo')) return null;
@@ -49,7 +51,7 @@ export function readDemo(search: string): Demo | null {
   if (!WEATHERS.includes(weather)) throw new Error(`demo: weather must be one of ${WEATHERS.join(', ')}`);
   return {
     seed, night, steep: params.has('steep'), dangers: params.has('dangers'), family: params.has('family'),
-    guests: params.has('guests'), month, weather, winter,
+    ill: params.has('ill'), guests: params.has('guests'), month, weather, winter,
   };
 }
 
@@ -95,13 +97,14 @@ function readNumber(params: URLSearchParams, name: string): number | null {
 
 /** A new game with the stocked garden; the same settings give the same garden. */
 export function demoGame(
-  { seed, steep, dangers, family, month = null, weather = 'mild' }:
-  Pick<Demo, 'seed' | 'steep' | 'dangers' | 'family'> & Partial<Pick<Demo, 'month' | 'weather'>>,
+  { seed, steep, dangers, family, ill = false, month = null, weather = 'mild' }:
+  Pick<Demo, 'seed' | 'steep' | 'dangers' | 'family'> & Partial<Pick<Demo, 'ill' | 'month' | 'weather'>>,
 ): GameState {
   return withSeed(seed, () => {
     const game = newGame();
     stockGarden(game, { ramp: !steep && !family, dangers });
     if (family) addFamily(game);
+    if (ill) addPatients(game);
     if (month !== null) {
       // The winter follows the last night, so that playing on leads to the season report and to April.
       game.night = month === 12 ? SEASON_NIGHTS - 1 : (month - 4) * NIGHTS_PER_MONTH;
@@ -132,6 +135,16 @@ export function demoGuests(night: number | null): Guest[] {
     makeGuest('blackbird', { coat: 0, x: 24.5, y: 15.5, facing: 2.9, ...sitting }),
     makeGuest('blackbird', { coat: 1, x: 9.5, y: 2.5, facing: 0.4, up: 1, path: [[40, 15]], ...walking, state: 'leave', direct: true }),
   ].filter((a) => GUESTS[a.kind].most[timeOfDay(night)] > 0);
+}
+
+/** One resident per nest: too ill to leave, with a cough, and with an upset stomach. */
+function addPatients(game: GameState): void {
+  const last = { ate: 5, bowls: 1, drank: true, delta: -30 };
+  for (const [name, nest, worms, germs] of [['Bramble', '8,14', 0.9, 0.1], ['Hazel', '24,6', 0.65, 0.1], ['Moss', '6,5', 0.2, 0.65]] as const) {
+    game.hedgehogs.push(Object.assign(newHedgehog(game, { weight: 750, nest, worms, germs }), { name, visits: 3, last }));
+  }
+  tileAt(game.garden, 17, 14)!.dirt = 0.8;
+  tileAt(game.garden, 12, 3)!.dirt = 0.35;
 }
 
 /** August, a mother with four hoglets in a house, and no way in for anyone else. */

@@ -8,6 +8,7 @@ const SPEED = 1;        // tiles per second, a little slower than a hedgehog
 const TURN_SPEED = 3;   // radians per second
 const RADIUS = 0.42;    // half its size, in tiles
 const TRIES = 12;
+const KEEP_OFF = 1.1;   // tiles between it and what it avoids
 
 const SIDES = [[0, 1], [1, 0], [-1, 0], [0, -1]];
 const FULL_TURN = Math.PI * 2;
@@ -22,6 +23,8 @@ export class Mower {
   facing: number;
   x: number;
   y: number;
+  /** Spots it keeps away from: by day, where a sick hedgehog lies. */
+  avoid: readonly { x: number; y: number }[] = [];
   /** How far it still has to go to leave its station, in tiles. */
   private leaving = 1;
 
@@ -75,6 +78,8 @@ export class Mower {
 
   /** Whether there is lawn in front of it, across its whole width. */
   private isFree(heading: number): boolean {
+    const nx = this.x + Math.cos(heading) * 0.1, ny = this.y + Math.sin(heading) * 0.1;
+    if (this.avoid.some((p) => Math.hypot(p.x - nx, p.y - ny) < Math.min(KEEP_OFF, Math.hypot(p.x - this.x, p.y - this.y)))) return false;
     return [-0.7, 0, 0.7].every((a) =>
       isLawn(this.g, this.x + Math.cos(heading + a) * RADIUS, this.y + Math.sin(heading + a) * RADIUS));
   }
@@ -86,13 +91,14 @@ export class DayMowers {
 
   get list(): Mower[] { return [...this.byStation.values()]; }
 
-  /** The garden may change around them: one that was built over starts again from its station. */
-  update(g: Garden, dt: number): void {
+  /** The garden may change around them: one that was built over starts again from its station. `avoid` as in Mower. */
+  update(g: Garden, dt: number, avoid: Mower['avoid'] = []): void {
     for (const { x, y } of findTiles(g, (t) => t.type === 'mower')) {
       const k = key(x, y);
       let mower = this.byStation.get(k) ?? null;
       if (!mower || mower.isBuiltOver) mower = Mower.from(g, { x, y });
       if (!mower) { this.byStation.delete(k); continue; }
+      mower.avoid = avoid;
       mower.update(dt);
       this.byStation.set(k, mower);
     }

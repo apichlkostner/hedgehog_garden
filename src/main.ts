@@ -8,7 +8,7 @@ import {
   tileAt, tilesBetween,
 } from './model/garden';
 import {
-  type HogWeight, type NightReport, endNight, evictResidents, gameDate, monthIndex, preyActivity, rewardSafeHouse,
+  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, monthIndex, preyActivity, rewardSafeHouse,
 } from './sim/game';
 import { drawPlaque } from './art/house-art';
 import { gardensOpen, setupGardens } from './ui/gardens-window';
@@ -19,10 +19,12 @@ import { type Lang, LANGS, getLang, langName, onLangChange, setLang, tr, transla
 import { icon, installIcons } from './art/icons';
 import { messageHtml } from './ui/message-html';
 import { type Msg, msg } from './model/messages';
+import { type SickHog, callCentre, cleanFeeder, sickByDay } from './sim/illness';
+import { isDirty } from './model/health';
 import { DayMowers, type Mower } from './sim/mower';
 import { type Actor, Night, STEP, isOut, isVisible } from './sim/night';
 import { frameDue } from './ui/pace';
-import { type Hover, Renderer, describeGuest, describeMower, describeTile, describeWinterHog, describeWinterTile } from './art/render';
+import { type Hover, Renderer, describeGuest, describeMower, describeSick, describeTile, describeWinterHog, describeWinterTile } from './art/render';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './sim/saves';
 import { Sound } from './sound/sound';
 import { type Tool, toolIcon } from './art/tool-icons';
@@ -69,17 +71,23 @@ let selected: ReadonlySet<number> = new Set();
 interface Gesture {
   /** The mouse, pen or finger it belongs to. */
   id: number;
-  /** Whether a tool was active when it began. The tool may change on the way, when the coins run out. */
+  /** Whether a tool was active when it began. The tool may change on the way, when the coins run out. False once it helped a hedgehog. */
   building: boolean;
-  /** The last tile it reached. */
+  /** The last tile it reached, or without a tool the one where it began. */
   tile: TilePos;
+  /** Where it began, in pixels. */
+  from: Pick<Pointer, 'vx' | 'vy'>;
   /** A finger's first tile waits until the finger moves on or lifts: it could be the start of a zoom. */
   waiting: boolean;
   /** Whether the tool did its work on the last tile. */
   built: boolean;
   /** The hedgehog that was pressed, at night. It may have walked on by the time of the release. */
   hog: Actor | null;
+  /** The sick one that was pressed, by day. */
+  sick: SickHog | null;
 }
+/** How far a finger may slip in a tap, in pixels. On a phone that can be more than a tile. */
+const TAP_SLIP = 10;
 let gesture: Gesture | null = null;
 /** The fingers on the garden, also those that belong to no gesture. */
 const fingers = new Set<number>();
@@ -258,6 +266,22 @@ function applyTool(x: number, y: number): boolean {
   return true;
 }
 
+/** What a click by day does besides the tools: it calls the rescue centre for a sick hedgehog, or cleans a feeder. */
+function careFor({ sick, tile: { x, y } }: Gesture): boolean {
+  if (!isDay()) return false;
+  if (sick) {
+    log(callCentre(game, sick.rec, RESCUE_NIGHTS));
+    renderer.sparkle(sick.x, sick.y, 1.6);
+  } else if (tool === 'inspect' && cleanFeeder(game.garden, x, y)) {
+    log(msg('feederCleaned', {}));
+    renderer.sparkle(x, y, 1.2);
+    renderer.dirty = true;
+  } else return false;
+  persist();
+  refreshAll();
+  return true;
+}
+
 // ---------------------------------------------------------------- panels
 
 function refreshHeader(): void {
@@ -331,7 +355,7 @@ function refreshSelected(): void {
   const { actors } = night;
   const marked = groups.flat().filter((r) => selected.has(r.id))
     .map((r) => ({ r, a: actors.find((o) => o.rec.id === r.id) }));
-  const lines = marked.map(({ r, a }) => `<b>${r.name}</b>: ${statusTonight(r, a)}`);
+  const lines = marked.map(({ r, a }) => `<b>${r.name}</b>: ${statusTonight(r, a, actors)}`);
   const [{ a }] = marked;
   if (marked.length === 1 && a) {
     lines.push(
@@ -375,6 +399,7 @@ function finishNight(): void {
   for (const l of report.lines) log(l);
   log(msg('morning', { coins: report.coins }));
   if (report.forecast) log(report.forecast);
+  renderer.dirty = true; // the feeders are dirtier now
   persist();
   // Already behind the report, so that April doesn't show for a moment.
   if (report.seasonEnd) startWinter(report.seasonEnd.asleep);
@@ -513,10 +538,12 @@ function updateHover(): void {
     ok = res.ok && game.coins >= costOf(tool);
     reason = res.reason ? tr().place[res.reason] : ok ? '' : tr().notEnoughCoins;
   }
+  const sick = sickAt(pointer.x, pointer.y);
+  if (sick || (isDay() && tool === 'inspect' && tile.type === 'food' && isDirty(tile))) { ok = true; reason = ''; } // a click helps here
   // While a finger builds, the tooltip would hide much of a small garden. It only says what is wrong.
   const fingerBuilds = pointer.touch && gesture?.building;
   if (fingerBuilds && gesture?.built) { ok = true; reason = ''; }
-  hover = { x: tx, y: ty, ok };
+  hover = { x: sick?.x ?? tx, y: sick?.y ?? ty, ok };
   if (fingerBuilds && !reason) { tooltip.hidden = true; return; }
 
   let html = winter ? describeWinterTile(game, tx, ty, winter) : describeTile(game, tx, ty, night);
@@ -525,7 +552,8 @@ function updateHover(): void {
   const guest = guests.at(pointer.x, pointer.y);
   const mower = mowersOut().find((m) => Math.hypot(m.x - pointer!.x, m.y - pointer!.y) < 0.6);
   if (awake) html = describeWinterHog(awake);
-  else if (hog) html = `<b>${hog.rec.name}</b> (${hog.rec.weight} g)<br>${statusTonight(hog.rec, hog)}`;
+  else if (hog) html = `<b>${hog.rec.name}</b> (${hog.rec.weight} g)<br>${statusTonight(hog.rec, hog, night!.actors)}`;
+  else if (sick) html = describeSick(sick);
   else if (guest) html = describeGuest(guest);
   else if (mower) html = describeMower(game, mower);
   const problem = `<span style="color:var(--bad)">${reason}</span>`;
@@ -564,6 +592,10 @@ function actorAt(x: number, y: number): Actor | null {
   return best;
 }
 
+/** The sick hedgehog that lies there by day. */
+const sickAt = (x: number, y: number): SickHog | null =>
+  (isDay() && sickByDay(game).find((s) => Math.hypot(s.x + 0.5 - x, s.y + 0.5 - y) < 0.8)) || null;
+
 /** The hedgehog there, or the one whose drone is there: it is drawn a tile above. */
 const winterHogAt = ({ hogs }: Winter, x: number, y: number): WinterHog | undefined =>
   hogs.find((h) => Math.hypot(h.x - x, h.y - y) < 0.9 || (h.state === 'airlift' && Math.hypot(h.x - x, h.y - 1 - y) < 0.9));
@@ -585,11 +617,12 @@ function clearPointer(): void {
 
 const pointerTile = (p: { x: number; y: number }): TilePos => ({ x: Math.floor(p.x), y: Math.floor(p.y) });
 
-/** Uses the tool on the first tile, if that is still to be done. */
+/** Helps a hedgehog or uses the tool on the first tile, if that is still to be done. */
 function buildFirst(g: Gesture): void {
   if (!g.waiting) return;
   g.waiting = false;
-  g.built = applyTool(g.tile.x, g.tile.y);
+  if (careFor(g)) g.building = false; // and it builds nothing on the way
+  else g.built = applyTool(g.tile.x, g.tile.y);
 }
 
 // One path for mouse, pen and finger. A gesture is known by its pointerId, not by isPrimary: that is the
@@ -603,8 +636,8 @@ canvas.addEventListener('pointerdown', (e) => {
   }
   setPointer(e); // a finger sends no move before it touches
   gesture = {
-    id: e.pointerId, building: isDay() && tool !== 'inspect', tile: pointerTile(pointer!), waiting: true, built: false,
-    hog: actorAt(pointer!.x, pointer!.y),
+    id: e.pointerId, building: isDay() && tool !== 'inspect', tile: pointerTile(pointer!), from: pointer!, waiting: true, built: false,
+    hog: actorAt(pointer!.x, pointer!.y), sick: sickAt(pointer!.x, pointer!.y),
   };
   if (!pointer!.touch) buildFirst(gesture);
   updateHover();
@@ -615,11 +648,14 @@ canvas.addEventListener('pointermove', (e) => {
   setPointer(e);
   // While another mouse button is held, releasing the left one sends no pointerup.
   if (gesture && !(e.buttons & 1)) gesture = null;
-  if (gesture) {
+  if (gesture && !gesture.building) {
+    const { vx, vy } = gesture.from;
+    if (Math.hypot(pointer!.vx - vx, pointer!.vy - vy) > TAP_SLIP) gesture.waiting = false; // no longer a tap
+  } else if (gesture) {
     const to = pointerTile(pointer!);
     const path = tilesBetween(gesture.tile, to);
     if (path.length) buildFirst(gesture);
-    for (const t of path) gesture.built = applyTool(t.x, t.y);
+    if (gesture.building) for (const t of path) gesture.built = applyTool(t.x, t.y);
     gesture.tile = to;
   }
   updateHover();
@@ -798,7 +834,7 @@ function frame(now: number): void {
       updateHover();
     }
   } else if (!night && !windowOpen()) {
-    dayMowers.update(game.garden, dt);
+    dayMowers.update(game.garden, dt, sickByDay(game).map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 })));
     guests.update(game.garden, dt, null, dayMowers.list);
     uiTimer -= dt;
     if (uiTimer <= 0) {
@@ -808,7 +844,7 @@ function frame(now: number): void {
   }
   // Behind a window the game stands still, and so does its picture.
   if (renderer.dirty || !windowOpen()) {
-    renderer.draw(game, night, winter, guests.list, mowersOut(), hover, selected, frozen ? FROZEN_TIME : now / 1000);
+    renderer.draw(game, night, winter, guests.list, mowersOut(), isDay() ? sickByDay(game) : [], hover, selected, frozen ? FROZEN_TIME : now / 1000);
   }
   sound.update({
     game, night, guests: guests.list, rockets: winter?.rockets ?? [], speed, paused: frozen || windowOpen(),

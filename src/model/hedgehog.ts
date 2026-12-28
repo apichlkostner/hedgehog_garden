@@ -63,9 +63,13 @@ function pickName(game: GameState): string {
   return `${namePool[Math.floor(Math.random() * namePool.length)]} ${game.nextId}`;
 }
 
+/** The loads of a hedgehog nobody has met before, at most. Worms are common in the wild. */
+const NEWCOMER_WORMS = 0.45;
+const NEWCOMER_GERMS = 0.15;
+
 export function newHedgehog(
   game: GameState,
-  opts: { weight?: number; nest?: string | null; hoglet?: boolean; bornThisYear?: boolean; mother?: number | null } = {},
+  opts: { weight?: number; nest?: string | null; hoglet?: boolean; bornThisYear?: boolean; mother?: number | null; worms?: number; germs?: number } = {},
 ): HedgehogRecord {
   return {
     id: game.nextId++,
@@ -79,6 +83,8 @@ export function newHedgehog(
     mother: opts.mother ?? null,
     hadLitter: false,
     awayNights: 0,
+    worms: opts.worms ?? Math.random() * NEWCOMER_WORMS,
+    germs: opts.germs ?? Math.random() * NEWCOMER_GERMS,
     firstSeen: game.night,
     last: null,
   };

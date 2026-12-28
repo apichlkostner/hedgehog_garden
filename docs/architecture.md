@@ -57,6 +57,7 @@ comes from and easily lead to circular imports.
 | `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items, the dangers and their fixes, and spatial queries (`findTiles`, `waterSpots`, `isSafe`, `pitEdges`, `poisonedTiles`, `nestSites`, `attractiveness`, `insectCapacity`) |
 | `pathfinding.ts` | `findPath()`: A* on the tile grid; `turnToward()` |
 | `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs, the order and the families of the list (`hogGroups()`) |
+| `health.ts` | How ill a hedgehog is (`health()`, `illnessOf()`) and which feeders are dirty, read from the saved loads |
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 
 ### `src/sim/`
@@ -64,6 +65,7 @@ comes from and easily lead to circular imports.
 | Module | Responsibility |
 | --- | --- |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
+| `illness.ts` | How worms and germs spread, what they cost, dirty feeders, the sick hedgehogs that lie in the garden by day (`sickByDay()`), and the rescue centre |
 | `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `main.ts` as a mere sight |
 | `quarrel.ts` | `Quarrel`: how two hedgehogs shove each other around, and who wins. `Night` decides what follows |
 | `guests.ts` | `Guests`: animals that come over the fence or fly in, look around and leave. Not saved, no effect on hedgehogs, food or insects |
@@ -132,7 +134,7 @@ comes from and easily lead to circular imports.
 
 | Module | Responsibility |
 | --- | --- |
-| `scripts/season.ts` | `runSeason()`: plays a seeded season in Node, for the tests and the two scripts below |
+| `scripts/season.ts` | `runSeason()`: plays a seeded season in Node, for the tests and the two scripts below. By day a player cleans the feeders and helps the sick (`tend()`), or never looks (`neglect()`) |
 | `scripts/sim.ts`, `scripts/export.ts` | The balance report (`npm run sim`) and the CSV files (`npm run sim:csv`) |
 | `scripts/family.ts` | Averages the figures of `family.ts` over a season |
 | `scripts/crowd.ts` | How many hedgehogs are out at once, and how often they meet |
@@ -163,6 +165,7 @@ classDiagram
         hoglet, bornThisYear
         mother, hadLitter
         awayNights
+        worms, germs
         last: result of last night
     }
     class Night {
@@ -171,12 +174,13 @@ classDiagram
         insects: Insect[]
         drones: SearchDrone[]
         eaten: per habitat tile
+        meals: per feeder
     }
     class Actor {
         rec: HedgehogRecord
         x, y, path, state
         hunger, thirst
-        ate, bowls, drank
+        ate, wormy, bowls, drank
         rescued
         insect: Insect
     }
@@ -229,6 +233,9 @@ The player picks a tool and clicks tiles. `applyTool()` in `main.ts` calls `canP
 `renderer.dirty = true` and saves. `allDangers()` counts what is dealt with for the day panel: the dangers of the house, and ponds as one more. It is computed, not saved. Removing a nest also calls `evictResidents()`, so its
 residents become visitors again. `applyTool()` returns early while a night is running.
 
+Before the tools, `careFor()` handles what a click does by itself: a sick hedgehog goes to the rescue centre, whatever tool is active, and with
+*Look* a dirty feeder is cleaned.
+
 ### Night
 
 ```mermaid
@@ -246,7 +253,7 @@ sequenceDiagram
         UI->>R: draw(game, night, ...)
     end
     UI->>G: endNight(game, night)
-    Note over G: weight, visits, coins, new residents,<br/>hoglets, litters, insects, season end
+    Note over G: weight, visits, coins, new residents, illness,<br/>hoglets, litters, insects, season end
     G-->>UI: NightReport
     UI->>UI: saveGarden(id, game), show report
 ```

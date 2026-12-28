@@ -4,6 +4,7 @@
 import { CONTACT } from '../ui/contact';
 import { icon } from '../art/icons';
 import type { PlaceReason } from '../model/garden';
+import type { Illness } from '../model/health';
 import type { GuestKind, GuestState } from '../sim/guests';
 import type { GameDate, LogMessages } from '../model/messages';
 import type { ActorState } from '../sim/night';
@@ -22,10 +23,10 @@ const TILES: Record<TileType, { name: string; desc: string }> = {
   shrub:   { name: 'Native shrub', desc: 'Dense cover where hedgehogs feel safe.' },
   logs:    { name: 'Log pile', desc: 'Rotting wood full of beetles and woodlice.' },
   leaves:  { name: 'Leaf pile', desc: 'Insects, plus a simple nest site for one hedgehog.' },
-  compost: { name: 'Compost heap', desc: 'Worms and slugs: a hedgehog buffet.' },
+  compost: { name: 'Compost heap', desc: 'Worms, slugs, beetles and woodlice: a hedgehog buffet.' },
   pond:    { name: 'Pond', desc: 'Hedgehogs drink at the edge. Only safe with a ramp as a way out.' },
   water:   { name: 'Water dish', desc: 'A shallow dish of fresh water. Never give milk!' },
-  food:    { name: 'Feeding station', desc: 'Refilled every evening with 4 portions of hedgehog food.' },
+  food:    { name: 'Feeding station', desc: 'Refilled every evening with 4 portions of hedgehog food. The more hedgehogs eat here, the sooner it needs cleaning.' },
   house:   { name: 'Hedgehog house', desc: 'The best nest site. Mothers raise hoglets here.' },
   hole:    { name: 'Fence hole', desc: 'A 13 cm gap so hedgehogs can get in. Must go on the fence.' },
 };
@@ -56,6 +57,12 @@ const list = (names: string[]): string =>
 /** An amount with the drawn coin: only for texts that are shown as HTML. */
 const coins = (n: number): string => `${icon('coin', 'coins')}\u00a0${n}`;
 
+/** The first signs of an illness, and what helps. */
+const SIGNS: Record<Illness, (name: string) => string> = {
+  worms: (name) => `${name} is coughing: too many worms. They come with slugs and earthworms, and make a hedgehog thinner over time. Where there are plenty of insects to eat, a hedgehog often gets over it by itself.`,
+  germs: (name) => `${name} has an upset stomach and leaves green droppings. Germs like these spread where many hedgehogs eat at a dirty feeding station.`,
+};
+
 const FORECAST = {
   rain: 'Rain tonight. It brings worms and slugs to the surface.',
   dry: 'A dry night ahead. Worms stay deep in the ground, and hedgehogs get very thirsty: is there water in the garden?',
@@ -83,6 +90,13 @@ const log: LogTexts = {
   foundYoung: (p) => `Found! The drone is taking ${list(p.names)} to their mother.`,
   droneRescue: (p) => `The drone took ${list(p.names)} to the rescue centre for a month. ${p.nextCost ? `That was free, because it was the first accident of this kind here. From the next one on, each flight costs ${coins(p.nextCost)}.` : `That cost ${coins(p.coins)}.`} ${ADVICE[p.danger ?? 'pond']}`,
   youngRescue: (p) => `The drone flew again to bring ${list(p.names)} to their mother ${p.mother}. ${p.free ? 'This flight was free.' : `That cost ${coins(p.coins)}.`}`,
+  signs: (p) => SIGNS[p.illness](p.name),
+  fellIll: (p) => `${p.name} is lying in the garden in broad daylight, too ill to hide. Click or tap ${p.name} to call the rescue centre!`,
+  centreCalled: (p) => `The rescue centre has fetched ${list([p.name, ...p.young])} and is taking good care of ${p.young.length ? 'them' : 'the patient'}. Good that you looked!`,
+  sickFound: (p) => `${p.name} is still lying in the garden, very ill. The rescue drone is on its way!`,
+  sickRescue: (p) => `The drone took ${list(p.names)} to the rescue centre. After so long without help, the cure takes two months. That cost ${coins(p.coins)}. If you call by day, the centre comes for free.`,
+  feederDirty: () => 'A feeding station is very dirty, and germs spread there. Click or tap it with “Look” to clean it.',
+  feederCleaned: () => 'The feeding station is clean again.',
   backAgain: (p) => `${p.name} is well again and back from the rescue centre.`,
   allBackAgain: (p) => `${list(p.names)} are well again and back from the rescue centre.`,
   evicted: (p) => `${p.name} lost their home when you removed the ${lower(p.item)}.`,
@@ -140,7 +154,7 @@ export const en = {
     toWater: 'going for a drink', drink: 'drinking', avoid: 'keeping out of the way', quarrel: 'quarrelling', rolledUp: 'rolled up into a ball', follow: 'following its mother', toNest: 'going to bed', toHole: 'leaving',
     sleeping: 'asleep', gone: 'left the garden',
     inPond: 'in the pond, waiting for the drone', trapped: 'trapped, waiting for the drone', hurt: 'hurt, waiting for the drone',
-    airlift: 'flying to the rescue centre', curledUp: 'curled up, waiting',
+    sick: 'ill, waiting for the drone', airlift: 'flying to the rescue centre', curledUp: 'curled up, waiting',
   } satisfies Record<ActorState, string>,
 
   /** Animals that only pass through. */
@@ -184,6 +198,8 @@ export const en = {
     emptyNest: 'Empty: waiting for a tenant',
     hoglet: '(hoglet)',
     portions: (p: { left: number; total: number }) => `${p.left} of ${p.total} portions left`,
+    dirty: 'Dirty: germs spread here.',
+    clickToClean: 'Click or tap with “Look” to clean it.',
     safe: {
       pond: 'Safe: a ramp leads out',
       lightwell: 'Safe: a grille covers the shaft and the window, without a gap',
@@ -203,7 +219,7 @@ export const en = {
   },
 
   tools: {
-    inspect: { name: 'Look', desc: 'Point at or tap anything to learn about it.' },
+    inspect: { name: 'Look', desc: 'Point at or tap anything to learn about it. A click on a dirty feeding station cleans it.' },
     remove: { name: 'Remove', desc: 'Clear a tile. You get back half the cost of what you bought.' },
     fix: { name: 'Make safe', desc: 'Makes a danger to hedgehogs safe. Point at something to find out whether it is dangerous.' },
   },
@@ -277,6 +293,10 @@ export const en = {
     visits: (p: { n: number }) => `${p.n} visit${p.n === 1 ? '' : 's'}`,
     hunger: (p: { pct: number }) => `hunger ${p.pct}%`,
     family: (p: { name: string }) => `${p.name}’s family`,
+    /** The signs of an illness, as far as the player could see them. */
+    signs: { worms: 'has a cough', germs: 'has an upset stomach' } satisfies Record<Illness, string>,
+    lyingIll: 'lying ill in the garden',
+    callCentre: 'Too ill to hide. Click or tap to call the rescue centre: it comes for free.',
   },
 
   follow: {
@@ -304,7 +324,7 @@ export const en = {
     ready: (p: { young: number; adult: number; names: string; bonus: number }) =>
       `Ready to hibernate (≥ ${p.young} g if born this year, ≥ ${p.adult} g for adults): <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
     noneReady: 'No hedgehog was heavy enough to hibernate safely this year.',
-    wintering: (p: { names: string }) => `Still light, but safe at the rescue centre for the winter and back in spring: ${p.names}.`,
+    wintering: (p: { names: string }) => `Too light or ill for hibernation, but cared for at the rescue centre and back in spring: ${p.names}.`,
     rescued: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,
     asleep: (p: { names: string }) => `Asleep in your garden until spring: ${p.names}.`,
   },
