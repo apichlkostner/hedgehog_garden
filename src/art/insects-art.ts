@@ -84,8 +84,11 @@ function antennae(ctx: Ctx, x: number, len: number, color: string): void {
   for (const side of [-1, 1]) hair(ctx, x, side * 0.2, side * 0.5, len, 0.25, color);
 }
 
-/** The beetle for icons.ts, at the origin with its head to the right. Its legs are lighter, for the dark panels. */
-export function drawBeetle(ctx: Ctx): void {
+/** The beetle as an icon: it fills a square of 24 by 24, head up. Its legs are lighter, for the dark panels and the night. */
+export function drawBeetleUp(ctx: Ctx): void {
+  ctx.translate(12, 12.6);
+  ctx.rotate(-Math.PI / 2);
+  ctx.scale(3.7, 3.7);
   paintBeetle(ctx, 0, '#8fae80');
 }
 

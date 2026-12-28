@@ -92,3 +92,4 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
   leave green droppings, and a few get so ill that they lie in the garden by day. A click calls the rescue centre for free; if nobody does, the drone comes the
   next night for coins, and the cure takes longer. Feeders get dirty and are cleaned with a click. Compost also has beetles and woodlice. `npm run sim` counts
   the ill and has a stocked garden that nobody looks after. `?demo&ill` shows it.
+- 2026-12-28: The beetle, bowl, drop and house above the hedgehogs look like the things in the garden and the icons in the log.
