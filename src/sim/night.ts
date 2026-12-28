@@ -5,7 +5,7 @@ import {
   isSafe, pitEdges, tileAt, walkCost, walkable, waterSpots,
 } from '../model/garden';
 import { newcomersAreYoung } from './game';
-import { WORMY_PREY } from './illness';
+import { type SickHog, WORMY_PREY, sickByDay } from './illness';
 import { health, illnessOf } from '../model/health';
 import { HOGLET_WEIGHT, INDEPENDENT_WEIGHT, newHedgehog } from '../model/hedgehog';
 import { Mower } from './mower';
@@ -36,6 +36,7 @@ const MOWER_CLEAR = 1.5;         // tiles after which the next touch is a new me
 /** Tiles per second. At an accident the drone is only drawn: its flight time decides how long a rescue takes. */
 export const DRONE_SPEED = 3;
 const DRONE_DELAY = 2;           // seconds after the accident before the drone reaches the garden
+const SICK_WAITS = 5;            // seconds after dusk before the drone comes for one that was overlooked by day
 export const SEARCH_TIME = 2.5;  // seconds the drone hovers over each house
 const ADULT_SPEED = 1.5;         // tiles per second on the lawn
 const HOGLET_SPEED = 1.1;
@@ -125,7 +126,7 @@ export type ActorState =
   | 'waiting' | 'idle' | 'wander' | 'sniff'
   | 'toInsect' | 'eat' | 'toFood' | 'feed' | 'toWater' | 'drink'
   | 'avoid' | 'quarrel' | 'rolledUp' | 'follow' | 'toNest' | 'toHole' | 'sleeping' | 'gone'
-  | 'inPond' | 'trapped' | 'hurt' | 'airlift' | 'curledUp';
+  | 'inPond' | 'trapped' | 'hurt' | 'sick' | 'airlift' | 'curledUp';
 
 /** What a hedgehog does while it waits for the drone. */
 const ACCIDENT_STATE: Record<DangerType, ActorState> = {
@@ -180,8 +181,8 @@ export interface Actor {
   shunned: { feeder: TileRef; until: number } | null;
   claimNest: string | null;
   newResident: boolean;
-  /** The danger that got it tonight, or 'nest' if it was fetched because its mother had an accident. */
-  rescued: DangerType | 'nest' | null;
+  /** The danger that got it tonight, 'sick' if it was lying ill in the garden, or 'nest' if it was fetched because of its mother. */
+  rescued: DangerType | 'sick' | 'nest' | null;
   /** The mother a hoglet follows while she is out. Null if she isn't here tonight, or if it is old enough. */
   mother: Actor | null;
   /** The hoglets whose `mother` this is. */
@@ -226,7 +227,7 @@ export const isOut = (a: Actor): boolean =>
 /** To be seen in the garden: out, or waiting for the drone and carried off by it. */
 export const isVisible = (a: Actor): boolean => a.state !== 'waiting' && a.state !== 'sleeping' && a.state !== 'gone';
 
-/** Had an accident tonight. False for hoglets that were only fetched. */
+/** The drone comes for it: it had an accident tonight, or lies ill in the garden. False for hoglets that were only fetched. */
 export const hadAccident = (a: Actor): boolean => a.rescued !== null && a.rescued !== 'nest';
 
 /** Small hoglets never have an accident. A game rule: in nature they are the most at risk. */
@@ -339,7 +340,12 @@ export class Night {
     const nests = new Set(nestSites(this.g).map((n) => key(n.x, n.y)));
     for (const r of game.hedgehogs) if (r.nest && !nests.has(r.nest)) r.nest = null;
 
-    for (const r of game.hedgehogs.filter((r) => r.nest && !r.awayNights)) {
+    // Overlooked by day: they still lie there, and the drone comes for them.
+    const sick = sickByDay(game);
+    for (const s of sick) this.actors.push(this.makeSick(s));
+    const lying = new Set(sick.map((s) => s.rec));
+
+    for (const r of game.hedgehogs.filter((r) => r.nest && !r.awayNights && !lying.has(r))) {
       const [x, y] = parseKey(r.nest!);
       this.actors.push(this.makeActor(r, x, y, between(MOTHER_WAKES) * this.duration, 'resident'));
     }
@@ -348,7 +354,7 @@ export class Night {
     let n = Math.round((1 + attractiveness(this.g) / 12) * (0.7 + Math.random() * 0.6));
     n = Math.min(n, 2 + this.holes.length * 2, 7);
 
-    for (const r of shuffle(game.hedgehogs.filter((r) => !r.nest && !r.awayNights))) {
+    for (const r of shuffle(game.hedgehogs.filter((r) => !r.nest && !r.awayNights && !lying.has(r)))) {
       if (n <= 0) break;
       if (Math.random() < 0.75) { this.addVisitor(r, false); n--; }
     }
@@ -362,7 +368,7 @@ export class Night {
 
   /** Spread them evenly over their part of the night, in random order, so that few are out at once. Families keep their time. */
   private takeTurns(who: 'visitor' | 'resident', [from, to]: number[]): void {
-    const group = shuffle(this.actors.filter((a) => (a.kind === 'resident') === (who === 'resident') && !this.hasFamily(a.rec)));
+    const group = shuffle(this.actors.filter((a) => !a.rescued && (a.kind === 'resident') === (who === 'resident') && !this.hasFamily(a.rec)));
     group.forEach((a, i) => {
       const at = (from + ((i + Math.random()) / group.length) * (to - from)) * this.duration;
       a.leaveAt += at - a.spawnAt;
@@ -410,10 +416,16 @@ export class Night {
     };
   }
 
+  private makeSick({ rec, x, y, facing }: SickHog): Actor {
+    const a = this.makeActor(rec, x, y, 0, rec.nest ? 'resident' : 'visitor');
+    return Object.assign(a, { facing, state: 'sick', rescued: 'sick', timer: SICK_WAITS + (y + 1) / DRONE_SPEED });
+  }
+
   // ------------------------------------------------------------------ update
 
   update(dt: number): void {
     if (this.done) return;
+    if (!this.t) for (const a of this.actors) if (a.state === 'sick') this.onEvent(msg('sickFound', { name: a.rec.name }));
     this.t += dt;
     this.spawnInsects(dt);
     for (const a of this.actors) this.updateActor(a, dt);
@@ -550,7 +562,7 @@ export class Night {
     a.moving = false;
     if (a.state !== 'airlift') {
       if (a.path.length) this.follow(a, dt);
-      a.moving = a.state !== 'hurt'; // paddling, or running about in the pit
+      a.moving = a.state !== 'hurt' && a.state !== 'sick'; // paddling, or running about in the pit
       a.timer -= dt;
       if (a.timer <= 0) a.state = 'airlift';
       return;

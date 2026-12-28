@@ -19,6 +19,7 @@ import { SPARKLE_TIME, drawSparkle } from './safe-art';
 import { drawInsect, paintButterfly } from './insects-art';
 import { drawDirt, drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import { health, illnessOf, isDirty } from '../model/health';
+import type { SickHog } from '../sim/illness';
 import type { Mower } from '../sim/mower';
 import { drawMower, drawMowerLamp, drawStation } from './mower-art';
 import { icon } from './icons';
@@ -247,7 +248,7 @@ export class Renderer {
   }
 
   draw(
-    game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], hover: Hover | null,
+    game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], sick: readonly SickHog[], hover: Hover | null,
     selected: ReadonlySet<number>, time: number,
   ): void {
     const g = game.garden;
@@ -292,10 +293,15 @@ export class Renderer {
       for (const d of night.drones) drawSearch(ctx, d, time, selected, this.pxScale);
       if (!raining) drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase), this.pxScale);
     } else {
-      const occupied = new Set(game.hedgehogs.filter((r) => r.nest && !r.awayNights).map((r) => r.nest!));
+      const lyingOut = new Set(sick.map((s) => s.rec));
+      const occupied = new Set(game.hedgehogs.filter((r) => r.nest && !r.awayNights && !lyingOut.has(r)).map((r) => r.nest!));
       for (const k of occupied) {
         const [x, y] = parseKey(k);
         drawZzz(ctx, x + 0.5, y + 0.5, time + x);
+      }
+      for (const { rec, x, y, facing } of sick) {
+        const lying: Walker = { rec, x: x + 0.5, y: y + 0.5, facing, moving: false, path: [], timer: 0, state: 'sick', rescued: null };
+        drawHedgehog(ctx, lying, time, false, this.pxScale);
       }
       for (const a of lowestFirst) drawGuest(ctx, a, time, 0, this.pxScale);
       if (raining) drawRain(ctx, time, DAY_RAIN);
@@ -697,7 +703,7 @@ function drawCough(ctx: Ctx, f: number): void {
 const STATE_SIGN: Partial<Record<Walker['state'], Sign>> = {
   eat: 'beetle', feed: 'bowl', drink: 'drop', toNest: 'house',
   quarrel: 'exclamation', scared: 'exclamation',
-  inPond: 'warning', trapped: 'warning', hurt: 'warning', weak: 'warning',
+  inPond: 'warning', trapped: 'warning', hurt: 'warning', sick: 'warning', weak: 'warning',
 };
 
 /** How deep a hedgehog is in the water or in a pit: 0 on the edge, 1 once it is in the middle of that tile. */
@@ -896,6 +902,11 @@ function drawNotes(ctx: Ctx, x: number, y: number, elapsed: number, phrase: numb
 export function describeGuest(a: Guest): string {
   const m = tr().guests[a.kind];
   return `<b>${m.name}</b><br>${a.state === 'sing' ? tr().singing : m.states[a.state]}`;
+}
+
+/** The tooltip of a hedgehog that lies ill in the garden by day. */
+export function describeSick({ rec }: SickHog): string {
+  return `<b>${rec.name}</b> (${rec.weight} g)<br>${icon('warning')} ${tr().hogs.callCentre}`;
 }
 
 /** The tooltip of a mower on its way. */

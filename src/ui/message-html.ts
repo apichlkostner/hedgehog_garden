@@ -14,7 +14,7 @@ const LOG_ICONS: Record<Exclude<MsgKey, 'forecast'>, IconName | null> = {
   movedIn: 'house', evicted: 'house',
   fellIn: 'warning', mowerHurt: 'warning',
   searchYoung: 'drone', droneRescue: 'drone', youngRescue: 'drone',
-  signs: 'exclamation',
+  signs: 'exclamation', fellIll: 'warning', centreCalled: 'heart', sickFound: 'drone', sickRescue: 'drone',
   feederDirty: 'warning', feederCleaned: 'drop',
   backAgain: 'heart', allBackAgain: 'heart',
   welcome: 'sprout', freshGarden: 'sprout', tip: 'bulb',

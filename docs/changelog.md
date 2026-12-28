@@ -88,3 +88,7 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
   tooltips and lists where they help. Each message in the log and the report starts with one; related messages share a picture.
 - 2026-12-28: The source files are in folders that follow the layers (`model`, `sim`, `art`, `sound`, `ui`, `lang`, `dev`), and the
   type check makes sure that the simulation doesn't use the browser. The game itself is unchanged.
+- 2026-12-28: Illness and the rescue centre: hedgehogs carry worms from slugs and earthworms, and catch germs at dirty feeders. Most cope with it. Some cough or
+  leave green droppings, and a few get so ill that they lie in the garden by day. A click calls the rescue centre for free; if nobody does, the drone comes the
+  next night for coins, and the cure takes longer. Feeders get dirty and are cleaned with a click. Compost also has beetles and woodlice. `npm run sim` counts
+  the ill and has a stocked garden that nobody looks after. `?demo&ill` shows it.

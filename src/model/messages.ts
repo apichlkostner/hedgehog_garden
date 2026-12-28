@@ -42,6 +42,13 @@ export interface LogMessages {
   youngRescue: { mother: string; names: string[]; coins: number; free?: boolean };
   /** In the morning: a hedgehog shows signs for the first time. They tell the player what it has. */
   signs: { name: string; illness: Illness };
+  /** It is too ill to leave, and lies in the garden by day. */
+  fellIll: { name: string; illness: Illness };
+  /** The player called the rescue centre for it. `young` are the hoglets that went along. */
+  centreCalled: { name: string; young: string[] };
+  /** Nobody helped it by day: the drone sets off in the evening, and in the morning this is what it cost. */
+  sickFound: { name: string };
+  sickRescue: { names: string[]; coins: number };
   /** In the morning: a feeder has just become very dirty. */
   feederDirty: Record<string, never>;
   feederCleaned: Record<string, never>;

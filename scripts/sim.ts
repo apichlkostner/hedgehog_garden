@@ -29,9 +29,9 @@ const young = (r: SeasonResult, hogs: HogWeight[]) => hogs.filter((h) => r.born.
 /** November weights of this season's young; empty in a season without a litter. */
 const youngWeights = (r: SeasonResult) =>
   young(r, [...r.season.ready, ...r.season.wintering, ...r.season.rescued]).map((h) => h.weight);
-/** How many hedgehogs showed signs of an illness. */
-const ailing = (r: SeasonResult, illness: Illness) =>
-  r.messages.filter((m) => m.key === 'signs' && m.params.illness === illness).length;
+/** How many hedgehogs showed signs of an illness, or were too ill to leave the garden. */
+const ailing = (r: SeasonResult, key: 'signs' | 'fellIll', illness: Illness) =>
+  r.messages.filter((m) => m.key === key && m.params.illness === illness).length;
 const AUGUST = 4 * NIGHTS_PER_MONTH;
 
 const metrics: [string, (r: Result) => number][] = [
@@ -50,8 +50,11 @@ const metrics: [string, (r: Result) => number][] = [
   ['drone rescues', (r) => r.rescues],
   ['  hurt by the mower', (r) => r.messages.filter((m) => m.key === 'mowerHurt').length],
   ['searches for young', (r) => r.searches],
-  ['showed signs: worms', (r) => ailing(r, 'worms')],
-  ['  germs', (r) => ailing(r, 'germs')],
+  ['showed signs: worms', (r) => ailing(r, 'signs', 'worms')],
+  ['  germs', (r) => ailing(r, 'signs', 'germs')],
+  ['fell ill: worms', (r) => ailing(r, 'fellIll', 'worms')],
+  ['  germs', (r) => ailing(r, 'fellIll', 'germs')],
+  ['  fetched by drone', (r) => r.messages.filter((m) => m.key === 'sickFound').length],
   ['left thirsty', (r) => r.thirsty],
   ['coins earned', (r) => r.coinsEarned],
   ['avg weight ready (g)', (r) => avg(r.season.ready.map((h) => h.weight))],

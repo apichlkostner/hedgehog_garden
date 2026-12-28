@@ -1,10 +1,10 @@
 // Runs whole seasons without a browser. Shared by the smoke test (tests/season.test.ts),
 // the balance report (npm run sim) and the CSV export (npm run sim:csv).
-import { endNight, newGame, NIGHTS_PER_MONTH, SEASON_NIGHTS, preyActivity, type SeasonSummary } from '../src/sim/game';
+import { endNight, newGame, NIGHTS_PER_MONTH, RESCUE_NIGHTS, SEASON_NIGHTS, preyActivity, type SeasonSummary } from '../src/sim/game';
 import { withSeed } from '../src/dev/demo';
 import { findTiles, insectCapacity } from '../src/model/garden';
 import type { Msg, MsgKey } from '../src/model/messages';
-import { cleanFeeder } from '../src/sim/illness';
+import { callCentre, cleanFeeder, sickByDay } from '../src/sim/illness';
 import { Night, STEP } from '../src/sim/night';
 import type { GameState, HedgehogRecord, Weather } from '../src/model/types';
 
@@ -75,10 +75,10 @@ export interface NightLog {
   hogs: HogLog[];
 }
 
-/** What an attentive player does every day: washes the feeders that need it. */
+/** What an attentive player does every day: washes the feeders that need it, and calls the rescue centre for the sick. */
 export function tend(game: GameState): Msg[] {
   for (const { x, y } of findTiles(game.garden, (t) => t.type === 'food')) cleanFeeder(game.garden, x, y);
-  return [];
+  return sickByDay(game).map(({ rec }) => callCentre(game, rec, RESCUE_NIGHTS));
 }
 /** One who never looks. */
 export const neglect = (): Msg[] => [];

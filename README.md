@@ -87,15 +87,16 @@ that is the same on every load. Your saved gardens are not touched.
 | `weather=rain` | Rain, or a dry spell with `dry` |
 | `steep` | The pond without its ramp |
 | `dangers` | The dangers of a new garden, none of them fixed |
+| `ill` | Dirty feeders, and a hedgehog lying ill in the garden. With `night=0.42` one coughs and one leaves droppings, with `night=0.08` the drone comes |
 | `guests` | The passing animals, one of each kind and coat; at night only those that come then |
 | `family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets. With `night=0.2` the family is out foraging |
 | `winter=0.55` | The winter between two seasons, paused at 55 %: New Year's Eve. `P` plays on. `night` has no effect then |
 
 Some accidents to look at. A change of the balance may shift them:
 
-- `?demo&dangers&seed=1&night=0.4660`: the mower's victim and the drone
-- `?demo&dangers&seed=5&night=0.4021`: a hedgehog in the light well
-- `?demo&steep&seed=80&night=0.7208`: a rescue at the pond
+- `?demo&dangers&seed=2&night=0.3675`: the mower's victim and the drone
+- `?demo&dangers&seed=8&night=0.3242`: a hedgehog in the light well
+- `?demo&steep&seed=30&night=0.6883`: a rescue at the pond
 
 ## Debug view
 

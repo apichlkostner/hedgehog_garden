@@ -168,6 +168,25 @@ them, by looking around or by a first accident, which costs no coins, and makes 
   [hedgehog-facts.md](hedgehog-facts.md)). What is clear is the lost prey.
 - A garden saved before there were these dangers stays as it is.
 
+## Illness
+
+Every hedgehog carries some parasites, and that is normal. Only when there are too many does it fall ill, and by the time it shows, it is late.
+There are two causes, and the signs tell which one it is:
+
+| | Worms | Germs |
+| --- | --- | --- |
+| Come from | Slugs and earthworms, in every garden alike | Dirty feeding stations where many eat |
+| Course | Slow | Fast |
+| Signs at night | Cough | Green droppings |
+| What helps | Many insects, so that hedgehogs are well fed | Cleaning the feeding stations, moving them, or having several |
+
+- **First nothing, then signs, then help.** With signs a hedgehog is slower and gets thinner, but may still recover by itself. If it doesn't, it lies in the
+  garden in broad daylight.
+- **The player calls the rescue centre** with a click on it. That is free, and the hedgehog is back after a month, well and well fed. If nobody calls, the
+  drone fetches it the next night. That costs coins and takes two months. All of them come back.
+- **No habitat makes ill.** More of it always helps. Only feeding stations need care: cleaning is free, one click, about every third night
+  where many hedgehogs eat.
+
 ## Economy
 
 - The game starts with a small amount of coins and a mostly bare garden: lawn, a few
@@ -197,6 +216,7 @@ nests, plus a capped amount for water and food) decides how many visitors come e
   weight over the season and cares whether *Bramble* is heavy enough for the winter.
 - **Watching is the reward.** The night is a small nature documentary of the player's own
   making. The player can't intervene, only prepare.
+- **Looking pays off.** Who notices a sick hedgehog in time helps it for free.
 - **Gentle stakes.** A hedgehog that is too light is not killed but taken to a rescue
   centre, and a resident whose nest is removed simply becomes a visitor again. One that had
   an accident spends a month at the rescue centre, or the winter if that comes first, and returns to its

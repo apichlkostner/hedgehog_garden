@@ -97,6 +97,10 @@ const log: LogTexts = {
   droneRescue: (p) => `Die Drohne hat ${list(p.names)} für einen Monat in die Igelstation gebracht. ${p.nextCost ? `Das hat nichts gekostet, weil es hier der erste Unfall dieser Art war. Beim nächsten kostet jeder Flug ${coins(p.nextCost)}.` : `Das hat ${coins(p.coins)} gekostet.`} ${ADVICE[p.danger ?? 'pond']}`,
   youngRescue: (p) => `Die Drohne ist noch einmal geflogen, um ${list(p.names)} zur Mutter ${p.mother} zu bringen. ${p.free ? 'Dieser Flug hat nichts gekostet.' : `Das hat ${coins(p.coins)} gekostet.`}`,
   signs: (p) => SIGNS[p.illness](p.name),
+  fellIll: (p) => `${p.name} liegt am hellen Tag im Garten, zu krank, um sich zu verstecken. Klicke oder tippe auf ${p.name}, um die Igelstation zu rufen!`,
+  centreCalled: (p) => `Die Igelstation hat ${list([p.name, ...p.young])} abgeholt und kümmert sich gut ${p.young.length ? 'um alle' : 'darum'}. Gut, dass du hingesehen hast!`,
+  sickFound: (p) => `${p.name} liegt noch immer im Garten und ist sehr krank. Die Rettungsdrohne ist unterwegs!`,
+  sickRescue: (p) => `Die Drohne hat ${list(p.names)} in die Igelstation gebracht. Nach so langer Zeit ohne Hilfe dauert die Pflege zwei Monate. Das hat ${coins(p.coins)} gekostet. Wenn du tagsüber anrufst, kommt die Station kostenlos.`,
   feederDirty: () => 'Eine Futterstelle ist sehr schmutzig, und dort verbreiten sich Keime. Klicke oder tippe darauf, um sie zu reinigen.',
   feederCleaned: () => 'Die Futterstelle ist wieder sauber.',
   backAgain: (p) => `${p.name} ist wieder gesund und zurück aus der Igelstation.`,
@@ -154,7 +158,7 @@ export const de: Messages = {
     toWater: 'geht trinken', drink: 'trinkt', avoid: 'geht aus dem Weg', quarrel: 'streitet sich', rolledUp: 'hat sich eingerollt', follow: 'folgt der Mutter', toNest: 'geht schlafen', toHole: 'macht sich auf den Weg',
     sleeping: 'schläft', gone: 'hat den Garten verlassen',
     inPond: 'im Teich, wartet auf die Drohne', trapped: 'gefangen, wartet auf die Drohne', hurt: 'verletzt, wartet auf die Drohne',
-    airlift: 'fliegt zur Igelstation', curledUp: 'eingerollt, wartet',
+    sick: 'krank, wartet auf die Drohne', airlift: 'fliegt zur Igelstation', curledUp: 'eingerollt, wartet',
   },
 
   date,
@@ -287,6 +291,8 @@ export const de: Messages = {
     hunger: (p) => `Hunger ${p.pct} %`,
     family: (p) => `Familie von ${p.name}`,
     signs: { worms: 'hustet', germs: 'hat Durchfall' },
+    lyingIll: 'liegt krank im Garten',
+    callCentre: 'Zu krank, um sich zu verstecken. Klicke oder tippe, um die Igelstation zu rufen: Sie kommt kostenlos.',
   },
 
   follow: {
@@ -313,7 +319,7 @@ export const de: Messages = {
     winter: 'Der Winter naht',
     ready: (p) => `Bereit für den Winterschlaf (≥ ${p.young} g für Jungtiere dieses Jahres, ≥ ${p.adult} g für Erwachsene): <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
     noneReady: 'Dieses Jahr war kein Igel schwer genug für einen sicheren Winterschlaf.',
-    wintering: (p) => `Noch zu leicht, aber den Winter über sicher in der Igelstation und im Frühling zurück: ${p.names}.`,
+    wintering: (p) => `Zu leicht oder zu krank für den Winterschlaf, aber in der Igelstation gut versorgt und im Frühling zurück: ${p.names}.`,
     rescued: (p) => `Zu leicht für den Winter, in eine Igelstation gebracht: ${p.names}.`,
     asleep: (p) => `Bis zum Frühling im Winterschlaf in deinem Garten: ${p.names}.`,
   },

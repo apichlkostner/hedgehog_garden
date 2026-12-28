@@ -5,7 +5,7 @@ import { WEANED_WEIGHT, hibernationWeight } from '../model/hedgehog';
 import { findTiles, key, parseKey, tileAt } from '../model/garden';
 import { type Msg, msg } from '../model/messages';
 import type { Night, PreyKind } from './night';
-import type { GameState, Garden, HedgehogRecord } from '../model/types';
+import type { GameState, Garden, HedgehogRecord, TilePos } from '../model/types';
 
 /** Prey that carries worms. The same share everywhere: a hedgehog's own droppings don't make the garden's slugs worse. */
 export const WORMY_PREY: PreyKind[] = ['worm', 'slug'];
@@ -97,7 +97,8 @@ export function spreadIllness(game: GameState, night: Pick<Night, 'actors' | 'me
       : { wormy: 0, elsewhere: r.hoglet ? 0 : 1, feeders: [] });
     const now = health(r);
     if (!a || now === before) continue;
-    if (now === 'signs' && before === 'fit') lines.push(msg('signs', { name: r.name, illness: illnessOf(r) }));
+    if (now === 'sick') lines.push(msg('fellIll', { name: r.name, illness: illnessOf(r) }));
+    else if (now === 'signs' && before === 'fit') lines.push(msg('signs', { name: r.name, illness: illnessOf(r) }));
   }
   if (soil(garden, night.meals)) lines.push(msg('feederDirty', {}));
   return lines;
@@ -141,4 +142,47 @@ export function discharge(r: HedgehogRecord): void {
 export function overwinter(r: HedgehogRecord): void {
   r.worms *= AFTER_WINTER;
   r.germs *= AFTER_WINTER;
+}
+
+// ---------------------------------------------------------------- by day
+
+/** A hedgehog that lies in the garden by day, in the middle of tile (x, y). */
+export interface SickHog extends TilePos { rec: HedgehogRecord; facing: number }
+
+/** How far from its nest a resident gets, in tiles. */
+const NEAR_NEST = 3;
+
+/**
+ * Those that were here last night and are too ill to leave. Where they lie follows from their id and the night, so that
+ * nothing needs to be saved: the free piece of lawn next to a random spot, for a resident near its nest.
+ */
+export function sickByDay(game: GameState): SickHog[] {
+  const { garden } = game, taken = new Set<string>(), out: SickHog[] = [];
+  const ill = game.hedgehogs.filter((r) => r.last && !r.awayNights && health(r) === 'sick');
+  if (!ill.length) return out;
+  const stations = findTiles(garden, (t) => t.type === 'mower');
+  const lawn = findTiles(garden, (t) => t.type === 'grass')
+    .filter((p) => !stations.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < 2)); // a mower would drive out over it
+  for (const rec of ill) {
+    const [a, b, c] = [1, 2, 3].map((n) => ((rec.id * 0.754877 + game.night * 0.569840 + n * 0.324718) * n) % 1);
+    const [nx, ny] = rec.nest ? parseKey(rec.nest) : [0, 0];
+    const x = rec.nest ? nx + (a * 2 - 1) * NEAR_NEST : 3 + a * (garden.w - 6);
+    const y = rec.nest ? ny + (b * 2 - 1) * NEAR_NEST : 3 + b * (garden.h - 6);
+    let best: TilePos | null = null, nearest = Infinity;
+    for (const p of lawn) {
+      const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+      if (d < nearest && !taken.has(key(p.x, p.y))) { nearest = d; best = p; }
+    }
+    if (!best) continue; // no lawn left: the drone still finds it tonight
+    taken.add(key(best.x, best.y));
+    out.push({ rec, x: best.x, y: best.y, facing: c * Math.PI * 2 });
+  }
+  return out;
+}
+
+/** The rescue centre comes for a sick hedgehog, for free, and takes a mother's hoglets along. */
+export function callCentre(game: GameState, sick: HedgehogRecord, nights: number): Msg {
+  const young = game.hedgehogs.filter((r) => r.hoglet && r.mother === sick.id);
+  for (const r of [sick, ...young]) r.awayNights = Math.max(r.awayNights, nights);
+  return msg('centreCalled', { name: sick.name, young: young.map((r) => r.name) });
 }

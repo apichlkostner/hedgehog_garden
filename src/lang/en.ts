@@ -91,6 +91,10 @@ const log: LogTexts = {
   droneRescue: (p) => `The drone took ${list(p.names)} to the rescue centre for a month. ${p.nextCost ? `That was free, because it was the first accident of this kind here. From the next one on, each flight costs ${coins(p.nextCost)}.` : `That cost ${coins(p.coins)}.`} ${ADVICE[p.danger ?? 'pond']}`,
   youngRescue: (p) => `The drone flew again to bring ${list(p.names)} to their mother ${p.mother}. ${p.free ? 'This flight was free.' : `That cost ${coins(p.coins)}.`}`,
   signs: (p) => SIGNS[p.illness](p.name),
+  fellIll: (p) => `${p.name} is lying in the garden in broad daylight, too ill to hide. Click or tap ${p.name} to call the rescue centre!`,
+  centreCalled: (p) => `The rescue centre has fetched ${list([p.name, ...p.young])} and is taking good care of ${p.young.length ? 'them' : 'the patient'}. Good that you looked!`,
+  sickFound: (p) => `${p.name} is still lying in the garden, very ill. The rescue drone is on its way!`,
+  sickRescue: (p) => `The drone took ${list(p.names)} to the rescue centre. After so long without help, the cure takes two months. That cost ${coins(p.coins)}. If you call by day, the centre comes for free.`,
   feederDirty: () => 'A feeding station is very dirty, and germs spread there. Click or tap it to clean it.',
   feederCleaned: () => 'The feeding station is clean again.',
   backAgain: (p) => `${p.name} is well again and back from the rescue centre.`,
@@ -150,7 +154,7 @@ export const en = {
     toWater: 'going for a drink', drink: 'drinking', avoid: 'keeping out of the way', quarrel: 'quarrelling', rolledUp: 'rolled up into a ball', follow: 'following its mother', toNest: 'going to bed', toHole: 'leaving',
     sleeping: 'asleep', gone: 'left the garden',
     inPond: 'in the pond, waiting for the drone', trapped: 'trapped, waiting for the drone', hurt: 'hurt, waiting for the drone',
-    airlift: 'flying to the rescue centre', curledUp: 'curled up, waiting',
+    sick: 'ill, waiting for the drone', airlift: 'flying to the rescue centre', curledUp: 'curled up, waiting',
   } satisfies Record<ActorState, string>,
 
   /** Animals that only pass through. */
@@ -291,6 +295,8 @@ export const en = {
     family: (p: { name: string }) => `${p.name}’s family`,
     /** The signs of an illness, as far as the player could see them. */
     signs: { worms: 'has a cough', germs: 'has an upset stomach' } satisfies Record<Illness, string>,
+    lyingIll: 'lying ill in the garden',
+    callCentre: 'Too ill to hide. Click or tap to call the rescue centre: it comes for free.',
   },
 
   follow: {
@@ -318,7 +324,7 @@ export const en = {
     ready: (p: { young: number; adult: number; names: string; bonus: number }) =>
       `Ready to hibernate (≥ ${p.young} g if born this year, ≥ ${p.adult} g for adults): <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
     noneReady: 'No hedgehog was heavy enough to hibernate safely this year.',
-    wintering: (p: { names: string }) => `Still light, but safe at the rescue centre for the winter and back in spring: ${p.names}.`,
+    wintering: (p: { names: string }) => `Too light or ill for hibernation, but cared for at the rescue centre and back in spring: ${p.names}.`,
     rescued: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,
     asleep: (p: { names: string }) => `Asleep in your garden until spring: ${p.names}.`,
   },

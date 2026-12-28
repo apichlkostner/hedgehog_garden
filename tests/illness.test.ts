@@ -1,18 +1,23 @@
-// Illness: the loads and dirty feeders.
+// Illness: the loads, dirty feeders, sick hedgehogs by day, and the rescue centre.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stockGarden } from '../src/dev/demo';
+import { neglect, runSeason } from '../scripts/season';
 import { placeItem, removeItem, tileAt } from '../src/model/garden';
 import { health, illnessOf } from '../src/model/health';
 import type { Msg } from '../src/model/messages';
 import type { GameState, HedgehogRecord } from '../src/model/types';
-import { endNight, parseGame } from '../src/sim/game';
-import { cleanFeeder } from '../src/sim/illness';
+import { RESCUE_NIGHTS, SEASON_NIGHTS, endNight, parseGame } from '../src/sim/game';
+import { callCentre, cleanFeeder, sickByDay } from '../src/sim/illness';
+import { DayMowers } from '../src/sim/mower';
 import { Night, STEP } from '../src/sim/night';
 import { exportText, parseImport } from '../src/sim/saves';
 import { type ActorResult, fakeNight, fixRandom, hog, plainGame, seedRandom } from './helpers';
 
 afterEach(() => { vi.restoreAllMocks(); });
 
+const LAST = { ate: 1, bowls: 0, drank: true, delta: 0 };
+/** Lies in the garden by day. */
+const sickHog = (over: Partial<HedgehogRecord> = {}) => hog({ worms: 0.9, last: LAST, ...over });
 
 function gameWith(...hogs: HedgehogRecord[]): GameState {
   const game = plainGame();
@@ -57,9 +62,10 @@ describe('worms', () => {
   it('go away by themselves in a well-fed hedgehog, and get the better of a thin one', () => {
     const fat = hog({ id: 5, weight: 1200, worms: 0.6 }), thin = hog({ id: 5, weight: 350, worms: 0.6 });
     nights(gameWith(fat), fat, 8, { ate: 5, wormy: 1 });
-    nights(gameWith(thin), thin, 8, { ate: 2, wormy: 2 });
+    const lines = nights(gameWith(thin), thin, 8, { ate: 2, wormy: 2 });
     expect(health(fat)).toBe('fit');
     expect(health(thin)).toBe('sick');
+    expect(lines).toContainEqual({ key: 'fellIll', params: { name: 'Test', illness: 'worms' } });
   });
 
   it('cost weight once they show, but not before', () => {
@@ -138,6 +144,102 @@ describe('dirty feeders', () => {
   });
 });
 
+describe('a sick hedgehog by day', () => {
+  it('lies on the lawn, near its nest, and always in the same place', () => {
+    const game = gameWith(sickHog({ nest: '8,14' }), sickHog(), sickHog());
+    placeItem(game.garden, 8, 14, 'house');
+    const lying = sickByDay(game);
+    expect(lying).toHaveLength(3);
+    expect(sickByDay(game)).toEqual(lying);
+    for (const { x, y } of lying) expect(tileAt(game.garden, x, y)!.type).toBe('grass');
+    expect(new Set(lying.map(({ x, y }) => `${x},${y}`)).size).toBe(3);
+    expect(Math.hypot(lying[0].x - 8, lying[0].y - 14)).toBeLessThan(6);
+  });
+
+  it('is only seen if it was here last night, and not at the rescue centre already', () => {
+    expect(sickByDay(gameWith(sickHog({ last: null }), sickHog({ awayNights: 2 }), hog({ worms: 0.6, last: LAST })))).toEqual([]);
+  });
+
+  it('goes to the rescue centre with its hoglets when the player calls, for free, and comes back well and well fed', () => {
+    const mother = sickHog({ name: 'Mum', sex: 'f', weight: 600 });
+    const young = hog({ name: 'Pip', hoglet: true, bornThisYear: true, weight: 160, mother: mother.id, worms: 0.4 });
+    const game = gameWith(mother, young);
+    const { coins } = game;
+    expect(callCentre(game, mother, RESCUE_NIGHTS)).toEqual({ key: 'centreCalled', params: { name: 'Mum', young: ['Pip'] } });
+    expect(game.coins).toBe(coins);
+    expect(sickByDay(game)).toEqual([]);
+    for (let i = 0; i < RESCUE_NIGHTS; i++) {
+      expect(mother.awayNights).toBe(RESCUE_NIGHTS - i);
+      endNight(game, fakeNight([]));
+    }
+    expect([mother.awayNights, young.awayNights]).toEqual([0, 0]);
+    expect(health(mother)).toBe('fit');
+    expect(mother.weight).toBeGreaterThanOrEqual(800);
+    expect(young.weight).toBe(300);
+  });
+
+  it('is not run over by the mower', () => {
+    seedRandom(3);
+    const game = plainGame();
+    tileAt(game.garden, 20, 1)!.type = 'mower';
+    const mowers = new DayMowers(), avoid = [{ x: 18.5, y: 5.5 }, { x: 10.5, y: 10.5 }];
+    let nearest = Infinity;
+    for (let i = 0; i < 20_000; i++) {
+      mowers.update(game.garden, STEP, avoid);
+      for (const m of mowers.list) for (const p of avoid) nearest = Math.min(nearest, Math.hypot(m.x - p.x, m.y - p.y));
+    }
+    expect(nearest).toBeGreaterThan(0.9);
+    expect(nearest).toBeLessThan(2); // it did come by
+  });
+});
+
+describe('a sick hedgehog that nobody helped', () => {
+  /** Plays a night and the morning after it. */
+  function play(game: GameState): { events: Msg[]; night: Night; lines: Msg[] } {
+    const events: Msg[] = [], night = new Night(game, (m) => events.push(m));
+    while (!night.done) night.update(STEP);
+    return { events, night, lines: endNight(game, night).lines };
+  }
+
+  it('is fetched by the drone at night, which costs coins and takes longer', () => {
+    seedRandom(1);
+    const h = sickHog({ name: 'Ill' }), game = gameWith(h);
+    game.coins = 500;
+    const { events, night, lines } = play(game);
+    expect(events).toContainEqual({ key: 'sickFound', params: { name: 'Ill' } });
+    expect(night.actors.filter((a) => a.rec === h)).toHaveLength(1);
+    expect(night.actors.find((a) => a.rec === h)).toMatchObject({ rescued: 'sick', state: 'gone', ate: 0, appeared: false });
+    expect(lines).toContainEqual({ key: 'sickRescue', params: { names: ['Ill'], coins: 15 } });
+    expect(h.awayNights).toBeGreaterThan(RESCUE_NIGHTS);
+    expect(h.visits).toBe(0);
+  });
+
+  it('has its hoglets fetched too, for as long as it stays away', () => {
+    seedRandom(1);
+    const mother = sickHog({ name: 'Mum', sex: 'f', weight: 700, nest: '8,14' });
+    const young = [140, 150].map((weight) => hog({ hoglet: true, bornThisYear: true, weight, mother: mother.id, nest: '8,14' }));
+    const game = gameWith(mother, ...young);
+    placeItem(game.garden, 8, 14, 'house');
+    const { events, lines } = play(game);
+    expect(events.map((m) => m.key)).toContain('foundYoung');
+    expect(lines.map((m) => m.key)).toContain('youngRescue');
+    for (const y of young) expect(y.awayNights).toBe(mother.awayNights);
+  });
+
+  it('is cared for over the winter, however light it is', () => {
+    const ill = sickHog({ name: 'Ill', weight: 450 }), heavy = sickHog({ name: 'Heavy', weight: 1000 }), light = hog({ weight: 450 });
+    const game = gameWith(ill, heavy, light);
+    game.night = SEASON_NIGHTS - 1;
+    const { seasonEnd } = endNight(game, fakeNight([[ill, {}], [heavy, {}], [light, {}]]));
+    expect(seasonEnd!.wintering.map((h) => h.name)).toEqual(['Ill', 'Heavy']);
+    expect(game.hedgehogs).toEqual([ill, heavy]);
+    for (const h of game.hedgehogs) {
+      expect(health(h)).toBe('fit');
+      expect(h.weight).toBeGreaterThanOrEqual(800);
+    }
+  });
+});
+
 describe('a night with ill hedgehogs', () => {
   it('counts worms and slugs, and notes who ate at which feeder', () => {
     seedRandom(2);
@@ -197,5 +299,18 @@ describe('saves', () => {
     expect(parseImport(exportText(game))).not.toBeNull();
     spoil(game);
     expect(parseImport(exportText(game))).toBeNull();
+  });
+});
+
+// Balance guard: illness is rare where feeders are kept clean, and a problem where they are not.
+describe('looking after the garden', () => {
+  const illIn = (byDay?: typeof neglect) => [1, 2, 3, 4].reduce((n, seed) =>
+    n + runSeason(seed, stockGarden, undefined, undefined, byDay).messages.filter((m) => m.key === 'fellIll').length, 0);
+
+  it('keeps most hedgehogs well', () => {
+    const tended = illIn(), neglected = illIn(neglect);
+    expect(tended).toBeLessThanOrEqual(4);
+    expect(neglected).toBeGreaterThan(tended + 4);
+    expect(neglected).toBeLessThan(40);
   });
 });

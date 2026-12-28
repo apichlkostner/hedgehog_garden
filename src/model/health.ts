@@ -2,7 +2,7 @@
 // from night to night is in sim/illness.ts.
 import type { HedgehogRecord, Tile } from './types';
 
-/** `signs`: an attentive player can tell. `sick`: it no longer gets better by itself. */
+/** `signs`: an attentive player can tell. `sick`: too weak to hide, it lies in the garden by day. */
 export type Health = 'fit' | 'signs' | 'sick';
 /** Worms come with the prey, germs from dirty feeding places. */
 export type Illness = 'worms' | 'germs';

@@ -7,7 +7,7 @@ happens to the records in the morning. For where these parts sit in the code, se
 
 Most balance values are named here by their constant or function rather than given as numbers,
 so this document stays correct when the balance changes. The constants are at the top of
-`night.ts`, `game.ts` and `hedgehog.ts`, those of the items in `garden.ts` (`ITEMS` and below it),
+`night.ts`, `game.ts`, `illness.ts` and `hedgehog.ts`, those of the items in `garden.ts` (`ITEMS` and below it),
 and the coins in `endNight()` in `game.ts`.
 
 ## Pathfinding
@@ -79,7 +79,7 @@ The lawn has only worms, so a bare garden lives on them and suffers most when it
 
 **Where.** The tile is drawn by weighted random choice (roulette wheel) over the habitat
 weights, so a compost heap spawns far more insects than a patch of grass. The insect gets a
-random position inside the tile and a kind from `PREY` for that tile type (worms in compost,
+random position inside the tile and a kind from `PREY` for that tile type (worms or beetles in compost,
 woodlice under logs, …), the active kinds more often.
 
 **Limits.** An insect's lifetime is `INSECT_LIFE` with some random spread. At
@@ -207,6 +207,8 @@ stateDiagram-v2
     inPond --> airlift: the drone is there
     trapped --> airlift
     hurt --> airlift
+    [*] --> sick: lay ill in the garden by day
+    sick --> airlift
     airlift --> gone: over the top edge
     eat --> idle: timer
     feed --> idle: timer
@@ -388,7 +390,7 @@ where a night changes weights, visits and coins.
 **Hedgehogs that came.**
 
 ```
-delta = ate × BUG_GRAMS + bowls × MEAL_GRAMS + milk + elsewhere × FOOD_ON_THE_WAY − nightlyLoss(weight, temperature)
+delta = ate × BUG_GRAMS + bowls × MEAL_GRAMS + milk + elsewhere × FOOD_ON_THE_WAY − nightlyLoss(weight, temperature) − illnessLoss
 ```
 
 **On the way.** `elsewhere` is the share of the night, up to dawn, that a hedgehog spent outside: before it came and after it moved on. There it
@@ -428,15 +430,15 @@ for a hedgehog that went home well fed, one that drank, and one that moved in. O
 left early because there was no water brings only `THIRSTY_COINS`.
 
 **Rescued hedgehogs** gain and lose weight like the others but bring no coins. They get
-`awayNights = RESCUE_NIGHTS`. After the night's coins are added, the player pays `DRONE_COST` for
+`awayNights = RESCUE_NIGHTS`, or `OVERLOOKED_NIGHTS` if they lay ill in the garden (`nightsAtCentre()`). After the night's coins are added, the player pays `DRONE_COST` for
 each, at most what there is. The young fetched from one nest cost one more flight together.
 The first night with an accident at a danger is free, whatever the number of flights; `GameState.knownAccidents` lists the dangers that
 have had theirs.
 
 **Hedgehogs at the rescue centre** keep their weight and nest, have no litters and don't take part in
 the night. `awayNights` drops by one each morning; at 0 they are back, hoglets with at least
-`WEANED_WEIGHT`. A hoglet that was there already when its mother is rescued starts its three nights
-again, so the family returns together.
+`WEANED_WEIGHT`. A hoglet that was there already when its mother is rescued stays at least
+as long as she does.
 
 **Hedgehogs that stayed away** find `FOOD_ELSEWHERE`, give or take `LUCK_ELSEWHERE`, and pay for the night like
 the others. The food is what a hedgehog of 800 g burns at 10 °C, so their weight drifts towards that.
@@ -446,7 +448,7 @@ A hedgehog that visits a good garden gains clearly more, so habitat pays off.
 mother's nest. It is now a visitor and may move into a free nest of its own later.
 
 **Litters.** Each female that is an adult, has not had a litter this year, lives in a hedgehog house
-and weighs at least `MOTHER_WEIGHT` has a chance per night of having hoglets. `LITTER_CHANCE` sets it per
+isn't `sick` and weighs at least `MOTHER_WEIGHT` has a chance per night of having hoglets. `LITTER_CHANCE` sets it per
 month: small in June and July, high in August and September.
 She loses some weight; the hoglets are new records with a low weight, placed in her nest.
 
@@ -468,6 +470,9 @@ capacity.
 die every night, and the winter doesn't refill these tiles. In the morning after which a population there has fallen below `FEW_INSECTS`
 of its capacity, the report hints that something nearby kills them (`insectsDying`).
 
+**Illness.** `spreadIllness()` in `illness.ts` gives everyone who isn't at the rescue centre new loads; see [Illness](#illness). It runs after
+the weights, because they decide how well a hedgehog defends itself.
+
 **Quarrels.** From `MANY_QUARRELS` in one night on, the report recommends feeders far apart and, above all, natural food. Only those at feeders count.
 
 **Season end.** After `SEASON_NIGHTS` nights (end of November), `endSeason()` checks every
@@ -475,14 +480,60 @@ hedgehog against its `hibernationWeight()`: 500 g for those born this year, 800 
 
 - heavy enough → hibernates and returns next year (a coin bonus each), lighter by `WINTER_LOSS`. One that is
   at the rescue centre is fed there and loses nothing;
-- too light, but at the rescue centre after an accident → stays there over the winter and returns with
-  exactly its `hibernationWeight()`, without a bonus. A hoglet returns as an adult without a nest;
+- too light but at the rescue centre already, or `sick`, however heavy → is cared for there over the winter and returns with
+  at least its `hibernationWeight()`, without a bonus. A hoglet returns as an adult without a nest;
 - otherwise too light → goes to a rescue centre and is removed from the game.
 
 Then `bornThisYear`, the litter flags and stays at the rescue centre are reset, mothers that left are unlinked, all
 insect populations are refilled (nothing hunts them over the winter), and the next year begins.
 
-**Winter.** What the player then sees is only a show (`winter.ts`): a table of six days and nights, 60 seconds in all,
+## Illness
+
+Rules and constants are in `illness.ts`. Each hedgehog carries two loads from 0 to 1, saved in its record. No figure here has been
+measured; see [Compared with nature](design-decisions.md#compared-with-nature).
+
+| | `worms` | `germs` |
+| --- | --- | --- |
+| Caught from | Each worm and slug eaten (`WORMS_PER_PREY`) | Each meal at a dirty feeder (`GERMS_PER_MEAL`) |
+| In other gardens, for a whole night | `WORMS_ELSEWHERE` | `GERMS_ELSEWHERE` |
+| Defence | `WORM_DEFENCE`, slow | `GERM_DEFENCE`, fast |
+
+**A night** changes a load `L` like this (`next()`):
+
+```
+L += caught − defence × fitness × L × (1 − L)
+```
+
+**The tipping point.** The last term is largest at `L = 1/2`, where it is `defence × fitness / 4`. A hedgehog that catches less than that per night
+settles at a load below one half, and nobody notices anything. One that catches more has no balance at all: its load rises, slowly at first,
+until it is ill. It is the same with one that is past one half already, unless it catches much less than before.
+
+**Fitness** is the weight divided by `hibernationWeight()`, within `FITNESS`, times a constitution that follows from the id: some hedgehogs are
+hardier than others all their lives. From `HARMLESS` on, a load costs up to `ILLNESS_LOSS` grams per night. So an ill hedgehog gets thinner,
+defends itself worse and gets more ill: a second feedback loop. Hoglets are protected by their mother's milk, so their weight doesn't count. They start with
+a part of her loads (`FROM_MOTHER`).
+
+**What it means** is computed by `health()` from the heavier load and never saved:
+
+- from `SIGNS_FROM` (one half) on `signs`: the hedgehog is slower at night (`UNWELL_SPEED`). With worms it coughs, with germs it leaves droppings
+  (`Night.droppings`). The morning report mentions it once;
+- from `SICK_FROM` on `sick`: if it was in the garden last night, it lies there by day.
+
+**Dirty feeders.** `Tile.dirt` runs from 0 to 1. Each meal adds `DIRT_PER_MEAL`, more if the one that eats carries many germs, and each night
+takes `DIRT_FADES` away. Up to `DIRTY` it does no harm. The dirt belongs to the tile and not to the feeder, so it stays when the feeder is moved.
+`Night` only notes the meals (`night.meals`), and the dirt changes in the morning, like the insects.
+
+**By day** `sickByDay()` computes where the sick lie: the piece of lawn next to a spot that follows from the id and the night, near the nest for a
+resident. So nothing has to be saved. If the player calls the rescue centre (`callCentre()`), the hedgehog is away for `RESCUE_NIGHTS`, for free, and a mother's
+hoglets go along. If not, `Night` puts it at the same place in the state `sick`, and the drone comes as after an accident, with a search for its young. That
+costs `DRONE_COST`, and the stay is `OVERLOOKED_NIGHTS`.
+
+**Back home** (`discharge()`) nobody carries more than `TREATED`, and one that was ill weighs at least its `hibernationWeight()`. Those at the centre keep
+their loads until then, so `health()` also tells why they are there. The winter lowers all loads to `AFTER_WINTER`.
+
+## Winter
+
+What the player then sees is only a show (`winter.ts`): a table of six days and nights, 60 seconds in all,
 and events at fixed times. Hedgehogs run to random tiles near their nest with `findPath()`. When it gets quiet again,
 each one's speed is set so that it is home within 4.5 seconds, however far it ran. Without sleepers, strangers come out from
 under shrubs and leaf piles, or else through a fence hole. The drone needs the same time for every distance.
