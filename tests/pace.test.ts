@@ -1,6 +1,6 @@
 // How often the game is drawn on different screens.
 import { describe, expect, it } from 'vitest';
-import { frameDue } from '../src/pace';
+import { frameDue } from '../src/ui/pace';
 
 const SCREENS = [60, 75, 90, 100, 120, 144, 165, 240];
 

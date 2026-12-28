@@ -1,9 +1,9 @@
 // Balance report: plays seasons in a bare garden and a well-stocked one, both safe and with the dangers
 // of a new garden, and in the stocked one without its pond ramp or without any water, and prints averages.
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
-import { makeSafe, stockGarden } from '../src/demo';
-import { type HogWeight, NIGHTS_PER_MONTH, SEASON_NIGHTS } from '../src/game';
-import type { GameState } from '../src/types';
+import { makeSafe, stockGarden } from '../src/dev/demo';
+import { type HogWeight, NIGHTS_PER_MONTH, SEASON_NIGHTS } from '../src/sim/game';
+import type { GameState } from '../src/model/types';
 import { type CrowdFigures, crowdRecorder } from './crowd';
 import { type FamilyFigures, familyRecorder } from './family';
 import { runSeason, SETTLED_NIGHT, type SeasonResult } from './season';

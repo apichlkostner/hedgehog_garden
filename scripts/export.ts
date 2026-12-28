@@ -1,8 +1,8 @@
 // Plays the seasons of the balance report, without the bare garden with dangers, and writes them night by night as CSV files, for plots.
 // Usage: npm run sim:csv [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { makeSafe, stockGarden } from '../src/demo';
-import type { GameState } from '../src/types';
+import { makeSafe, stockGarden } from '../src/dev/demo';
+import type { GameState } from '../src/model/types';
 import { runSeason } from './season';
 
 declare const process: { argv: string[] };

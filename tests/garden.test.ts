@@ -3,8 +3,8 @@ import {
   attractiveness, canPlace, canFix, createGarden, FOOD_PORTIONS, insectCapacity, insectsLeft, ITEMS, placeItem,
   fix, isSafe, removeItem, removeRamp, tileAt, tilesBetween,
   waterSpots,
-} from '../src/garden';
-import type { Garden } from '../src/types';
+} from '../src/model/garden';
+import type { Garden } from '../src/model/types';
 
 describe('canPlace', () => {
   it('allows an item on free grass', () => {

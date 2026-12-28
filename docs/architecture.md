@@ -11,26 +11,45 @@ are in [algorithms.md](algorithms.md).
 
 ## Layers
 
-The code falls into three layers. Lower layers never import from higher ones.
+The code falls into three layers. Lower layers never import from higher ones. The folders in `src/` follow the layers:
 
-| Layer | Modules | Knows about |
+| Layer | Folders | Knows about |
 | --- | --- | --- |
-| **Model** | `types.ts`, `garden.ts`, `pathfinding.ts`, `hedgehog.ts`, `messages.ts` | Plain data and pure functions on it |
-| **Simulation and rules** | `night.ts`, `mower.ts`, `quarrel.ts`, `guests.ts`, `winter.ts`, `game.ts`, `saves.ts` | The model; no DOM, no canvas, no language |
-| **UI** | `main.ts`, `pace.ts`, `hog-list.ts`, `gardens-window.ts`, `about-window.ts`, `contact.ts`, `render.ts`, all `*-art.ts`, `tool-icons.ts`, `icons.ts`, `message-html.ts`, `draw.ts`, `sound.ts`, `synth.ts`, `i18n.ts`, `lang/*.ts`, `debug.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
+| **Model** | `model/` | Plain data and pure functions on it |
+| **Simulation and rules** | `sim/` | The model; no DOM, no canvas, no language |
+| **UI** | `art/` (all drawing), `sound/`, `ui/` (windows and lists of the page), `lang/` (texts), and `main.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
+
+`dev/` stands beside the layers: development tools. Of these, `demo.ts` and `family.ts` also run in Node.
 
 Because the two lower layers never touch the browser, the whole season can run in Node
 (`scripts/season.ts`). The one exception is `saves.ts`,
-which uses `localStorage` inside `try` blocks. `demo.ts` and `family.ts` stand beside the layers: development tools that also run in Node.
+which uses `localStorage` inside `try` blocks.
+
+`npm run typecheck` guards this: it checks `model/` and `sim/` (without `saves.ts`) a second time with
+`tsconfig.simulation.json`, which leaves out the browser's types. If the simulation uses `document` or imports a drawing, that is
+an error. The error may be reported in the imported file, such as `draw.ts`. The check only knows the browser's types, not
+the direction of an import. So it does not notice when the model imports from the simulation, or when either of them imports a
+file of a higher layer or of `dev/` that uses no browser types, such as `pace.ts`.
 
 ## Modules
 
 ```mermaid
 flowchart TD
-    ui["<b>UI</b><br/>main.ts, render.ts, sound.ts, ..."] --> sim["<b>Simulation and rules</b><br/>night.ts, game.ts, saves.ts, ..."]
-    ui --> model["<b>Model</b><br/>garden.ts, hedgehog.ts, types.ts, ..."]
+    ui["<b>UI</b><br/>main.ts, art/, sound/, ui/, lang/"] --> sim["<b>Simulation and rules</b><br/>sim/"]
+    ui --> model["<b>Model</b><br/>model/"]
     sim --> model
 ```
+
+Files import each other directly. There are no `index.ts` files that re-export a folder, because they hide where something
+comes from and easily lead to circular imports.
+
+### `src/`
+
+| Module | Responsibility |
+| --- | --- |
+| `main.ts` | Builds the side panel, handles input (mouse, pen and finger) and buttons, runs the main loop |
+
+### `src/model/`
 
 | Module | Responsibility |
 | --- | --- |
@@ -39,6 +58,11 @@ flowchart TD
 | `pathfinding.ts` | `findPath()`: A* on the tile grid; `turnToward()` |
 | `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs, the order and the families of the list (`hogGroups()`) |
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
+
+### `src/sim/`
+
+| Module | Responsibility |
+| --- | --- |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
 | `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `main.ts` as a mere sight |
 | `quarrel.ts` | `Quarrel`: how two hedgehogs shove each other around, and who wins. `Night` decides what follows |
@@ -46,39 +70,68 @@ flowchart TD
 | `winter.ts` | `Winter`: the minute between two seasons, only to watch. Not saved, no effect on the game |
 | `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, `parseGame()` (reads a save and brings an old one up to date) |
 | `saves.ts` | The list of gardens and each garden in `localStorage`; `exportText()` and `parseImport()` for files |
-| `gardens-window.ts` | The window that lists the gardens. It knows the running game only through `GardensHost` |
-| `about-window.ts` | The window *Contact & privacy*. Its text is `about` in the dictionaries; like the gardens' window, it pauses a running night |
-| `contact.ts` | Name and email of the person responsible, and the link to GitHub's privacy statement |
+
+### `src/art/`
+
+| Module | Responsibility |
+| --- | --- |
 | `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
+| `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
+| `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
+| `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
+| `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
 | `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and step of rolling up, and kept in offscreen canvases |
+| `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
+| `signs-art.ts` | `drawSign()`: the signs above the hedgehogs. Their dark rim makes them readable on grass and snow. The page uses the triangle and the exclamation mark too |
 | `cat-art.ts`, `blackbird-art.ts` | `drawCat()`, `drawBlackbird()`: pictures per coat and pose. The head of an animal at rest is a separate picture, so that it can turn |
 | `guest-art.ts` | What they share: `stamp()` keeps the pictures and a darker one for the night, `lookAngle()` lets a resting animal look around |
-| `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
-| `tool-icons.ts` | `toolIcon()`: the pictures on the tool buttons. Items use the drawings of `items-art.ts` |
-| `tools-art.ts` | The magnifying glass, the trowel and the hammer for the other buttons |
+| `mower-art.ts` | The mower, its lamp and its station |
+| `drone-art.ts` | The rescue drone with its sling (`drawDrone()`) or basket (`drawBasketDrone()`), and its light |
+| `fireworks-art.ts` | The rockets of New Year's Eve |
+| `safe-art.ts` | The ring and sparks when a danger is dealt with |
 | `icons.ts` | `installIcons()` paints the icons of the page once, `icon()` returns one as HTML |
 | `icons-art.ts` | The icons that have no counterpart in the garden: coin, sun, moon, weather and so on |
-| `signs-art.ts` | `drawSign()`: the signs above the hedgehogs. Their dark rim makes them readable on grass and snow. The page uses the triangle and the exclamation mark too |
-| `message-html.ts` | `messageHtml()`: a message of the log or the report with its icon |
-| `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
-| `mower-art.ts` | The mower, its lamp and its station |
-| `fireworks-art.ts` | The rockets of New Year's Eve |
-| `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
-| `safe-art.ts` | The ring and sparks when a danger is dealt with |
-| `drone-art.ts` | The rescue drone with its sling (`drawDrone()`) or basket (`drawBasketDrone()`), and its light |
-| `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
-| `synth.ts` | `crickets()`, `rain()`, `firework()`, `blackbirdPhrase()`: each computes a finished sound as an array of samples. Runs without a browser |
+| `tool-icons.ts` | `toolIcon()`: the pictures on the tool buttons. Items use the drawings of `items-art.ts` |
+| `tools-art.ts` | The magnifying glass, the trowel and the hammer for the other buttons |
+
+### `src/sound/`
+
+| Module | Responsibility |
+| --- | --- |
 | `sound.ts` | `soundScene()`: what is heard now, as a pure function. `Sound`: plays it with Web Audio and keeps the setting |
-| `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
-| `lang/*.ts` | One dictionary per language with every player-facing text |
+| `synth.ts` | `crickets()`, `rain()`, `firework()`, `blackbirdPhrase()`: each computes a finished sound as an array of samples. Runs without a browser |
+| `sounds-page.ts` | The test page `sounds.html` for the sounds, dev server only |
+
+### `src/ui/`
+
+| Module | Responsibility |
+| --- | --- |
+| `hog-list.ts` | `HogList`: the hedgehogs in the side panel, whose buttons mark them in the garden |
+| `gardens-window.ts` | The window that lists the gardens. It knows the running game only through `GardensHost` |
+| `about-window.ts` | The window *Contact & privacy*. Its text is `about` in the dictionaries; like the gardens' window, it pauses a running night |
+| `message-html.ts` | `messageHtml()`: a message of the log or the report with its icon |
+| `contact.ts` | Name and email of the person responsible, and the link to GitHub's privacy statement |
 | `pace.ts` | `frameDue()`: how often the game is drawn |
-| `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
+
+### `src/lang/`
+
+| Module | Responsibility |
+| --- | --- |
+| `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
+| `en.ts`, `de.ts` | One dictionary per language with every player-facing text |
+
+### `src/dev/`
+
+| Module | Responsibility |
+| --- | --- |
+| `demo.ts` | Demo mode: reads `?demo` and its options and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
 | `debug.ts` | Debug view, dev server only: draws goals, states and leashes over the night. `main.ts` hands it to the renderer |
 | `family.ts` | `measureFamily()`: the distances within a family, read by `debug.ts` and `npm run sim` |
-| `demo.ts` | Demo mode: reads `?demo` and its options and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
-| `hog-list.ts` | `HogList`: the hedgehogs in the side panel, whose buttons mark them in the garden |
-| `main.ts` | Builds the side panel, handles input (mouse, pen and finger) and buttons, runs the main loop |
-| `sounds-page.ts` | The test page `sounds.html` for the sounds, dev server only |
+
+### `scripts/` and `tests/`
+
+| Module | Responsibility |
+| --- | --- |
 | `scripts/season.ts` | `runSeason()`: plays a seeded season in Node, for the tests and the two scripts below |
 | `scripts/sim.ts`, `scripts/export.ts` | The balance report (`npm run sim`) and the CSV files (`npm run sim:csv`) |
 | `scripts/family.ts` | Averages the figures of `family.ts` over a season |

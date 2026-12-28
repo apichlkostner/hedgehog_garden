@@ -1,10 +1,10 @@
 // The winter between two seasons: it plays by itself and changes nothing.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { demoGame, demoSleepers } from '../src/demo';
-import { createGarden, tileAt, walkable } from '../src/garden';
-import { STEP } from '../src/night';
-import type { Garden } from '../src/types';
-import { ROCKET_RISE, type Sleeper, WINTER_LENGTH, Winter, type WinterNote } from '../src/winter';
+import { demoGame, demoSleepers } from '../src/dev/demo';
+import { createGarden, tileAt, walkable } from '../src/model/garden';
+import { STEP } from '../src/sim/night';
+import type { Garden } from '../src/model/types';
+import { ROCKET_RISE, type Sleeper, WINTER_LENGTH, Winter, type WinterNote } from '../src/sim/winter';
 import { seedRandom } from './helpers';
 
 afterEach(() => { vi.restoreAllMocks(); });

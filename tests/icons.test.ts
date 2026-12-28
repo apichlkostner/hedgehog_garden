@@ -1,8 +1,8 @@
 // The drawn icons take the place of emojis, which look different on every system.
 import { describe, expect, it, vi } from 'vitest';
-import { ICON_NAMES, icon } from '../src/icons';
-import { messageHtml } from '../src/message-html';
-import { type Msg, msg } from '../src/messages';
+import { ICON_NAMES, icon } from '../src/art/icons';
+import { messageHtml } from '../src/ui/message-html';
+import { type Msg, msg } from '../src/model/messages';
 
 // The real formatMsg(), in English whatever the computer's language is.
 vi.hoisted(() => { vi.stubGlobal('navigator', { languages: ['en'] }); });

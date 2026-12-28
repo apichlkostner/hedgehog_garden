@@ -1,6 +1,6 @@
 // Collects how families move over a season: pass `onStep` to runSeason() and read `figures()` afterwards.
-import { OVERLAP, familiesOut } from '../src/family';
-import type { Night } from '../src/night';
+import { OVERLAP, familiesOut } from '../src/dev/family';
+import type { Night } from '../src/sim/night';
 
 /** Siblings within this distance count as being together, in tiles. */
 const TOGETHER = 4;

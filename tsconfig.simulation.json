@@ -1,0 +1,11 @@
+// Checks the model and the simulation without the browser's types, so that using the page, a canvas or the
+// audio there is an error. saves.ts is the one exception: it needs localStorage.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src/model", "src/sim"],
+  "exclude": ["src/sim/saves.ts"]
+}

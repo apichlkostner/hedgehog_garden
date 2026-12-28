@@ -1,33 +1,33 @@
 // UI wiring and the main loop: day (building) and night (simulation) phases.
 import './style.css';
-import { aboutOpen, setupAbout } from './about-window';
-import { drawDebug } from './debug';
-import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './demo';
+import { aboutOpen, setupAbout } from './ui/about-window';
+import { drawDebug } from './dev/debug';
+import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './dev/demo';
 import {
   FIX, ITEMS, PELLET_REACH, type PlaceCheck, allDangers, canFix, canPlace, clearPellets, fix, houseDangers, isHedgehogFriendly, isItem, placeItem, plaquePlace, removeItem, removeRamp,
   tileAt, tilesBetween,
-} from './garden';
+} from './model/garden';
 import {
   type HogWeight, type NightReport, endNight, evictResidents, gameDate, monthIndex, preyActivity, rewardSafeHouse,
-} from './game';
-import { drawPlaque } from './house-art';
-import { gardensOpen, setupGardens } from './gardens-window';
-import { Guests } from './guests';
-import { ADULT_HIBERNATION_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hogGroups, setNamePool } from './hedgehog';
-import { HogList, statusTonight } from './hog-list';
-import { type Lang, LANGS, getLang, langName, onLangChange, setLang, tr, translatePage } from './i18n';
-import { icon, installIcons } from './icons';
-import { messageHtml } from './message-html';
-import { type Msg, msg } from './messages';
-import { DayMowers, type Mower } from './mower';
-import { type Actor, Night, STEP, isOut, isVisible } from './night';
-import { frameDue } from './pace';
-import { type Hover, Renderer, describeGuest, describeMower, describeTile, describeWinterHog, describeWinterTile } from './render';
-import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './saves';
-import { Sound } from './sound';
-import { type Tool, toolIcon } from './tool-icons';
-import type { GameState, ItemType, TilePos, TileType } from './types';
-import { type Sleeper, WINTER_LENGTH, Winter, type WinterHog } from './winter';
+} from './sim/game';
+import { drawPlaque } from './art/house-art';
+import { gardensOpen, setupGardens } from './ui/gardens-window';
+import { Guests } from './sim/guests';
+import { ADULT_HIBERNATION_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hogGroups, setNamePool } from './model/hedgehog';
+import { HogList, statusTonight } from './ui/hog-list';
+import { type Lang, LANGS, getLang, langName, onLangChange, setLang, tr, translatePage } from './lang/i18n';
+import { icon, installIcons } from './art/icons';
+import { messageHtml } from './ui/message-html';
+import { type Msg, msg } from './model/messages';
+import { DayMowers, type Mower } from './sim/mower';
+import { type Actor, Night, STEP, isOut, isVisible } from './sim/night';
+import { frameDue } from './ui/pace';
+import { type Hover, Renderer, describeGuest, describeMower, describeTile, describeWinterHog, describeWinterTile } from './art/render';
+import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './sim/saves';
+import { Sound } from './sound/sound';
+import { type Tool, toolIcon } from './art/tool-icons';
+import type { GameState, ItemType, TilePos, TileType } from './model/types';
+import { type Sleeper, WINTER_LENGTH, Winter, type WinterHog } from './sim/winter';
 
 /** What the player can buy and use on a tile. */
 type Buildable = Exclude<Tool, 'inspect' | 'remove'>;

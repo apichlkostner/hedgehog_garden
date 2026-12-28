@@ -2,8 +2,8 @@
 // For balance numbers rather than pass/fail, run `npm run sim`.
 import { describe, expect, it } from 'vitest';
 import { runSeason, SETTLED_NIGHT, type NightLog, type SeasonResult } from '../scripts/season';
-import { makeSafe, stockGarden } from '../src/demo';
-import { def, parseKey, tileAt } from '../src/garden';
+import { makeSafe, stockGarden } from '../src/dev/demo';
+import { def, parseKey, tileAt } from '../src/model/garden';
 
 const SEEDS = [1, 2, 3];
 const bare = SEEDS.map((s) => runSeason(s, makeSafe));

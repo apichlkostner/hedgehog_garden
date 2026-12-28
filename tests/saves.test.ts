@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { demoGame } from '../src/demo';
-import { newGame, parseGame } from '../src/game';
-import { insectCapacity, placeItem, tileAt } from '../src/garden';
+import { demoGame } from '../src/dev/demo';
+import { newGame, parseGame } from '../src/sim/game';
+import { insectCapacity, placeItem, tileAt } from '../src/model/garden';
 import {
   addGarden, deleteGarden, duplicateGarden, exportText, openCurrent, openNew, parseImport, readGarden, readList,
   renameGarden, saveGarden, setCurrent,
-} from '../src/saves';
-import type { GameState, HedgehogRecord } from '../src/types';
+} from '../src/sim/saves';
+import type { GameState, HedgehogRecord } from '../src/model/types';
 import { hog } from './helpers';
 
 const OLD_KEY = 'hedgehog-garden-save-v1';

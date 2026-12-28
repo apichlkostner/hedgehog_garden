@@ -1,12 +1,12 @@
 // The insect and pond lines in a tile's tooltip. The language is fixed to English.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { placeItem, fix, tileAt } from '../src/garden';
+import { placeItem, fix, tileAt } from '../src/model/garden';
 import { de } from '../src/lang/de';
-import { describeTile } from '../src/render';
-import type { Night } from '../src/night';
+import { describeTile } from '../src/art/render';
+import type { Night } from '../src/sim/night';
 import { fakeNight, plainGame } from './helpers';
 
-vi.mock('../src/i18n', async () => {
+vi.mock('../src/lang/i18n', async () => {
   const { en } = await import('../src/lang/en');
   return { tr: () => en };
 });

@@ -1,6 +1,6 @@
 // The computed sounds: what can be checked without ears.
 import { describe, expect, it } from 'vitest';
-import { LOUDNESS, MAX_PHRASE, type Recipe, type Samples, blackbirdPhrase, crickets, firework, loudness, rain } from '../src/synth';
+import { LOUDNESS, MAX_PHRASE, type Recipe, type Samples, blackbirdPhrase, crickets, firework, loudness, rain } from '../src/sound/synth';
 
 const RATE = 24000;
 const ALL: [string, Recipe][] = Object.entries({ crickets, rain, blackbirdPhrase, firework });
