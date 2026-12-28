@@ -30,7 +30,7 @@ for (const [garden, setup] of gardens) {
       nights.push([garden, seed, n.night, n.temperature, n.weather, n.visits, n.coins, n.insectFill.toFixed(4), n.rescues, n.births, n.thirsty]);
       for (const h of n.hogs) {
         hedgehogs.push([
-          garden, seed, n.night, h.id, h.name, h.sex, h.weight, h.bornThisYear, h.hoglet, h.awayNights, h.ate, h.delta,
+          garden, seed, n.night, h.id, h.name, h.sex, h.weight, h.bornThisYear, h.hoglet, h.awayNights, h.ate, h.delta, h.winters, h.goal, h.thirst.toFixed(2),
         ]);
       }
     });
@@ -39,7 +39,7 @@ for (const [garden, setup] of gardens) {
 
 mkdirSync(OUT, { recursive: true });
 write('nights.csv', 'garden,seed,night,temperature,weather,visits,coins,insect_fill,rescues,births,thirsty', nights);
-write('hedgehogs.csv', 'garden,seed,night,id,name,sex,weight,born_this_year,hoglet,away_nights,ate,delta', hedgehogs);
+write('hedgehogs.csv', 'garden,seed,night,id,name,sex,weight,born_this_year,hoglet,away_nights,ate,delta,winters,goal,thirst', hedgehogs);
 
 /** No quoting: no value here contains a comma. */
 function write(file: string, header: string, rows: Cell[][]): void {

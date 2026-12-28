@@ -1,5 +1,6 @@
 // Illness: the loads, dirty feeders, sick hedgehogs by day, and the rescue centre.
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { hibernationWeight } from '../src/model/hedgehog';
 import { stockGarden } from '../src/dev/demo';
 import { neglect, runSeason } from '../scripts/season';
 import { placeItem, removeItem, tileAt } from '../src/model/garden';
@@ -169,7 +170,7 @@ describe('a sick hedgehog by day', () => {
 
   it('goes to the rescue centre with its hoglets when the player calls, for free, and comes back well and well fed', () => {
     const mother = sickHog({ name: 'Mum', sex: 'f', weight: 600 });
-    const young = hog({ name: 'Pip', hoglet: true, bornThisYear: true, weight: 160, mother: mother.id, worms: 0.4 });
+    const young = hog({ name: 'Pip', hoglet: true, winters: 0, weight: 160, mother: mother.id, worms: 0.4 });
     const game = gameWith(mother, young);
     const { coins } = game;
     expect(callCentre(game, mother, RESCUE_NIGHTS)).toEqual({ key: 'centreCalled', params: { name: 'Mum', young: ['Pip'] } });
@@ -181,7 +182,7 @@ describe('a sick hedgehog by day', () => {
     }
     expect([mother.awayNights, young.awayNights]).toEqual([0, 0]);
     expect(health(mother)).toBe('fit');
-    expect(mother.weight).toBeGreaterThanOrEqual(800);
+    expect(mother.weight).toBeGreaterThanOrEqual(hibernationWeight(hog()));
     expect(young.weight).toBe(300);
   });
 
@@ -231,7 +232,7 @@ describe('a sick hedgehog that nobody helped', () => {
   it('has its hoglets fetched too, for as long as it stays away', () => {
     seedRandom(1);
     const mother = sickHog({ name: 'Mum', sex: 'f', weight: 700, nest: '8,14' });
-    const young = [140, 150].map((weight) => hog({ hoglet: true, bornThisYear: true, weight, mother: mother.id, nest: '8,14' }));
+    const young = [140, 150].map((weight) => hog({ hoglet: true, winters: 0, weight, mother: mother.id, nest: '8,14' }));
     const game = gameWith(mother, ...young);
     placeItem(game.garden, 8, 14, 'house');
     const { events, night, lines } = play(game);
@@ -242,7 +243,7 @@ describe('a sick hedgehog that nobody helped', () => {
   });
 
   it('stays there as long as its mother after an accident of its own', () => {
-    const mother = sickHog({ sex: 'f' }), young = hog({ hoglet: true, bornThisYear: true, weight: 300, mother: mother.id });
+    const mother = sickHog({ sex: 'f' }), young = hog({ hoglet: true, winters: 0, weight: 300, mother: mother.id });
     endNight(gameWith(mother, young), fakeNight([[mother, { rescued: 'sick' }], [young, { rescued: 'pond' }]]));
     expect(mother.awayNights).toBeGreaterThan(RESCUE_NIGHTS);
     expect(young.awayNights).toBe(mother.awayNights);
@@ -251,7 +252,7 @@ describe('a sick hedgehog that nobody helped', () => {
   it('does not come out with its mother if it is a hoglet', () => {
     seedRandom(1);
     const mother = hog({ name: 'Mum', sex: 'f', weight: 900, nest: '8,14' });
-    const young = sickHog({ name: 'Ill', hoglet: true, bornThisYear: true, weight: 200, mother: mother.id, nest: '8,14' });
+    const young = sickHog({ name: 'Ill', hoglet: true, winters: 0, weight: 200, mother: mother.id, nest: '8,14' });
     const game = gameWith(mother, young);
     placeItem(game.garden, 8, 14, 'house');
     const keys = play(game).events.map((m) => m.key);
@@ -271,7 +272,7 @@ describe('a sick hedgehog that nobody helped', () => {
     expect(game.hedgehogs).toEqual([ill, heavy]);
     for (const h of game.hedgehogs) {
       expect(health(h)).toBe('fit');
-      expect(h.weight).toBeGreaterThanOrEqual(800);
+      expect(h.weight).toBeGreaterThanOrEqual(hibernationWeight(hog()));
     }
   });
 });

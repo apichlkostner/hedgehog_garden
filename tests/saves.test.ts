@@ -69,9 +69,18 @@ describe('reading a saved game', () => {
   ])('tells the year of birth in a save from before that field: %s', (_, over, young) => {
     const game = newGame();
     game.night = 18; // October
-    const { bornThisYear: _b, ...old } = hog(over);
+    const { winters: _w, frame: _f, thirst: _t, ...old } = hog(over);
     game.hedgehogs.push(old as HedgehogRecord);
-    expect(reload(game)!.hedgehogs[0].bornThisYear).toBe(young);
+    expect(reload(game)!.hedgehogs[0]).toMatchObject({ winters: young ? 0 : 1, frame: 1, thirst: 0 });
+  });
+
+  it.each([[true, 0], [false, 1]])('turns the old mark for the young of this year (%s) into an age', (bornThisYear, winters) => {
+    const game = newGame();
+    const { winters: _w, frame: _f, thirst: _t, ...old } = hog();
+    game.hedgehogs.push({ ...old, bornThisYear } as unknown as HedgehogRecord);
+    const [h] = reload(game)!.hedgehogs;
+    expect(h).toMatchObject({ winters, frame: 1, thirst: 0 });
+    expect(h).not.toHaveProperty('bornThisYear');
   });
 
   it('gives a save from before temperatures the average of its month', () => {
@@ -233,6 +242,9 @@ describe('importing a file', () => {
     ['a nest on the lawn', (g) => { g.hedgehogs[0].nest = '3,3'; g.garden.tiles[3 * 32 + 3] = { type: 'grass', seed: 0 }; }],
     ['a seed outside 0 to 1, which would stop the drawing', (g) => { g.garden.tiles[40].seed = 1e300; }],
     ['a weight no hedgehog can have', (g) => { g.hedgehogs[0].weight = 1e300; }],
+    ['a build no hedgehog can have', (g) => { g.hedgehogs[0].frame = 5; }],
+    ['a thirst above 1', (g) => { g.hedgehogs[0].thirst = 2; }],
+    ['an age that is no number', (g) => { g.hedgehogs[0].winters = 'old'; }],
     ['an impossible temperature', (g) => { g.temperature = 1e300; }],
     ['a weather that doesn\'t exist', (g) => { g.weather = 'fog'; }],
     ['an unknown accident', (g) => { g.knownAccidents = ['wolf' as never]; }],

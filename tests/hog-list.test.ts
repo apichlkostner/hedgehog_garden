@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RESCUE_NIGHTS } from '../src/sim/game';
 import { hogGroups } from '../src/model/hedgehog';
-import { outInOrder, statusTonight } from '../src/ui/hog-list';
+import { needsHtml, outInOrder, statusTonight } from '../src/ui/hog-list';
 import { en } from '../src/lang/en';
 import type { Actor } from '../src/sim/night';
 import { hog } from './helpers';
@@ -46,6 +46,17 @@ describe('hogGroups', () => {
     const hogs = [hog({ id: 2 }), hog({ id: 1 })];
     hogGroups(hogs);
     expect(hogs.map((r) => r.id)).toEqual([2, 1]);
+  });
+});
+
+describe('needsHtml', () => {
+  it('shows full bars for a hedgehog that needs nothing, and empty ones for great need', () => {
+    expect(needsHtml(0, 0)).toMatch(/need0" style="width:100%".*full.*need0" style="width:100%".*fine/s);
+    expect(needsHtml(0.9, 1)).toMatch(/need2" style="width:10%".*very hungry.*need2" style="width:0%".*very thirsty/s);
+  });
+
+  it('leaves out the food by day', () => {
+    expect(needsHtml(null, 0.7)).not.toMatch(/full|hungry/);
   });
 });
 

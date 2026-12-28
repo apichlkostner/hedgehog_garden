@@ -7,7 +7,9 @@ import {
 import { newcomersAreYoung } from './game';
 import { type SickHog, WORMY_PREY, sickByDay } from './illness';
 import { health, illnessOf } from '../model/health';
-import { HOGLET_WEIGHT, INDEPENDENT_WEIGHT, newHedgehog } from '../model/hedgehog';
+import {
+  HOGLET_WEIGHT, HUNGRY, INDEPENDENT_WEIGHT, PARCHED, THIRSTY, VERY_HUNGRY, hungerFromWeight, newHedgehog,
+} from '../model/hedgehog';
 import { Mower } from './mower';
 import { Quarrel } from './quarrel';
 import { findPath, turnToward } from '../model/pathfinding';
@@ -79,6 +81,9 @@ const QUARREL_CHANCE = 0.55;
 /** Chance that two who meet anywhere else quarrel instead of going different ways. Tuned. */
 const MEETING_QUARREL_CHANCE = 0.4;
 const UNCURL_TIME = 2.5;         // seconds until the loser dares to uncurl
+/** How much less hungry an insect and a portion make a hedgehog of average build. Large ones need more to be full. */
+const INSECT_FILLS = 0.13;
+const MEAL_FILLS = 0.4;
 const MEAL_TIME = 9;             // seconds per portion: long enough that others come along
 const CURL_TIME = 0.55;          // seconds to pull the spines over the face, and as long again to roll up. Slower than in nature, so that one can see it
 const SEAT = 0.62;               // tiles from the middle of the bowl to one who eats there: its nose is in the food
@@ -359,7 +364,7 @@ export class Night {
       if (Math.random() < 0.75) { this.addVisitor(r, false); n--; }
     }
     while (n > 0 && game.hedgehogs.length < MAX_KNOWN) {
-      const r = newHedgehog(game, { bornThisYear: newcomersAreYoung(game.night) });
+      const r = newHedgehog(game, newcomersAreYoung(game.night) ? { winters: 0 } : {});
       game.hedgehogs.push(r);
       this.addVisitor(r, true);
       n--;
@@ -406,8 +411,8 @@ export class Night {
       leaveAt: spawnAt + between(kind === 'resident' ? RESIDENT_STAY : VISITOR_STAY) * this.duration,
       x: x + 0.5, y: y + 0.5,
       path: [], state: 'waiting', timer: 0, thinkT: 0,
-      hunger: 0.45 + Math.random() * 0.25,
-      thirst: 0.2 + Math.random() * 0.3,
+      hunger: Math.min(1, 0.45 + Math.random() * 0.25 + hungerFromWeight(rec)),
+      thirst: Math.min(1, rec.thirst + 0.2 + Math.random() * 0.3),
       ate: 0, wormy: 0, bowls: 0, drank: false,
       insect: null, feeder: null, drinkAt: null,
       facing: Math.random() * Math.PI * 2, moving: false, curl: 0,
@@ -678,15 +683,15 @@ export class Night {
     if (mother && distance(a, mother) > followFrom(a, mother) && this.followMother(a, mother)) return;
 
     const inReach = this.reach(a);
-    if (a.thirst > 0.6) {
+    if (a.thirst > THIRSTY) {
       // Small hoglets only drink where they can't fall in, with their mother or alone.
       const w = nearestOf(a, this.water.filter((w) => inReach(w.x + 0.5, w.y + 0.5) && !(isSpared(a) && w.pond)));
       if (w && this.goTo(a, w.x, w.y)) { a.state = 'toWater'; a.drinkAt = w; return; }
-      if (a.thirst >= 1 && !isSpared(a)) { this.leaveThirsty(a); return; }
+      if (a.thirst >= PARCHED && !isSpared(a)) { this.leaveThirsty(a); return; }
     }
-    if (a.hunger > 0.25) {
+    if (a.hunger > HUNGRY) {
       if (this.huntInsect(a)) return;
-      if (a.hunger > 0.5) {
+      if (a.hunger > VERY_HUNGRY) {
         const f = nearestOf(a, this.foodTiles.filter((f) =>
           (f.t.portions ?? 0) > 0 && inReach(f.x + 0.5, f.y + 0.5) && !(a.shunned?.feeder === f && this.t < a.shunned.until)));
         if (f && this.goTo(a, f.x, f.y)) { a.state = 'toFood'; a.feeder = f; a.seat = null; return; }
@@ -918,7 +923,7 @@ export class Night {
           this.countEaten(ins.home);
           a.ate++;
           if (WORMY_PREY.includes(ins.kind)) a.wormy++;
-          a.hunger = Math.max(0, a.hunger - 0.13);
+          a.hunger = Math.max(0, a.hunger - INSECT_FILLS / a.rec.frame);
           a.state = 'eat';
           a.timer = 1.2;
         } else a.state = 'idle';
@@ -987,7 +992,7 @@ export class Night {
     f.t.portions--;
     a.bowls++;
     this.meals.push({ rec: a.rec, feeder: key(f.x, f.y) });
-    a.hunger = Math.max(0, a.hunger - 0.4);
+    a.hunger = Math.max(0, a.hunger - MEAL_FILLS / a.rec.frame);
     a.state = 'feed';
     a.timer = MEAL_TIME;
   }
@@ -1064,7 +1069,7 @@ export class Night {
       a.thinkT = 1;
       if (this.keepUp(a)) return;
       if (a.state === 'toInsect' && (!a.insect || a.insect.dead)) { a.path = []; a.state = 'idle'; }
-      else if (a.state === 'wander' && a.hunger > 0.25) this.huntInsect(a);
+      else if (a.state === 'wander' && a.hunger > HUNGRY) this.huntInsect(a);
     }
   }
 
@@ -1079,7 +1084,7 @@ export class Night {
     const mother = this.leaderOf(a);
     const max = leash(a.rec.weight);
     if (a.state === 'follow') {
-      if (mother && a.hunger > 0.25 && this.huntInsect(a)) return true; // it eats what it finds on the way
+      if (mother && a.hunger > HUNGRY && this.huntInsect(a)) return true; // it eats what it finds on the way
       if (!mother || distance(a, mother) < max / 2 || !this.followMother(a, mother)) { a.path = []; a.state = 'idle'; }
       return true;
     }

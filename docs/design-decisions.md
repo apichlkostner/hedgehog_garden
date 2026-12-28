@@ -218,7 +218,7 @@ stocked garden.
 
 **Decision.** A night costs a hedgehog weight according to its size and the temperature
 (`nightlyLoss()`), instead of a fixed amount. This year's young have their own winter goal and burn more
-above 500 g. `bornThisYear` is saved for that; the goal itself is computed.
+above 500 g. The goal itself is computed (decision 24).
 
 **Why.** With a fixed loss, a well-fed hedgehog gains the same every night and ends at the maximum
 weight. With a loss that grows with weight, it levels off by itself, at a weight that shows how good the
@@ -297,7 +297,7 @@ of prey needs no rule per item: a tile suffers or gains by what lives in it. Lea
 of some grams would hide.
 
 **Cost.** Leaving early costs coins, but in a garden with good habitat hardly any weight: those that leave have mostly eaten by then, and those that
-stay lose time at the water. There is no soil moisture either, so the first dry night is as dry as the last.
+stay lose time at the water. That is why thirst now lasts and does harm (decision 24). There is no soil moisture, so the first dry night is as dry as the last.
 
 ## 21. Many visitors, but few at a time
 
@@ -315,7 +315,8 @@ heavier.
 them; a meal takes longer, or two would hardly ever meet there. Hedgehogs also have fewer accidents, because they are
 here for a shorter time. With less time in the garden, food from elsewhere counts for more: if the player builds nothing, about three
 first seasons in ten end with no hedgehog ready for winter, or two in ten once the dangers are fixed. Before it was about one in ten. That is
-accepted: building should matter.
+accepted: building should matter. With the winter goals of decision 24 it became about half of them, or a third with the
+dangers fixed, on purpose: in a bare garden only about one hedgehog in five gets through.
 
 ## 22. Dangers are discovered, and the first accident is free
 
@@ -342,6 +343,19 @@ An own infection of the garden's slugs by droppings was left out: hedgehogs roam
 **Cost.** All figures are tuning. A sick hedgehog that the rescue centre feeds up is ready for the winter, so in a bare garden an illness can even save one that
 would have been too light. That fits a rescue centre, and it brings no coins while it is away.
 
+## 24. Age and build are saved, the goal is computed, and only thirst has a memory
+
+**Decision.** Each hedgehog has an age in winters and a build, and its winter goal follows from both. Thirst is saved over dry nights, hunger is not. Males and females
+have the same goal, but grown males burn more in June and July. The list shows bars that are full when all is well, instead of percentages of need.
+
+**Why.** The same weight can be fine for a small hedgehog and too little for a large one, so the goal belongs to the animal. The young are an exception: rescue centres go by 500 g for
+all of them. A long hunger already shows in the weight, so saving it too would count it twice; a long thirst showed nowhere. A difference in weight between the sexes would have
+been easy to add, but the best figures we found show none; what differs is the course of the year. "Thirst 20 %" could be read as nearly dry or as hardly thirsty; a full
+bar and a word can't.
+
+**Cost.** In the code hunger and thirst still grow with the need, so code and picture run in opposite directions; `needsHtml()` is the only place that turns them round.
+Large hedgehogs are harder to get through the winter. The ages of newcomers, the spread of the builds and what thirst costs are tuning.
+
 ---
 
 ## Known limitations
@@ -364,15 +378,17 @@ point to the sources in [hedgehog-facts.md](hedgehog-facts.md#sources), which ho
 
 | Topic | In the game | In nature |
 | --- | --- | --- |
-| Hibernation weight | 500 g for young born this year, 800 g for adults | 500–600 g fits the young; healthy adults should weigh well over 1 kg |
-| Weight | New hedgehogs 380–620 g, at most 1,500 g; most adults 750–1,400 g in November, young rarely over 650 g | Fits. New ones are like one-year-olds and thin animals in spring; a well-fed adult weighs 900–1,500 g |
+| Hibernation weight | 500 g for young born this year; about 640–860 g in the second autumn and 810–1,090 g later, depending on the build | 500–600 g fits the young; healthy adults should weigh well over 1 kg [2]. The average in London in autumn was 952 g [61] |
+| Age and build | Newcomers are 1 to 7 years old, half of them 1. Nobody dies of old age. The build differs by up to 15 % and is half the mother's | Most die young, the oldest reached 16 [6]. Body size differs; how much of it is inherited is an assumption |
+| Males and females | Same weights, but grown males burn 15 % more in June and July | Hardly any difference on average [61]; males are lightest in June and July [27]. The 15 % is tuning |
+| Weight | New hedgehogs about 320–710 g in their second year, older ones up to 1,070 g, at most 1,500 g; most adults 800–1,150 g in November in a stocked garden, young rarely over 650 g | Fits. New ones are like one-year-olds and thin animals in spring; a well-fed adult weighs 900–1,500 g |
 | Weight over the year | Residents are heaviest in September | Heaviest just before hibernation: in autumn they eat much more, which the game leaves out |
 | New hedgehogs in autumn | From September on, all of them were born this year | Fits light ones: late-born young are short of time before winter [2]. In nature adults turn up too |
 | Winter | Costs a quarter of the weight | About 14–40 % |
 | Waking up in winter | A fright on New Year's Eve costs nothing extra: the winter is only a show | Waking up costs reserves; we found [no study](hedgehog-facts.md#evidence-for-disputed-claims) on fireworks, so the game says that they "can" wake hedgehogs |
 | Night temperature | 14 °C in July to 2 °C in November on average, each night up to 4 °C warmer or colder | Fits the average minimums in Lower Bavaria ([Fürstenzell](https://en.wikipedia.org/wiki/F%C3%BCrstenzell)); real nights vary more |
 | Rain and drought | Rain brings 2.5 times as many worms and slugs, a dry night hides nine in ten. Dry spells last 2 to 4 game nights | The direction fits [51] [52]; the numbers are tuning. We found no good study of how rain changes what hedgehogs do, so the game has no rule for it. In heavy rain they probably shelter; a night here lasts two minutes and shows the breaks between showers |
-| Thirst | Without water in the garden, hedgehogs leave early on dry nights. None comes to harm | Drought is reported to leave them short of water and food [54] |
+| Thirst | Without water in the garden, hedgehogs leave early on dry nights. The thirst lasts, costs up to 8 % of the weight per night and weakens the defence against illness; the figures are tuning | Drought is reported to leave them short of water and food [54] |
 | Cold nights | A tenth fewer insects per °C below the month's average | Ground beetles are less active when it is cold [53]; the figure is tuning |
 | Litters | June to September, about 70 % of the young from August on; 2–4 young | Months fit Germany, where it is about 80 %; 4–5 young on average |
 | Place of birth | Only in a hedgehog house | Any good, undisturbed nest |

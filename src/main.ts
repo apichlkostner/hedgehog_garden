@@ -13,7 +13,7 @@ import {
 import { drawPlaque } from './art/house-art';
 import { gardensOpen, setupGardens } from './ui/gardens-window';
 import { Guests } from './sim/guests';
-import { ADULT_HIBERNATION_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hogGroups, setNamePool } from './model/hedgehog';
+import { hogGroups, setNamePool } from './model/hedgehog';
 import { HogList, statusTonight } from './ui/hog-list';
 import { type Lang, LANGS, getLang, langName, onLangChange, setLang, tr, translatePage } from './lang/i18n';
 import { icon, installIcons } from './art/icons';
@@ -349,7 +349,7 @@ function refreshSelected(): void {
   const el = $('selectedInfo');
   const m = tr().follow;
   const groups = hogGroups(game.hedgehogs);
-  // Room for three lines, or for the largest family, so that the list below doesn't jump when they are marked.
+  // Room for three lines, since long ones wrap, or for the largest family, so that the list below doesn't jump when they are marked.
   el.style.minHeight = `${1.3 * Math.max(3, ...groups.map((g) => g.length))}em`;
   if (!selected.size || !night) { el.textContent = m.hint; return; }
   const { actors } = night;
@@ -358,10 +358,7 @@ function refreshSelected(): void {
   const lines = marked.map(({ r, a }) => `<b>${r.name}</b>: ${statusTonight(r, a, actors)}`);
   const [{ a }] = marked;
   if (marked.length === 1 && a) {
-    lines.push(
-      m.needs({ hunger: Math.round(a.hunger * 100), thirst: Math.round(a.thirst * 100) }),
-      m.tonight({ bugs: a.ate, meals: a.bowls, drank: a.drank }),
-    );
+    lines.push(m.tonight({ bugs: a.ate, meals: a.bowls, drank: a.drank }));
   }
   el.innerHTML = lines.join('<br>');
 }
@@ -461,7 +458,7 @@ function showPlaque(coins: number): void {
   $('modal').hidden = false;
 }
 
-const weights = (hogs: HogWeight[]): string => hogs.map((h) => `${h.name} (${h.weight} g)`).join(', ');
+const weights = (hogs: HogWeight[]): string => hogs.map((h) => `${h.name} (${tr().hogs.weight(h)})`).join(', ');
 
 function showReport(rep: NightReport): void {
   const m = tr().report;
@@ -483,9 +480,7 @@ function showReport(rep: NightReport): void {
     const s = rep.seasonEnd;
     html += `<h2>${icon('snowflake')} ${m.winter}</h2>`;
     html += `<p>${s.ready.length
-      ? m.ready({
-        young: YOUNG_HIBERNATION_WEIGHT, adult: ADULT_HIBERNATION_WEIGHT, names: weights(s.ready), bonus: s.bonus,
-      })
+      ? m.ready({ names: weights(s.ready), bonus: s.bonus })
       : m.noneReady}</p>`;
     if (s.wintering.length) html += `<p>${m.wintering({ names: weights(s.wintering) })}</p>`;
     if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;

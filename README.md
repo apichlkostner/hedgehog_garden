@@ -36,16 +36,16 @@ npm run sim:csv    # such seasons night by night, as CSV files for plotting
   From April to July a male sings on a house or the fence at that time.
 - **Sound** is off until you press the speaker in the header: crickets on warm nights, soft rain, and the
   blackbird's song, and dull bangs on New Year's Eve. At 4× and faster only the crickets and the rain play.
-- **Season:** April–November, 3 nights per month. By the end of November adults need
-  **800 g** to hibernate, young born this year **500 g**. Lighter ones go to a rescue centre.
+- **Season:** April–November, 3 nights per month. By the end of November each hedgehog needs a weight
+  that suits its age and build: **500 g** if born this year, about **750 g** in its second autumn, about **950 g** later. Lighter ones go to a rescue centre.
   Then the winter passes in about a minute; you only watch, or skip it.
 - **Weight:** what a hedgehog eats, minus what the night costs. Cold nights cost more; the temperature
   is shown next to the date.
 - **Weather:** the day before shows what the night will bring. **Rain** brings worms and slugs to the surface. In a **dry spell**
   (2 to 4 nights, mostly July to September) worms stay in the ground and hedgehogs get very thirsty: without a water dish or
-  pond they leave early and bring only one coin. On nights that are cold for the month, fewer insects are out.
+  pond they leave early, bring only one coin, and go on losing weight and strength the longer it lasts. On nights that are cold for the month, fewer insects are out.
 - Visitors who know the garden may move into a free **leaf pile** or **hedgehog house**.
-  Well-fed mothers (≥ 800 g) in a hedgehog house can have **hoglets** from June to September,
+  Well-fed mothers (close to their winter goal) in a hedgehog house can have **hoglets** from June to September,
   mostly in the last two months. Small hoglets follow their mother through the garden at night.
 
 On a phone, drag a finger to build and use two fingers to zoom (browsers don't zoom in full screen). With **Look** selected, and at night,
@@ -133,7 +133,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
   drone and without the bonus in November), `insect_fill` (at dusk, 0 to 1), `rescues`, `births`,
   `thirsty` (hedgehogs that found no water and left early).
 - `hedgehogs.csv`, one row per night and known hedgehog: `weight` (g, after the night), `born_this_year`,
-  `hoglet`, `away_nights` (above 0: at the rescue centre), `ate` (insects) and `delta` (g). The last two
-  are empty if it did not visit. Yes/no columns are 1 or 0. An `id` is only unique within one garden and seed.
+  `hoglet`, `away_nights` (above 0: at the rescue centre), `ate` (insects) and `delta` (g). These two
+  are empty if it did not visit. `winters` is the age, `goal` the weight it needs for the winter (g), `thirst` what is left in the morning (0 to 1). Yes/no columns are 1 or 0. An `id` is only unique within one garden and seed.
 
 `night` counts from 1 to 24, three per month from April to November. Weights in night 24 are those before the winter.

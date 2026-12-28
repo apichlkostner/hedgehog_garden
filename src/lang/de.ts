@@ -288,7 +288,12 @@ export const de: Messages = {
     outNow: 'Unterwegs im Garten', notOut: 'Im Nest oder woanders',
     atCentre: (p) => `noch ${plural(p.nights, 'Nacht', 'Nächte')} in der Igelstation`,
     visits: (p) => plural(p.n, 'Besuch', 'Besuche'),
-    hunger: (p) => `Hunger ${p.pct} %`,
+    weight: (p) => `${p.weight} von ${p.goal} g`,
+    age: (p) => (p.winters ? plural(p.winters, 'Jahr alt', 'Jahre alt') : 'dieses Jahr geboren'),
+    build: { small: 'zierlich', medium: 'mittelgroß', large: 'groß' },
+    food: 'Nahrung', water: 'Wasser',
+    foodNeeds: ['satt', 'hungrig', 'sehr hungrig'],
+    waterNeeds: ['gut', 'durstig', 'sehr durstig'],
     family: (p) => `Familie von ${p.name}`,
     signs: { worms: 'hustet', germs: 'hat Durchfall' },
     lyingIll: 'liegt krank im Garten',
@@ -297,7 +302,6 @@ export const de: Messages = {
 
   follow: {
     hint: 'Klicke oder tippe auf einen Igel im Garten oder in der Liste, um ihm zu folgen.',
-    needs: (p) => `Hunger ${p.hunger} % · Durst ${p.thirst} %`,
     tonight: (p) =>
       `Heute Nacht: ${plural(p.bugs, 'Insekt', 'Insekten')}, ${plural(p.meals, 'Mahlzeit', 'Mahlzeiten')}${p.drank ? ', hat getrunken' : ''}`,
   },
@@ -317,7 +321,7 @@ export const de: Messages = {
     noVisitors: 'Letzte Nacht kam kein Igel. Versuch es mit mehr Lebensraum, Futter, Wasser oder einem weiteren Zaunloch.',
     earned: (p) => `Du hast <b>${coins(p.coins)}</b> für die Pflege deiner Besucher verdient.`,
     winter: 'Der Winter naht',
-    ready: (p) => `Bereit für den Winterschlaf (≥ ${p.young} g für Jungtiere dieses Jahres, ≥ ${p.adult} g für Erwachsene): <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
+    ready: (p) => `Bereit für den Winterschlaf, jeder mit dem Gewicht, das zu Alter und Körperbau passt: <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
     noneReady: 'Dieses Jahr war kein Igel schwer genug für einen sicheren Winterschlaf.',
     wintering: (p) => `Zu leicht oder zu krank für den Winterschlaf, aber in der Igelstation gut versorgt und im Frühling zurück: ${p.names}.`,
     rescued: (p) => `Zu leicht für den Winter, in eine Igelstation gebracht: ${p.names}.`,

@@ -67,13 +67,13 @@ describe('the log of each night', () => {
   it('ends with the weights in November, before the winter', () => {
     const { ready, wintering, rescued } = result.season;
     const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
-    expect(logs.at(-1)!.hogs.map(({ name, weight }) => ({ name, weight })).sort(byName))
+    expect(logs.at(-1)!.hogs.map(({ name, weight, goal }) => ({ name, weight, goal })).sort(byName))
       .toEqual([...ready, ...wintering, ...rescued].sort(byName));
   });
 });
 
 // Balance guard: these fail if a change makes habitat stop mattering.
-// Bare gardens end with about 2 hedgehogs ready to hibernate, stocked ones with about 17.
+// Bare gardens end with about 1 hedgehog ready to hibernate, stocked ones with about 13.
 describe('habitat matters', () => {
   it('brings many more visits', () => {
     expect(sum(stocked, (r) => r.visits)).toBeGreaterThan(2 * sum(bare, (r) => r.visits));
