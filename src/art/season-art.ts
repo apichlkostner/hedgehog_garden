@@ -26,7 +26,7 @@ export interface SeasonLook {
   /** Leaves of the flower beds, and what grows there: each place in a bed keeps its place in this list. Null: only leaves. */
   foliage: Range;
   plants: readonly (Plant | null)[];
-  /** How high the leaves stand, 1 in summer. */
+  /** How long the leaves are, 1 in summer. */
   growth: number;
   /** Grass between the pond's stones. */
   reeds: Rgb;
@@ -183,7 +183,7 @@ function drawSnow(ctx: Ctx, px: number, py: number, type: TileType, r: () => num
   // A pixel more on each side, or the tiles' soft edges would show as lines.
   if (type === 'wall') return ctx.fillRect(px - 1, py - 1, T + 3, 6.5);
   if (type === 'fence') return ctx.fillRect(px - 1, py - 1, T + 3, T + 3);
-  // These draw their own snow: a hole leaves its opening free, and on flowers it lies on the heads and around the feet.
+  // These draw their own snow: a hole leaves its opening free, and on flowers it lies on the heads and between the plants.
   if (type === 'hole' || type === 'flowers') return;
   for (let i = 0; i < 60; i++) {
     const down = r() ** 1.7, size = 1.4 + r() * 2.2;         // most of it lies at the top

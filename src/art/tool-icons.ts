@@ -19,7 +19,7 @@ const SEED = 0.3;
 
 /** The part of the garden that fills the picture: its side, and how far its middle lies above that of the tile. */
 const VIEWS: Record<ItemType, { side: number; up?: number }> = {
-  flowers: { side: 31, up: 4 }, // they rise above the tile
+  flowers: { side: 33 },
   shrub: { side: 30 },
   logs: { side: 26 },
   leaves: { side: 29 },

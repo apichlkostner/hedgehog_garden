@@ -404,7 +404,7 @@ const LIGHT = [0.6, 0.8];   // shadow offset per pixel of height: light from the
 interface Footprint { kind: 'ellipse' | 'rect'; x: number; y: number; w: number; h: number; height: number }
 
 const SHADOWS: Partial<Record<TileType, Footprint>> = {
-  flowers: { kind: 'ellipse', x: 12, y: 15, w: 11, h: 8, height: 2 },
+  flowers: { kind: 'ellipse', x: 12, y: 12, w: 10, h: 10, height: 1 },
   shrub:   { kind: 'ellipse', x: 12, y: 13, w: 12, h: 10, height: 5 },
   logs:    { kind: 'ellipse', x: 12.5, y: 12, w: 11.5, h: 8, height: 3 },
   leaves:  { kind: 'ellipse', x: 12, y: 12.5, w: 11.5, h: 9, height: 1.5 },

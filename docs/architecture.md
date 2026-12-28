@@ -81,7 +81,7 @@ comes from and easily lead to circular imports.
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
-| `flowers-art.ts` | `drawFlowers()`: a bed of wildflowers, with a drawing for each plant |
+| `flowers-art.ts` | `drawFlowers()`: a bed of wildflowers from above, with a drawing for each plant |
 | `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
 | `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and step of rolling up, and kept in offscreen canvases |
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
@@ -336,7 +336,7 @@ and lower objects overlap higher ones:
    and then laid over the ground with one alpha. Overlapping shadows don't get darker, and the
    upscaling softens the edges.
 4. **Objects** (`drawObject()`): flowers, shrubs, logs, leaves, compost, house, dish, feeder, row by
-   row from the top. Some are bigger than their tile (a shrub, tall flowers, the house roof), so lower ones
+   row from the top. Some are bigger than their tile (a shrub, the house roof), so lower ones
    cover the ones above. Last the covers of safe light wells (`drawCovers()`), which
    go up the wall over the cellar window, and the plaque of a hedgehog-friendly garden.
 
