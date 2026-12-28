@@ -1,6 +1,6 @@
-// The icons of the header, the panels and the log that have no counterpart in the garden. Each is painted in a square of
-// 24 by 24, like the tools in tools-art.ts, and shown at 16 to 20 pixels: a few large
-// shapes, lit from the top left in the colours of the garden, and no detail that would be lost.
+// The icons of the header, the panels and the log that have no counterpart in the garden, and the bowl above the
+// hedgehogs. Each is painted in a square of 24 by 24, like the tools in tools-art.ts, and shown at 16 to 20 pixels: a few
+// large shapes, lit from the top left in the colours of the garden, and no detail that would be lost.
 import { type Ctx, blob, hair, rng, shade } from './draw';
 
 const TAU = Math.PI * 2;
@@ -193,7 +193,6 @@ export function drawBulb(ctx: Ctx): void {
   hair(ctx, 9, 20.3, 0, 6, 0.8, '#5d6768');
 }
 
-/** Without the dark rim of the sign above the hedgehogs. */
 export function drawDrop(ctx: Ctx): void {
   ctx.fillStyle = lit(ctx, 12, 14, 9, '#d6eefa', '#6fb0d6', '#2f6d9a');
   ctx.beginPath();

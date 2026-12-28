@@ -92,7 +92,7 @@ comes from and easily lead to circular imports.
 | `fireworks-art.ts` | The rockets of New Year's Eve |
 | `safe-art.ts` | The ring and sparks when a danger is dealt with |
 | `icons.ts` | `installIcons()` paints the icons of the page once, `icon()` returns one as HTML |
-| `icons-art.ts` | The icons that have no counterpart in the garden: coin, sun, moon, weather and so on |
+| `icons-art.ts` | The icons that have no counterpart in the garden: coin, sun, moon, weather and so on. Also the bowl above the hedgehogs |
 | `tool-icons.ts` | `toolIcon()`: the pictures on the tool buttons. Items use the drawings of `items-art.ts` |
 | `tools-art.ts` | The magnifying glass, the trowel and the hammer for the other buttons |
 
