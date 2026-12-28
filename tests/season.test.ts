@@ -5,7 +5,7 @@ import { runSeason, SETTLED_NIGHT, type NightLog, type SeasonResult } from '../s
 import { makeSafe, stockGarden } from '../src/dev/demo';
 import { def, parseKey, tileAt } from '../src/model/garden';
 
-const SEEDS = [1, 2, 3];
+const SEEDS = [1, 2, 3, 4, 5, 6]; // with fewer, it may happen that no season has a litter
 const bare = SEEDS.map((s) => runSeason(s, makeSafe));
 const stocked = SEEDS.map((s) => runSeason(s, stockGarden));
 const steep = SEEDS.map((s) => runSeason(s, (game) => stockGarden(game, { ramp: false })));

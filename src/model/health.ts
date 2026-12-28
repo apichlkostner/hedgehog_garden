@@ -1,0 +1,25 @@
+// How ill a hedgehog is, and how dirty a feeding place. Only what can be read from the saved numbers: how they change
+// from night to night is in sim/illness.ts.
+import type { HedgehogRecord, Tile } from './types';
+
+/** `signs`: an attentive player can tell. `sick`: it no longer gets better by itself. */
+export type Health = 'fit' | 'signs' | 'sick';
+/** Worms come with the prey, germs from dirty feeding places. */
+export type Illness = 'worms' | 'germs';
+
+/** The loads run from 0 to 1. Every hedgehog carries some, and below this nobody can tell. */
+export const SIGNS_FROM = 0.5;
+export const SICK_FROM = 0.8;
+
+/** The heavier of its two loads: that is the one whose signs show. */
+export const illnessOf = (r: Pick<HedgehogRecord, 'worms' | 'germs'>): Illness => (r.germs > r.worms ? 'germs' : 'worms');
+
+/** Computed, never saved. One at the rescue centre keeps its loads until it comes home, so this also says why it is there. */
+export function health(r: Pick<HedgehogRecord, 'worms' | 'germs'>): Health {
+  const load = r[illnessOf(r)];
+  return load >= SICK_FROM ? 'sick' : load >= SIGNS_FROM ? 'signs' : 'fit';
+}
+
+/** Dirt on the ground runs from 0 to 1. Below this it does no harm, shows only faintly and needs no cleaning. */
+export const DIRTY = 0.3;
+export const isDirty = (t: Tile): boolean => (t.dirt ?? 0) >= DIRTY;

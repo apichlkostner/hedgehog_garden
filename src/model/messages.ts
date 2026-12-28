@@ -3,6 +3,7 @@
 // has a function per key in its `log` section that turns the parameters into text.
 // Parameters are ids and numbers (item: 'leaves'), never translated words, so a saved
 // log can be shown in whatever language is selected later.
+import type { Illness } from './health';
 import type { DangerType, TileType, Weather } from './types';
 
 export interface LogMessages {
@@ -39,6 +40,8 @@ export interface LogMessages {
   droneRescue: { names: string[]; coins: number; danger?: DangerType; nextCost?: number };
   /** The second flight, for the young of a rescued mother. */
   youngRescue: { mother: string; names: string[]; coins: number; free?: boolean };
+  /** In the morning: a hedgehog shows signs for the first time. They tell the player what it has. */
+  signs: { name: string; illness: Illness };
   backAgain: { name: string };
   /** Several come back on the same morning, such as a mother and her young. */
   allBackAgain: { names: string[] };

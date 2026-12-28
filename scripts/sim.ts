@@ -2,6 +2,7 @@
 // of a new garden, and in the stocked one without its pond ramp or without any water, and prints averages.
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
 import { makeSafe, stockGarden } from '../src/dev/demo';
+import type { Illness } from '../src/model/health';
 import { type HogWeight, NIGHTS_PER_MONTH, SEASON_NIGHTS } from '../src/sim/game';
 import type { GameState } from '../src/model/types';
 import { type CrowdFigures, crowdRecorder } from './crowd';
@@ -27,6 +28,9 @@ const young = (r: SeasonResult, hogs: HogWeight[]) => hogs.filter((h) => r.born.
 /** November weights of this season's young; empty in a season without a litter. */
 const youngWeights = (r: SeasonResult) =>
   young(r, [...r.season.ready, ...r.season.wintering, ...r.season.rescued]).map((h) => h.weight);
+/** How many hedgehogs showed signs of an illness. */
+const ailing = (r: SeasonResult, illness: Illness) =>
+  r.messages.filter((m) => m.key === 'signs' && m.params.illness === illness).length;
 const AUGUST = 4 * NIGHTS_PER_MONTH;
 
 const metrics: [string, (r: Result) => number][] = [
@@ -45,6 +49,8 @@ const metrics: [string, (r: Result) => number][] = [
   ['drone rescues', (r) => r.rescues],
   ['  hurt by the mower', (r) => r.messages.filter((m) => m.key === 'mowerHurt').length],
   ['searches for young', (r) => r.searches],
+  ['showed signs: worms', (r) => ailing(r, 'worms')],
+  ['  germs', (r) => ailing(r, 'germs')],
   ['left thirsty', (r) => r.thirsty],
   ['coins earned', (r) => r.coinsEarned],
   ['avg weight ready (g)', (r) => avg(r.season.ready.map((h) => h.weight))],

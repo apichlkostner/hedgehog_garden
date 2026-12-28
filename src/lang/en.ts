@@ -4,6 +4,7 @@
 import { CONTACT } from '../ui/contact';
 import { icon } from '../art/icons';
 import type { PlaceReason } from '../model/garden';
+import type { Illness } from '../model/health';
 import type { GuestKind, GuestState } from '../sim/guests';
 import type { GameDate, LogMessages } from '../model/messages';
 import type { ActorState } from '../sim/night';
@@ -22,7 +23,7 @@ const TILES: Record<TileType, { name: string; desc: string }> = {
   shrub:   { name: 'Native shrub', desc: 'Dense cover where hedgehogs feel safe.' },
   logs:    { name: 'Log pile', desc: 'Rotting wood full of beetles and woodlice.' },
   leaves:  { name: 'Leaf pile', desc: 'Insects, plus a simple nest site for one hedgehog.' },
-  compost: { name: 'Compost heap', desc: 'Worms and slugs: a hedgehog buffet.' },
+  compost: { name: 'Compost heap', desc: 'Worms, slugs, beetles and woodlice: a hedgehog buffet.' },
   pond:    { name: 'Pond', desc: 'Hedgehogs drink at the edge. Only safe with a ramp as a way out.' },
   water:   { name: 'Water dish', desc: 'A shallow dish of fresh water. Never give milk!' },
   food:    { name: 'Feeding station', desc: 'Refilled every evening with 4 portions of hedgehog food.' },
@@ -56,6 +57,12 @@ const list = (names: string[]): string =>
 /** An amount with the drawn coin: only for texts that are shown as HTML. */
 const coins = (n: number): string => `${icon('coin', 'coins')}\u00a0${n}`;
 
+/** The first signs of an illness, and what helps. */
+const SIGNS: Record<Illness, (name: string) => string> = {
+  worms: (name) => `${name} is coughing and getting thinner: too many worms. They come with slugs and earthworms. Where there are plenty of insects to eat, a hedgehog often gets over it by itself.`,
+  germs: (name) => `${name} has an upset stomach and leaves green droppings. Germs like these spread where many hedgehogs eat at a dirty feeding station.`,
+};
+
 const FORECAST = {
   rain: 'Rain tonight. It brings worms and slugs to the surface.',
   dry: 'A dry night ahead. Worms stay deep in the ground, and hedgehogs get very thirsty: is there water in the garden?',
@@ -83,6 +90,7 @@ const log: LogTexts = {
   foundYoung: (p) => `Found! The drone is taking ${list(p.names)} to their mother.`,
   droneRescue: (p) => `The drone took ${list(p.names)} to the rescue centre for a month. ${p.nextCost ? `That was free, because it was the first accident of this kind here. From the next one on, each flight costs ${coins(p.nextCost)}.` : `That cost ${coins(p.coins)}.`} ${ADVICE[p.danger ?? 'pond']}`,
   youngRescue: (p) => `The drone flew again to bring ${list(p.names)} to their mother ${p.mother}. ${p.free ? 'This flight was free.' : `That cost ${coins(p.coins)}.`}`,
+  signs: (p) => SIGNS[p.illness](p.name),
   backAgain: (p) => `${p.name} is well again and back from the rescue centre.`,
   allBackAgain: (p) => `${list(p.names)} are well again and back from the rescue centre.`,
   evicted: (p) => `${p.name} lost their home when you removed the ${lower(p.item)}.`,

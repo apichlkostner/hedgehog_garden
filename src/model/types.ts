@@ -20,6 +20,8 @@ export interface Tile {
   insects?: number;
   /** Only on dangers (DangerType): whether the fix is here, such as a pond's ramp. See isSafe(). */
   fixed?: boolean;
+  /** Leftovers and droppings on the ground, 0 to 1. Comes from a feeder and stays for a while when that is gone. Missing where it is clean. */
+  dirt?: number;
 }
 
 export interface Garden {
@@ -66,6 +68,9 @@ export interface HedgehogRecord {
   hadLitter: boolean;
   /** Nights left at the rescue centre; 0 when it is around. */
   awayNights: number;
+  /** What it carries, 0 to 1 each. Everyone has some; see health.ts for what that means. */
+  worms: number;
+  germs: number;
   firstSeen: number;
   last: { ate: number; bowls: number; drank: boolean; delta: number } | null;
 }

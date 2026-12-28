@@ -1,6 +1,7 @@
 // German texts. Typed as Messages, so every key of en.ts must be here.
 import { CONTACT } from '../ui/contact';
 import { icon } from '../art/icons';
+import type { Illness } from '../model/health';
 import type { GameDate } from '../model/messages';
 import type { DangerType, TileType } from '../model/types';
 import type { InsectLevel, LogTexts, Messages } from './en';
@@ -21,7 +22,7 @@ const TILES: Record<TileType, { name: string; desc: string; g: Gender }> = {
   shrub:   { g: 'm', name: 'Wild\u00ADstrauch', desc: 'Dichtes Gebüsch, in dem sich Igel sicher fühlen.' },
   logs:    { g: 'm', name: 'Totholz\u00ADhaufen', desc: 'Morsches Holz voller Käfer und Asseln.' },
   leaves:  { g: 'm', name: 'Laub\u00ADhaufen', desc: 'Insekten und ein einfacher Nistplatz für einen Igel.' },
-  compost: { g: 'm', name: 'Kompost\u00ADhaufen', desc: 'Würmer und Schnecken: ein Igel-Büfett.' },
+  compost: { g: 'm', name: 'Kompost\u00ADhaufen', desc: 'Würmer, Schnecken, Käfer und Asseln: ein Igel-Büfett.' },
   pond:    { g: 'm', name: 'Teich', desc: 'Igel trinken am Ufer. Nur mit einer Rampe als Ausstieg ist er sicher.' },
   water:   { g: 'f', name: 'Wasser\u00ADschale', desc: 'Eine flache Schale mit frischem Wasser. Niemals Milch geben!' },
   food:    { g: 'f', name: 'Futter\u00ADstelle', desc: 'Wird jeden Abend mit 4 Portionen Igelfutter aufgefüllt.' },
@@ -64,6 +65,11 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 /** An amount with the drawn coin: only for texts that are shown as HTML. */
 const coins = (n: number): string => `${icon('coin', 'Münzen')}\u00a0${n}`;
 
+const SIGNS: Record<Illness, (name: string) => string> = {
+  worms: (name) => `${name} hustet und wird dünner: zu viele Würmer. Sie kommen mit Schnecken und Regenwürmern. Wo es reichlich Insekten gibt, erholt sich ein Igel davon oft von selbst.`,
+  germs: (name) => `${name} hat Durchfall und hinterlässt grünen Kot. Solche Keime verbreiten sich, wo viele Igel an einer schmutzigen Futterstelle fressen.`,
+};
+
 const FORECAST = {
   rain: 'Heute Nacht regnet es. Das lockt Regenwürmer und Schnecken heraus.',
   dry: 'Eine trockene Nacht steht bevor. Die Würmer bleiben tief im Boden, und die Igel werden sehr durstig: Gibt es Wasser im Garten?',
@@ -90,6 +96,7 @@ const log: LogTexts = {
   foundYoung: (p) => `Gefunden! Die Drohne bringt ${list(p.names)} zu ihrer Mutter.`,
   droneRescue: (p) => `Die Drohne hat ${list(p.names)} für einen Monat in die Igelstation gebracht. ${p.nextCost ? `Das hat nichts gekostet, weil es hier der erste Unfall dieser Art war. Beim nächsten kostet jeder Flug ${coins(p.nextCost)}.` : `Das hat ${coins(p.coins)} gekostet.`} ${ADVICE[p.danger ?? 'pond']}`,
   youngRescue: (p) => `Die Drohne ist noch einmal geflogen, um ${list(p.names)} zur Mutter ${p.mother} zu bringen. ${p.free ? 'Dieser Flug hat nichts gekostet.' : `Das hat ${coins(p.coins)} gekostet.`}`,
+  signs: (p) => SIGNS[p.illness](p.name),
   backAgain: (p) => `${p.name} ist wieder gesund und zurück aus der Igelstation.`,
   allBackAgain: (p) => `${list(p.names)} sind wieder gesund und zurück aus der Igelstation.`,
   evicted: (p) => `${p.name} hat kein Zuhause mehr, weil du ${theAcc(p.item)} entfernt hast.`,

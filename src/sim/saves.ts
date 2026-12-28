@@ -173,7 +173,8 @@ function isSound(g: GameState): boolean {
   return garden.w === W && garden.h === H && garden.tiles.length === W * H
     && garden.tiles.every((t) =>
       isTileType(t.type) && within(t.seed, 0, 1) && (t.fixed === undefined || flag(t.fixed))
-      && (t.insects === undefined || within(t.insects, 0, Infinity)) && (t.portions === undefined || count(t.portions)))
+      && (t.insects === undefined || within(t.insects, 0, Infinity)) && (t.portions === undefined || count(t.portions))
+      && (t.dirt === undefined || within(t.dirt, 0, 1)))
     && [g.coins, g.night, g.year, g.nextId].every(count) && g.night < SEASON_NIGHTS && within(g.temperature, -50, 50)
     && WEATHERS.includes(g.weather) && count(g.dryNights) && g.dryNights <= MAX_DRY_NIGHTS
     && Array.isArray(g.knownAccidents) && g.knownAccidents.every((d) => DANGERS.includes(d))
@@ -182,6 +183,7 @@ function isSound(g: GameState): boolean {
     && g.hedgehogs.every((r) =>
       [r.id, r.visits, r.firstSeen, r.awayNights].every(count) && r.id < g.nextId
       && typeof r.name === 'string' && (r.sex === 'f' || r.sex === 'm') && within(r.weight, MIN_WEIGHT, MAX_WEIGHT)
+      && within(r.worms, 0, 1) && within(r.germs, 0, 1)
       && [r.hoglet, r.bornThisYear, r.hadLitter].every(flag) && (r.mother === null || count(r.mother))
       && (r.nest === null || !!def(tileAt(garden, ...parseKey(r.nest))!.type).nest))
     && Array.isArray(g.log) && g.log.every((e) => typeof e === 'object' && e !== null);

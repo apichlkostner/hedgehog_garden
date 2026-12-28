@@ -5,6 +5,7 @@ import {
   isSafe, pitEdges, tileAt, walkCost, walkable, waterSpots,
 } from '../model/garden';
 import { newcomersAreYoung } from './game';
+import { WORMY_PREY } from './illness';
 import { HOGLET_WEIGHT, INDEPENDENT_WEIGHT, newHedgehog } from '../model/hedgehog';
 import { Mower } from './mower';
 import { Quarrel } from './quarrel';
@@ -101,7 +102,7 @@ const PREY: Partial<Record<TileType, PreyKind[]>> = {
   shrub: ['caterpillar', 'slug'],
   logs: ['beetle', 'woodlouse'],
   leaves: ['earwig', 'beetle'],
-  compost: ['worm', 'slug'],
+  compost: ['worm', 'slug', 'beetle', 'woodlouse'],
 };
 
 export interface Insect {
@@ -143,6 +144,8 @@ export interface Actor {
   hunger: number;
   thirst: number;
   ate: number;
+  /** How many of those were worms and slugs, which carry parasites. */
+  wormy: number;
   bowls: number;
   drank: boolean;
   insect: Insect | null;
@@ -268,6 +271,8 @@ export class Night {
   readonly mowers: Mower[];
   /** Insects eaten per habitat item, by tile key. Lawn worms are not counted. */
   readonly eaten = new Map<string, number>();
+  /** Who took a portion at which feeder (tile key), in order. */
+  readonly meals: { rec: HedgehogRecord; feeder: string }[] = [];
   /** Quarrels at the feeders so far. Those elsewhere don't count: the player can't do much about them. */
   quarrels = 0;
   /** Those going on. */
@@ -389,7 +394,7 @@ export class Night {
       path: [], state: 'waiting', timer: 0, thinkT: 0,
       hunger: 0.45 + Math.random() * 0.25,
       thirst: 0.2 + Math.random() * 0.3,
-      ate: 0, bowls: 0, drank: false,
+      ate: 0, wormy: 0, bowls: 0, drank: false,
       insect: null, feeder: null, drinkAt: null,
       facing: Math.random() * Math.PI * 2, moving: false, curl: 0,
       appeared: false, goingHome: false, leavesGarden: false, leftThirsty: false,
@@ -892,6 +897,7 @@ export class Night {
           ins.dead = true;
           this.countEaten(ins.home);
           a.ate++;
+          if (WORMY_PREY.includes(ins.kind)) a.wormy++;
           a.hunger = Math.max(0, a.hunger - 0.13);
           a.state = 'eat';
           a.timer = 1.2;
@@ -960,6 +966,7 @@ export class Night {
     if (!f.t.portions) { a.state = 'idle'; return; }
     f.t.portions--;
     a.bowls++;
+    this.meals.push({ rec: a.rec, feeder: key(f.x, f.y) });
     a.hunger = Math.max(0, a.hunger - 0.4);
     a.state = 'feed';
     a.timer = MEAL_TIME;

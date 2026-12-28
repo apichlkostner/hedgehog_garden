@@ -1,0 +1,129 @@
+// Illness: how hedgehogs catch worms and germs, get rid of them or fall ill, how feeding places get dirty, and what the
+// rescue centre does. Called by endNight() in the morning, and by the player's clicks by day.
+import { DIRTY, health, illnessOf } from '../model/health';
+import { WEANED_WEIGHT, hibernationWeight } from '../model/hedgehog';
+import { findTiles, key, parseKey, tileAt } from '../model/garden';
+import { type Msg, msg } from '../model/messages';
+import type { Night, PreyKind } from './night';
+import type { GameState, Garden, HedgehogRecord } from '../model/types';
+
+/** Prey that carries worms. The same share everywhere: a hedgehog's own droppings don't make the garden's slugs worse. */
+export const WORMY_PREY: PreyKind[] = ['worm', 'slug'];
+
+// All loads run from 0 to 1. These figures are tuning: no study has measured them (see hedgehog-facts.md).
+/** What one worm or slug adds. */
+const WORMS_PER_PREY = 0.028;
+/** What a whole night in other gardens adds. */
+const WORMS_ELSEWHERE = 0.07;
+const GERMS_ELSEWHERE = 0.03;
+/** What a meal adds at the dirtiest feeder. Up to DIRTY it adds nothing. */
+const GERMS_PER_MEAL = 0.25;
+/** How strongly a hedgehog in good shape fights them off, see next(). Worms go slowly, germs fast. */
+const WORM_DEFENCE = 0.35;
+const GERM_DEFENCE = 0.5;
+/** How well the thinnest still fights them off, and the fattest: 1 is one that weighs what it needs for the winter. */
+const FITNESS = [0.5, 1.15];
+/** How much some hedgehogs differ from others by nature, up and down. So a few fall ill where most stay well. */
+const CONSTITUTION = 0.4;
+/** Loads up to this cost nothing. Above it, up to ILLNESS_LOSS grams per night. */
+const HARMLESS = 0.55;
+const ILLNESS_LOSS = 60;
+
+/** Dirt per meal: more if the one that eats is ill. */
+const DIRT_PER_MEAL = 0.035;
+/** The share of the dirt that rain and sun take away per night, also where the feeder is gone. */
+const DIRT_FADES = 0.1;
+
+/** The loads of one that comes home from the rescue centre, at most. */
+const TREATED = 0.1;
+/** The share of a mother's loads that her hoglets start with: from her milk and the nest. */
+const FROM_MOTHER = 0.5;
+/** The share of the loads that is left after the winter. */
+const AFTER_WINTER = 0.5;
+
+const clamp = (v: number, least: number, most: number): number => Math.max(least, Math.min(most, v));
+
+/** Between 1 - CONSTITUTION and 1 + CONSTITUTION, and the same for all its life: it follows from the id. */
+const constitution = (r: HedgehogRecord): number => 1 + CONSTITUTION * (((r.id * 0.618034) % 1) * 2 - 1);
+
+/** How well it fights off worms and germs. A thin one does badly, which makes it thinner still. Milk protects hoglets. */
+const fitness = (r: HedgehogRecord): number =>
+  constitution(r) * (r.hoglet ? 1 : clamp(r.weight / hibernationWeight(r), FITNESS[0], FITNESS[1]));
+
+/** Grams an illness costs in a night, on top of nightlyLoss(). */
+export const illnessLoss = (r: HedgehogRecord): number =>
+  ILLNESS_LOSS * clamp((r[illnessOf(r)] - HARMLESS) / (1 - HARMLESS), 0, 1);
+
+/** How many germs a meal at this place brings. */
+const germsPerMeal = (dirt: number): number => GERMS_PER_MEAL * Math.max(0, dirt - DIRTY) / (1 - DIRTY);
+
+/** What a hedgehog met tonight. `elsewhere` is the share of the night it spent in other gardens. */
+interface Exposure { wormy: number; elsewhere: number; feeders: string[] }
+
+function infect(garden: Garden, r: HedgehogRecord, { wormy, elsewhere, feeders }: Exposure): void {
+  const f = fitness(r);
+  const germs = feeders.reduce((sum, k) => sum + germsPerMeal(tileAt(garden, ...parseKey(k))?.dirt ?? 0), 0);
+  r.worms = next(r.worms, WORM_DEFENCE * f, wormy * WORMS_PER_PREY + elsewhere * WORMS_ELSEWHERE);
+  r.germs = next(r.germs, GERM_DEFENCE * f, germs + elsewhere * GERMS_ELSEWHERE);
+}
+
+/**
+ * A load the next morning. The more a hedgehog carries, the weaker it gets: it gets rid of `defence × load × (1 - load)`. That is
+ * most at a load of one half. So there is a tipping point: if it catches less than a quarter of `defence` per night, the
+ * load settles below one half, where nobody notices it. If it catches more, nothing holds the load back.
+ */
+const next = (load: number, defence: number, caught: number): number =>
+  clamp(load - defence * load * (1 - load) + caught, 0, 1);
+
+/**
+ * The morning after: new loads for everyone who is around, then the dirt that last night's meals left. Returns what the
+ * player can notice. Those who weren't in the garden show their signs elsewhere.
+ */
+export function spreadIllness(game: GameState, night: Pick<Night, 'actors' | 'meals'>): Msg[] {
+  const lines: Msg[] = [], { garden } = game;
+  const actors = new Map(night.actors.filter((a) => a.appeared).map((a) => [a.rec.id, a]));
+  const eaters = new Map<number, string[]>();
+  for (const { rec, feeder } of night.meals) eaters.set(rec.id, [...(eaters.get(rec.id) ?? []), feeder]);
+
+  for (const r of game.hedgehogs) {
+    if (r.awayNights) continue;
+    const a = actors.get(r.id), before = health(r);
+    infect(garden, r, a
+      ? { wormy: a.wormy, elsewhere: a.elsewhere, feeders: eaters.get(r.id) ?? [] }
+      : { wormy: 0, elsewhere: r.hoglet ? 0 : 1, feeders: [] });
+    const now = health(r);
+    if (!a || now === before) continue;
+    if (now === 'signs' && before === 'fit') lines.push(msg('signs', { name: r.name, illness: illnessOf(r) }));
+  }
+  soil(garden, night.meals);
+  return lines;
+}
+
+/** Fades the old dirt and adds the new. */
+function soil(garden: Garden, meals: Night['meals']): void {
+  const added = new Map<string, number>();
+  for (const { rec, feeder } of meals) added.set(feeder, (added.get(feeder) ?? 0) + DIRT_PER_MEAL * (1 + rec.germs));
+  for (const { x, y, t } of findTiles(garden, (t) => t.type === 'food' || t.dirt !== undefined)) {
+    const before = t.dirt ?? 0, dirt = Math.min(1, before * (1 - DIRT_FADES) + (added.get(key(x, y)) ?? 0));
+    if (dirt < 0.01) delete t.dirt;
+    else t.dirt = dirt;
+  }
+}
+
+/** The loads a newborn starts with. */
+export const inherited = (mother: HedgehogRecord): Pick<HedgehogRecord, 'worms' | 'germs'> =>
+  ({ worms: mother.worms * FROM_MOTHER, germs: mother.germs * FROM_MOTHER });
+
+/** Comes home from the rescue centre: without parasites, and one that was ill is well fed again. */
+export function discharge(r: HedgehogRecord): void {
+  if (r.hoglet) r.weight = Math.max(r.weight, WEANED_WEIGHT); // not before it can do without milk
+  else if (health(r) === 'sick') r.weight = Math.max(r.weight, hibernationWeight(r));
+  r.worms = Math.min(r.worms, TREATED);
+  r.germs = Math.min(r.germs, TREATED);
+}
+
+/** Over the winter nobody catches anything new. */
+export function overwinter(r: HedgehogRecord): void {
+  r.worms *= AFTER_WINTER;
+  r.germs *= AFTER_WINTER;
+}
