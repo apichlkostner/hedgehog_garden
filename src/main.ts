@@ -71,10 +71,12 @@ let selected: ReadonlySet<number> = new Set();
 interface Gesture {
   /** The mouse, pen or finger it belongs to. */
   id: number;
-  /** Whether a tool was active when it began. The tool may change on the way, when the coins run out. */
+  /** Whether a tool was active when it began. The tool may change on the way, when the coins run out. False once it helped a hedgehog. */
   building: boolean;
-  /** The last tile it reached. */
+  /** The last tile it reached, or without a tool the one where it began. */
   tile: TilePos;
+  /** Where it began, in pixels. */
+  from: Pick<Pointer, 'vx' | 'vy'>;
   /** A finger's first tile waits until the finger moves on or lifts: it could be the start of a zoom. */
   waiting: boolean;
   /** Whether the tool did its work on the last tile. */
@@ -84,6 +86,8 @@ interface Gesture {
   /** The sick one that was pressed, by day. */
   sick: SickHog | null;
 }
+/** How far a finger may slip in a tap, in pixels. On a phone that can be more than a tile. */
+const TAP_SLIP = 10;
 let gesture: Gesture | null = null;
 /** The fingers on the garden, also those that belong to no gesture. */
 const fingers = new Set<number>();
@@ -617,7 +621,8 @@ const pointerTile = (p: { x: number; y: number }): TilePos => ({ x: Math.floor(p
 function buildFirst(g: Gesture): void {
   if (!g.waiting) return;
   g.waiting = false;
-  g.built = careFor(g) || applyTool(g.tile.x, g.tile.y);
+  if (careFor(g)) g.building = false; // and it builds nothing on the way
+  else g.built = applyTool(g.tile.x, g.tile.y);
 }
 
 // One path for mouse, pen and finger. A gesture is known by its pointerId, not by isPrimary: that is the
@@ -631,7 +636,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
   setPointer(e); // a finger sends no move before it touches
   gesture = {
-    id: e.pointerId, building: isDay() && tool !== 'inspect', tile: pointerTile(pointer!), waiting: true, built: false,
+    id: e.pointerId, building: isDay() && tool !== 'inspect', tile: pointerTile(pointer!), from: pointer!, waiting: true, built: false,
     hog: actorAt(pointer!.x, pointer!.y), sick: sickAt(pointer!.x, pointer!.y),
   };
   if (!pointer!.touch) buildFirst(gesture);
@@ -643,12 +648,14 @@ canvas.addEventListener('pointermove', (e) => {
   setPointer(e);
   // While another mouse button is held, releasing the left one sends no pointerup.
   if (gesture && !(e.buttons & 1)) gesture = null;
-  if (gesture) {
+  if (gesture && !gesture.building) {
+    const { vx, vy } = gesture.from;
+    if (Math.hypot(pointer!.vx - vx, pointer!.vy - vy) > TAP_SLIP) gesture.waiting = false; // no longer a tap
+  } else if (gesture) {
     const to = pointerTile(pointer!);
     const path = tilesBetween(gesture.tile, to);
-    if (path.length && gesture.building) buildFirst(gesture);
-    else if (path.length) gesture.waiting = false; // a finger that scrolls the page helps nobody
-    for (const t of path) gesture.built = applyTool(t.x, t.y);
+    if (path.length) buildFirst(gesture);
+    if (gesture.building) for (const t of path) gesture.built = applyTool(t.x, t.y);
     gesture.tile = to;
   }
   updateHover();

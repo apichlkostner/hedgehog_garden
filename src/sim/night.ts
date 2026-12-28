@@ -380,15 +380,16 @@ export class Night {
     return r.hoglet || this.game.hedgehogs.some((y) => y.hoglet && y.mother === r.id);
   }
 
-  /** Small hoglets follow their mother, and leave the nest right after her. */
+  /** Small hoglets follow their mother, and leave the nest right after her. If she lies ill outside, they wait for the drone there. */
   private linkFamilies(): void {
     for (const a of this.actors) {
+      if (a.rescued) continue; // lies ill outside
       const follows = a.rec.hoglet && a.rec.weight < INDEPENDENT_WEIGHT;
       const mother = follows && this.actors.find((m) => m.rec.id === a.rec.mother);
       if (!mother) continue;
       a.mother = mother;
       mother.young.push(a);
-      if (sameNest(a, mother)) a.spawnAt = mother.spawnAt + Math.random() * FAMILY_DELAY;
+      if (sameNest(a, mother)) a.spawnAt = mother.rescued ? Infinity : mother.spawnAt + Math.random() * FAMILY_DELAY;
     }
   }
 

@@ -480,7 +480,7 @@ hedgehog against its `hibernationWeight()`: 500 g for those born this year, 800 
 
 - heavy enough → hibernates and returns next year (a coin bonus each), lighter by `WINTER_LOSS`. One that is
   at the rescue centre is fed there and loses nothing;
-- too light but at the rescue centre already, or `sick`, however heavy → is cared for there over the winter and returns with
+- too light but at the rescue centre already, or `sick` on this last morning, however heavy → is cared for there over the winter and returns with
   at least its `hibernationWeight()`, without a bonus. A hoglet returns as an adult without a nest;
 - otherwise too light → goes to a rescue centre and is removed from the game.
 
@@ -516,12 +516,13 @@ a part of her loads (`FROM_MOTHER`).
 **What it means** is computed by `health()` from the heavier load and never saved:
 
 - from `SIGNS_FROM` (one half) on `signs`: the hedgehog is slower at night (`UNWELL_SPEED`). With worms it coughs, with germs it leaves droppings
-  (`Night.droppings`). The morning report mentions it once;
+  (`Night.droppings`). The morning report mentions it once, if
+  it began here;
 - from `SICK_FROM` on `sick`: if it was in the garden last night, it lies there by day.
 
 **Dirty feeders.** `Tile.dirt` runs from 0 to 1. Each meal adds `DIRT_PER_MEAL`, more if the one that eats carries many germs, and each night
 takes `DIRT_FADES` away. Up to `DIRTY` it does no harm. The dirt belongs to the tile and not to the feeder, so it stays when the feeder is moved.
-`Night` only notes the meals (`night.meals`), and the dirt changes in the morning, like the insects.
+The winter clears it away. `Night` only notes the meals (`night.meals`), and the dirt changes in the morning, like the insects.
 
 **By day** `sickByDay()` computes where the sick lie: the piece of lawn next to a spot that follows from the id and the night, near the nest for a
 resident. So nothing has to be saved. If the player calls the rescue centre (`callCentre()`), the hedgehog is away for `RESCUE_NIGHTS`, for free, and a mother's

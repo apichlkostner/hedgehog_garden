@@ -84,10 +84,10 @@ export const RESCUE_NIGHTS = NIGHTS_PER_MONTH;
 /** The same for one that lay ill in the garden and was overlooked by the player. */
 const OVERLOOKED_NIGHTS = 2 * RESCUE_NIGHTS;
 
-/** How long one that was rescued tonight stays at the centre. Hoglets stay as long as their mother. */
+/** How long one that was rescued tonight stays at the centre. Hoglets stay at least as long as their mother. */
 export function nightsAtCentre(a: Actor, actors: readonly Actor[]): number {
-  const patient = a.rescued === 'nest' ? actors.find((m) => m.rec.id === a.rec.mother) : a;
-  return patient?.rescued === 'sick' ? OVERLOOKED_NIGHTS : RESCUE_NIGHTS;
+  const mother = a.rec.hoglet && actors.find((m) => m.rec.id === a.rec.mother);
+  return a.rescued === 'sick' || (mother && mother.rescued === 'sick') ? OVERLOOKED_NIGHTS : RESCUE_NIGHTS;
 }
 
 export interface VisitorSummary {
@@ -363,7 +363,8 @@ export function endNight(game: GameState, night: Night): NightReport {
 
   if (night.quarrels >= MANY_QUARRELS) lines.push(msg('quarrels', { count: night.quarrels }));
 
-  lines.push(...ailing);
+  // Not on the last morning: the winter follows at once, and endSeason() sees to the sick.
+  if (game.night + 1 < SEASON_NIGHTS) lines.push(...ailing);
 
   const [dying] = regrowInsects(game.garden, night.eaten);
   if (dying) lines.push(msg('insectsDying', { item: dying }));
@@ -459,6 +460,7 @@ function endSeason(game: GameState): SeasonSummary {
     if (r.mother !== null && !ids.has(r.mother)) r.mother = null;
   }
   refillInsects(game.garden);
+  for (const t of game.garden.tiles) delete t.dirt; // washed away by spring
   game.night = 0;
   game.year++;
   game.dryNights = 0; // no dry spell lasts over the winter

@@ -36,8 +36,6 @@ const TILE_MARGIN = 10;
 /** Ground that is worth keeping. Grass is quick to draw, and a pond depends on its neighbours. */
 const KEPT_GROUND: TileType[] = ['fence', 'hole', 'flowers', 'pellets'];
 
-/** From this much snow on, the dirt around a feeder is out of sight. */
-const SNOW_HIDES = 0.5;
 /** Seconds in which snow comes or goes. */
 const LOOK_FADE = 1.2;
 const WINTER_LOOKS: Record<WinterStage, SeasonLook> = {
@@ -209,9 +207,7 @@ export class Renderer {
       this.stamp(ctx, this.objectPictures, drawObject, g, x, y);
     }
     drawCovers(ctx, g);
-    if (this.look.white < SNOW_HIDES) {
-      for (const { x, y, t } of findTiles(g, (t) => !!t.dirt && (t.type === 'food' || t.type === 'grass'))) drawDirt(ctx, x, y, t.dirt!, t.seed);
-    }
+    for (const { x, y, t } of findTiles(g, (t) => !!t.dirt && (t.type === 'food' || t.type === 'grass'))) drawDirt(ctx, x, y, t.dirt!, t.seed);
     const plaque = isHedgehogFriendly(g) && plaquePlace(g);
     if (plaque) drawPlaque(ctx, (plaque.x + 0.5) * T, (plaque.y + 0.5) * T + 1.5, 1.3);
     this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, this.look.fireflies);

@@ -64,7 +64,7 @@ describe('outInOrder', () => {
 });
 
 describe('statusTonight', () => {
-  const actor = (over: Partial<Actor>): Actor => ({ state: 'eat', rescued: null, ...over }) as Actor;
+  const actor = (over: Partial<Actor>): Actor => ({ rec: hog(), state: 'eat', rescued: null, ...over }) as Actor;
 
   it('tells what a hedgehog does, or where it is instead', () => {
     const m = en.hogs;

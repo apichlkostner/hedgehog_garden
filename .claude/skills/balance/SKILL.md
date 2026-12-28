@@ -20,7 +20,7 @@ take over two minutes. For many seeds, write a script that plays only the garden
 | Hedgehogs in the stocked garden, from May on | About 4 out on average, at most about 7 at once; about 5 meetings per night, 1 quarrel at the feeders and one elsewhere every second night |
 | First season if nothing is built | About three in ten end with nobody ready for winter, two in ten once the dangers are fixed. Many seeds needed |
 | Accidents per season with all dangers open | About 6 in a new garden, about 25 in the stocked one, most by the mower. High on purpose, so that making a place safe pays off |
-| Illness | Rare in the stocked garden: about 3 show signs per season and one falls ill every third or fourth. About 4 fall ill if nobody cleans the feeders, and about one in a bare garden |
+| Illness | Rare in the stocked garden: about 3 show signs per season and one falls ill every second or third. About 3 fall ill if nobody cleans the feeders, and one or two in a bare garden |
 | Siblings in the stocked garden | Together about 98 % of the time, overlapping at most about 3 % |
 
 `tests/season.test.ts` guards the first two. If a change shifts the numbers on purpose, update the expected values there and the

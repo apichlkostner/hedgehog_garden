@@ -59,7 +59,7 @@ const coins = (n: number): string => `${icon('coin', 'coins')}\u00a0${n}`;
 
 /** The first signs of an illness, and what helps. */
 const SIGNS: Record<Illness, (name: string) => string> = {
-  worms: (name) => `${name} is coughing and getting thinner: too many worms. They come with slugs and earthworms. Where there are plenty of insects to eat, a hedgehog often gets over it by itself.`,
+  worms: (name) => `${name} is coughing: too many worms. They come with slugs and earthworms, and make a hedgehog thinner over time. Where there are plenty of insects to eat, a hedgehog often gets over it by itself.`,
   germs: (name) => `${name} has an upset stomach and leaves green droppings. Germs like these spread where many hedgehogs eat at a dirty feeding station.`,
 };
 
@@ -95,7 +95,7 @@ const log: LogTexts = {
   centreCalled: (p) => `The rescue centre has fetched ${list([p.name, ...p.young])} and is taking good care of ${p.young.length ? 'them' : 'the patient'}. Good that you looked!`,
   sickFound: (p) => `${p.name} is still lying in the garden, very ill. The rescue drone is on its way!`,
   sickRescue: (p) => `The drone took ${list(p.names)} to the rescue centre. After so long without help, the cure takes two months. That cost ${coins(p.coins)}. If you call by day, the centre comes for free.`,
-  feederDirty: () => 'A feeding station is very dirty, and germs spread there. Click or tap it to clean it.',
+  feederDirty: () => 'A feeding station is very dirty, and germs spread there. Click or tap it with “Look” to clean it.',
   feederCleaned: () => 'The feeding station is clean again.',
   backAgain: (p) => `${p.name} is well again and back from the rescue centre.`,
   allBackAgain: (p) => `${list(p.names)} are well again and back from the rescue centre.`,
@@ -199,7 +199,7 @@ export const en = {
     hoglet: '(hoglet)',
     portions: (p: { left: number; total: number }) => `${p.left} of ${p.total} portions left`,
     dirty: 'Dirty: germs spread here.',
-    clickToClean: 'Click or tap to clean it.',
+    clickToClean: 'Click or tap with “Look” to clean it.',
     safe: {
       pond: 'Safe: a ramp leads out',
       lightwell: 'Safe: a grille covers the shaft and the window, without a gap',

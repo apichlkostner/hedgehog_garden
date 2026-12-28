@@ -81,7 +81,8 @@ const next = (load: number, defence: number, caught: number): number =>
 
 /**
  * The morning after: new loads for everyone who is around, then the dirt that last night's meals left. Returns what the
- * player can notice. Those who weren't in the garden show their signs elsewhere.
+ * player can notice. Those who weren't in the garden show their signs elsewhere. One that is sick is always reported: it may have
+ * fallen ill elsewhere, and it lies here now.
  */
 export function spreadIllness(game: GameState, night: Pick<Night, 'actors' | 'meals'>): Msg[] {
   const lines: Msg[] = [], { garden } = game;
@@ -96,7 +97,7 @@ export function spreadIllness(game: GameState, night: Pick<Night, 'actors' | 'me
       ? { wormy: a.wormy, elsewhere: a.elsewhere, feeders: eaters.get(r.id) ?? [] }
       : { wormy: 0, elsewhere: r.hoglet ? 0 : 1, feeders: [] });
     const now = health(r);
-    if (!a || now === before) continue;
+    if (!a) continue;
     if (now === 'sick') lines.push(msg('fellIll', { name: r.name, illness: illnessOf(r) }));
     else if (now === 'signs' && before === 'fit') lines.push(msg('signs', { name: r.name, illness: illnessOf(r) }));
   }
@@ -173,7 +174,7 @@ export function sickByDay(game: GameState): SickHog[] {
       const d = (p.x - x) ** 2 + (p.y - y) ** 2;
       if (d < nearest && !taken.has(key(p.x, p.y))) { nearest = d; best = p; }
     }
-    if (!best) continue; // no lawn left: the drone still finds it tonight
+    if (!best) continue; // no lawn left: it hides, and is up again tonight
     taken.add(key(best.x, best.y));
     out.push({ rec, x: best.x, y: best.y, facing: c * Math.PI * 2 });
   }
@@ -183,6 +184,7 @@ export function sickByDay(game: GameState): SickHog[] {
 /** The rescue centre comes for a sick hedgehog, for free, and takes a mother's hoglets along. */
 export function callCentre(game: GameState, sick: HedgehogRecord, nights: number): Msg {
   const young = game.hedgehogs.filter((r) => r.hoglet && r.mother === sick.id);
+  const fetched = young.filter((r) => !r.awayNights); // the others are there already, and stay until she goes home
   for (const r of [sick, ...young]) r.awayNights = Math.max(r.awayNights, nights);
-  return msg('centreCalled', { name: sick.name, young: young.map((r) => r.name) });
+  return msg('centreCalled', { name: sick.name, young: fetched.map((r) => r.name) });
 }
