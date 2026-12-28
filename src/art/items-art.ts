@@ -1,25 +1,25 @@
 // How the tiles look: grass, fence and everything the player can place. Called by render.ts,
 // which paints most of it only once into its cached layer. Positions are garden pixels.
 import { TILE as T, banks, findTiles, tileAt } from '../model/garden';
+import { drawFlowers } from './flowers-art';
 import { drawPellets as drawSlugPellets, drawWall } from './house-art';
-import { type Range, type SeasonLook, whiten } from './season-art';
+import { type Range, SNOW_COVER, type SeasonLook, whiten } from './season-art';
 import type { Garden, TileRef } from '../model/types';
-import { type Ctx, type Rgb, blob, circle, hair, mix, rng, shade } from './draw';
+import { type Ctx, type Rgb, blob, circle, hair, leaf, mix, rng, shade } from './draw';
 
-/** Flat things, drawn first: grass blades, fences and holes, flower beds, pond rims. */
+/** Flat things, drawn first: grass blades, fences and holes, pond rims. */
 export function drawGround(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
   const t = tileAt(g, x, y)!;
   const px = x * T, py = y * T;
   const r = rng(t.seed);
   if (t.type === 'fence' || t.type === 'hole') {
     drawFence(ctx, px, py, x === 0 || x === g.w - 1, r);
-    if (t.type === 'hole') drawHole(ctx, px, py, x, y, g, r);
+    if (t.type === 'hole') drawHole(ctx, px, py, x, y, g, r, look.white);
     return;
   }
   drawGrass(ctx, px, py, r, look, t.type === 'grass');
   if (t.type === 'grass') drawFallenLeaves(ctx, g, x, y, look);
-  if (t.type === 'flowers') drawFlowers(ctx, px, py, r, look);
-  else if (t.type === 'pond') drawPondRim(ctx, g, x, y);
+  if (t.type === 'pond') drawPondRim(ctx, g, x, y);
   else if (t.type === 'pellets') drawSlugPellets(ctx, px, py, r);
 }
 
@@ -32,6 +32,7 @@ export function drawObject(ctx: Ctx, g: Garden, x: number, y: number, look: Seas
   const px = x * T, py = y * T;
   const r = rng((t.seed + 0.5) % 1); // its own sequence, independent of the ground's
   switch (t.type) {
+    case 'flowers': return drawFlowers(ctx, px, py, r, look);
     case 'shrub': return drawShrub(ctx, px, py, r, look, look.shrubs[Math.floor(t.seed * 997) % 3]);
     case 'logs': return drawLogs(ctx, px, py, r);
     case 'leaves': return drawLeaves(ctx, px, py, r);
@@ -70,59 +71,6 @@ function drawFallenLeaves(ctx: Ctx, g: Garden, x: number, y: number, look: Seaso
   const besideShrub = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => tileAt(g, x + dx, y + dy)?.type === 'shrub');
   const n = Math.floor(look.fallen * (besideShrub ? 4 : 1) * r() * 2 + r());
   for (let i = 0; i < n; i++) fallenLeaf(ctx, x * T + r() * T, y * T + r() * T, 3 + r() * 1.2, 0.95, r);
-}
-
-/** The order in which a bed's flowers open, so that a few of them don't stand in one row. */
-const OPENING = [4, 0, 6, 2, 5, 1, 7, 3];
-
-function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number, look: SeasonLook): void {
-  // A soft patch, a little larger than the tile, so neighbouring beds merge.
-  const patch = ctx.createRadialGradient(px + 12, py + 12, 3, px + 12, py + 12, 15);
-  const ground = look.foliage[0].map((c) => Math.round(c * 0.85)).join(',');
-  patch.addColorStop(0, `rgba(${ground},0.6)`);
-  patch.addColorStop(1, `rgba(${ground},0)`);
-  ctx.fillStyle = patch;
-  circle(ctx, px + 12, py + 12, 15);
-  // Foliage: narrow leaves in all directions, dark below and light on top.
-  const n = 90;
-  for (let i = 0; i < n; i++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 11;
-    const color = shade(mix(look.foliage[0], look.foliage[1], (i / n) * 0.7 + r() * 0.3));
-    leaf(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d, a + (r() - 0.5) * 2, 3 + r() * 1.8, 0.9, color);
-  }
-  for (let i = 0; i < 8; i++) {
-    // One flower per cell of a 3 x 3 grid (the last stays green), moved a little.
-    const x = px + 5 + (i % 3) * 7 + (r() - 0.5) * 4.5, y = py + 5 + Math.floor(i / 3) * 7 + (r() - 0.5) * 4.5;
-    const turn = r() * Math.PI, daisy = r() < 0.35;
-    const color = look.petals[Math.floor(r() * look.petals.length)];
-    const size = 0.85 + r() * 0.3;
-    if (OPENING[i] >= look.flowers) continue; // after the random numbers, so that each flower keeps its place all year
-    blob(ctx, x + 0.6, y + 0.9, 2.5 * size, 2.3 * size, 'rgba(20,50,20,0.4)');
-    const petals = daisy ? 11 : 5;
-    for (let p = 0; p < petals; p++) {
-      const a = turn + (p / petals) * Math.PI * 2;
-      const light = 1 - (Math.cos(a) + Math.sin(a)) * 0.07;
-      if (daisy) leaf(ctx, x, y, a, 3 * size, 0.8, shade([246, 242, 230], light));
-      else blob(ctx, x + Math.cos(a) * 1.5 * size, y + Math.sin(a) * 1.5 * size, 1.45 * size, 1.1 * size, shade(color, light), a);
-    }
-    if (!daisy) for (let p = 0; p < 5; p++) {                       // darker throat
-      hair(ctx, x, y, turn + (p / 5) * Math.PI * 2, 1.6 * size, 0.3, shade(color, 0.7));
-    }
-    blob(ctx, x, y, 0.95 * size, 0.95 * size, '#c98a20');
-    blob(ctx, x - 0.2, y - 0.25, 0.5 * size, 0.5 * size, '#f0c44c');
-  }
-}
-
-/** A pointed leaf with its stem end at (x, y). */
-function leaf(ctx: Ctx, x: number, y: number, ang: number, len: number, width: number, color: string): void {
-  const c = Math.cos(ang), s = Math.sin(ang);
-  const mx = x + c * len * 0.45, my = y + s * len * 0.45;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.quadraticCurveTo(mx - s * width, my + c * width, x + c * len, y + s * len);
-  ctx.quadraticCurveTo(mx + s * width, my - c * width, x, y);
-  ctx.fill();
 }
 
 function drawShrub(ctx: Ctx, px: number, py: number, r: () => number, look: SeasonLook, [dark, light]: Range): void {
@@ -658,44 +606,58 @@ function drawFence(ctx: Ctx, px: number, py: number, vertical: boolean, r: () =>
   }
 }
 
-function drawHole(ctx: Ctx, px: number, py: number, x: number, y: number, g: Garden, r: () => number): void {
-  // A gap gnawed into the boards. Drawn with the garden's inside at the bottom (+y), then turned.
-  let rot = 0;
-  if (x === 0) rot = -Math.PI / 2;
-  else if (x === g.w - 1) rot = Math.PI / 2;
-  else if (y === g.h - 1) rot = Math.PI;
-  ctx.save();
-  ctx.translate(px + 12, py + 12);
-  ctx.rotate(rot);
-  // Trodden earth leading into the garden
-  const path = ctx.createRadialGradient(0, 17, 3, 0, 17, 11);
-  path.addColorStop(0, 'rgba(98,74,48,0.95)');
+/**
+ * A gap for hedgehogs, sawn into the fence at its foot and framed with planed wood. Told as if the garden lay below (+y, from the
+ * middle of the tile). Only the places are turned, not the drawing, so that the light comes from the top left on every side.
+ */
+function drawHole(ctx: Ctx, px: number, py: number, x: number, y: number, g: Garden, r: () => number, white: number): void {
+  const [sin, cos] = x === 0 ? [-1, 0] : x === g.w - 1 ? [1, 0] : y === g.h - 1 ? [0, -1] : [0, 1];
+  const at = (u: number, v: number): [number, number] => [px + 12 + u * cos - v * sin, py + 12 + u * sin + v * cos];
+  const box = (u: number, v: number, w: number, h: number): [number, number, number, number] => {
+    const [ax, ay] = at(u, v), [bx, by] = at(u + w, v + h);
+    return [Math.min(ax, bx), Math.min(ay, by), Math.abs(ax - bx), Math.abs(ay - by)];
+  };
+  const snow = white > 0.5;
+  if (snow) {                                            // on the boards painted so far, as drawSnow() does it on the fence
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = SNOW_COVER;
+    ctx.fillRect(px - 1, py - 1, T + 3, T + 3);
+    ctx.restore();
+  }
+  // A small trodden path into the garden
+  const [ex, ey] = at(0, 12);
+  const path = ctx.createRadialGradient(ex, ey, 3, ex, ey, 9.5);
+  path.addColorStop(0, 'rgba(98,74,48,0.9)');
   path.addColorStop(1, 'rgba(98,74,48,0)');
   ctx.save();
-  ctx.scale(1, 0.75);
-  ctx.fillStyle = path;
-  ctx.beginPath(); ctx.arc(0, 17, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.rect(...box(-12, 12, 24, 10)); ctx.clip();
+  blob(ctx, ex, ey, 9.5, 9.5, path);
   ctx.restore();
-  // The opening with a splintered, lighter edge
-  const opening = (grow: number): void => {
-    ctx.beginPath();
-    for (let i = 0; i <= 26; i++) {
-      const a = (i / 26) * Math.PI * 2;
-      const k = grow + (i % 26 ? (r() - 0.5) * 0.9 : 0);
-      ctx.lineTo(Math.cos(a) * (6.6 + k), Math.sin(a) * (9 + k) + 2.5);
-    }
-    ctx.fill();
-  };
-  ctx.fillStyle = '#c19a6c';
-  opening(1.1);
-  const dark = ctx.createLinearGradient(0, -7, 0, 12);
+  // The passage: dark outside, earth where the garden begins
+  const dark = ctx.createLinearGradient(...at(0, -1), ...at(0, 12));
   dark.addColorStop(0, '#120b06');
-  dark.addColorStop(0.6, '#24170d');
-  dark.addColorStop(1, '#5a432b');
+  dark.addColorStop(0.55, '#24170d');
+  dark.addColorStop(1, '#5f472d');
   ctx.fillStyle = dark;
-  opening(0);
-  for (let i = 0; i < 14; i++) {                         // crumbs of earth
-    blob(ctx, (r() - 0.5) * 11, 9 + r() * 8, 0.4 + r() * 0.5, 0.4 + r() * 0.3, shade([120, 92, 60], 0.75 + r() * 0.5));
+  ctx.fillRect(...box(-6.4, -1, 12.8, 13.2));
+  for (let i = 0; i < 16; i++) {                         // crumbs of earth
+    const [cx, cy] = at((r() - 0.5) * 11, 9 + r() * 8);
+    blob(ctx, cx, cy, 0.4 + r() * 0.5, 0.4 + r() * 0.3, shade([120, 92, 60], 0.75 + r() * 0.5));
   }
-  ctx.restore();
+  // The frame: two posts and a beam across them, a screw at each end
+  const beams = [box(-8.8, -1.2, 2.6, 13.2), box(6.2, -1.2, 2.6, 13.2), box(-9.6, -3.8, 19.2, 2.8)];
+  for (const [bx, by, w, h] of beams) {
+    ctx.fillStyle = 'rgba(25,12,4,0.4)';                 // its shadow on the boards and in the passage
+    ctx.fillRect(bx + 0.8, by + 0.9, w, h);
+  }
+  for (const beam of beams) {
+    board(ctx, ...beam, [204, 164, 112], r);
+    if (snow) { ctx.fillStyle = SNOW_COVER; ctx.fillRect(...beam); }
+  }
+  for (const [u, v] of [[-7.5, -2.4], [7.5, -2.4], [-7.5, 10.2], [7.5, 10.2]]) {
+    const [sx, sy] = at(u, v);
+    blob(ctx, sx, sy, 0.6, 0.6, '#5d5448');
+    blob(ctx, sx - 0.15, sy - 0.15, 0.28, 0.28, '#b9b2a4');
+  }
 }

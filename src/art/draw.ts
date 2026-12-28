@@ -47,3 +47,15 @@ export function hair(ctx: Ctx, x: number, y: number, ang: number, len: number, w
   ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
   ctx.stroke();
 }
+
+/** A pointed leaf with its stem end at (x, y). */
+export function leaf(ctx: Ctx, x: number, y: number, ang: number, len: number, width: number, color: string): void {
+  const c = Math.cos(ang), s = Math.sin(ang);
+  const mx = x + c * len * 0.45, my = y + s * len * 0.45;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(mx - s * width, my + c * width, x + c * len, y + s * len);
+  ctx.quadraticCurveTo(mx + s * width, my - c * width, x, y);
+  ctx.fill();
+}

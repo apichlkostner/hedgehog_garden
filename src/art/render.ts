@@ -34,7 +34,7 @@ interface TilePicture { type: TileType; seed: number; canvas: HTMLCanvasElement 
 /** How far a drawing may reach beyond its tile, in garden pixels. */
 const TILE_MARGIN = 10;
 /** Ground that is worth keeping. Grass is quick to draw, and a pond depends on its neighbours. */
-const KEPT_GROUND: TileType[] = ['fence', 'hole', 'flowers', 'pellets'];
+const KEPT_GROUND: TileType[] = ['fence', 'hole', 'pellets'];
 
 /** Seconds in which snow comes or goes. */
 const LOOK_FADE = 1.2;
@@ -404,6 +404,7 @@ const LIGHT = [0.6, 0.8];   // shadow offset per pixel of height: light from the
 interface Footprint { kind: 'ellipse' | 'rect'; x: number; y: number; w: number; h: number; height: number }
 
 const SHADOWS: Partial<Record<TileType, Footprint>> = {
+  flowers: { kind: 'ellipse', x: 12, y: 12, w: 10, h: 10, height: 1 },
   shrub:   { kind: 'ellipse', x: 12, y: 13, w: 12, h: 10, height: 5 },
   logs:    { kind: 'ellipse', x: 12.5, y: 12, w: 11.5, h: 8, height: 3 },
   leaves:  { kind: 'ellipse', x: 12, y: 12.5, w: 11.5, h: 9, height: 1.5 },
