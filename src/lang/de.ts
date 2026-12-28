@@ -25,7 +25,7 @@ const TILES: Record<TileType, { name: string; desc: string; g: Gender }> = {
   compost: { g: 'm', name: 'Kompost\u00ADhaufen', desc: 'Würmer, Schnecken, Käfer und Asseln: ein Igel-Büfett.' },
   pond:    { g: 'm', name: 'Teich', desc: 'Igel trinken am Ufer. Nur mit einer Rampe als Ausstieg ist er sicher.' },
   water:   { g: 'f', name: 'Wasser\u00ADschale', desc: 'Eine flache Schale mit frischem Wasser. Niemals Milch geben!' },
-  food:    { g: 'f', name: 'Futter\u00ADstelle', desc: 'Wird jeden Abend mit 4 Portionen Igelfutter aufgefüllt.' },
+  food:    { g: 'f', name: 'Futter\u00ADstelle', desc: 'Wird jeden Abend mit 4 Portionen Igelfutter aufgefüllt. Je mehr Igel hier fressen, desto eher muss sie gereinigt werden.' },
   house:   { g: 'n', name: 'Igel\u00ADhaus', desc: 'Der beste Nistplatz. Hier ziehen Igelmütter ihre Jungen groß.' },
   hole:    { g: 'n', name: 'Zaun\u00ADloch', desc: 'Eine 13 cm große Lücke, durch die Igel hereinkommen. Gehört in den Zaun.' },
 };
@@ -97,6 +97,8 @@ const log: LogTexts = {
   droneRescue: (p) => `Die Drohne hat ${list(p.names)} für einen Monat in die Igelstation gebracht. ${p.nextCost ? `Das hat nichts gekostet, weil es hier der erste Unfall dieser Art war. Beim nächsten kostet jeder Flug ${coins(p.nextCost)}.` : `Das hat ${coins(p.coins)} gekostet.`} ${ADVICE[p.danger ?? 'pond']}`,
   youngRescue: (p) => `Die Drohne ist noch einmal geflogen, um ${list(p.names)} zur Mutter ${p.mother} zu bringen. ${p.free ? 'Dieser Flug hat nichts gekostet.' : `Das hat ${coins(p.coins)} gekostet.`}`,
   signs: (p) => SIGNS[p.illness](p.name),
+  feederDirty: () => 'Eine Futterstelle ist sehr schmutzig, und dort verbreiten sich Keime. Klicke oder tippe darauf, um sie zu reinigen.',
+  feederCleaned: () => 'Die Futterstelle ist wieder sauber.',
   backAgain: (p) => `${p.name} ist wieder gesund und zurück aus der Igelstation.`,
   allBackAgain: (p) => `${list(p.names)} sind wieder gesund und zurück aus der Igelstation.`,
   evicted: (p) => `${p.name} hat kein Zuhause mehr, weil du ${theAcc(p.item)} entfernt hast.`,
@@ -193,6 +195,8 @@ export const de: Messages = {
     emptyNest: 'Leer: wartet auf Bewohner',
     hoglet: '(Igelbaby)',
     portions: (p) => `${p.left} von ${p.total} Portionen übrig`,
+    dirty: 'Schmutzig: Hier verbreiten sich Keime.',
+    clickToClean: 'Klicke oder tippe darauf, um sie zu reinigen.',
     safe: {
       pond: 'Sicher: Eine Rampe führt hinaus',
       lightwell: 'Sicher: Ein Gitter deckt Schacht und Fenster lückenlos ab',
@@ -211,7 +215,7 @@ export const de: Messages = {
   },
 
   tools: {
-    inspect: { name: 'Ansehen', desc: 'Zeige oder tippe auf etwas, um mehr zu erfahren.' },
+    inspect: { name: 'Ansehen', desc: 'Zeige oder tippe auf etwas, um mehr zu erfahren. Ein Klick auf eine schmutzige Futterstelle reinigt sie.' },
     remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Für Gekauftes bekommst du die Hälfte der Kosten zurück.' },
     fix: { name: 'Absichern', desc: 'Macht eine Gefahr für Igel sicher. Zeige auf etwas, um zu erfahren, ob es gefährlich ist.' },
   },

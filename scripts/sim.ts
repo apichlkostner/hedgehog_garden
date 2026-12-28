@@ -1,13 +1,14 @@
 // Balance report: plays seasons in a bare garden and a well-stocked one, both safe and with the dangers
-// of a new garden, and in the stocked one without its pond ramp or without any water, and prints averages.
+// of a new garden, and in the stocked one with nobody looking after it, without its pond ramp or without any water, and prints averages.
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
 import { makeSafe, stockGarden } from '../src/dev/demo';
 import type { Illness } from '../src/model/health';
 import { type HogWeight, NIGHTS_PER_MONTH, SEASON_NIGHTS } from '../src/sim/game';
+import type { Msg } from '../src/model/messages';
 import type { GameState } from '../src/model/types';
 import { type CrowdFigures, crowdRecorder } from './crowd';
 import { type FamilyFigures, familyRecorder } from './family';
-import { runSeason, SETTLED_NIGHT, type SeasonResult } from './season';
+import { neglect, runSeason, SETTLED_NIGHT, type SeasonResult } from './season';
 
 // Node global; declared here instead of adding @types/node, which would also leak into src/.
 declare const process: { argv: string[] };
@@ -17,9 +18,9 @@ if (!Number.isInteger(seeds) || seeds < 1) throw new Error(`seeds must be a posi
 
 interface Result extends SeasonResult { family: FamilyFigures; crowd: CrowdFigures }
 
-function play(seed: number, setup?: (game: GameState) => void): Result {
+function play(seed: number, setup?: (game: GameState) => void, byDay?: (game: GameState) => Msg[]): Result {
   const family = familyRecorder(), crowd = crowdRecorder();
-  const result = runSeason(seed, setup, undefined, (night) => { family.onStep(night); crowd.onStep(night); });
+  const result = runSeason(seed, setup, undefined, (night) => { family.onStep(night); crowd.onStep(night); }, byDay);
   return { ...result, family: family.figures(), crowd: crowd.figures() };
 }
 
@@ -68,6 +69,7 @@ const gardens: [string, Result[]][] = [
   ['bare', range(seeds).map((s) => play(s, makeSafe))],
   ['bare, dangers', range(seeds).map((s) => play(s))],
   ['stocked', range(seeds).map((s) => play(s, stockGarden))],
+  ['stocked, neglected', range(seeds).map((s) => play(s, stockGarden, neglect))],
   ['stocked, no water', range(seeds).map((s) => play(s, (game) => stockGarden(game, { water: false })))],
   ['stocked, steep pond', range(seeds).map((s) => play(s, (game) => stockGarden(game, { ramp: false })))],
   ['stocked, dangers', range(seeds).map((s) => play(s, (game) => stockGarden(game, { dangers: true })))],

@@ -42,6 +42,9 @@ export interface LogMessages {
   youngRescue: { mother: string; names: string[]; coins: number; free?: boolean };
   /** In the morning: a hedgehog shows signs for the first time. They tell the player what it has. */
   signs: { name: string; illness: Illness };
+  /** In the morning: a feeder has just become very dirty. */
+  feederDirty: Record<string, never>;
+  feederCleaned: Record<string, never>;
   backAgain: { name: string };
   /** Several come back on the same morning, such as a mother and her young. */
   allBackAgain: { names: string[] };

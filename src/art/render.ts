@@ -17,7 +17,8 @@ import { drawCovers, drawGrating, drawPits, drawPlaque, drawPoisonedGround } fro
 import { drawRocketGlow, drawRockets } from './fireworks-art';
 import { SPARKLE_TIME, drawSparkle } from './safe-art';
 import { drawInsect, paintButterfly } from './insects-art';
-import { drawGround, drawObject, drawPellets, drawPonds } from './items-art';
+import { drawDirt, drawGround, drawObject, drawPellets, drawPonds } from './items-art';
+import { isDirty } from '../model/health';
 import type { Mower } from '../sim/mower';
 import { drawMower, drawMowerLamp, drawStation } from './mower-art';
 import { icon } from './icons';
@@ -34,6 +35,8 @@ const TILE_MARGIN = 10;
 /** Ground that is worth keeping. Grass is quick to draw, and a pond depends on its neighbours. */
 const KEPT_GROUND: TileType[] = ['fence', 'hole', 'flowers', 'pellets'];
 
+/** From this much snow on, the dirt around a feeder is out of sight. */
+const SNOW_HIDES = 0.5;
 /** Seconds in which snow comes or goes. */
 const LOOK_FADE = 1.2;
 const WINTER_LOOKS: Record<WinterStage, SeasonLook> = {
@@ -205,6 +208,9 @@ export class Renderer {
       this.stamp(ctx, this.objectPictures, drawObject, g, x, y);
     }
     drawCovers(ctx, g);
+    if (this.look.white < SNOW_HIDES) {
+      for (const { x, y, t } of findTiles(g, (t) => !!t.dirt && (t.type === 'food' || t.type === 'grass'))) drawDirt(ctx, x, y, t.dirt!, t.seed);
+    }
     const plaque = isHedgehogFriendly(g) && plaquePlace(g);
     if (plaque) drawPlaque(ctx, (plaque.x + 0.5) * T, (plaque.y + 0.5) * T + 1.5, 1.3);
     this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, this.look.fireflies);
@@ -890,6 +896,7 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
   }
   if (t.type === 'food') {
     s += `<br><i>${m.tooltip.portions({ left: night ? t.portions ?? 0 : FOOD_PORTIONS, total: FOOD_PORTIONS })}</i>`;
+    if (isDirty(t)) s += `<br><i>${icon('warning')} ${m.tooltip.dirty}${night ? '' : ` ${m.tooltip.clickToClean}`}</i>`;
   }
   if (t.type === 'wall' && isHedgehogFriendly(game.garden)) s += `<br><i>${icon('plaque')} ${m.tooltip.plaque}</i>`;
   if (isDanger(t.type)) s += `<br><i>${dangerText(t.type, isSafe(game.garden, x, y))}</i>`;

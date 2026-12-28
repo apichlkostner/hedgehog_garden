@@ -1,6 +1,6 @@
 // Illness: how hedgehogs catch worms and germs, get rid of them or fall ill, how feeding places get dirty, and what the
 // rescue centre does. Called by endNight() in the morning, and by the player's clicks by day.
-import { DIRTY, health, illnessOf } from '../model/health';
+import { DIRTY, health, illnessOf, isDirty } from '../model/health';
 import { WEANED_WEIGHT, hibernationWeight } from '../model/hedgehog';
 import { findTiles, key, parseKey, tileAt } from '../model/garden';
 import { type Msg, msg } from '../model/messages';
@@ -33,6 +33,10 @@ const ILLNESS_LOSS = 60;
 const DIRT_PER_MEAL = 0.035;
 /** The share of the dirt that rain and sun take away per night, also where the feeder is gone. */
 const DIRT_FADES = 0.1;
+/** The share that is left after cleaning: the ground around the bowl. */
+const DIRT_LEFT = 0.2;
+/** From here on the morning report points out a feeder. */
+const VERY_DIRTY = 0.6;
 
 /** The loads of one that comes home from the rescue centre, at most. */
 const TREATED = 0.1;
@@ -95,19 +99,30 @@ export function spreadIllness(game: GameState, night: Pick<Night, 'actors' | 'me
     if (!a || now === before) continue;
     if (now === 'signs' && before === 'fit') lines.push(msg('signs', { name: r.name, illness: illnessOf(r) }));
   }
-  soil(garden, night.meals);
+  if (soil(garden, night.meals)) lines.push(msg('feederDirty', {}));
   return lines;
 }
 
-/** Fades the old dirt and adds the new. */
-function soil(garden: Garden, meals: Night['meals']): void {
+/** Fades the old dirt and adds the new. True if a feeder has just become very dirty. */
+function soil(garden: Garden, meals: Night['meals']): boolean {
+  let worse = false;
   const added = new Map<string, number>();
   for (const { rec, feeder } of meals) added.set(feeder, (added.get(feeder) ?? 0) + DIRT_PER_MEAL * (1 + rec.germs));
   for (const { x, y, t } of findTiles(garden, (t) => t.type === 'food' || t.dirt !== undefined)) {
     const before = t.dirt ?? 0, dirt = Math.min(1, before * (1 - DIRT_FADES) + (added.get(key(x, y)) ?? 0));
     if (dirt < 0.01) delete t.dirt;
     else t.dirt = dirt;
+    worse ||= before < VERY_DIRTY && dirt >= VERY_DIRTY;
   }
+  return worse;
+}
+
+/** The player washes the bowl and clears the droppings away. False if there is no feeder that needs it. */
+export function cleanFeeder(garden: Garden, x: number, y: number): boolean {
+  const t = tileAt(garden, x, y);
+  if (t?.type !== 'food' || !isDirty(t)) return false;
+  t.dirt! *= DIRT_LEFT;
+  return true;
 }
 
 /** The loads a newborn starts with. */

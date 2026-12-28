@@ -26,7 +26,7 @@ const TILES: Record<TileType, { name: string; desc: string }> = {
   compost: { name: 'Compost heap', desc: 'Worms, slugs, beetles and woodlice: a hedgehog buffet.' },
   pond:    { name: 'Pond', desc: 'Hedgehogs drink at the edge. Only safe with a ramp as a way out.' },
   water:   { name: 'Water dish', desc: 'A shallow dish of fresh water. Never give milk!' },
-  food:    { name: 'Feeding station', desc: 'Refilled every evening with 4 portions of hedgehog food.' },
+  food:    { name: 'Feeding station', desc: 'Refilled every evening with 4 portions of hedgehog food. The more hedgehogs eat here, the sooner it needs cleaning.' },
   house:   { name: 'Hedgehog house', desc: 'The best nest site. Mothers raise hoglets here.' },
   hole:    { name: 'Fence hole', desc: 'A 13 cm gap so hedgehogs can get in. Must go on the fence.' },
 };
@@ -91,6 +91,8 @@ const log: LogTexts = {
   droneRescue: (p) => `The drone took ${list(p.names)} to the rescue centre for a month. ${p.nextCost ? `That was free, because it was the first accident of this kind here. From the next one on, each flight costs ${coins(p.nextCost)}.` : `That cost ${coins(p.coins)}.`} ${ADVICE[p.danger ?? 'pond']}`,
   youngRescue: (p) => `The drone flew again to bring ${list(p.names)} to their mother ${p.mother}. ${p.free ? 'This flight was free.' : `That cost ${coins(p.coins)}.`}`,
   signs: (p) => SIGNS[p.illness](p.name),
+  feederDirty: () => 'A feeding station is very dirty, and germs spread there. Click or tap it to clean it.',
+  feederCleaned: () => 'The feeding station is clean again.',
   backAgain: (p) => `${p.name} is well again and back from the rescue centre.`,
   allBackAgain: (p) => `${list(p.names)} are well again and back from the rescue centre.`,
   evicted: (p) => `${p.name} lost their home when you removed the ${lower(p.item)}.`,
@@ -192,6 +194,8 @@ export const en = {
     emptyNest: 'Empty: waiting for a tenant',
     hoglet: '(hoglet)',
     portions: (p: { left: number; total: number }) => `${p.left} of ${p.total} portions left`,
+    dirty: 'Dirty: germs spread here.',
+    clickToClean: 'Click or tap to clean it.',
     safe: {
       pond: 'Safe: a ramp leads out',
       lightwell: 'Safe: a grille covers the shaft and the window, without a gap',
@@ -211,7 +215,7 @@ export const en = {
   },
 
   tools: {
-    inspect: { name: 'Look', desc: 'Point at or tap anything to learn about it.' },
+    inspect: { name: 'Look', desc: 'Point at or tap anything to learn about it. A click on a dirty feeding station cleans it.' },
     remove: { name: 'Remove', desc: 'Clear a tile. You get back half the cost of what you bought.' },
     fix: { name: 'Make safe', desc: 'Makes a danger to hedgehogs safe. Point at something to find out whether it is dangerous.' },
   },

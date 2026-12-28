@@ -19,6 +19,8 @@ import { type Lang, LANGS, getLang, langName, onLangChange, setLang, tr, transla
 import { icon, installIcons } from './art/icons';
 import { messageHtml } from './ui/message-html';
 import { type Msg, msg } from './model/messages';
+import { cleanFeeder } from './sim/illness';
+import { isDirty } from './model/health';
 import { DayMowers, type Mower } from './sim/mower';
 import { type Actor, Night, STEP, isOut, isVisible } from './sim/night';
 import { frameDue } from './ui/pace';
@@ -258,6 +260,17 @@ function applyTool(x: number, y: number): boolean {
   return true;
 }
 
+/** What a click by day does besides the tools: it cleans a feeder. */
+function careFor({ tile: { x, y } }: Gesture): boolean {
+  if (!isDay() || tool !== 'inspect' || !cleanFeeder(game.garden, x, y)) return false;
+  log(msg('feederCleaned', {}));
+  renderer.sparkle(x, y, 1.2);
+  renderer.dirty = true;
+  persist();
+  refreshAll();
+  return true;
+}
+
 // ---------------------------------------------------------------- panels
 
 function refreshHeader(): void {
@@ -375,6 +388,7 @@ function finishNight(): void {
   for (const l of report.lines) log(l);
   log(msg('morning', { coins: report.coins }));
   if (report.forecast) log(report.forecast);
+  renderer.dirty = true; // the feeders are dirtier now
   persist();
   // Already behind the report, so that April doesn't show for a moment.
   if (report.seasonEnd) startWinter(report.seasonEnd.asleep);
@@ -513,6 +527,7 @@ function updateHover(): void {
     ok = res.ok && game.coins >= costOf(tool);
     reason = res.reason ? tr().place[res.reason] : ok ? '' : tr().notEnoughCoins;
   }
+  if (isDay() && tool === 'inspect' && tile.type === 'food' && isDirty(tile)) { ok = true; reason = ''; } // a click helps here
   // While a finger builds, the tooltip would hide much of a small garden. It only says what is wrong.
   const fingerBuilds = pointer.touch && gesture?.building;
   if (fingerBuilds && gesture?.built) { ok = true; reason = ''; }
@@ -585,11 +600,11 @@ function clearPointer(): void {
 
 const pointerTile = (p: { x: number; y: number }): TilePos => ({ x: Math.floor(p.x), y: Math.floor(p.y) });
 
-/** Uses the tool on the first tile, if that is still to be done. */
+/** Cleans a feeder or uses the tool on the first tile, if that is still to be done. */
 function buildFirst(g: Gesture): void {
   if (!g.waiting) return;
   g.waiting = false;
-  g.built = applyTool(g.tile.x, g.tile.y);
+  g.built = careFor(g) || applyTool(g.tile.x, g.tile.y);
 }
 
 // One path for mouse, pen and finger. A gesture is known by its pointerId, not by isPrimary: that is the
@@ -618,7 +633,8 @@ canvas.addEventListener('pointermove', (e) => {
   if (gesture) {
     const to = pointerTile(pointer!);
     const path = tilesBetween(gesture.tile, to);
-    if (path.length) buildFirst(gesture);
+    if (path.length && gesture.building) buildFirst(gesture);
+    else if (path.length) gesture.waiting = false; // a finger that scrolls the page cleans nothing
     for (const t of path) gesture.built = applyTool(t.x, t.y);
     gesture.tile = to;
   }

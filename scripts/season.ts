@@ -2,8 +2,9 @@
 // the balance report (npm run sim) and the CSV export (npm run sim:csv).
 import { endNight, newGame, NIGHTS_PER_MONTH, SEASON_NIGHTS, preyActivity, type SeasonSummary } from '../src/sim/game';
 import { withSeed } from '../src/dev/demo';
-import { insectCapacity } from '../src/model/garden';
+import { findTiles, insectCapacity } from '../src/model/garden';
 import type { Msg, MsgKey } from '../src/model/messages';
+import { cleanFeeder } from '../src/sim/illness';
 import { Night, STEP } from '../src/sim/night';
 import type { GameState, HedgehogRecord, Weather } from '../src/model/types';
 
@@ -74,6 +75,14 @@ export interface NightLog {
   hogs: HogLog[];
 }
 
+/** What an attentive player does every day: washes the feeders that need it. */
+export function tend(game: GameState): Msg[] {
+  for (const { x, y } of findTiles(game.garden, (t) => t.type === 'food')) cleanFeeder(game.garden, x, y);
+  return [];
+}
+/** One who never looks. */
+export const neglect = (): Msg[] => [];
+
 const count = (messages: Msg[], ...keys: MsgKey[]): number => messages.filter((m) => keys.includes(m.key)).length;
 const accidents = (messages: Msg[]): number => count(messages, 'fellIn', 'mowerHurt');
 const thirsty = (messages: Msg[]): number => count(messages, 'thirstyLeft', 'thirstyHome');
@@ -91,11 +100,12 @@ function hogLogs(before: { rec: HedgehogRecord; during: HedgehogRecord }[], seas
 
 /**
  * Plays one season (24 nights) from a new game, with Math.random seeded. `onNight` is called after each
- * night, `onStep` after each update of a night, for what happens in between. It must not change anything.
+ * night, `onStep` after each update of a night, for what happens in between. They must not change anything.
+ * `byDay` is what the player does before each night.
  */
 export function runSeason(
   seed: number, setup: (game: GameState) => void = () => {}, onNight?: (log: NightLog) => void,
-  onStep?: (night: Night) => void,
+  onStep?: (night: Night) => void, byDay: (game: GameState) => Msg[] = tend,
 ): SeasonResult {
   return withSeed(seed, () => {
     const game = newGame();
@@ -108,6 +118,7 @@ export function runSeason(
     for (let i = 0; i < SEASON_NIGHTS; i++) {
       fill.push(insectFill(game));
       const firstMessage = messages.length;
+      messages.push(...byDay(game));
       const night = new Night(game, (m) => messages.push(m), preyActivity(game));
       while (!night.done) {
         night.update(STEP);

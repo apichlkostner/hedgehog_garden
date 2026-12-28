@@ -6,6 +6,7 @@ import { health, illnessOf } from '../src/model/health';
 import type { Msg } from '../src/model/messages';
 import type { GameState, HedgehogRecord } from '../src/model/types';
 import { endNight, parseGame } from '../src/sim/game';
+import { cleanFeeder } from '../src/sim/illness';
 import { Night, STEP } from '../src/sim/night';
 import { exportText, parseImport } from '../src/sim/saves';
 import { type ActorResult, fakeNight, fixRandom, hog, plainGame, seedRandom } from './helpers';
@@ -110,6 +111,14 @@ describe('dirty feeders', () => {
     expect(germs[2]).toBeGreaterThan(0.1);
   });
 
+  it('can be cleaned by day, but only if they need it', () => {
+    const game = withFeeder(0.8);
+    expect(cleanFeeder(game.garden, 5, 5)).toBe(true);
+    expect(dirtAt55(game)).toBeLessThan(0.3);
+    expect(cleanFeeder(game.garden, 5, 5)).toBe(false);
+    expect(cleanFeeder(game.garden, 6, 5)).toBe(false);
+  });
+
   it('leave the dirt behind when they are moved, where it fades', () => {
     const game = withFeeder(0.8);
     removeItem(game.garden, 5, 5);
@@ -120,6 +129,12 @@ describe('dirty feeders', () => {
     tileAt(game.garden, 5, 5)!.dirt = 0.005;
     endNight(game, fakeNight([]));
     expect(tileAt(game.garden, 5, 5)).not.toHaveProperty('dirt');
+  });
+
+  it('are pointed out when they become very dirty', () => {
+    const eaters = [hog(), hog(), hog(), hog()], game = withFeeder(0.55, ...eaters);
+    expect(endNight(game, mealsAt55(...eaters)).lines).toContainEqual({ key: 'feederDirty', params: {} });
+    expect(endNight(game, mealsAt55(...eaters)).lines).not.toContainEqual({ key: 'feederDirty', params: {} });
   });
 });
 
