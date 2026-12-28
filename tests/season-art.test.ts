@@ -1,7 +1,7 @@
 // The look of the garden through the year.
 import { describe, expect, it } from 'vitest';
-import { SEASON_MONTHS } from '../src/game';
-import { MONTH_LOOKS, WINTER_LOOK } from '../src/season-art';
+import { SEASON_MONTHS } from '../src/sim/game';
+import { MONTH_LOOKS, WINTER_LOOK } from '../src/art/season-art';
 
 describe('the looks of the seasons', () => {
   it('has one for every month', () => {

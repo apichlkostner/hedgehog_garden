@@ -1,11 +1,11 @@
 // Hedgehogs stay for a part of the night, avoid each other and quarrel at the feeder.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { stockGarden } from '../src/demo';
-import { endNight } from '../src/game';
-import { placeItem, removeItem } from '../src/garden';
-import { type Actor, DAWN, Night, STEP, distance } from '../src/night';
-import type { Msg } from '../src/messages';
-import type { GameState, HedgehogRecord } from '../src/types';
+import { stockGarden } from '../src/dev/demo';
+import { endNight } from '../src/sim/game';
+import { placeItem, removeItem } from '../src/model/garden';
+import { type Actor, DAWN, Night, STEP, distance } from '../src/sim/night';
+import type { Msg } from '../src/model/messages';
+import type { GameState, HedgehogRecord } from '../src/model/types';
 import { fakeNight, fixRandom, hog, plainGame, seedRandom } from './helpers';
 
 afterEach(() => { vi.restoreAllMocks(); });

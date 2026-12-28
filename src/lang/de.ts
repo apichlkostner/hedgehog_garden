@@ -1,8 +1,8 @@
 // German texts. Typed as Messages, so every key of en.ts must be here.
-import { CONTACT } from '../contact';
-import { icon } from '../icons';
-import type { GameDate } from '../messages';
-import type { DangerType, TileType } from '../types';
+import { CONTACT } from '../ui/contact';
+import { icon } from '../art/icons';
+import type { GameDate } from '../model/messages';
+import type { DangerType, TileType } from '../model/types';
 import type { InsectLevel, LogTexts, Messages } from './en';
 
 /** Grammatical gender, needed for articles: m/f/n, or pl for plural nouns. */

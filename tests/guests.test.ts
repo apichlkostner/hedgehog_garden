@@ -1,11 +1,11 @@
 // Animals that pass through: coming, resting, leaving, and a garden that changes around them.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newGame } from '../src/game';
-import { placeItem, removeItem, tileAt, walkable } from '../src/garden';
-import { type Guest, Guests, type NightView, type Spot, PERCH, makeGuest } from '../src/guests';
-import { demoGame, mulberry32, stockGarden, withSeed } from '../src/demo';
-import { NIGHT_LENGTH, Night, STEP, isOut } from '../src/night';
-import type { Garden } from '../src/types';
+import { newGame } from '../src/sim/game';
+import { placeItem, removeItem, tileAt, walkable } from '../src/model/garden';
+import { type Guest, Guests, type NightView, type Spot, PERCH, makeGuest } from '../src/sim/guests';
+import { demoGame, mulberry32, stockGarden, withSeed } from '../src/dev/demo';
+import { NIGHT_LENGTH, Night, STEP, isOut } from '../src/sim/night';
+import type { Garden } from '../src/model/types';
 import { plainGame, seedRandom } from './helpers';
 
 const DT = 0.05;

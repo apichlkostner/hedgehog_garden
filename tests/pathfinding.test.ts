@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createGarden, placeItem, walkable } from '../src/garden';
-import { findPath } from '../src/pathfinding';
-import type { Garden } from '../src/types';
+import { createGarden, placeItem, walkable } from '../src/model/garden';
+import { findPath } from '../src/model/pathfinding';
+import type { Garden } from '../src/model/types';
 
 /** Checks that every step goes to a walkable neighbour and never cuts a corner. */
 function expectValidPath(g: Garden, sx: number, sy: number, path: [number, number][]): void {

@@ -1,10 +1,10 @@
 // Builders for tests that need hedgehogs or a finished night without running the simulation.
 import { vi } from 'vitest';
-import { mulberry32 } from '../src/demo';
-import { newGame } from '../src/game';
-import { createGarden } from '../src/garden';
-import type { Actor, Night } from '../src/night';
-import type { GameState, HedgehogRecord } from '../src/types';
+import { mulberry32 } from '../src/dev/demo';
+import { newGame } from '../src/sim/game';
+import { createGarden } from '../src/model/garden';
+import type { Actor, Night } from '../src/sim/night';
+import type { GameState, HedgehogRecord } from '../src/model/types';
 
 let nextId = 100;
 

@@ -1,10 +1,10 @@
 // Demo mode: reading the URL and building the same garden every time.
 import { describe, expect, it } from 'vitest';
-import { demoGame, demoGuests, demoSleepers, openDemo, readDemo, withSeed } from '../src/demo';
-import { SEASON_NIGHTS, preyActivity, monthIndex } from '../src/game';
-import { ITEMS, def, findTiles, isSafe, parseKey, tileAt } from '../src/garden';
-import { GUESTS } from '../src/guests';
-import { Night, STEP } from '../src/night';
+import { demoGame, demoGuests, demoSleepers, openDemo, readDemo, withSeed } from '../src/dev/demo';
+import { SEASON_NIGHTS, preyActivity, monthIndex } from '../src/sim/game';
+import { ITEMS, def, findTiles, isSafe, parseKey, tileAt } from '../src/model/garden';
+import { GUESTS } from '../src/sim/guests';
+import { Night, STEP } from '../src/sim/night';
 
 describe('readDemo', () => {
   it('is off without the demo parameter', () => {

@@ -1,13 +1,13 @@
 // The order of the hedgehogs in the list, who belongs to a family, and what the list says about each.
 import { describe, expect, it, vi } from 'vitest';
-import { RESCUE_NIGHTS } from '../src/game';
-import { hogGroups } from '../src/hedgehog';
-import { outInOrder, statusTonight } from '../src/hog-list';
+import { RESCUE_NIGHTS } from '../src/sim/game';
+import { hogGroups } from '../src/model/hedgehog';
+import { outInOrder, statusTonight } from '../src/ui/hog-list';
 import { en } from '../src/lang/en';
-import type { Actor } from '../src/night';
+import type { Actor } from '../src/sim/night';
 import { hog } from './helpers';
 
-vi.mock('../src/i18n', async () => {
+vi.mock('../src/lang/i18n', async () => {
   const { en } = await import('../src/lang/en');
   return { tr: () => en };
 });

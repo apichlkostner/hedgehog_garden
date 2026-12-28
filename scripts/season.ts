@@ -1,11 +1,11 @@
 // Runs whole seasons without a browser. Shared by the smoke test (tests/season.test.ts),
 // the balance report (npm run sim) and the CSV export (npm run sim:csv).
-import { endNight, newGame, NIGHTS_PER_MONTH, SEASON_NIGHTS, preyActivity, type SeasonSummary } from '../src/game';
-import { withSeed } from '../src/demo';
-import { insectCapacity } from '../src/garden';
-import type { Msg, MsgKey } from '../src/messages';
-import { Night, STEP } from '../src/night';
-import type { GameState, HedgehogRecord, Weather } from '../src/types';
+import { endNight, newGame, NIGHTS_PER_MONTH, SEASON_NIGHTS, preyActivity, type SeasonSummary } from '../src/sim/game';
+import { withSeed } from '../src/dev/demo';
+import { insectCapacity } from '../src/model/garden';
+import type { Msg, MsgKey } from '../src/model/messages';
+import { Night, STEP } from '../src/sim/night';
+import type { GameState, HedgehogRecord, Weather } from '../src/model/types';
 
 /** How full the garden's habitat items are with insects, 0 to 1, all items together. */
 export function insectFill(game: GameState): number {

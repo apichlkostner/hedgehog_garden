@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { endNight } from '../src/game';
-import { insectCapacity, placeItem, tileAt } from '../src/garden';
-import { nightlyLoss } from '../src/hedgehog';
-import type { GameState, HedgehogRecord } from '../src/types';
+import { endNight } from '../src/sim/game';
+import { insectCapacity, placeItem, tileAt } from '../src/model/garden';
+import { nightlyLoss } from '../src/model/hedgehog';
+import type { GameState, HedgehogRecord } from '../src/model/types';
 import { fakeNight, fixRandom, hog, plainGame } from './helpers';
 
 afterEach(() => {

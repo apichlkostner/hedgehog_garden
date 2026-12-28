@@ -1,10 +1,10 @@
 // How a night uses the insect populations of the habitat tiles, and falls into ponds.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { stockGarden } from '../src/demo';
-import { insectCapacity, parseKey, placeItem, fix, removeItem, tileAt } from '../src/garden';
-import { type Actor, DAWN, type Insect, Night, STEP, leash } from '../src/night';
-import type { Msg } from '../src/messages';
-import type { GameState } from '../src/types';
+import { stockGarden } from '../src/dev/demo';
+import { insectCapacity, parseKey, placeItem, fix, removeItem, tileAt } from '../src/model/garden';
+import { type Actor, DAWN, type Insect, Night, STEP, leash } from '../src/sim/night';
+import type { Msg } from '../src/model/messages';
+import type { GameState } from '../src/model/types';
 import { fixRandom, hog, seedRandom, plainGame } from './helpers';
 
 afterEach(() => { vi.restoreAllMocks(); });

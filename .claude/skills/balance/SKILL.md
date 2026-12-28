@@ -27,6 +27,6 @@ figures in `docs/` that depend on them (*Compared with nature* in `design-decisi
 
 ## Experiments
 
-Import `runSeason()` from `scripts/season.ts` and `stockGarden()` and `makeSafe()` from `src/demo.ts` in a script outside the project, and run it with
+Import `runSeason()` from `scripts/season.ts` and `stockGarden()` and `makeSafe()` from `src/dev/demo.ts` in a script outside the project, and run it with
 `npx tsx`. `runSeason()` calls `onNight` after each night and `onStep` after each update: use these instead of patching `Night`.
 `npm run sim:csv` writes the seasons of five of the six gardens as CSV files (all but the bare one with dangers).

@@ -1,14 +1,14 @@
 // English texts. This is the reference dictionary: every other language is typed as
 // Messages, so a missing or misspelt key is a type error.
 // Messages that need grammar (plurals, gender, articles) are functions of their parameters.
-import { CONTACT } from '../contact';
-import { icon } from '../icons';
-import type { PlaceReason } from '../garden';
-import type { GuestKind, GuestState } from '../guests';
-import type { GameDate, LogMessages } from '../messages';
-import type { ActorState } from '../night';
-import type { DangerType, TileType, Weather } from '../types';
-import type { WinterHog, WinterMonth, WinterNote } from '../winter';
+import { CONTACT } from '../ui/contact';
+import { icon } from '../art/icons';
+import type { PlaceReason } from '../model/garden';
+import type { GuestKind, GuestState } from '../sim/guests';
+import type { GameDate, LogMessages } from '../model/messages';
+import type { ActorState } from '../sim/night';
+import type { DangerType, TileType, Weather } from '../model/types';
+import type { WinterHog, WinterMonth, WinterNote } from '../sim/winter';
 
 const TILES: Record<TileType, { name: string; desc: string }> = {
   grass:   { name: 'Lawn', desc: 'Short grass with a few worms.' },
@@ -61,7 +61,7 @@ const FORECAST = {
   dry: 'A dry night ahead. Worms stay deep in the ground, and hedgehogs get very thirsty: is there water in the garden?',
 };
 
-/** Log and morning-report messages, one per key in LogMessages (src/messages.ts). */
+/** Log and morning-report messages, one per key in LogMessages (src/model/messages.ts). */
 const log: LogTexts = {
   newHog: (p) => `A new hedgehog squeezed through the fence. Let's call ${p.sex === 'f' ? 'her' : 'him'} ${p.name}.`,
   visitor: (p) => `${p.name} is back for a visit.`,

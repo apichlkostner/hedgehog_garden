@@ -1,18 +1,18 @@
 // The dangers of a new garden: light well, cellar stairs, mower and slug pellets, open and made safe.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { endNight, newGame, parseGame, rewardSafeHouse } from '../src/game';
+import { endNight, newGame, parseGame, rewardSafeHouse } from '../src/sim/game';
 import {
   allDangers, canFix, canPlace, clearPellets, findTiles, fix, houseDangers, insectCapacity, isHedgehogFriendly,
   isSafe, pitEdges, placeItem, plaquePlace, removeItem, removeRamp, tileAt,
-} from '../src/garden';
-import { Guests } from '../src/guests';
+} from '../src/model/garden';
+import { Guests } from '../src/sim/guests';
 import { de } from '../src/lang/de';
 import { en } from '../src/lang/en';
-import type { Msg } from '../src/messages';
-import { DayMowers, Mower } from '../src/mower';
-import { type Actor, DAWN, Night, STEP, hadAccident } from '../src/night';
-import { exportText, parseImport } from '../src/saves';
-import type { DangerType, GameState, TileType } from '../src/types';
+import type { Msg } from '../src/model/messages';
+import { DayMowers, Mower } from '../src/sim/mower';
+import { type Actor, DAWN, Night, STEP, hadAccident } from '../src/sim/night';
+import { exportText, parseImport } from '../src/sim/saves';
+import type { DangerType, GameState, TileType } from '../src/model/types';
 import { fakeNight, fixRandom, hog, plainGame, seedRandom } from './helpers';
 
 afterEach(() => { vi.restoreAllMocks(); });
