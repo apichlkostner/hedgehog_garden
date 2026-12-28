@@ -86,3 +86,5 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
 - 2026-12-27: Own icons instead of emojis everywhere, drawn in code: signs above the hedgehogs (a beetle, a bowl, a drop, a house, a red
   triangle for those that need the drone, a yellow exclamation mark for quarrels and fright), and small pictures in the header, headings, buttons,
   tooltips and lists where they help. Each message in the log and the report starts with one; related messages share a picture.
+- 2026-12-28: The source files are in folders that follow the layers (`model`, `sim`, `art`, `sound`, `ui`, `lang`, `dev`), and the
+  type check makes sure that the simulation doesn't use the browser. The game itself is unchanged.
