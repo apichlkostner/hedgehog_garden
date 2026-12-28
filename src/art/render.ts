@@ -829,7 +829,7 @@ function drawHedgehog(ctx: Ctx, a: Walker, time: number, selected: boolean, pxSc
   ctx.restore();
 
   const sign = STATE_SIGN[a.state];
-  if (sign) drawSign(ctx, sign, x, y - 10 * s - 5);
+  if (sign) drawSign(ctx, sign, x, y - 10 * s - 0.5, pxScale);
   if (selected) {
     ctx.font = 'bold 7px sans-serif';
     ctx.textAlign = 'center';

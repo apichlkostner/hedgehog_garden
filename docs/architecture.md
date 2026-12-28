@@ -84,7 +84,7 @@ comes from and easily lead to circular imports.
 | `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
 | `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and step of rolling up, and kept in offscreen canvases |
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
-| `signs-art.ts` | `drawSign()`: the signs above the hedgehogs. Their dark rim makes them readable on grass and snow. The page uses the triangle and the exclamation mark too |
+| `signs-art.ts` | `drawSign()`: the signs above the hedgehogs, readable on grass and snow by their dark edge. Beetle, drop and house are the drawings of the icons, and the bowl of the feeder is seen from the side. `drawMark()`: the triangle and the exclamation mark, which the page uses too |
 | `cat-art.ts`, `blackbird-art.ts` | `drawCat()`, `drawBlackbird()`: pictures per coat and pose. The head of an animal at rest is a separate picture, so that it can turn |
 | `guest-art.ts` | What they share: `stamp()` keeps the pictures and a darker one for the night, `lookAngle()` lets a resting animal look around |
 | `mower-art.ts` | The mower, its lamp and its station |
@@ -92,7 +92,7 @@ comes from and easily lead to circular imports.
 | `fireworks-art.ts` | The rockets of New Year's Eve |
 | `safe-art.ts` | The ring and sparks when a danger is dealt with |
 | `icons.ts` | `installIcons()` paints the icons of the page once, `icon()` returns one as HTML |
-| `icons-art.ts` | The icons that have no counterpart in the garden: coin, sun, moon, weather and so on |
+| `icons-art.ts` | The icons that have no counterpart in the garden: coin, sun, moon, weather and so on. Also the bowl above the hedgehogs |
 | `tool-icons.ts` | `toolIcon()`: the pictures on the tool buttons. Items use the drawings of `items-art.ts` |
 | `tools-art.ts` | The magnifying glass, the trowel and the hammer for the other buttons |
 
@@ -437,6 +437,7 @@ says, it gets a label for screen readers. Texts in the dictionaries contain no i
 
 `LOG_ICONS` in `message-html.ts` names an icon for every key of a message; a new key without one is a compile error. The log saves only
 keys, so old logs get the icons too. The signs above the hedgehogs follow from their state (`STATE_SIGN` in `render.ts`).
+`signs-art.ts` paints each thing once per screen scale, a little brighter than in the garden and with a dark edge, and then copies the picture.
 
 ## Coordinates
 

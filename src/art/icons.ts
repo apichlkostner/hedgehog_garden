@@ -7,8 +7,8 @@ import {
   drawBulb, drawCoin, drawDroneIcon, drawDrop, drawDryGround, drawForward, drawHeart, drawMoon, drawNest, drawRainCloud, drawSnowflake,
   drawSprout, drawSun, drawThermometer,
 } from './icons-art';
-import { drawBeetle } from './insects-art';
-import { type Sign, drawSign } from './signs-art';
+import { drawBeetleUp } from './insects-art';
+import { type Mark, drawMark } from './signs-art';
 import { drawItem } from './tool-icons';
 import { drawMagnifier, drawTrowel } from './tools-art';
 import type { ItemType } from '../model/types';
@@ -33,22 +33,14 @@ function drawHoglet(ctx: Ctx): void {
   drawNest(ctx);
   drawHog(ctx, true, 0.72);
 }
-const sign = (name: Sign) => (ctx: Ctx): void => {
+const mark = (name: Mark) => (ctx: Ctx): void => {
   ctx.scale(SIDE / 11, SIDE / 11);
-  drawSign(ctx, name, 5.5, 5.5);
+  drawMark(ctx, name, 5.5, 5.5);
 };
-
-/** The one that the hedgehogs hunt, large and with its head up. */
-function drawBeetleUp(ctx: Ctx): void {
-  ctx.translate(12, 12.6);
-  ctx.rotate(-Math.PI / 2);
-  ctx.scale(3.7, 3.7);
-  drawBeetle(ctx);
-}
 
 const DRAWINGS = {
   hedgehog: (ctx: Ctx): void => drawHog(ctx, false, 1), hoglet: drawHoglet,
-  beetle: drawBeetleUp, drop: drawDrop, house: item('house'), warning: sign('warning'), exclamation: sign('exclamation'),
+  beetle: drawBeetleUp, drop: drawDrop, house: item('house'), warning: mark('warning'), exclamation: mark('exclamation'),
   plaque: (ctx: Ctx): void => drawPlaque(ctx, 11.8, 12, 1.2),
   magnifier: drawMagnifier, trowel: drawTrowel,
   coin: drawCoin, sun: drawSun, moon: drawMoon, snowflake: drawSnowflake, sprout: drawSprout, thermometer: drawThermometer,

@@ -1,6 +1,6 @@
-// The icons of the header, the panels and the log that have no counterpart in the garden. Each is painted in a square of
-// 24 by 24, like the tools in tools-art.ts, and shown at 16 to 20 pixels: a few large
-// shapes, lit from the top left in the colours of the garden, and no detail that would be lost.
+// The icons of the header, the panels and the log that have no counterpart in the garden, and the bowl above the
+// hedgehogs. Each is painted in a square of 24 by 24, like the tools in tools-art.ts, and shown at 16 to 20 pixels: a few
+// large shapes, lit from the top left in the colours of the garden, and no detail that would be lost.
 import { type Ctx, blob, hair, rng, shade } from './draw';
 
 const TAU = Math.PI * 2;
@@ -193,7 +193,6 @@ export function drawBulb(ctx: Ctx): void {
   hair(ctx, 9, 20.3, 0, 6, 0.8, '#5d6768');
 }
 
-/** Without the dark rim of the sign above the hedgehogs. */
 export function drawDrop(ctx: Ctx): void {
   ctx.fillStyle = lit(ctx, 12, 14, 9, '#d6eefa', '#6fb0d6', '#2f6d9a');
   ctx.beginPath();
@@ -222,4 +221,35 @@ export function drawDroneIcon(ctx: Ctx): void {
   blob(ctx, 12, 12.3, 5.9, 4.9, '#3c4449');
   blob(ctx, 12, 12, 5.4, 4.4, lit(ctx, 12, 12, 5.4, '#ffffff', '#e4e6df', '#a9b0ae'));
   blob(ctx, 12, 13.2, 4.5, 1.6, '#d9733a');
+}
+
+/** The clay bowl of the feeding station with a heap of food. From the side: from above it looks like a coin. */
+export function drawFoodBowl(ctx: Ctx): void {
+  const r = rng(0.23);
+  blob(ctx, 12, 10.6, 11.2, 3, '#7a3f26');                     // the rim at the back
+  blob(ctx, 12, 10.8, 9.8, 2.2, '#4a2618');
+  for (let row = 0; row < 4; row++) {                          // the heap, from the back and top to the front
+    const y = 5.4 + row * 1.9, half = 2.2 + row * 2.1, count = 3 + row * 2;
+    for (let i = 0; i < count; i++) {
+      const x = 12 + ((i + 0.5) / count - 0.5) * 2 * half + (r() - 0.5) * 0.8, turn = (r() - 0.5) * 1.4;
+      const light = 1.15 - ((x - 12) / half) * 0.18 + (r() - 0.5) * 0.2;
+      blob(ctx, x + 0.2, y + 0.4, 1.9, 1.5, '#5c381d', turn);
+      blob(ctx, x, y, 1.75, 1.3, shade([205, 150, 88], light), turn);
+    }
+  }
+  const clay = ctx.createLinearGradient(2, 9, 20, 22);
+  clay.addColorStop(0, '#eba67a');
+  clay.addColorStop(0.45, '#c97a50');
+  clay.addColorStop(1, '#85432a');
+  ctx.fillStyle = clay;
+  ctx.beginPath();
+  ctx.moveTo(0.8, 10.6);
+  ctx.ellipse(12, 10.6, 11.2, 3, 0, Math.PI, 0, true);         // the rim at the front
+  ctx.bezierCurveTo(23, 16.5, 19, 20, 16.6, 21.6);
+  ctx.lineTo(7.4, 21.6);
+  ctx.bezierCurveTo(5, 20, 1, 16.5, 0.8, 10.6);
+  ctx.fill();
+  ctx.strokeStyle = '#f6c49c';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(12, 10.9, 10.8, 2.9, 0, Math.PI * 0.97, Math.PI * 0.12, true); ctx.stroke();
 }
