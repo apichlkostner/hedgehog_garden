@@ -10,9 +10,12 @@ describe('the looks of the seasons', () => {
 
   it('has flowers and butterflies in summer, and neither in November or winter', () => {
     const [july, november] = [MONTH_LOOKS[3], MONTH_LOOKS[7]];
-    expect(july.flowers).toBe(8);
+    expect(july.plants).not.toContain(null);
     expect(july.butterflies).toBeGreaterThan(0);
-    for (const cold of [november, WINTER_LOOK]) expect([cold.flowers, cold.butterflies, cold.fireflies]).toEqual([0, 0, 0]);
+    for (const cold of [november, WINTER_LOOK]) {
+      expect(cold.plants.every((p) => !p)).toBe(true);
+      expect([cold.butterflies, cold.fireflies]).toEqual([0, 0]);
+    }
   });
 
   it('has fallen leaves only in autumn, and snow only in winter', () => {

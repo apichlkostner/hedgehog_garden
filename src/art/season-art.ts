@@ -8,6 +8,9 @@ import { type Ctx, type Rgb, blob, mix, rng } from './draw';
 /** Dark and light end of a colour range. */
 export type Range = readonly [Rgb, Rgb];
 
+/** The wildflowers; how they look is in flowers-art.ts. */
+export type Plant = 'daisy' | 'poppy' | 'cornflower';
+
 export interface SeasonLook {
   lawn: Range;
   /** Colours of the single blades of grass on the lawn. */
@@ -18,10 +21,9 @@ export interface SeasonLook {
   shrubs: readonly [Range, Range, Range];
   blossom: boolean;
   berries: boolean;
-  /** Leaves of the flower beds, how many of the 8 flowers are open, and their colours. */
+  /** Leaves of the flower beds, and what grows there: each place in a bed keeps its place in this list. Null: only leaves. */
   foliage: Range;
-  flowers: number;
-  petals: readonly Rgb[];
+  plants: readonly (Plant | null)[];
   /** Grass between the pond's stones. */
   reeds: Rgb;
   lilyPads: boolean;
@@ -46,10 +48,6 @@ const RED: Range = [[92, 40, 32], [196, 92, 62]];
 const BROWN: Range = [[70, 54, 36], [154, 122, 80]];
 const TWIGS: Range = [[58, 48, 42], [122, 106, 92]];
 
-const CROCUS: Rgb = [156, 124, 214], DAFFODIL: Rgb = [246, 214, 84], TULIP: Rgb = [226, 104, 96];
-const SUMMER_PETALS: Rgb[] = [[244, 206, 84], [176, 134, 214], [232, 148, 180], [124, 158, 226]];
-const ASTERS: Rgb[] = [[158, 116, 190], [206, 130, 62], [190, 84, 110]];
-
 /** Early summer. The other months say what differs from it. */
 const JUNE: SeasonLook = {
   lawn: [[66, 122, 50], [124, 172, 78]],
@@ -59,8 +57,7 @@ const JUNE: SeasonLook = {
   blossom: false,
   berries: false,
   foliage: [[44, 92, 42], [116, 160, 78]],
-  flowers: 8,
-  petals: SUMMER_PETALS,
+  plants: ['poppy', 'cornflower', 'daisy', 'daisy', 'poppy', 'cornflower', 'daisy'],
   reeds: [84, 134, 56],
   lilyPads: true,
   waterLilies: true,
@@ -77,11 +74,11 @@ export const MONTH_LOOKS: readonly SeasonLook[] = [
   {
     ...JUNE, lawn: [[74, 130, 54], [146, 188, 86]], blades: ['rgba(48,104,34,0.45)', 'rgba(176,220,116,0.45)'],
     daisies: 0.1, shrubs: [FRESH, FRESH, FRESH], blossom: true, foliage: [[52, 104, 44], [138, 180, 84]],
-    flowers: 5, petals: [CROCUS, DAFFODIL], lilyPads: false, waterLilies: false, butterflies: 3, fireflies: 0,
+    lilyPads: false, waterLilies: false, butterflies: 3, fireflies: 0,
   },
   {
     ...JUNE, lawn: [[68, 128, 50], [134, 184, 80]], blades: ['rgba(42,98,32,0.45)', 'rgba(164,212,112,0.45)'],
-    daisies: 0.14, shrubs: [FRESH, GREEN, FRESH], blossom: true, flowers: 7, petals: [TULIP, DAFFODIL, ...SUMMER_PETALS],
+    daisies: 0.14, shrubs: [FRESH, GREEN, FRESH], blossom: true,
     waterLilies: false, butterflies: 8, fireflies: 10,
   },
   JUNE,
@@ -93,17 +90,17 @@ export const MONTH_LOOKS: readonly SeasonLook[] = [
   {
     ...JUNE, lawn: [[78, 116, 52], [146, 162, 80]], blades: ['rgba(58,90,34,0.45)', 'rgba(176,186,110,0.4)'],
     daisies: 0.02, shrubs: [GREEN, TIRED, YELLOW], berries: true, foliage: [[58, 88, 40], [136, 150, 76]],
-    flowers: 6, petals: ASTERS, waterLilies: false, fallen: 0.15, butterflies: 6, fireflies: 8,
+    waterLilies: false, fallen: 0.15, butterflies: 6, fireflies: 8,
   },
   {
     ...JUNE, lawn: [[82, 104, 50], [142, 146, 78]], blades: ['rgba(62,80,34,0.45)', 'rgba(168,166,104,0.4)'],
     daisies: 0, shrubs: [YELLOW, ORANGE, RED], berries: true, foliage: [[76, 80, 40], [150, 136, 76]],
-    flowers: 3, petals: ASTERS, reeds: [136, 134, 66], waterLilies: false, fallen: 0.8, butterflies: 1, fireflies: 0,
+    reeds: [136, 134, 66], waterLilies: false, fallen: 0.8, butterflies: 1, fireflies: 0,
   },
   {
     ...JUNE, lawn: [[90, 106, 70], [156, 162, 128]], blades: ['rgba(70,82,52,0.45)', 'rgba(226,232,224,0.5)'],
     daisies: 0, shrubs: [BROWN, ORANGE, BROWN], berries: true, foliage: [[78, 72, 48], [142, 126, 92]],
-    flowers: 0, reeds: [156, 144, 98], lilyPads: false, waterLilies: false, fallen: 0.6, white: 0.25,
+    plants: [null], reeds: [156, 144, 98], lilyPads: false, waterLilies: false, fallen: 0.6, white: 0.25,
     butterflies: 0, fireflies: 0,
   },
 ];
@@ -121,14 +118,14 @@ export const DRY_LOOKS: readonly SeasonLook[] = MONTH_LOOKS.map((look) => ({
 export const WINTER_LOOK: SeasonLook = {
   ...JUNE, lawn: [[208, 220, 234], [246, 249, 252]], blades: ['rgba(120,130,130,0.3)', 'rgba(255,255,255,0.5)'],
   daisies: 0, shrubs: [TWIGS, TWIGS, TWIGS], berries: true, foliage: [[112, 106, 92], [180, 176, 166]],
-  flowers: 0, reeds: [168, 158, 128], lilyPads: false, waterLilies: false, white: 1, ice: true,
+  plants: [null], reeds: [168, 158, 128], lilyPads: false, waterLilies: false, white: 1, ice: true,
   shadow: 'rgb(44,62,100)', butterflies: 0, fireflies: 0,
 };
 
 /** March, while the snow melts: wet grass, white remains and the first crocuses. */
 export const THAW_LOOK: SeasonLook = {
   ...WINTER_LOOK, lawn: [[96, 116, 72], [188, 198, 170]], blades: ['rgba(66,86,46,0.45)', 'rgba(228,234,222,0.5)'],
-  flowers: 2, petals: [CROCUS], foliage: [[72, 92, 50], [146, 154, 104]], white: 0.3, ice: false, shadow: 'rgb(20,34,22)',
+  foliage: [[72, 92, 50], [146, 154, 104]], white: 0.3, ice: false, shadow: 'rgb(20,34,22)',
 };
 
 /** A colour under frost or snow, for the few things that have no picture of their own and so no drawWhite(). */

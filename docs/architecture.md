@@ -81,6 +81,7 @@ comes from and easily lead to circular imports.
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
+| `flowers-art.ts` | `drawFlowers()`: a bed of wildflowers, with a drawing for each plant |
 | `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
 | `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and step of rolling up, and kept in offscreen canvases |
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
@@ -326,7 +327,7 @@ and lower objects overlap higher ones:
 1. **Lawn.** One texture for the whole garden from layered value noise (`lawnTexture()`), so
    light patches and darker clumps run across tile borders. Built once per month.
    On it lies the pale ground around slug pellets (`drawPoisonedGround()`).
-2. **Ground** (`drawGround()`): grass blades, fence and holes, flower beds, pond rims.
+2. **Ground** (`drawGround()`): grass blades, fence and holes, pond rims.
    Then all ponds together (`drawPonds()`): water, stones, plants, ramps. Each pass covers every
    pond tile, so stones and lilies can cross tile borders. Light well, stairs (`drawPits()`) and the mower's station
    follow. They look different once they are safe, so no picture of them is kept.

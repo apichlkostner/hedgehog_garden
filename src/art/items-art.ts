@@ -1,12 +1,13 @@
 // How the tiles look: grass, fence and everything the player can place. Called by render.ts,
 // which paints most of it only once into its cached layer. Positions are garden pixels.
 import { TILE as T, banks, findTiles, tileAt } from '../model/garden';
+import { drawFlowers } from './flowers-art';
 import { drawPellets as drawSlugPellets, drawWall } from './house-art';
 import { type Range, SNOW_COVER, type SeasonLook, whiten } from './season-art';
 import type { Garden, TileRef } from '../model/types';
-import { type Ctx, type Rgb, blob, circle, hair, mix, rng, shade } from './draw';
+import { type Ctx, type Rgb, blob, circle, hair, leaf, mix, rng, shade } from './draw';
 
-/** Flat things, drawn first: grass blades, fences and holes, flower beds, pond rims. */
+/** Flat things, drawn first: grass blades, fences and holes, pond rims. */
 export function drawGround(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
   const t = tileAt(g, x, y)!;
   const px = x * T, py = y * T;
@@ -18,8 +19,7 @@ export function drawGround(ctx: Ctx, g: Garden, x: number, y: number, look: Seas
   }
   drawGrass(ctx, px, py, r, look, t.type === 'grass');
   if (t.type === 'grass') drawFallenLeaves(ctx, g, x, y, look);
-  if (t.type === 'flowers') drawFlowers(ctx, px, py, r, look);
-  else if (t.type === 'pond') drawPondRim(ctx, g, x, y);
+  if (t.type === 'pond') drawPondRim(ctx, g, x, y);
   else if (t.type === 'pellets') drawSlugPellets(ctx, px, py, r);
 }
 
@@ -32,6 +32,7 @@ export function drawObject(ctx: Ctx, g: Garden, x: number, y: number, look: Seas
   const px = x * T, py = y * T;
   const r = rng((t.seed + 0.5) % 1); // its own sequence, independent of the ground's
   switch (t.type) {
+    case 'flowers': return drawFlowers(ctx, px, py, r, look);
     case 'shrub': return drawShrub(ctx, px, py, r, look, look.shrubs[Math.floor(t.seed * 997) % 3]);
     case 'logs': return drawLogs(ctx, px, py, r);
     case 'leaves': return drawLeaves(ctx, px, py, r);
@@ -70,59 +71,6 @@ function drawFallenLeaves(ctx: Ctx, g: Garden, x: number, y: number, look: Seaso
   const besideShrub = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => tileAt(g, x + dx, y + dy)?.type === 'shrub');
   const n = Math.floor(look.fallen * (besideShrub ? 4 : 1) * r() * 2 + r());
   for (let i = 0; i < n; i++) fallenLeaf(ctx, x * T + r() * T, y * T + r() * T, 3 + r() * 1.2, 0.95, r);
-}
-
-/** The order in which a bed's flowers open, so that a few of them don't stand in one row. */
-const OPENING = [4, 0, 6, 2, 5, 1, 7, 3];
-
-function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number, look: SeasonLook): void {
-  // A soft patch, a little larger than the tile, so neighbouring beds merge.
-  const patch = ctx.createRadialGradient(px + 12, py + 12, 3, px + 12, py + 12, 15);
-  const ground = look.foliage[0].map((c) => Math.round(c * 0.85)).join(',');
-  patch.addColorStop(0, `rgba(${ground},0.6)`);
-  patch.addColorStop(1, `rgba(${ground},0)`);
-  ctx.fillStyle = patch;
-  circle(ctx, px + 12, py + 12, 15);
-  // Foliage: narrow leaves in all directions, dark below and light on top.
-  const n = 90;
-  for (let i = 0; i < n; i++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 11;
-    const color = shade(mix(look.foliage[0], look.foliage[1], (i / n) * 0.7 + r() * 0.3));
-    leaf(ctx, px + 12 + Math.cos(a) * d, py + 12 + Math.sin(a) * d, a + (r() - 0.5) * 2, 3 + r() * 1.8, 0.9, color);
-  }
-  for (let i = 0; i < 8; i++) {
-    // One flower per cell of a 3 x 3 grid (the last stays green), moved a little.
-    const x = px + 5 + (i % 3) * 7 + (r() - 0.5) * 4.5, y = py + 5 + Math.floor(i / 3) * 7 + (r() - 0.5) * 4.5;
-    const turn = r() * Math.PI, daisy = r() < 0.35;
-    const color = look.petals[Math.floor(r() * look.petals.length)];
-    const size = 0.85 + r() * 0.3;
-    if (OPENING[i] >= look.flowers) continue; // after the random numbers, so that each flower keeps its place all year
-    blob(ctx, x + 0.6, y + 0.9, 2.5 * size, 2.3 * size, 'rgba(20,50,20,0.4)');
-    const petals = daisy ? 11 : 5;
-    for (let p = 0; p < petals; p++) {
-      const a = turn + (p / petals) * Math.PI * 2;
-      const light = 1 - (Math.cos(a) + Math.sin(a)) * 0.07;
-      if (daisy) leaf(ctx, x, y, a, 3 * size, 0.8, shade([246, 242, 230], light));
-      else blob(ctx, x + Math.cos(a) * 1.5 * size, y + Math.sin(a) * 1.5 * size, 1.45 * size, 1.1 * size, shade(color, light), a);
-    }
-    if (!daisy) for (let p = 0; p < 5; p++) {                       // darker throat
-      hair(ctx, x, y, turn + (p / 5) * Math.PI * 2, 1.6 * size, 0.3, shade(color, 0.7));
-    }
-    blob(ctx, x, y, 0.95 * size, 0.95 * size, '#c98a20');
-    blob(ctx, x - 0.2, y - 0.25, 0.5 * size, 0.5 * size, '#f0c44c');
-  }
-}
-
-/** A pointed leaf with its stem end at (x, y). */
-function leaf(ctx: Ctx, x: number, y: number, ang: number, len: number, width: number, color: string): void {
-  const c = Math.cos(ang), s = Math.sin(ang);
-  const mx = x + c * len * 0.45, my = y + s * len * 0.45;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.quadraticCurveTo(mx - s * width, my + c * width, x + c * len, y + s * len);
-  ctx.quadraticCurveTo(mx + s * width, my - c * width, x, y);
-  ctx.fill();
 }
 
 function drawShrub(ctx: Ctx, px: number, py: number, r: () => number, look: SeasonLook, [dark, light]: Range): void {

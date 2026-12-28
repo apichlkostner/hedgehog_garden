@@ -19,7 +19,7 @@ const SEED = 0.3;
 
 /** The part of the garden that fills the picture: its side, and how far its middle lies above that of the tile. */
 const VIEWS: Record<ItemType, { side: number; up?: number }> = {
-  flowers: { side: 28 },
+  flowers: { side: 31, up: 4 }, // they rise above the tile
   shrub: { side: 30 },
   logs: { side: 26 },
   leaves: { side: 29 },
@@ -52,7 +52,7 @@ export function drawItem(ctx: Ctx, type: ItemType, px: number): void {
   const { side, up = 0 } = VIEWS[type];
   ctx.scale(px / side, px / side);
   ctx.translate(side / 2 - 1.5 * T, side / 2 - 1.5 * T + up);
-  if (type === 'flowers' || type === 'pond' || type === 'hole') drawGround(ctx, g, 1, 1, LOOK);
+  if (type === 'pond' || type === 'hole') drawGround(ctx, g, 1, 1, LOOK);
   drawPonds(ctx, g, LOOK);
   drawObject(ctx, g, 1, 1, LOOK);
   if (type === 'food') drawPellets(ctx, 1, 1, FOOD_PORTIONS, SEED);
