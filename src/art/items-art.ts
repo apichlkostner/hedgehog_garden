@@ -618,7 +618,13 @@ function drawHole(ctx: Ctx, px: number, py: number, x: number, y: number, g: Gar
     return [Math.min(ax, bx), Math.min(ay, by), Math.abs(ax - bx), Math.abs(ay - by)];
   };
   const snow = white > 0.5;
-  if (snow) { ctx.fillStyle = SNOW_COVER; ctx.fillRect(px, py, T + 0.3, T + 0.3); }
+  if (snow) {                                            // on the boards painted so far, as drawSnow() does it on the fence
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = SNOW_COVER;
+    ctx.fillRect(px - 1, py - 1, T + 3, T + 3);
+    ctx.restore();
+  }
   // A small trodden path into the garden
   const [ex, ey] = at(0, 12);
   const path = ctx.createRadialGradient(ex, ey, 3, ex, ey, 9.5);

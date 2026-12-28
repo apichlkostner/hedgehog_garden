@@ -1,5 +1,5 @@
 // How the garden looks in each month, and the frost and snow on it. Only colours and amounts: the drawing
-// code (render.ts, items-art.ts) reads them, and the simulation knows nothing about them. A drawing must use the same
+// code (render.ts, items-art.ts, flowers-art.ts) reads them, and the simulation knows nothing about them. A drawing must use the same
 // random numbers in every month, so that plants keep their place.
 import { TILE as T } from '../model/garden';
 import type { Tile, TileType } from '../model/types';
@@ -53,8 +53,8 @@ const BROWN: Range = [[70, 54, 36], [154, 122, 80]];
 const TWIGS: Range = [[58, 48, 42], [122, 106, 92]];
 
 /**
- * What grows in the places of a flower bed: a line for each place, from March to November. What has flowered stays as dry stems
- * with seeds, also over the winter, because insects shelter in them.
+ * What grows in the places of a flower bed: a line for each place, from March to November. Most of what flowers in summer
+ * stays as dry stems with seeds, also over the winter, because insects shelter in them.
  */
 const BED: readonly (readonly (Plant | null)[])[] = [
   ['crocus', 'crocus', 'campion', 'poppy', 'poppySeeds', 'poppySeeds', 'poppySeeds', 'poppySeeds', 'poppySeeds'],
@@ -67,7 +67,7 @@ const BED: readonly (readonly (Plant | null)[])[] = [
   ['crocus', 'cowslip', 'cowslip', 'poppy', 'cornflower', 'carrot', 'umbelSeeds', 'umbelSeeds', 'umbelSeeds'],
   [null, null, 'daisy', 'cornflower', 'mallow', 'yarrow', 'aster', 'aster', null],
   [null, 'crocus', 'daisy', 'daisy', 'yarrow', 'carrot', 'umbelSeeds', 'umbelSeeds', 'umbelSeeds'],
-  ['crocus', 'cowslip', 'campion', 'poppy', 'poppySeeds', 'knapweed', 'aster', 'knapweedSeeds', 'knapweedSeeds'],
+  ['crocus', 'cowslip', 'campion', 'poppy', 'poppySeeds', 'poppySeeds', 'poppySeeds', 'poppySeeds', 'poppySeeds'],
   [null, null, null, 'cornflower', 'cornflower', 'carrot', 'aster', null, null],
 ];
 /** What grows in a month of the calendar, 3 to 11. */

@@ -149,18 +149,20 @@ export function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number, l
     const a = turn + i * 2.4, d = Math.sqrt((i + 0.4) / PLACES) * 11;
     return {
       x: px + 12 + Math.cos(a) * d + (r() - 0.5) * 2.5, y: py + 12 + Math.sin(a) * d + (r() - 0.5) * 2.5,
-      size: 0.82 + r() * 0.34, own: rng(r()), plant: look.plants[(first + i) % look.plants.length],
+      size: 0.82 + r() * 0.34, way: r() * Math.PI * 2, lean: 2.5 + r() * 2,
+      own: rng((r() * 997) % 1), // rng(r()) would only continue r(), and the rosettes would be alike
+      plant: look.plants[(first + i) % look.plants.length],
     };
   });
   for (const { x, y, own } of places) rosette(ctx, x, y, dark, light, look.growth, own);
-  if (snow) for (const { x, y, own } of places) blob(ctx, x + own() * 2, y + own() * 2, 3.2, 2.7, SNOW);
-  for (const { x, y, size, own, plant } of places) {
+  if (snow) for (const { x, y, way } of places) blob(ctx, x + 1 + Math.cos(way), y + 1 + Math.sin(way), 3.2, 2.7, SNOW);
+  for (const { x, y, size, way, lean, own, plant } of places) {
     if (!plant) continue;
     const { head, height } = PLANTS[plant];
     // A dry stem leans, so that some of it shows from above.
-    const a = own() * Math.PI * 2, lean = isDry(plant) ? 2.5 + own() * 2 : 0;
-    const hx = x + Math.cos(a) * lean, hy = y + Math.sin(a) * lean;
-    if (lean) hair(ctx, x, y, a, lean, 0.7, shade(DRY));
+    const off = isDry(plant) ? lean : 0;
+    const hx = x + Math.cos(way) * off, hy = y + Math.sin(way) * off;
+    if (off) hair(ctx, x, y, way, off, 0.7, shade(DRY));
     blob(ctx, hx + height, hy + height, 2.3 * size, 2.3 * size, snow ? 'rgba(70,90,130,0.3)' : 'rgba(14,32,12,0.38)');
     head(ctx, hx, hy, size, own);
     if (snow) blob(ctx, hx - 0.3, hy - 0.3, 1.2 * size, 1.1 * size, SNOW);
