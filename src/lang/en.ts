@@ -289,6 +289,8 @@ export const en = {
     visits: (p: { n: number }) => `${p.n} visit${p.n === 1 ? '' : 's'}`,
     hunger: (p: { pct: number }) => `hunger ${p.pct}%`,
     family: (p: { name: string }) => `${p.name}’s family`,
+    /** The signs of an illness, as far as the player could see them. */
+    signs: { worms: 'has a cough', germs: 'has an upset stomach' } satisfies Record<Illness, string>,
   },
 
   follow: {

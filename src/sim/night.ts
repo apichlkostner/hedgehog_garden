@@ -6,6 +6,7 @@ import {
 } from '../model/garden';
 import { newcomersAreYoung } from './game';
 import { WORMY_PREY } from './illness';
+import { health, illnessOf } from '../model/health';
 import { HOGLET_WEIGHT, INDEPENDENT_WEIGHT, newHedgehog } from '../model/hedgehog';
 import { Mower } from './mower';
 import { Quarrel } from './quarrel';
@@ -38,6 +39,8 @@ const DRONE_DELAY = 2;           // seconds after the accident before the drone 
 export const SEARCH_TIME = 2.5;  // seconds the drone hovers over each house
 const ADULT_SPEED = 1.5;         // tiles per second on the lawn
 const HOGLET_SPEED = 1.1;
+const DROPPINGS_EVERY = 5;       // seconds of walking between two droppings of one with an upset stomach
+const UNWELL_SPEED = 0.75;      // how fast one with signs of an illness is, compared with the others
 const HURRY = 1.3;               // how much faster they are on the way home, or behind their mother
 /** How far from its mother a hoglet strays, in tiles: on its first night out, and one that will soon go alone. */
 const LEASH_NEWBORN = 3;
@@ -170,6 +173,8 @@ export interface Actor {
   /** The feeder that the loser of a quarrel avoids until a certain time. */
   /** On which side of the bowl it eats, as an angle. Null until it is close. */
   seat: number | null;
+  /** Seconds of walking until an upset stomach shows again. */
+  gut: number;
   /** Seconds left of a meal that a quarrel interrupted. */
   mealLeft: number;
   shunned: { feeder: TileRef; until: number } | null;
@@ -273,6 +278,8 @@ export class Night {
   readonly eaten = new Map<string, number>();
   /** Who took a portion at which feeder (tile key), in order. */
   readonly meals: { rec: HedgehogRecord; feeder: string }[] = [];
+  /** What hedgehogs with an upset stomach leave behind. Only a sign for the player. */
+  readonly droppings: { x: number; y: number }[] = [];
   /** Quarrels at the feeders so far. Those elsewhere don't count: the player can't do much about them. */
   quarrels = 0;
   /** Those going on. */
@@ -398,7 +405,7 @@ export class Night {
       insect: null, feeder: null, drinkAt: null,
       facing: Math.random() * Math.PI * 2, moving: false, curl: 0,
       appeared: false, goingHome: false, leavesGarden: false, leftThirsty: false,
-      elsewhere: 0, leftAt: Infinity, settling: false, seat: null, mealLeft: 0, shunned: null, claimNest: null, newResident: false,
+      elsewhere: 0, leftAt: Infinity, settling: false, seat: null, gut: 0, mealLeft: 0, shunned: null, claimNest: null, newResident: false,
       rescued: null, mother: null, young: [],
     };
   }
@@ -1016,7 +1023,7 @@ export class Night {
     const slow = a.rec.hoglet || a.young.some(isOut); // a mother walks at her hoglets' pace
     // Both on the way home behind the mother: she hurries too, so they must be faster to catch up.
     const hurry = (a.goingHome ? HURRY : 1) * (a.state === 'follow' ? HURRY : 1);
-    const speed = ((slow ? HOGLET_SPEED : ADULT_SPEED) / cost) * hurry;
+    const speed = ((slow ? HOGLET_SPEED : ADULT_SPEED) / cost) * hurry * (health(a.rec) === 'fit' ? 1 : UNWELL_SPEED);
     const step = speed * dt;
     if (d <= step) { a.x = px; a.y = py; a.path.shift(); }
     else { a.x += (dx / d) * step; a.y += (dy / d) * step; }
@@ -1031,6 +1038,11 @@ export class Night {
     if (safe && !isSpared(a)) {
       this.safePits.clear();
       this.onEvent(msg('passedSafely', { name: a.rec.name, danger: tileAt(this.g, safe.x, safe.y)!.type as 'lightwell' | 'stairs' }));
+    }
+
+    if (health(a.rec) !== 'fit' && illnessOf(a.rec) === 'germs' && (a.gut -= dt) <= 0) {
+      a.gut = DROPPINGS_EVERY;
+      this.droppings.push({ x: a.x, y: a.y });
     }
 
     // Re-think about once a second: keep up with the mother, smell insects on the way, drop vanished targets.

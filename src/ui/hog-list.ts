@@ -1,6 +1,7 @@
 // The list of hedgehogs in the side panel. At night a click chooses which of them are marked in the garden.
 import { parseKey, tileAt } from '../model/garden';
 import { RESCUE_NIGHTS } from '../sim/game';
+import { health, illnessOf } from '../model/health';
 import { MAX_WEIGHT, hibernationWeight, hogGroups } from '../model/hedgehog';
 import { tr } from '../lang/i18n';
 import { icon } from '../art/icons';
@@ -161,11 +162,14 @@ const FEMALE = '♀\uFE0E', MALE = '♂\uFE0E';
 function cardHtml(game: GameState, r: HedgehogRecord, night: Night | null, a: Actor | undefined): string {
   const m = tr().hogs;
   const role = r.hoglet ? `${icon('hoglet')} ${m.hoglet}` : r.nest ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type }) : m.visitor;
+  // Only what could be seen last night.
+  const state = r.last && !r.awayNights && !(a?.rescued && a.state === 'gone') ? health(r) : 'fit';
   const status = night || r.awayNights ? statusTonight(r, a) : m.visits({ n: r.visits });
+  const signs = state === 'fit' ? '' : ` · ${m.signs[illnessOf(r)]}`;
   const pct = (r.weight / MAX_WEIGHT) * 100;
   const mark = (hibernationWeight(r) / MAX_WEIGHT) * 100;
   const hunger = a && a.appeared ? ` · ${m.hunger({ pct: Math.round(a.hunger * 100) })}` : '';
   return `<span class="top"><span class="name">${r.sex === 'f' ? FEMALE : MALE} ${r.name}</span><span>${r.weight} g</span></span>
-    <span class="meta">${role} · ${status}${hunger}</span>
+    <span class="meta">${role} · ${status}${hunger}${signs}</span>
     <span class="bar"><span class="fill${r.weight >= hibernationWeight(r) ? ' ok' : ''}" style="width:${pct}%"></span><span class="mark" style="left:${mark}%"></span></span>`;
 }

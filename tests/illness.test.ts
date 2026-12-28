@@ -151,6 +151,20 @@ describe('a night with ill hedgehogs', () => {
     expect(night.meals).toHaveLength(sum('bowls'));
     for (const { feeder } of night.meals) expect(['17,14', '12,3']).toContain(feeder);
   });
+
+  it('shows droppings only of those with an upset stomach', () => {
+    const droppings = [{ worms: 0.65 }, { germs: 0.65 }].map((load) => {
+      seedRandom(4);
+      const game = gameWith(hog({ nest: '8,14', ...load }));
+      removeItem(game.garden, 0, 10); // nobody else
+      placeItem(game.garden, 8, 14, 'house');
+      const night = new Night(game);
+      while (!night.done) night.update(STEP);
+      return night.droppings.length;
+    });
+    expect(droppings[0]).toBe(0);
+    expect(droppings[1]).toBeGreaterThan(1);
+  });
 });
 
 describe('hoglets', () => {

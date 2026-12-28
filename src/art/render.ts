@@ -11,14 +11,14 @@ import { MAX_WEIGHT } from '../model/hedgehog';
 import { drawBlackbird } from './blackbird-art';
 import { drawCat } from './cat-art';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
-import { type Ctx, type Rgb, circle, ellipse, mix, rng } from './draw';
+import { type Ctx, type Rgb, blob, circle, ellipse, mix, rng } from './draw';
 import { BASKET_SEATS, drawBasketDrone, drawBasketInside, drawDrone, drawSearchlight } from './drone-art';
 import { drawCovers, drawGrating, drawPits, drawPlaque, drawPoisonedGround } from './house-art';
 import { drawRocketGlow, drawRockets } from './fireworks-art';
 import { SPARKLE_TIME, drawSparkle } from './safe-art';
 import { drawInsect, paintButterfly } from './insects-art';
 import { drawDirt, drawGround, drawObject, drawPellets, drawPonds } from './items-art';
-import { isDirty } from '../model/health';
+import { health, illnessOf, isDirty } from '../model/health';
 import type { Mower } from '../sim/mower';
 import { drawMower, drawMowerLamp, drawStation } from './mower-art';
 import { icon } from './icons';
@@ -45,7 +45,7 @@ const WINTER_LOOKS: Record<WinterStage, SeasonLook> = {
 
 /** A hedgehog as far as it is drawn: one of the night, or one of the winter. */
 interface Walker extends Pick<Actor, 'x' | 'y' | 'facing' | 'moving' | 'path' | 'timer'>, Partial<Pick<Actor, 'curl'>> {
-  rec: Pick<HedgehogRecord, 'id' | 'name' | 'weight' | 'hoglet'>;
+  rec: Pick<HedgehogRecord, 'id' | 'name' | 'weight' | 'hoglet'> & Partial<Pick<HedgehogRecord, 'worms' | 'germs'>>;
   state: Actor['state'] | WinterHog['state'];
   rescued: Actor['rescued'] | WinterHog['rescued'];
 }
@@ -272,6 +272,7 @@ export class Renderer {
     else if (night) {
       for (const m of mowers) drawMowerLamp(ctx, m.x * T, m.y * T, m.facing);
       if (raining) drawRain(ctx, time, 1);
+      drawDroppings(ctx, night.droppings);
       for (const ins of night.insects) drawInsect(ctx, ins, time);
       const drawSome = (flying: boolean): void => {
         for (const a of lowestFirst) {
@@ -659,6 +660,39 @@ function drawMowerInTheDark(ctx: Ctx, m: Mower, colour: NightColour, pxScale: nu
   ctx.restore();
 }
 
+/** Loose and greenish: the sign of an upset stomach. They lie above the night, so they are lighter than by day. */
+function drawDroppings(ctx: Ctx, droppings: Night['droppings']): void {
+  for (const { x, y } of droppings) {
+    for (const [dx, dy, r] of [[0, 0, 1.7], [2.2, 0.9, 1.2], [-1.4, 1.6, 1]]) {
+      blob(ctx, x * T + dx, y * T + dy + 0.4, r * 1.25, r, '#1d2410');
+      blob(ctx, x * T + dx, y * T + dy, r * 1.15, r * 0.85, '#7c8f3a');
+    }
+  }
+}
+
+/** Seconds from one fit of coughing to the next, and how long one lasts: two coughs. */
+const COUGH_EVERY = 4.5;
+const COUGH_TIME = 1;
+
+/** How far into a fit of coughing one with too many worms is: 0 to 1, or null between them. */
+function coughing(r: Walker['rec'], time: number): number | null {
+  if (r.worms === undefined || r.germs === undefined) return null;
+  const load = { worms: r.worms, germs: r.germs };
+  if (health(load) === 'fit' || illnessOf(load) !== 'worms') return null;
+  const t = (time + r.id * 1.9) % COUGH_EVERY;
+  return t < COUGH_TIME ? t / COUGH_TIME : null;
+}
+
+/** Two small clouds in front of the nose, one after the other. Painted in the hedgehog's own frame. */
+function drawCough(ctx: Ctx, f: number): void {
+  for (const from of [0, 0.4]) {
+    const age = (f - from) / 0.6;
+    if (age <= 0 || age >= 1) continue;
+    ctx.fillStyle = `rgba(240,244,250,${0.75 * (1 - age)})`;
+    for (const [dx, dy, r] of [[0, 0, 1.6], [2.4, -1.5, 1.2], [2.2, 1.7, 1]]) circle(ctx, 14 + age * 5 + dx, dy * (1 + age), r * (0.7 + age));
+  }
+}
+
 /** What stands above a hedgehog. All that need the drone share a sign: the tooltip says what happened. */
 const STATE_SIGN: Partial<Record<Walker['state'], Sign>> = {
   eat: 'beetle', feed: 'bowl', drink: 'drop', toNest: 'house',
@@ -750,12 +784,16 @@ function drawHedgehog(ctx: Ctx, a: Walker, time: number, selected: boolean, pxSc
   const curl = a.curl ?? 0, ball = Math.max(0, curl - 1);
   const sniff = a.state === 'sniff' || a.state === 'avoid' || a.state === 'eat' || a.state === 'feed' ? Math.sin(time * 14) * 0.4 : 0;
 
+  const cough = ball || a.state === 'airlift' ? null : coughing(r, time);
+  const jerk = cough === null ? 0 : -1.4 * Math.abs(Math.sin(cough * Math.PI * 2)); // back, with every cough
+
   if (!a.rescued) {
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ellipse(ctx, 1, 2 - ball * 0.5, 11 - ball * 1.5, 8 + ball * 1.5);
   }
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(hedgehogSprite(r.hoglet, step, curl, pxScale), sniff - HOG_SPRITE / 2, -HOG_SPRITE / 2, HOG_SPRITE, HOG_SPRITE);
+  ctx.drawImage(hedgehogSprite(r.hoglet, step, curl, pxScale), sniff + jerk - HOG_SPRITE / 2, -HOG_SPRITE / 2, HOG_SPRITE, HOG_SPRITE);
+  if (cough !== null) drawCough(ctx, cough);
   ctx.restore();
 
   const sign = STATE_SIGN[a.state];

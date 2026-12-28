@@ -286,6 +286,7 @@ export const de: Messages = {
     visits: (p) => plural(p.n, 'Besuch', 'Besuche'),
     hunger: (p) => `Hunger ${p.pct} %`,
     family: (p) => `Familie von ${p.name}`,
+    signs: { worms: 'hustet', germs: 'hat Durchfall' },
   },
 
   follow: {
