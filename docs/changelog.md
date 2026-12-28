@@ -93,3 +93,5 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
   next night for coins, and the cure takes longer. Feeders get dirty and are cleaned with a click. Compost also has beetles and woodlice. `npm run sim` counts
   the ill and has a stocked garden that nobody looks after. `?demo&ill` shows it.
 - 2026-12-28: The beetle, bowl, drop and house above the hedgehogs look like the things in the garden and the icons in the log.
+- 2026-12-28: The fence hole is a sawn square gap with a wooden frame, as people make it for hedgehogs. The flower beds have wildflowers with stems and leaves,
+  other ones in each month: crocuses and cowslips in spring, poppies and cornflowers in June, asters in autumn. Dry stems with seeds stay over the winter.

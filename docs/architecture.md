@@ -335,8 +335,8 @@ and lower objects overlap higher ones:
    away from the light (top left) by its height, drawn opaque into one half-resolution layer
    and then laid over the ground with one alpha. Overlapping shadows don't get darker, and the
    upscaling softens the edges.
-4. **Objects** (`drawObject()`): shrubs, logs, leaves, compost, house, dish, feeder, row by
-   row from the top. Some are bigger than their tile (a shrub, the house roof), so lower ones
+4. **Objects** (`drawObject()`): flowers, shrubs, logs, leaves, compost, house, dish, feeder, row by
+   row from the top. Some are bigger than their tile (a shrub, tall flowers, the house roof), so lower ones
    cover the ones above. Last the covers of safe light wells (`drawCovers()`), which
    go up the wall over the cellar window, and the plaque of a hedgehog-friendly garden.
 
@@ -346,10 +346,11 @@ layer is redrawn. A picture is painted again when the tile's type or `seed` chan
 them after a resize. A drawing may reach at most `TILE_MARGIN` pixels beyond its tile and must
 depend only on the tile itself; ponds depend on their neighbours, so they are not kept.
 
-**Seasons.** `season-art.ts` says how the garden looks in each month: a `SeasonLook` with colours, the number of flowers and fallen
+**Seasons.** `season-art.ts` says how the garden looks in each month: a `SeasonLook` with colours, the plants in the flower beds, fallen
 leaves, butterflies and fireflies, frost and ice. When the month changes, `Renderer.setLook()` drops all tile pictures and the
 layer is drawn anew. `drawWhite()` puts hoarfrost (November) or snow on a tile's finished picture, only where something is
-painted, so items need no winter drawing of their own. The stages of the winter have looks
+painted, so items need no winter drawing of their own; only fence holes and flowers draw their snow themselves. The table `BED` gives
+each place in a flower bed its plants from March to November, so that they fade where they flowered. The stages of the winter have looks
 of their own (`WINTER_LOOKS` in `render.ts`), and `draw()` fades from one to the next.
 
 **Weather.** `GameState.weather` is the coming night's, so its look is there on the day before. In a dry spell `setLook()` takes the

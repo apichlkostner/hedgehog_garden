@@ -6,11 +6,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**Fence hole and wildflowers in the style of the garden.** Only drawing; the simulation doesn't change.
-
-1. The fence hole becomes a sawn square gap with a wooden frame, as people make it for hedgehogs.
-2. The flowers become wildflowers with stems and leaves, seen slightly from the side.
-3. Each month has its own plants, and dry stems with seed heads stay over the winter.
+Nothing at the moment.
 
 ## Next
 
