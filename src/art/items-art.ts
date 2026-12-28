@@ -2,7 +2,7 @@
 // which paints most of it only once into its cached layer. Positions are garden pixels.
 import { TILE as T, banks, findTiles, tileAt } from '../model/garden';
 import { drawPellets as drawSlugPellets, drawWall } from './house-art';
-import { type Range, type SeasonLook, whiten } from './season-art';
+import { type Range, SNOW_COVER, type SeasonLook, whiten } from './season-art';
 import type { Garden, TileRef } from '../model/types';
 import { type Ctx, type Rgb, blob, circle, hair, mix, rng, shade } from './draw';
 
@@ -13,7 +13,7 @@ export function drawGround(ctx: Ctx, g: Garden, x: number, y: number, look: Seas
   const r = rng(t.seed);
   if (t.type === 'fence' || t.type === 'hole') {
     drawFence(ctx, px, py, x === 0 || x === g.w - 1, r);
-    if (t.type === 'hole') drawHole(ctx, px, py, x, y, g, r);
+    if (t.type === 'hole') drawHole(ctx, px, py, x, y, g, r, look.white);
     return;
   }
   drawGrass(ctx, px, py, r, look, t.type === 'grass');
@@ -658,44 +658,52 @@ function drawFence(ctx: Ctx, px: number, py: number, vertical: boolean, r: () =>
   }
 }
 
-function drawHole(ctx: Ctx, px: number, py: number, x: number, y: number, g: Garden, r: () => number): void {
-  // A gap gnawed into the boards. Drawn with the garden's inside at the bottom (+y), then turned.
-  let rot = 0;
-  if (x === 0) rot = -Math.PI / 2;
-  else if (x === g.w - 1) rot = Math.PI / 2;
-  else if (y === g.h - 1) rot = Math.PI;
-  ctx.save();
-  ctx.translate(px + 12, py + 12);
-  ctx.rotate(rot);
-  // Trodden earth leading into the garden
-  const path = ctx.createRadialGradient(0, 17, 3, 0, 17, 11);
-  path.addColorStop(0, 'rgba(98,74,48,0.95)');
+/**
+ * A gap for hedgehogs, sawn into the fence at its foot and framed with planed wood. Told as if the garden lay below (+y, from the
+ * middle of the tile). Only the places are turned, not the drawing, so that the light comes from the top left on every side.
+ */
+function drawHole(ctx: Ctx, px: number, py: number, x: number, y: number, g: Garden, r: () => number, white: number): void {
+  const [sin, cos] = x === 0 ? [-1, 0] : x === g.w - 1 ? [1, 0] : y === g.h - 1 ? [0, -1] : [0, 1];
+  const at = (u: number, v: number): [number, number] => [px + 12 + u * cos - v * sin, py + 12 + u * sin + v * cos];
+  const box = (u: number, v: number, w: number, h: number): [number, number, number, number] => {
+    const [ax, ay] = at(u, v), [bx, by] = at(u + w, v + h);
+    return [Math.min(ax, bx), Math.min(ay, by), Math.abs(ax - bx), Math.abs(ay - by)];
+  };
+  const snow = white > 0.5;
+  if (snow) { ctx.fillStyle = SNOW_COVER; ctx.fillRect(px, py, T + 0.3, T + 0.3); }
+  // A small trodden path into the garden
+  const [ex, ey] = at(0, 12);
+  const path = ctx.createRadialGradient(ex, ey, 3, ex, ey, 9.5);
+  path.addColorStop(0, 'rgba(98,74,48,0.9)');
   path.addColorStop(1, 'rgba(98,74,48,0)');
   ctx.save();
-  ctx.scale(1, 0.75);
-  ctx.fillStyle = path;
-  ctx.beginPath(); ctx.arc(0, 17, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.rect(...box(-12, 12, 24, 10)); ctx.clip();
+  blob(ctx, ex, ey, 9.5, 9.5, path);
   ctx.restore();
-  // The opening with a splintered, lighter edge
-  const opening = (grow: number): void => {
-    ctx.beginPath();
-    for (let i = 0; i <= 26; i++) {
-      const a = (i / 26) * Math.PI * 2;
-      const k = grow + (i % 26 ? (r() - 0.5) * 0.9 : 0);
-      ctx.lineTo(Math.cos(a) * (6.6 + k), Math.sin(a) * (9 + k) + 2.5);
-    }
-    ctx.fill();
-  };
-  ctx.fillStyle = '#c19a6c';
-  opening(1.1);
-  const dark = ctx.createLinearGradient(0, -7, 0, 12);
+  // The passage: dark outside, earth where the garden begins
+  const dark = ctx.createLinearGradient(...at(0, -1), ...at(0, 12));
   dark.addColorStop(0, '#120b06');
-  dark.addColorStop(0.6, '#24170d');
-  dark.addColorStop(1, '#5a432b');
+  dark.addColorStop(0.55, '#24170d');
+  dark.addColorStop(1, '#5f472d');
   ctx.fillStyle = dark;
-  opening(0);
-  for (let i = 0; i < 14; i++) {                         // crumbs of earth
-    blob(ctx, (r() - 0.5) * 11, 9 + r() * 8, 0.4 + r() * 0.5, 0.4 + r() * 0.3, shade([120, 92, 60], 0.75 + r() * 0.5));
+  ctx.fillRect(...box(-6.4, -1, 12.8, 13.2));
+  for (let i = 0; i < 16; i++) {                         // crumbs of earth
+    const [cx, cy] = at((r() - 0.5) * 11, 9 + r() * 8);
+    blob(ctx, cx, cy, 0.4 + r() * 0.5, 0.4 + r() * 0.3, shade([120, 92, 60], 0.75 + r() * 0.5));
   }
-  ctx.restore();
+  // The frame: two posts and a beam across them, a screw at each end
+  const beams = [box(-8.8, -1.2, 2.6, 13.2), box(6.2, -1.2, 2.6, 13.2), box(-9.6, -3.8, 19.2, 2.8)];
+  for (const [bx, by, w, h] of beams) {
+    ctx.fillStyle = 'rgba(25,12,4,0.4)';                 // its shadow on the boards and in the passage
+    ctx.fillRect(bx + 0.8, by + 0.9, w, h);
+  }
+  for (const beam of beams) {
+    board(ctx, ...beam, [204, 164, 112], r);
+    if (snow) { ctx.fillStyle = SNOW_COVER; ctx.fillRect(...beam); }
+  }
+  for (const [u, v] of [[-7.5, -2.4], [7.5, -2.4], [-7.5, 10.2], [7.5, 10.2]]) {
+    const [sx, sy] = at(u, v);
+    blob(ctx, sx, sy, 0.6, 0.6, '#5d5448');
+    blob(ctx, sx - 0.15, sy - 0.15, 0.28, 0.28, '#b9b2a4');
+  }
 }

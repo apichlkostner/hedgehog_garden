@@ -151,21 +151,16 @@ export function drawWhite(ctx: Ctx, px: number, py: number, { type, seed }: Tile
   ctx.restore();
 }
 
+export const SNOW_COVER = 'rgba(243,247,253,0.84)';
+
 /** A closed cover on flat tops, through which their pattern still shows; cushions on everything else. */
 function drawSnow(ctx: Ctx, px: number, py: number, type: TileType, r: () => number): void {
-  const cover = 'rgba(243,247,253,0.84)';
-  ctx.fillStyle = cover;
+  ctx.fillStyle = SNOW_COVER;
   if (type === 'house') return ctx.fillRect(px - 5, py - 9, T + 10, 18.5); // the roof, but not its eaves
   // A pixel more on each side, or the tiles' soft edges would show as lines.
   if (type === 'wall') return ctx.fillRect(px - 1, py - 1, T + 3, 6.5);
   if (type === 'fence') return ctx.fillRect(px - 1, py - 1, T + 3, T + 3);
-  if (type === 'hole') {                                                   // hedgehogs keep it open
-    const around = ctx.createRadialGradient(px + 12, py + 12, 9, px + 12, py + 12, 13);
-    around.addColorStop(0, 'rgba(243,247,253,0)');
-    around.addColorStop(1, cover);
-    ctx.fillStyle = around;
-    return ctx.fillRect(px - 1, py - 1, T + 3, T + 3);
-  }
+  if (type === 'hole') return; // drawHole() leaves the opening free: it knows on which side the garden is
   for (let i = 0; i < 60; i++) {
     const down = r() ** 1.7, size = 1.4 + r() * 2.2;         // most of it lies at the top
     blob(ctx, px - 5 + r() * (T + 10), py - 6 + down * (T + 10), size, size * 0.75,
