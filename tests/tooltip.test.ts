@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { placeItem, fix, tileAt } from '../src/model/garden';
 import { de } from '../src/lang/de';
-import { describeTile } from '../src/art/render';
+import { describeTile } from '../src/ui/tooltips';
 import type { Night } from '../src/sim/night';
 import { fakeNight, plainGame } from './helpers';
 

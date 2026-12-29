@@ -24,7 +24,9 @@ import { isDirty } from './model/health';
 import { DayMowers, type Mower } from './sim/mower';
 import { type Actor, Night, STEP, isOut, isVisible } from './sim/night';
 import { frameDue } from './ui/pace';
-import { type Hover, Renderer, describeGuest, describeMower, describeSick, describeTile, describeWinterHog, describeWinterTile } from './art/render';
+import { type GardenView, type Hover } from './art/view';
+import { Renderer } from './art/render';
+import { describeGuest, describeMower, describeSick, describeTile, describeWinterHog, describeWinterTile } from './ui/tooltips';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './sim/saves';
 import { Sound } from './sound/sound';
 import { type Tool, toolIcon } from './art/tool-icons';
@@ -98,7 +100,7 @@ let openSpring: readonly Sleeper[] | null = null;
 /** The same for the window about the plaque: the coins that came with it. */
 let openPlaque: number | null = null;
 
-const renderer = new Renderer(canvas);
+const renderer: GardenView = new Renderer(canvas);
 renderer.snowed = demo?.month === 12;
 const sound = new Sound();
 

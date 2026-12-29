@@ -1,4 +1,4 @@
-/* --reserved: the height that the garden leaves free on the screen, read by resize() in render.ts. */
+/* --reserved: the height that the garden leaves free on the screen, read by fitScale() in art/view.ts. */
 :root {
   --reserved: 214px;
   --bg: #1f2a1e;
