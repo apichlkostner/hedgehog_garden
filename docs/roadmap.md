@@ -6,17 +6,20 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-Nothing at the moment.
+**The garden in three dimensions** (`?3d`, see *art3d* in [architecture.md](architecture.md)), still beside the flat view. Steps:
+
+1. Models for all tiles, with real pits for pond, light well and stairs.
+2. What moves: insects, butterflies, mowers, drones, cat and blackbird.
+3. Weather, seasons and the winter.
+4. The camera on phones, following the chosen hedgehog, and pointing at tall things.
 
 ## Next
 
-**Decide about 3D.** The prototype (`?3d`, see *art3d* in [architecture.md](architecture.md)) should answer: is the hedgehog as lovable, is building
-easy, and does `?demo&full&3d` reach about 30 frames per second on our devices? Then one of these:
+**Decide about 3D**, once it can do all that the flat view can, and runs well on phones and weak computers:
 
-- 3D replaces the flat view. Three.js becomes the first runtime dependency (decision 1 in [design-decisions.md](design-decisions.md)). Still to build:
-  the other tiles, insects, guests, drone, mowers, weather, seasons and winter, and touch gestures for the camera.
+- 3D replaces the flat view. Three.js becomes the first runtime dependency (decision 1 in [design-decisions.md](design-decisions.md)).
 - Both stay: good for weak devices, but everything is drawn twice.
-- The prototype goes: delete `src/art3d/`, its test, the line in `main.ts` and the two packages.
+- The 3D view goes: delete `src/art3d/`, its tests, the line in `main.ts` and the two packages.
 
 Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested
 order; the design of each is still to be agreed.

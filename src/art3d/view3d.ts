@@ -1,18 +1,18 @@
 // The garden in three dimensions: a prototype, opened with ?3d on the dev server. It takes the place of Renderer (render.ts) and, like it,
 // only looks at the simulation. Not shown yet: guests, insects, drones, driving mowers, weather and winter.
 import {
-  CanvasTexture, type Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PlaneGeometry, RingGeometry, SRGBColorSpace, Scene, Sprite, SpriteMaterial,
+  BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PlaneGeometry, RingGeometry, SRGBColorSpace, Scene, Sprite, SpriteMaterial,
   WebGLRenderer,
 } from 'three';
-import { FIREFLY_HOMES, type Flier, STATE_SIGN, type Walker, fliersNear, hogSize, lawnTexture, monthLook } from '../art/render';
+import { FIREFLY_HOMES, type Flier, STATE_SIGN, type Walker, fliersNear, hogSize, lawnTexture, monthLook, sinking } from '../art/render';
 import { type GardenView, type Hover, fitScale } from '../art/view';
-import { H, TILE as T, W } from '../model/garden';
+import { FOOD_PORTIONS, H, TILE as T, W, findTiles } from '../model/garden';
 import { Fireflies, Lights, lightAt } from './light3d';
 import { type Night, isVisible } from '../sim/night';
-import { buildGarden } from './garden3d';
-import { colour, disposeBatch } from './batch';
+import { GardenModel } from './garden3d';
+import { Batch, colour, disposeBatch } from './batch';
 import { GardenCamera } from './camera';
-import type { GameState } from '../model/types';
+import type { GameState, Garden } from '../model/types';
 import type { Guest } from '../sim/guests';
 import { HedgehogModel } from './hedgehog3d';
 import type { Mower } from '../sim/mower';
@@ -20,7 +20,9 @@ import type { SeasonLook } from '../art/season-art';
 import type { SickHog } from '../sim/illness';
 import type { Winter } from '../sim/winter';
 import { drawSign } from '../art/signs-art';
-import { mix } from '../art/draw';
+import { BALL, snowCover } from './shapes';
+import { mix, rng } from '../art/draw';
+import { dimPoison, pitDepth } from './ground3d';
 
 /** Degrees that the view turns per pixel of dragging. */
 const DRAG = 0.25;
@@ -46,10 +48,11 @@ export class View3d implements GardenView {
   private lights = new Lights();
   private fireflies = new Fireflies();
   private flies: Flier[] = [];
-  private garden: Group | null = null;
+  private garden: GardenModel | null = null;
+  private pellets = new Pellets();
   private look: SeasonLook | null = null;
-  private lawn = new Mesh(new PlaneGeometry(W, H).rotateX(-Math.PI / 2), new MeshLambertMaterial());
-  private around = new Mesh(new PlaneGeometry(240, 240).rotateX(-Math.PI / 2), new MeshLambertMaterial());
+  private lawn: CanvasTexture | null = null;
+  private around = new Mesh(surroundings(), new MeshLambertMaterial());
   private marker = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ ...OVERLAY, opacity: 0.35 }));
   private figures = new Map<number, Figure>();
   private signs = new Map<string, SpriteMaterial>();
@@ -62,11 +65,9 @@ export class View3d implements GardenView {
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = PCFShadowMap;
     this.gl.shadowMap.autoUpdate = false; // see draw()
-    this.lawn.position.set(W / 2, 0, H / 2);
-    this.around.position.set(W / 2, -0.03, H / 2);
-    this.lawn.receiveShadow = this.around.receiveShadow = true;
+    this.around.receiveShadow = true;
     this.marker.renderOrder = 1;
-    this.scene.add(this.lawn, this.around, this.marker, this.lights.group, this.fireflies.points);
+    this.scene.add(this.around, this.pellets.group, this.marker, this.lights.group, this.fireflies.points);
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.listen();
@@ -108,7 +109,7 @@ export class View3d implements GardenView {
   clearSparkles(): void {}
 
   draw(
-    game: GameState, night: Night | null, _winter: Winter | null, _guests: Guest[], _mowers: readonly Mower[], sick: readonly SickHog[], hover: Hover | null,
+    game: GameState, night: Night | null, winter: Winter | null, _guests: Guest[], _mowers: readonly Mower[], sick: readonly SickHog[], hover: Hover | null,
     selected: ReadonlySet<number>, time: number,
   ): void {
     const start = performance.now();
@@ -117,12 +118,14 @@ export class View3d implements GardenView {
     const phase = night?.phase ?? null;
     this.lights.update(lightAt(phase));
     this.fireflies.update(this.flies, time, phase);
+    dimPoison(phase === null ? 1 : 0.3);
     this.scene.background = colour(look.lawn[0], phase === null ? 0.72 : 0.12);
 
     const walkers: Walker[] = night
       ? night.actors.filter(isVisible)
       : sick.map(({ rec, x, y, facing }) => ({ rec, x: x + 0.5, y: y + 0.5, facing, moving: false, path: [], timer: 0, state: 'sick', rescued: null }));
-    this.pose(walkers, selected, time);
+    this.pose(game.garden, walkers, selected, time);
+    const refilled = this.pellets.update(game.garden, night, winter, rebuilt);
 
     this.marker.visible = !!hover && hover.ok !== null;
     if (hover) {
@@ -130,36 +133,36 @@ export class View3d implements GardenView {
       this.marker.material.color.set(hover.ok ? '#ffffff' : '#ff3c3c');
     }
     // The shadows are half of the work. By day nothing moves, so those of the last frame are still right.
-    if (rebuilt || walkers.length || this.walkers) this.gl.shadowMap.needsUpdate = true;
+    if (rebuilt || refilled || walkers.length || this.walkers) this.gl.shadowMap.needsUpdate = true;
     this.walkers = walkers.length > 0;
     this.gl.render(this.scene, this.view.camera);
     this.meter.count(start, this.gl);
   }
 
   private build(game: GameState, look: SeasonLook): void {
-    if (this.garden) { this.scene.remove(this.garden); disposeBatch(this.garden); }
-    this.garden = buildGarden(game.garden, look);
-    this.scene.add(this.garden);
-    if (look !== this.look) {
-      this.lawn.material.map?.dispose();
-      const texture = new CanvasTexture(lawnTexture(look));
-      texture.colorSpace = SRGBColorSpace;
-      this.lawn.material.map = texture;
-      this.lawn.material.needsUpdate = true;
+    if (look !== this.look || !this.lawn) {
+      this.lawn?.dispose();
+      this.lawn = new CanvasTexture(lawnTexture(look));
+      this.lawn.colorSpace = SRGBColorSpace;
+      snowCover.value = look.white;
       this.around.material.color.copy(colour(mix(...look.lawn, 0.35)));
     }
+    if (this.garden) { this.scene.remove(this.garden.group); this.garden.dispose(); }
+    this.garden = new GardenModel(game.garden, look, this.lawn);
+    this.scene.add(this.garden.group);
     this.flies = fliersNear(game.garden, FIREFLY_HOMES, 0.5, look.fireflies);
     this.look = look;
     this.dirty = false;
   }
 
   /** Puts a figure on the stage for each hedgehog, and takes away those that are gone. */
-  private pose(walkers: readonly Walker[], selected: ReadonlySet<number>, time: number): void {
+  private pose(g: Garden, walkers: readonly Walker[], selected: ReadonlySet<number>, time: number): void {
     const here = new Set(walkers.map((a) => a.rec.id));
     for (const [id, f] of this.figures) if (!here.has(id)) this.remove(id, f);
     for (const a of walkers) {
       const f = this.figures.get(a.rec.id) ?? this.addFigure(a.rec.id);
-      const size = hogSize(a.rec), height = a.state === 'airlift' ? CARRIED : 0;
+      const size = hogSize(a.rec), sunk = sinking(a);
+      const height = a.state === 'airlift' ? CARRIED : -sunk * pitDepth(g, Math.floor(a.x), Math.floor(a.y));
       f.model.pose(a, time, height);
       const sign = STATE_SIGN[a.state];
       f.sign.visible = !!sign;
@@ -217,6 +220,43 @@ export class View3d implements GardenView {
       this.signs.set(sign, material);
     }
     return material;
+  }
+}
+
+/** The ground outside the garden: a frame, because the garden has pits. */
+function surroundings(): BufferGeometry {
+  const far = 100, points: number[] = [];
+  for (const [x0, z0, x1, z1] of [[-far, -far, W + far, 0], [-far, H, W + far, H + far], [-far, 0, 0, H], [W, 0, W + far, H]]) {
+    points.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** The food in the bowls. It gets less in the course of the night, so it is kept apart from the garden. */
+class Pellets {
+  readonly group = new Group();
+  private shows = '';
+
+  /** Whether it changed. */
+  update(g: Garden, night: Night | null, winter: Winter | null, moved: boolean): boolean {
+    const bowls = findTiles(g, (t) => t.type === 'food').map(({ x, y, t }) => ({ x, y, seed: t.seed, n: winter ? 0 : night ? t.portions ?? 0 : FOOD_PORTIONS }));
+    const now = bowls.map((b) => b.n).join();
+    if (now === this.shows && !moved) return false;
+    this.shows = now;
+    const batch = new Batch();
+    for (const { x, y, seed, n } of bowls) {
+      const r = rng(seed * 0.77);
+      for (let i = 0; i < n * 7; i++) {
+        const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.2;
+        batch.add(BALL, { at: [x + 0.5 + Math.cos(a) * d, 0.09 + (0.03 + n * 0.012) * (1 - d * 4) + r() * 0.02, y + 0.5 + Math.sin(a) * d], size: [0.036, 0.024, 0.026], turn: [0, r() * 3, 0] }, [178, 128, 80], 0.85 + r() * 0.35);
+      }
+    }
+    for (const part of [...this.group.children]) { this.group.remove(part); disposeBatch(part as Group); }
+    this.group.add(batch.build());
+    return true;
   }
 }
 

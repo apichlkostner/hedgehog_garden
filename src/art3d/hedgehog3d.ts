@@ -12,6 +12,8 @@ const SPINES = 420;
 const HAIRS = 260;
 /** Steps from the usual look to the spines over the face, and as many again to the ball. */
 const CURL_STEPS = 8;
+/** A light well's shaft lies at the wall, not in the middle of its tile. */
+const SHAFT_OFFSET = 0.17;
 const SEED = 0.137;
 
 const material = new MeshLambertMaterial({ vertexColors: true });
@@ -159,7 +161,7 @@ export class HedgehogModel {
   pose(a: Walker, time: number, height: number): void {
     const { rec } = a, curl = a.curl ?? 0, hood = Math.min(1, curl), ball = Math.max(0, curl - 1);
     const size = hogSize(rec) / T, step = a.moving ? Math.sin(time * 20 + rec.id) : 0;
-    this.group.position.set(a.x, height - 0.28 * sinking(a), a.y);
+    this.group.position.set(a.x, height, a.y - (a.rescued === 'lightwell' ? SHAFT_OFFSET * sinking(a) : 0));
     this.group.rotation.y = -a.facing; // the garden's y points towards the viewer
     this.group.scale.setScalar(size);
     this.coat.geometry = coat(rec.hoglet, curl);

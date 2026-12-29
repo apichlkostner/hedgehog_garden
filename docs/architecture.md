@@ -108,8 +108,12 @@ drops the folder, and Three.js with it. It takes colours, signs and the lawn fro
 | --- | --- |
 | `view3d.ts` | `View3d`: the stage, the mouse for the camera, a figure with sign, ring and name for each hedgehog, and the frame rate in the corner |
 | `camera.ts` | `GardenCamera`: tilt, turn and zoom, and the place on the ground under the mouse. Tested in Node |
-| `garden3d.ts` | `buildGarden()`: models of fence, hole, shrub, house and grass, and plain blocks for all other tiles |
+| `garden3d.ts` | `GardenModel`: everything that stands still. It is built anew when the garden or the month changes |
+| `ground3d.ts` | The lawn with openings for the pits, the ponds, and `pitDepth()`: how deep a hedgehog falls |
+| `plants3d.ts`, `house3d.ts` | A `Builder` for each type of tile: what grows, and what people have built |
+| `shapes.ts` | The shapes that the models consist of, and `snowy()`: materials on which snow can lie |
 | `batch.ts` | `Batch`: draws many copies of a shape at once |
+| `textures.ts` | Small pictures painted in code |
 | `hedgehog3d.ts` | `HedgehogModel`: the hedgehog, posed anew in every frame. Its spines are one shape per step of rolling up, shared by all |
 | `light3d.ts` | `lightAt()`: sun and moon by the time of the night; the fireflies |
 
