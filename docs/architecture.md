@@ -128,7 +128,7 @@ comes from and easily lead to circular imports.
 | Module | Responsibility |
 | --- | --- |
 | `demo.ts` | Demo mode: reads `?demo` and its options and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
-| `debug.ts` | Debug view, dev server only: draws goals, states and leashes over the night. `main.ts` hands it to the renderer |
+| `debug.ts` | Debug view, dev server only: a table with the inner values of all hedgehogs, and at night goals, states and leashes. `main.ts` hands it to the renderer |
 | `family.ts` | `measureFamily()`: the distances within a family, read by `debug.ts` and `npm run sim` |
 
 ### `scripts/` and `tests/`

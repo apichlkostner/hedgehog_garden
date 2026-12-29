@@ -75,7 +75,7 @@ export const foodNeed = (hunger: number): Need => (hunger > VERY_HUNGRY ? 2 : hu
 export const waterNeed = (thirst: number): Need => (thirst > VERY_THIRSTY ? 2 : thirst > THIRSTY ? 1 : 0);
 
 /** How badly a hedgehog suffers from the thirst it went to bed with, 0 to 1. */
-export const dehydration = (r: HedgehogRecord): number => Math.max(0, (r.thirst - THIRSTY) / (1 - THIRSTY));
+export const dehydration = (r: Pick<HedgehogRecord, 'thirst'>): number => Math.max(0, (r.thirst - THIRSTY) / (1 - THIRSTY));
 
 /** How much hungrier a hedgehog sets out that weighs next to nothing, compared with one that has reached its goal. */
 const HUNGER_WHEN_THIN = 0.4;

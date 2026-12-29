@@ -53,7 +53,7 @@ const clamp = (v: number, least: number, most: number): number => Math.max(least
 const constitution = (r: HedgehogRecord): number => 1 + CONSTITUTION * (((r.id * 0.618034) % 1) * 2 - 1);
 
 /** How well it fights off worms and germs. A thin or thirsty one does badly, which makes it thinner still. Milk protects hoglets. */
-const fitness = (r: HedgehogRecord): number =>
+export const fitness = (r: HedgehogRecord): number =>
   constitution(r) * (1 - THIRST_WEAKENS * dehydration(r)) * (r.hoglet ? 1 : clamp(r.weight / hibernationWeight(r), FITNESS[0], FITNESS[1]));
 
 /** Grams an illness costs in a night, on top of nightlyLoss(). */

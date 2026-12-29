@@ -100,22 +100,26 @@ Some accidents to look at. A change of the balance may shift them:
 
 ## Debug view
 
-On the dev server you can look into a running night, in your own garden and in the demo. Add `debug` to the
+On the dev server you can look into the hedgehogs and a running night, in your own garden and in the demo. Add `debug` to the
 address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or use the keys:
 
 | Key | Does |
 | --- | --- |
 | `D` | Shows or hides the debug view |
+| `T` | Opens or closes a window with a table of all hedgehogs (also by day). The keys work there too. Leave a part of the game visible: browsers stop pages that are covered or in another tab |
 | `P` | Pauses the night and plays on |
 | `N` | Pauses, then runs a single step (1/20 s) each time. Hold it for slow motion |
 | `C` | Calls a cat, unless one is there already (also by day) |
 | `B` | Calls a blackbird, unless enough are there already (not in the middle of the night) |
 | `M` | Puts a cat on the mower (by day) |
 
-- **Lines** lead to where a hedgehog is going, with a dot at the goal. The word next to it is its state.
+- **Lines** lead to where a hedgehog is going, with a dot at the goal. Next to it are its name and its state.
 - **Circles** around a mother show how far each of her hoglets may stray, in the hoglet's colour. A dashed circle
   appears while she walks: from there on the hoglet follows. A circle turns red when its hoglet is too far away.
-- **The table** has a line per hoglet: its state, its distance to the mother / the distance from which it follows,
+- **The table of all hedgehogs** (`T`), with those that are out first, shows the raw numbers, also by day: sex and `age` in winters, weight and winter goal, `frame` (build), hunger and
+  thirst (0 is content, 1 is great need, the opposite of the bars in the list), the loads of worms and germs, and `fit`, how well it fights them off.
+  At night also what it has eaten, the second at which it moves on (`leaves`) and its state. Red: ill, or thirsty enough to be harmed. Grey: not out.
+- **At its end** is a line per hoglet of a family that is out: its state, its distance to the mother / the distance from which it follows,
   and to the nearest sibling. The line is red while it overlaps with a sibling.
 
 `npm run sim` prints the same distances as averages over whole seasons.

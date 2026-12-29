@@ -1,7 +1,7 @@
 // UI wiring and the main loop: day (building) and night (simulation) phases.
 import './style.css';
 import { aboutOpen, setupAbout } from './ui/about-window';
-import { drawDebug } from './dev/debug';
+import { drawDebug, toggleDebugTable, updateDebugTable } from './dev/debug';
 import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './dev/demo';
 import {
   FIX, ITEMS, PELLET_REACH, type PlaceCheck, allDangers, canFix, canPlace, clearPellets, fix, houseDangers, isHedgehogFriendly, isItem, placeItem, plaquePlace, removeItem, removeRamp,
@@ -738,7 +738,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Debugging on the dev server; the production build drops it. D shows or hides the debug view (?debug
-// starts with it), P pauses and plays on, N pauses and runs a single step of the simulation, C calls a cat, B a blackbird,
+// starts with it), T a window with a table, P pauses and plays on, N pauses and runs a single step of the simulation, C calls a cat, B a blackbird,
 // M a cat that rides on the mower (by day).
 if (import.meta.env.DEV) {
   const toggleDebug = () => { renderer.debug = renderer.debug ? null : drawDebug; };
@@ -749,6 +749,7 @@ if (import.meta.env.DEV) {
     const key = e.key.toLowerCase();
     if (winter && 'cbm'.includes(key)) return;
     if (key === 'd') toggleDebug();
+    else if (key === 't') toggleDebugTable();
     else if (key === 'p') frozen = !frozen;
     else if (key === 'c') guests.call('cat');
     else if (key === 'b') guests.call('blackbird');
@@ -840,6 +841,7 @@ function frame(now: number): void {
   // Behind a window the game stands still, and so does its picture.
   if (renderer.dirty || !windowOpen()) {
     renderer.draw(game, night, winter, guests.list, mowersOut(), isDay() ? sickByDay(game) : [], hover, selected, frozen ? FROZEN_TIME : now / 1000);
+    if (import.meta.env.DEV) updateDebugTable(game, night);
   }
   sound.update({
     game, night, guests: guests.list, rockets: winter?.rockets ?? [], speed, paused: frozen || windowOpen(),
