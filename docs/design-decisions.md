@@ -343,6 +343,10 @@ An own infection of the garden's slugs by droppings was left out: hedgehogs roam
 **Cost.** All figures are tuning. A sick hedgehog that the rescue centre feeds up is ready for the winter, so in a bare garden an illness can even save one that
 would have been too light. That fits a rescue centre, and it brings no coins while it is away.
 
+That hedgehogs get well by themselves is an assumption: [no study](hedgehog-facts.md#evidence-for-disputed-claims) follows ill ones without treatment. In the game a light cough mostly
+passes, a heavy one never did. In 50 measured seasons, 87 of 124 worm loads that peaked between 0.5 and 0.65 fell below 0.5 again before winter, and none of the 108 that went higher. A
+weaker defence above 0.65 was tried and left out, because the tipping point does the same already.
+
 ## 24. Age and build are saved, the goal is computed, and only thirst has a memory
 
 **Decision.** Each hedgehog has an age in winters and a build, and its winter goal follows from both. Thirst is saved over dry nights, hunger is not. Males and females
@@ -405,6 +409,6 @@ point to the sources in [hedgehog-facts.md](hedgehog-facts.md#sources), which ho
 | Slug pellets | Kill all insects around them, but harm no hedgehog | They kill prey; the evidence for poisoning is weak [30]. How fast the insects die in the game is tuning |
 | Worms | From slugs and earthworms, the same share in every garden; a thin hedgehog fights them off badly | Lungworms need slugs or snails in between, hairworms can also come with earthworms or directly from droppings [22] [23]. Most hedgehogs have some [16] [37]. That fewer insects mean more worms is plausible, but not measured [25] |
 | Germs at feeders | Only dirty feeders pass them on, after several nights with many guests. The soil recovers in some nights | Coccidia and others spread through droppings [23] [37]. In Norway 71 % carried salmonella near feeding places, 25 % elsewhere [24]. For coccidia we found no such study, nor one on whether hedgehogs avoid droppings |
-| Course of an illness | Cough or green droppings, then out by day. All recover at the rescue centre | Fits the signs: worms in the lungs cause a cough [22], and slimy, dark green droppings are a warning sign [58]. That ill ones walk more slowly is an assumption. In nature many die |
+| Course of an illness | Cough or green droppings, then out by day. All recover at the rescue centre | Fits the signs: worms in the lungs cause a cough [22], and slimy, dark green droppings are a warning sign [58]. That ill ones walk more slowly is an assumption, and so is that light cases recover by themselves: [nobody has studied it](hedgehog-facts.md#evidence-for-disputed-claims). In nature many die |
 | Skin parasites, ringworm, other illnesses | None | Common |
 | Other dangers, such as traffic | None | Major causes of death |
