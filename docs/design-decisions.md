@@ -1,20 +1,22 @@
 # Design decisions
 
 The main choices behind the game and the code, each with its reason and its cost. A new
-decision gets a new section; if a decision is reversed, update its section and say why
-rather than deleting it.
+decision gets a new section; if a decision changes, rewrite its section so that it says what
+holds now, without the history.
 
 How the resulting code is organised is in [architecture.md](architecture.md).
 
 ---
 
-## 1. No runtime dependencies, no image assets
+## 1. As few runtime dependencies as possible, no image assets
 
 **Decision.** The game is plain TypeScript built with Vite. Everything on screen (tiles,
-hedgehogs, insects) is drawn in code with the Canvas 2D API.
+hedgehogs, insects) is drawn in code: the flat view with the Canvas 2D API, the 3D view with
+Three.js. That is the only runtime dependency, and it is loaded only when someone opens the 3D
+view.
 
 **Why.** The project stays small and self-contained: no asset pipeline, no licences to
-track, no library upgrades. Any graphic can be tweaked by editing a few lines. Each tile
+track, hardly any library upgrades. Any graphic can be tweaked by editing a few lines. Each tile
 has a saved random `seed`, so drawn items vary from tile to tile but look the same every
 frame and after reloading.
 
@@ -359,6 +361,18 @@ bar and a word can't.
 
 **Cost.** In the code hunger and thirst still grow with the need, so code and picture run in opposite directions; `needsHtml()` is the only place that turns them round.
 Large hedgehogs are harder to get through the winter. The ages of newcomers, the spread of the builds and what thirst costs are tuning.
+
+## 25. Two views of one garden: flat and in three dimensions
+
+**Decision.** Both views stay. The flat one is the default and sets the pace: new things are drawn
+there first, and the 3D view may show a plain stand-in for a while. The 3D view stays on the dev
+server (`?3d`) until it is beautiful enough; then a switch in the game comes with it.
+
+**Why.** Each has its charm. The flat view is finished, fast, and runs without WebGL; the 3D view
+can grow beside it without hurry. Rules, simulation, texts, tooltips and input exist only once:
+both are a `GardenView` and only look at the simulation.
+
+**Cost.** Every new object, animal and kind of weather needs a drawing and a model.
 
 ---
 

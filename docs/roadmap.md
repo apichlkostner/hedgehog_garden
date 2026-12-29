@@ -10,12 +10,18 @@ Nothing at the moment.
 
 ## Next
 
-**Decide about 3D** (`?3d`, see *art3d* in [architecture.md](architecture.md)). It shows all that the flat view does, but the speed on phones and weak
-computers is still to be tried:
+**Make the 3D view beautiful** (`?3d`; why both views stay: decision 25 in [design-decisions.md](design-decisions.md)). The plan for the first part,
+surroundings and light, still to be agreed:
 
-- 3D replaces the flat view. Three.js becomes the first runtime dependency (decision 1 in [design-decisions.md](design-decisions.md)).
-- Both stay: good for weak devices, but everything is drawn twice.
-- The 3D view goes: delete `src/art3d/`, its tests, the line in `main.ts` and the two packages.
+1. **Behind the fence:** lawns, hedges, trees and roofs of the neighbours, simple and a little hazy, so that the garden stays the main thing.
+   They follow the seasons and the snow.
+2. **Sky:** a gradient from day to dusk, night and dawn, with clouds, stars and a moon. A flatter camera, or it would hardly be seen.
+3. **Night:** cooler and darker, with lit windows in the house and a lamp at its wall. The hedgehogs must stay easy to see.
+4. **Shadows:** softer, with a little shade where things touch the ground.
+
+After each step, look at the frame rate on a phone. Later: wind in grass and shrubs, water with reflections and waves, a view from a
+hedgehog's height. Before it is published: a switch in the game, Three.js as a runtime dependency that is loaded only then, and the
+privacy text if the choice is remembered.
 
 Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested
 order; the design of each is still to be agreed.
