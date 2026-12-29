@@ -27,7 +27,7 @@ function family(game: GameState, ...weights: number[]) {
   removeItem(game.garden, 0, 10); // no visitors
   placeItem(game.garden, 16, 10, 'house');
   const mum = hog({ name: 'Mum', sex: 'f', weight: 900, nest: '16,10' });
-  game.hedgehogs.push(mum, ...weights.map((weight) => hog({ weight, nest: '16,10', hoglet: true, bornThisYear: true, mother: mum.id })));
+  game.hedgehogs.push(mum, ...weights.map((weight) => hog({ weight, nest: '16,10', hoglet: true, winters: 0, mother: mum.id })));
   const events: Msg[] = [];
   const night = new Night(game, (m) => events.push(m));
   for (const a of night.actors) a.spawnAt = 0;

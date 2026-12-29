@@ -62,8 +62,10 @@ export interface HedgehogRecord {
   /** "x,y" key of the nest tile, or null for visitors. */
   nest: string | null;
   hoglet: boolean;
-  /** Its first winter is still ahead. Stays true when a hoglet has grown up and left the nest. */
-  bornThisYear: boolean;
+  /** Its age: how many winters it has survived. 0 for the young of this year, also those that have left the nest. */
+  winters: number;
+  /** Its build, the same for all its life: 1 is average, less is small. Partly inherited from the mother. */
+  frame: number;
   mother: number | null;
   hadLitter: boolean;
   /** Nights left at the rescue centre; 0 when it is around. */
@@ -71,6 +73,8 @@ export interface HedgehogRecord {
   /** What it carries, 0 to 1 each. Everyone has some; see health.ts for what that means. */
   worms: number;
   germs: number;
+  /** How thirsty it went to bed, 0 to 1. Only dry nights leave a thirst; hunger shows in the weight instead. */
+  thirst: number;
   firstSeen: number;
   last: { ate: number; bowls: number; drank: boolean; delta: number } | null;
 }

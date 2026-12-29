@@ -116,7 +116,7 @@ describe('thirst', () => {
   }
 
   it('makes a hedgehog leave before dawn on a dry night without water, but it keeps its nest', () => {
-    const { events, resident, ended } = play('dry');
+    const { events, resident, ended } = play('dry', (game) => { game.hedgehogs[0].thirst = 0.4; });
     expect(events).toContain('thirstyLeft');
     expect(ended).toBeLessThan(DAWN);
     expect(resident).toMatchObject({ state: 'gone', leftThirsty: true });
@@ -144,7 +144,7 @@ describe('thirst', () => {
 
   it('sends a mother home early together with her young', () => {
     const { night, events, resident } = play('dry', (game) => {
-      for (const id of [2, 3]) game.hedgehogs.push(hog({ id, weight: 200, nest: '8,14', hoglet: true, bornThisYear: true, mother: 1 }));
+      for (const id of [2, 3]) game.hedgehogs.push(hog({ id, weight: 200, nest: '8,14', hoglet: true, winters: 0, mother: 1 }));
       removeItem(game.garden, 0, 10);
     });
     expect(events.filter((k) => k === 'thirstyHome')).toHaveLength(1);
@@ -157,7 +157,7 @@ describe('thirst', () => {
     const { events, resident } = play('dry', (game) => {
       game.hedgehogs[0].nest = null; // the player removed her house; another one is free
       game.hedgehogs[0].visits = 5;
-      for (const id of [2, 3]) game.hedgehogs.push(hog({ id, weight: 200, hoglet: true, bornThisYear: true, mother: 1 }));
+      for (const id of [2, 3]) game.hedgehogs.push(hog({ id, weight: 200, hoglet: true, winters: 0, mother: 1 }));
     });
     expect(events).toContain('thirstyHome');
     expect(resident).toMatchObject({ leftThirsty: true, newResident: false });

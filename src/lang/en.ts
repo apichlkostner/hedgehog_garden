@@ -5,6 +5,7 @@ import { CONTACT } from '../ui/contact';
 import { icon } from '../art/icons';
 import type { PlaceReason } from '../model/garden';
 import type { Illness } from '../model/health';
+import type { Build } from '../model/hedgehog';
 import type { GuestKind, GuestState } from '../sim/guests';
 import type { GameDate, LogMessages } from '../model/messages';
 import type { ActorState } from '../sim/night';
@@ -291,7 +292,13 @@ export const en = {
     outNow: 'Out in the garden', notOut: 'In the nest or elsewhere',
     atCentre: (p: { nights: number }) => `at the rescue centre for ${p.nights} more night${p.nights === 1 ? '' : 's'}`,
     visits: (p: { n: number }) => `${p.n} visit${p.n === 1 ? '' : 's'}`,
-    hunger: (p: { pct: number }) => `hunger ${p.pct}%`,
+    weight: (p: { weight: number; goal: number }) => `${p.weight} of ${p.goal} g`,
+    age: (p: { winters: number }) => (p.winters ? `${p.winters} year${p.winters === 1 ? '' : 's'} old` : 'born this year'),
+    build: { small: 'small', medium: 'medium', large: 'large' } satisfies Record<Build, string>,
+    food: 'Food', water: 'Water',
+    /** From content to in great need, for the bars that are full when all is well. */
+    foodNeeds: ['full', 'hungry', 'very hungry'] as readonly string[],
+    waterNeeds: ['fine', 'thirsty', 'very thirsty'] as readonly string[],
     family: (p: { name: string }) => `${p.name}’s family`,
     /** The signs of an illness, as far as the player could see them. */
     signs: { worms: 'has a cough', germs: 'has an upset stomach' } satisfies Record<Illness, string>,
@@ -301,7 +308,6 @@ export const en = {
 
   follow: {
     hint: 'Click or tap a hedgehog, in the garden or in the list, to follow it.',
-    needs: (p: { hunger: number; thirst: number }) => `Hunger ${p.hunger}% · thirst ${p.thirst}%`,
     tonight: (p: { bugs: number; meals: number; drank: boolean }) =>
       `Tonight: ${p.bugs} bugs, ${p.meals} meals${p.drank ? ', had a drink' : ''}`,
   },
@@ -321,8 +327,8 @@ export const en = {
     noVisitors: 'No hedgehogs visited last night. Try more habitat, food, water, or another fence hole.',
     earned: (p: { coins: number }) => `You earned <b>${coins(p.coins)}</b> for looking after your visitors.`,
     winter: 'Winter is coming',
-    ready: (p: { young: number; adult: number; names: string; bonus: number }) =>
-      `Ready to hibernate (≥ ${p.young} g if born this year, ≥ ${p.adult} g for adults): <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
+    ready: (p: { names: string; bonus: number }) =>
+      `Ready to hibernate, each at a weight that suits its age and build: <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
     noneReady: 'No hedgehog was heavy enough to hibernate safely this year.',
     wintering: (p: { names: string }) => `Too light or ill for hibernation, but cared for at the rescue centre and back in spring: ${p.names}.`,
     rescued: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,

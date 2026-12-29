@@ -128,7 +128,7 @@ comes from and easily lead to circular imports.
 | Module | Responsibility |
 | --- | --- |
 | `demo.ts` | Demo mode: reads `?demo` and its options and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
-| `debug.ts` | Debug view, dev server only: draws goals, states and leashes over the night. `main.ts` hands it to the renderer |
+| `debug.ts` | Debug view, dev server only: a table with the inner values of all hedgehogs, and at night goals, states and leashes. `main.ts` hands it to the renderer |
 | `family.ts` | `measureFamily()`: the distances within a family, read by `debug.ts` and `npm run sim` |
 
 ### `scripts/` and `tests/`
@@ -163,10 +163,10 @@ classDiagram
         id, name, sex
         weight, visits
         nest: "x,y" or null
-        hoglet, bornThisYear
+        hoglet, winters, frame
         mother, hadLitter
         awayNights
-        worms, germs
+        worms, germs, thirst
         last: result of last night
     }
     class Night {
@@ -198,7 +198,7 @@ classDiagram
 ```
 
 - A **`HedgehogRecord`** lives in `GameState` and is saved. It holds what must survive from
-  one night to the next: name, weight, number of visits, nest, family.
+  one night to the next: name, weight, age, build, number of visits, nest, family, and the thirst that a dry night left.
 - An **`Actor`** lives only inside a `Night`. It wraps a record and adds the per-night state:
   position, path, AI state, hunger, thirst and the counters for this night (`ate`, `bowls`,
   `drank`). When the night ends, `endNight()` reads the counters and writes the results into

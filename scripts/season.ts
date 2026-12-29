@@ -3,6 +3,7 @@
 import { endNight, newGame, NIGHTS_PER_MONTH, RESCUE_NIGHTS, SEASON_NIGHTS, preyActivity, type SeasonSummary } from '../src/sim/game';
 import { withSeed } from '../src/dev/demo';
 import { findTiles, insectCapacity } from '../src/model/garden';
+import { hibernationWeight, isYoung } from '../src/model/hedgehog';
 import type { Msg, MsgKey } from '../src/model/messages';
 import { callCentre, cleanFeeder, sickByDay } from '../src/sim/illness';
 import { Night, STEP } from '../src/sim/night';
@@ -48,6 +49,11 @@ export interface HogLog {
   sex: 'f' | 'm';
   weight: number;
   bornThisYear: boolean;
+  winters: number;
+  /** What it should weigh for the winter. */
+  goal: number;
+  /** The thirst it went to bed with. */
+  thirst: number;
   hoglet: boolean;
   /** Above 0: at the rescue centre, so it took no part in this night. */
   awayNights: number;
@@ -93,7 +99,7 @@ function hogLogs(before: { rec: HedgehogRecord; during: HedgehogRecord }[], seas
     season && [...season.ready, ...season.wintering, ...season.rescued].map((h) => [h.name, h.weight]));
   return before.map(({ rec, during }) => ({
     id: rec.id, name: rec.name, sex: rec.sex, weight: november.get(rec.name) ?? rec.weight,
-    bornThisYear: during.bornThisYear, hoglet: during.hoglet, awayNights: during.awayNights,
+    bornThisYear: isYoung(during), winters: during.winters, goal: hibernationWeight(during), thirst: rec.thirst, hoglet: during.hoglet, awayNights: during.awayNights,
     ate: rec.last?.ate ?? null, delta: rec.last?.delta ?? null,
   }));
 }

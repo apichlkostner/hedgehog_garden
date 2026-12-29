@@ -2,7 +2,7 @@
 // Also turns a garden into the text of a file and back.
 import { MAX_DRY_NIGHTS, WEATHERS, SEASON_NIGHTS, newGame, parseGame } from './game';
 import { DANGERS, H, W, def, insectCapacity, isTileType, parseKey, tileAt } from '../model/garden';
-import { MAX_WEIGHT, MIN_WEIGHT } from '../model/hedgehog';
+import { FRAME_SPREAD, MAX_WEIGHT, MIN_WEIGHT } from '../model/hedgehog';
 import type { GameState } from '../model/types';
 
 const LIST_KEY = 'hedgehog-garden-saves';
@@ -181,10 +181,11 @@ function isSound(g: GameState): boolean {
     && new Set(g.knownAccidents).size === g.knownAccidents.length
     && new Set(g.hedgehogs.map((r) => r.id)).size === g.hedgehogs.length
     && g.hedgehogs.every((r) =>
-      [r.id, r.visits, r.firstSeen, r.awayNights].every(count) && r.id < g.nextId
+      [r.id, r.visits, r.firstSeen, r.awayNights, r.winters].every(count) && r.id < g.nextId
       && typeof r.name === 'string' && (r.sex === 'f' || r.sex === 'm') && within(r.weight, MIN_WEIGHT, MAX_WEIGHT)
-      && within(r.worms, 0, 1) && within(r.germs, 0, 1)
-      && [r.hoglet, r.bornThisYear, r.hadLitter].every(flag) && (r.mother === null || count(r.mother))
+      && within(r.worms, 0, 1) && within(r.germs, 0, 1) && within(r.thirst, 0, 1)
+      && within(r.frame, 1 - FRAME_SPREAD, 1 + FRAME_SPREAD)
+      && [r.hoglet, r.hadLitter].every(flag) && (r.mother === null || count(r.mother))
       && (r.nest === null || !!def(tileAt(garden, ...parseKey(r.nest))!.type).nest))
     && Array.isArray(g.log) && g.log.every((e) => typeof e === 'object' && e !== null);
 }

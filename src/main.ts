@@ -1,7 +1,7 @@
 // UI wiring and the main loop: day (building) and night (simulation) phases.
 import './style.css';
 import { aboutOpen, setupAbout } from './ui/about-window';
-import { drawDebug } from './dev/debug';
+import { drawDebug, toggleDebugTable, updateDebugTable } from './dev/debug';
 import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './dev/demo';
 import {
   FIX, ITEMS, PELLET_REACH, type PlaceCheck, allDangers, canFix, canPlace, clearPellets, fix, houseDangers, isHedgehogFriendly, isItem, placeItem, plaquePlace, removeItem, removeRamp,
@@ -13,7 +13,7 @@ import {
 import { drawPlaque } from './art/house-art';
 import { gardensOpen, setupGardens } from './ui/gardens-window';
 import { Guests } from './sim/guests';
-import { ADULT_HIBERNATION_WEIGHT, YOUNG_HIBERNATION_WEIGHT, hogGroups, setNamePool } from './model/hedgehog';
+import { hogGroups, setNamePool } from './model/hedgehog';
 import { HogList, statusTonight } from './ui/hog-list';
 import { type Lang, LANGS, getLang, langName, onLangChange, setLang, tr, translatePage } from './lang/i18n';
 import { icon, installIcons } from './art/icons';
@@ -349,7 +349,7 @@ function refreshSelected(): void {
   const el = $('selectedInfo');
   const m = tr().follow;
   const groups = hogGroups(game.hedgehogs);
-  // Room for three lines, or for the largest family, so that the list below doesn't jump when they are marked.
+  // Room for three lines, since long ones wrap, or for the largest family, so that the list below doesn't jump when they are marked.
   el.style.minHeight = `${1.3 * Math.max(3, ...groups.map((g) => g.length))}em`;
   if (!selected.size || !night) { el.textContent = m.hint; return; }
   const { actors } = night;
@@ -358,10 +358,7 @@ function refreshSelected(): void {
   const lines = marked.map(({ r, a }) => `<b>${r.name}</b>: ${statusTonight(r, a, actors)}`);
   const [{ a }] = marked;
   if (marked.length === 1 && a) {
-    lines.push(
-      m.needs({ hunger: Math.round(a.hunger * 100), thirst: Math.round(a.thirst * 100) }),
-      m.tonight({ bugs: a.ate, meals: a.bowls, drank: a.drank }),
-    );
+    lines.push(m.tonight({ bugs: a.ate, meals: a.bowls, drank: a.drank }));
   }
   el.innerHTML = lines.join('<br>');
 }
@@ -461,7 +458,7 @@ function showPlaque(coins: number): void {
   $('modal').hidden = false;
 }
 
-const weights = (hogs: HogWeight[]): string => hogs.map((h) => `${h.name} (${h.weight} g)`).join(', ');
+const weights = (hogs: HogWeight[]): string => hogs.map((h) => `${h.name} (${tr().hogs.weight(h)})`).join(', ');
 
 function showReport(rep: NightReport): void {
   const m = tr().report;
@@ -483,9 +480,7 @@ function showReport(rep: NightReport): void {
     const s = rep.seasonEnd;
     html += `<h2>${icon('snowflake')} ${m.winter}</h2>`;
     html += `<p>${s.ready.length
-      ? m.ready({
-        young: YOUNG_HIBERNATION_WEIGHT, adult: ADULT_HIBERNATION_WEIGHT, names: weights(s.ready), bonus: s.bonus,
-      })
+      ? m.ready({ names: weights(s.ready), bonus: s.bonus })
       : m.noneReady}</p>`;
     if (s.wintering.length) html += `<p>${m.wintering({ names: weights(s.wintering) })}</p>`;
     if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;
@@ -743,7 +738,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Debugging on the dev server; the production build drops it. D shows or hides the debug view (?debug
-// starts with it), P pauses and plays on, N pauses and runs a single step of the simulation, C calls a cat, B a blackbird,
+// starts with it), T a window with a table, P pauses and plays on, N pauses and runs a single step of the simulation, C calls a cat, B a blackbird,
 // M a cat that rides on the mower (by day).
 if (import.meta.env.DEV) {
   const toggleDebug = () => { renderer.debug = renderer.debug ? null : drawDebug; };
@@ -754,6 +749,7 @@ if (import.meta.env.DEV) {
     const key = e.key.toLowerCase();
     if (winter && 'cbm'.includes(key)) return;
     if (key === 'd') toggleDebug();
+    else if (key === 't') toggleDebugTable();
     else if (key === 'p') frozen = !frozen;
     else if (key === 'c') guests.call('cat');
     else if (key === 'b') guests.call('blackbird');
@@ -845,6 +841,7 @@ function frame(now: number): void {
   // Behind a window the game stands still, and so does its picture.
   if (renderer.dirty || !windowOpen()) {
     renderer.draw(game, night, winter, guests.list, mowersOut(), isDay() ? sickByDay(game) : [], hover, selected, frozen ? FROZEN_TIME : now / 1000);
+    if (import.meta.env.DEV) updateDebugTable(game, night);
   }
   sound.update({
     game, night, guests: guests.list, rockets: winter?.rockets ?? [], speed, paused: frozen || windowOpen(),

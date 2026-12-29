@@ -64,7 +64,8 @@ Insects follow the season: few in spring and late autumn, most in midsummer.
 Each night has its own temperature, shown next to the date: mild in summer, near freezing in November.
 
 **Weather.** Most nights are mild. Some bring **rain**, and with it worms and slugs. In summer there are **dry spells** of 2 to 4 nights:
-worms stay deep in the ground, and hedgehogs get so thirsty that they leave early if the garden has no water, and bring fewer coins. The weather is shown the day before,
+worms stay deep in the ground, and hedgehogs get so thirsty that they leave early if the garden has no water, and bring fewer coins. The thirst
+lasts until the next night, costs weight and makes them prone to illness, so a long dry spell without water does real harm. The weather is shown the day before,
 so the player can still put out a dish, which never runs dry. A bare lawn depends on worms and suffers most; varied habitat carries hedgehogs through.
 
 The garden shows the time of year: blossom in spring, coloured shrubs and fallen leaves in autumn, hoarfrost in November.
@@ -74,8 +75,8 @@ their nests, the drone fetches two weak strangers, on New Year's Eve rockets fri
 snow melts. It has no effect on the game and can be skipped. What there is to learn stays in the background: one sentence for each
 event, and more for those who point at a nest or a hedgehog.
 
-The season goal is the hedgehogs' **weight**. To survive hibernation an adult
-needs **800 g** by the end of November, a young one born this year **500 g**. Those that reach it hibernate
+The season goal is the hedgehogs' **weight**. Each hedgehog has a goal of its own for the end
+of November: **500 g** if it was born this year, about **750 g** in its second autumn, and about **950 g** after that, up to 15 % more or less depending on its build. Those that reach it hibernate
 and come back next year, a quarter lighter;
 lighter ones are taken to a rescue centre and leave the game. The exception are light ones already
 there after an accident: they are fed up over the winter and return in spring. Then a new year starts with
@@ -83,7 +84,8 @@ the same garden and these hedgehogs.
 
 ## Hedgehogs
 
-Each hedgehog is an individual with a name, sex, weight and history. The garden remembers
+Each hedgehog is an individual with a name, sex, age, build, weight and history. The build is for life, and hoglets
+get it partly from their mother: large hedgehogs need more food and a higher weight, small ones less. The garden remembers
 every hedgehog it has met, up to a limit.
 
 | Role | How it gets there | At night |
@@ -101,6 +103,9 @@ player is paid for looking after them rather than for building.
 **Solitary.** A garden is only one stop on a hedgehog's way, so many different ones come in a night, but only a few are there at the same
 time. Grown ones mostly go out of each other's way. At a feeding station they meet more closely, and often quarrel, elsewhere now and then: they shove
 each other around, and the loser often rolls up and is pushed away like a ball, but is never hurt. Several feeding stations far apart help. Better still is habitat: it offers natural food all over the garden, where nobody has to share a bowl.
+
+**What the list shows.** Bars for food, water and weight, and full is always good. A word next to them says how the hedgehog is, and it changes when its behaviour does:
+a *hungry* one hunts insects, a *very hungry* one also goes to a feeding station, a *thirsty* one looks for water, and a *very thirsty* one will soon give up on a garden without any. The mark on the weight bar is the goal for the winter.
 
 **Weight.** A hedgehog gains what it eats and loses what the night costs: more if it is heavy, and more
 if the night is cold. So its weight levels off by itself, higher the better the garden feeds it.
@@ -184,7 +189,7 @@ There are two causes, and the signs tell which one it is:
   garden in broad daylight.
 - **The player calls the rescue centre** with a click on it. That is free, and the hedgehog is back after a month, well and well fed. If nobody calls, the
   drone fetches it the next night. That costs coins and takes two months. All of them come back.
-- **No habitat makes ill.** More of it always helps. Only feeding stations need care: cleaning is free, one click, about every third night
+- **No habitat makes ill.** More of it always helps. Only feeding stations need care: cleaning is free, one click, about every second night
   where many hedgehogs eat.
 
 ## Economy

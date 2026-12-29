@@ -36,7 +36,10 @@ describe('new hedgehogs', () => {
       game.night = night;
       const met = new Night(game).actors.map((a) => a.rec);
       expect(met.length).toBeGreaterThan(0);
-      for (const r of met) expect(r).toMatchObject({ bornThisYear: young, hoglet: false, mother: null });
+      for (const r of met) {
+        expect(r).toMatchObject({ hoglet: false, mother: null });
+        expect(r.winters === 0).toBe(young);
+      }
     });
 });
 

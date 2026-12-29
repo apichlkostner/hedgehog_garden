@@ -2,7 +2,7 @@
 import { parseKey, tileAt } from '../model/garden';
 import { nightsAtCentre } from '../sim/game';
 import { health, illnessOf } from '../model/health';
-import { MAX_WEIGHT, hibernationWeight, hogGroups } from '../model/hedgehog';
+import { type Need, buildOf, foodNeed, hibernationWeight, hogGroups, waterNeed } from '../model/hedgehog';
 import { tr } from '../lang/i18n';
 import { icon } from '../art/icons';
 import { type Actor, type Night, isVisible } from '../sim/night';
@@ -159,6 +159,22 @@ const stopGliding = (el: HTMLElement): void => { for (const a of el.getAnimation
 /** With U+FE0E, which asks for a plain character: some phones would show an emoji. */
 const FEMALE = '♀\uFE0E', MALE = '♂\uFE0E';
 
+/** The weight bar ends at this many times the winter goal, so the mark for the goal is in the same place on every card. */
+const BAR_END = 1.4;
+
+/**
+ * How well fed and watered a hedgehog is, as bars with a word each. In the simulation hunger and thirst grow with the need; the
+ * bars show the opposite, so that full is good, as with the weight. The words change where its behaviour does,
+ * and once more shortly before it gives up for lack of water.
+ */
+export function needsHtml(hunger: number | null, thirst: number): string {
+  const m = tr().hogs;
+  const meter = (name: 'beetle' | 'drop', label: string, lack: number, need: Need, words: readonly string[]): string =>
+    `<span class="need">${icon(name, label)}<span class="bar"><span class="fill need${need}" style="width:${Math.round((1 - lack) * 100)}%"></span></span>${words[need]}</span>`;
+  return `<span class="needs">${hunger === null ? '' : meter('beetle', m.food, hunger, foodNeed(hunger), m.foodNeeds)}${
+    meter('drop', m.water, thirst, waterNeed(thirst), m.waterNeeds)}</span>`;
+}
+
 function cardHtml(game: GameState, r: HedgehogRecord, night: Night | null, a: Actor | undefined): string {
   const m = tr().hogs;
   const role = r.hoglet ? `${icon('hoglet')} ${m.hoglet}` : r.nest ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type }) : m.visitor;
@@ -167,10 +183,15 @@ function cardHtml(game: GameState, r: HedgehogRecord, night: Night | null, a: Ac
   const status = night || r.awayNights ? statusTonight(r, a, night?.actors ?? [])
     : state === 'sick' ? `${icon('warning')} ${m.lyingIll}` : m.visits({ n: r.visits });
   const signs = state === 'fit' ? '' : ` · ${m.signs[illnessOf(r)]}`;
-  const pct = (r.weight / MAX_WEIGHT) * 100;
-  const mark = (hibernationWeight(r) / MAX_WEIGHT) * 100;
-  const hunger = a && a.appeared ? ` · ${m.hunger({ pct: Math.round(a.hunger * 100) })}` : '';
-  return `<span class="top"><span class="name">${r.sex === 'f' ? FEMALE : MALE} ${r.name}</span><span>${r.weight} g</span></span>
-    <span class="meta">${role} · ${status}${hunger}${signs}</span>
-    <span class="bar"><span class="fill${r.weight >= hibernationWeight(r) ? ' ok' : ''}" style="width:${pct}%"></span><span class="mark" style="left:${mark}%"></span></span>`;
+  const goal = hibernationWeight(r);
+  const pct = Math.min(1, r.weight / (goal * BAR_END)) * 100;
+  const build = buildOf(r);
+  const size = build === 'medium' ? '' : `, ${m.build[build]}`;
+  const about = r.hoglet ? `${role}${size}` : `${m.age({ winters: r.winters })}${size} · ${role}`;
+  // By day only a thirst that is left from the night.
+  const needs = a?.appeared && isVisible(a) ? needsHtml(a.hunger, a.thirst)
+    : !night && r.last && !r.awayNights && waterNeed(r.thirst) ? needsHtml(null, r.thirst) : '';
+  return `<span class="top"><span class="name">${r.sex === 'f' ? FEMALE : MALE} ${r.name}</span><span class="grams">${m.weight({ weight: r.weight, goal })}</span></span>
+    <span class="meta">${about} · ${status}${signs}</span>${needs}
+    <span class="bar"><span class="fill${r.weight >= goal ? ' ok' : ''}" style="width:${pct}%"></span><span class="mark" style="left:${100 / BAR_END}%"></span></span>`;
 }

@@ -30,8 +30,7 @@ Undecided. No order, no promise.
   stocked garden without a ramp. It was about 30 before hedgehogs stayed for only a part of the night.
 - **Visitors react to insects.** An eaten-out garden attracts fewer hedgehogs, which gives the
   insects a break. A second feedback loop on top of the insect populations; watch for swings.
-- **Hedgehog bodies and minds.** Hunger, thirst and energy instead of weight alone;
-  memory of good spots across nights; a home range. New fields in `HedgehogRecord`, read by
+- **Hedgehog minds.** Memory of good spots across nights; a home range. New fields in `HedgehogRecord`, read by
   the AI in `night.ts`.
 - **Raking leaves.** Autumn leaves on the lawn are only drawn so far (`fallen` in `season-art.ts`). The player could rake
   them into leaf piles, free nests and habitat for a little work.
@@ -49,9 +48,6 @@ Undecided. No order, no promise.
   entrance too small for cats, or simply more food.
 - **Better sim statistics.** `npm run sim` reports averages only. Add how often a season
   goes badly, the spread between seeds, and later sweeps of one parameter over a range.
-
-- **Thirst that counts more.** Hedgehogs leave a garden without water early on dry nights, but that costs coins, hardly
-  weight. Idea: fewer of them come the next night.
 
 - **Bog bed.** A new item beside the pond that stays moist in a dry spell and still sends up worms and slugs, so that it matters what
   the player builds and where. The lawn around it could stay green. Making the tiles next to every pond moist instead was considered: the lawn there would

@@ -116,6 +116,13 @@ select.ghost option { background: var(--panel); color: var(--text); }
 .bar .fill.ok { background: var(--good); }
 .bar .mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #fff9; }
 
+.hog .grams { white-space: nowrap; }
+.needs { display: flex; flex-wrap: wrap; column-gap: 0.4rem; margin-top: 0.15rem; color: var(--muted); font-size: 0.72rem; }
+.need { flex: 1; display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
+.need .bar { flex: none; width: 1.7rem; margin: 0; }
+.bar .fill.need0 { background: var(--good); }
+.bar .fill.need1 { background: var(--accent); }
+
 footer { padding: 0 0.75rem 0.75rem; }
 #log {
   height: 90px; overflow-y: auto; background: #111a10; border-radius: 8px;

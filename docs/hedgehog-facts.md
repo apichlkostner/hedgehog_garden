@@ -13,7 +13,8 @@ rescue or a vet.
 | | |
 | --- | --- |
 | Body length | About 21–25 cm, plus a tail of 2–3 cm [1]; some sources give up to 30 cm [3] [12] |
-| Weight, adult | About 900–1,500 g when well fed, depending on body size; an adult of 800 g can already be emaciated [2]. Other sources give lower ranges: 500–1,000 g [27], or from 400 g for females [3] |
+| Weight, adult | About 900–1,500 g when well fed, depending on body size; an adult of 800 g can already be emaciated [2]. A German conservation group gives 800–1,500 g [60]. Other sources give lower ranges: 500–1,000 g [27], or from 400 g for females [3]. In central London the average was 843 g in spring and 952 g in autumn [61] |
+| Males and females | Hardly differ in weight: on average 877 g and 902 g in 316 weighings in London, which can be chance [61]. The course of the year differs, see below |
 | Weight, first year | Usually 450–700 g at one year old [12] |
 | Weight over the year | Highest before hibernation. Females are lightest just after it, males often in June and July [27]. In spring even older animals can weigh as little as 350 g [12] |
 | Spines | Roughly 5,000–7,000, each 2–3 cm long [4] |
@@ -65,7 +66,9 @@ beats per minute to between 2 and 12 [10]. Undisturbed animals wake about every 
 average, some much less often, and moving to another nest in winter is common [26]. Reported weight
 loss ranges from about 14 % (Britain) [10] over 30 % (Swiss average) [2] to 40 % [10] [12].
 
-**Weight needed.** Young hedgehogs need at least **500–600 g** when winter begins [2]. Healthy
+**Weight needed.** Young hedgehogs need at least **500–600 g** when winter begins [2]; over 500 g the same rescue centre sees no need to help,
+and another German group draws the line at one pound, which is 500 g [60]. In a small Danish study all six young of 513–897 g survived, and Irish ones
+made it from 475 g on [10] [62]. Healthy
 adults should weigh well over 1 kg by then [2]. The limits differ: British advice is that those
 under 450 g at the end of October may need rescuing [20], while another source suggests 800 g for
 the harder winters of continental Europe [29]. Much lighter animals have survived [12], and weight
@@ -279,6 +282,7 @@ What the sources say on the points most likely to be questioned, and how firm th
 | Rat poison reaches most hedgehogs | Residues in 62 of 100 animals in England and in all 128 in Belgium [30] | Firm for exposure. No signs of deadly bleeding were found in the English animals |
 | Slug pellets harm hedgehogs | Three deaths suspected in the UK between 1976 and 1986; in a trial, animals ate up to 200 poisoned slugs without signs; no slug poison found in 100 English animals [30] | Weak. The case against pellets rests on lost prey and on caution |
 | Starving hedgehogs must be fed slowly at first | Pro Igel advises very small portions because of the circulation [35]. The Igelzentrum gives "refeeding syndrome" as the reason, a dangerous shift of blood salts, but cites only studies on people and a dog [36] | Fair for the advice, open for the reason: we found no study on hedgehogs. Being a predator does not rule it out, since it is documented in starved cats [36]. A diet low in carbohydrates may lower the risk [36] |
+| Hedgehogs get rid of worms by themselves | A light load is common and mostly does little harm, and two dead animals with over 2,000 hairworms each had shown no obvious signs of illness [16]. A massive load of lungworms often kills, above all light animals or together with bacteria [63]. Rabbits that survive coccidia are immune to that kind afterwards [64] | Open. We found no study that follows ill hedgehogs without treatment, so neither recovery nor death can be put into numbers. That they live with a light load is well supported; that they recover from a heavy one is not. The rabbits are only a hint |
 | The intestinal fluke kills if untreated | Pro Igel: sick animals mostly do not survive without treatment [41]. Some carers say practically all die, sometimes within hours, and that warming can speed this up, though they still call warmth essential [43] | Fair that it is dangerous, but this is experience from rescue care: we found no study of untreated animals. In the French study only the lungworm was reported to raise the risk of dying in care [44] |
 | Few survive the first winter | "As few as 30 %" of young in one estimate; 66–100 % survival in Scandinavian studies [10]. Another estimate: 70 % die within their first year, half of those in the first winter [34] | Wide range, and the Danish samples were small (18 and 6 animals) |
 | Fireworks wake hibernating hedgehogs | A wildlife expert of the Deutsche Wildtier Stiftung says that they wake up and use up winter fat; two news reports say that they can wake up and lose energy [50] | Plausible: waking up is known to be costly, and other animals flee from fireworks. A short search found no study on hedgehogs |
@@ -351,3 +355,8 @@ study in [44]; the summary page only for [21].
 57. Wildlife Online: [Aggression and fighting](https://www.wildlifeonline.me.uk/animals/article/european-hedgehog-behaviour-aggression-fighting)
 58. igelverein.de: [Kotproben und Therapietipps](https://www.igelverein.de/kotproben-und-therapietipps.html) (read on 28 December 2026)
 59. Hornbeam Wood Hedgehog Sanctuary: [Green, gummy droppings](https://www.hornbeamwood.org.uk/post/hedgehog-green-gummy-poop-stool-faeces-infection-food-water-stress) (read on 28 December 2026)
+60. NABU: [Der Igel im Porträt](https://www.nabu.de/natur-und-artenwissen/saeugetiere/portraets-saeugetiere/der-igel-im-portraet) (read on 28 December 2026)
+61. Central London, 2026: [On the Brink, a Population of Hedgehogs in Central London](https://pmc.ncbi.nlm.nih.gov/articles/PMC12778398/) (ten years; read only the part on weights, on 28 December 2026)
+62. Rasmussen et al. 2019: [Juvenile hedgehogs in Denmark](https://pmc.ncbi.nlm.nih.gov/articles/PMC6912878/) (quotes the older Danish study by Jensen, 2004; read only in part, on 28 December 2026)
+63. tfa-wissen.de: [Igellungenwurm, Parasitensteckbrief](https://www.tfa-wissen.de/sites/default/files/2023-04/igellungenwurm-parasitensteckbrief.pdf) (PDF, for veterinary assistants; read on 29 December 2026)
+64. ESCCAP: [Kokzidien bei Kaninchen](https://esccap.de/parasiten/einzeller/kokzidien-bei-kaninchen) (read on 29 December 2026)

@@ -1,7 +1,7 @@
 // Illness: how hedgehogs catch worms and germs, get rid of them or fall ill, how feeding places get dirty, and what the
 // rescue centre does. Called by endNight() in the morning, and by the player's clicks by day.
 import { DIRTY, health, illnessOf, isDirty } from '../model/health';
-import { WEANED_WEIGHT, hibernationWeight } from '../model/hedgehog';
+import { WEANED_WEIGHT, dehydration, hibernationWeight } from '../model/hedgehog';
 import { findTiles, key, parseKey, tileAt } from '../model/garden';
 import { type Msg, msg } from '../model/messages';
 import type { Night, PreyKind } from './night';
@@ -25,12 +25,14 @@ const GERM_DEFENCE = 0.5;
 const FITNESS = [0.5, 1.15];
 /** How much some hedgehogs differ from others by nature, up and down. So a few fall ill where most stay well. */
 const CONSTITUTION = 0.4;
+/** The share of its defence that a hedgehog loses at the worst thirst. */
+const THIRST_WEAKENS = 0.4;
 /** Loads up to this cost nothing. Above it, up to ILLNESS_LOSS grams per night. */
 const HARMLESS = 0.55;
 const ILLNESS_LOSS = 60;
 
 /** Dirt per meal: more if the one that eats is ill. */
-const DIRT_PER_MEAL = 0.035;
+const DIRT_PER_MEAL = 0.05;
 /** The share of the dirt that rain and sun take away per night, also where the feeder is gone. */
 const DIRT_FADES = 0.1;
 /** The share that is left after cleaning: the ground around the bowl. */
@@ -50,9 +52,9 @@ const clamp = (v: number, least: number, most: number): number => Math.max(least
 /** Between 1 - CONSTITUTION and 1 + CONSTITUTION, and the same for all its life: it follows from the id. */
 const constitution = (r: HedgehogRecord): number => 1 + CONSTITUTION * (((r.id * 0.618034) % 1) * 2 - 1);
 
-/** How well it fights off worms and germs. A thin one does badly, which makes it thinner still. Milk protects hoglets. */
-const fitness = (r: HedgehogRecord): number =>
-  constitution(r) * (r.hoglet ? 1 : clamp(r.weight / hibernationWeight(r), FITNESS[0], FITNESS[1]));
+/** How well it fights off worms and germs. A thin or thirsty one does badly, which makes it thinner still. Milk protects hoglets. */
+export const fitness = (r: HedgehogRecord): number =>
+  constitution(r) * (1 - THIRST_WEAKENS * dehydration(r)) * (r.hoglet ? 1 : clamp(r.weight / hibernationWeight(r), FITNESS[0], FITNESS[1]));
 
 /** Grams an illness costs in a night, on top of nightlyLoss(). */
 export const illnessLoss = (r: HedgehogRecord): number =>
@@ -137,6 +139,7 @@ export function discharge(r: HedgehogRecord): void {
   else if (health(r) === 'sick') r.weight = Math.max(r.weight, hibernationWeight(r));
   r.worms = Math.min(r.worms, TREATED);
   r.germs = Math.min(r.germs, TREATED);
+  r.thirst = 0;
 }
 
 /** Over the winter nobody catches anything new. */

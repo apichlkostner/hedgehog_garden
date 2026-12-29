@@ -129,8 +129,14 @@ hole and is gone for the night. A resident does so too, and keeps its nest. Unti
 ## Hedgehog AI
 
 Each actor runs a small state machine. Two needs drive it, **hunger** and **thirst**, both
-between 0 and 1. They start at a random medium level and rise slowly every second, thirst at a rate that
-depends on the weather (`THIRST_RATE`); eating and drinking lower them.
+between 0 and 1. 0 means content, 1 in great need; the player sees the
+opposite, bars that are full when all is well (`needsHtml()`). They start at a random medium level and rise slowly every second, thirst at a rate that
+depends on the weather (`THIRST_RATE`); eating and drinking lower them. The levels at which the behaviour changes (`HUNGRY`, `VERY_HUNGRY`, `THIRSTY`,
+`PARCHED`) are in `hedgehog.ts`, because the words in the list change there too.
+
+- **Hunger** starts higher the further a grown hedgehog is below its winter goal (`hungerFromWeight()`). A large one gets less full from the same food: the
+  effect of a meal is divided by its `frame`. So it hunts longer and eats more. Hunger is not saved, since the weight remembers it.
+- **Thirst** starts higher by what is left from last night (`HedgehogRecord.thirst`), see [Thirst in the morning](#morning-endnight).
 
 ### One update
 
@@ -390,12 +396,20 @@ where a night changes weights, visits and coins.
 **Hedgehogs that came.**
 
 ```
-delta = ate × BUG_GRAMS + bowls × MEAL_GRAMS + milk + elsewhere × FOOD_ON_THE_WAY − nightlyLoss(weight, temperature) − illnessLoss
+delta = ate × BUG_GRAMS + bowls × MEAL_GRAMS + milk + elsewhere × FOOD_ON_THE_WAY − nightCost
+nightCost = nightlyLoss(weight, temperature) × mating + illnessLoss + THIRST_LOSS × dehydration × weight
 ```
 
 **On the way.** `elsewhere` is the share of the night, up to dawn, that a hedgehog spent outside: before it came and after it moved on. There it
-finds less than one that stays away completely (`FOOD_ELSEWHERE`), so that this garden still decides how heavy it gets. Hoglets, rescued
+finds less than one that stays away completely (`foodElsewhere()`), so that this garden still decides how heavy it gets. Hoglets, rescued
 hedgehogs and those that left thirsty get nothing.
+
+**Thirst in the morning.** After a dry night a hedgehog keeps its thirst, less a part for the time it spent elsewhere (`WATER_ELSEWHERE`). After other nights
+it is 0, because there is dew, and a puddle somewhere. It is also 0 for one that drank here, because it knows where the water is, and after milk or a rescue. One that
+gave up on the garden finds water late, so only a part of that relief counts (`FOUND_LATE`); a family that went to bed instead gets none. What is above `THIRSTY` counts as `dehydration()`, from 0 to 1. It costs
+weight and weakens the defence against worms and germs. So a dry spell gets harder from night to night in a garden without water.
+
+**Mating.** In June and July (`MATING_MONTHS`) grown males burn `MATING_COST` times as much, because they look for females instead of food.
 
 **Milk.** A hoglet below `WEANED_WEIGHT` gains `MILK_GRAMS` if its mother was there that night. The amount is
 tuned, not measured: a family shares the insects of one small area, so without milk most young stay too
@@ -440,15 +454,16 @@ the night. `awayNights` drops by one each morning; at 0 they are back, hoglets w
 `WEANED_WEIGHT`. A hoglet that was there already when its mother is rescued stays at least
 as long as she does.
 
-**Hedgehogs that stayed away** find `FOOD_ELSEWHERE`, give or take `LUCK_ELSEWHERE`, and pay for the night like
-the others. The food is what a hedgehog of 800 g burns at 10 °C, so their weight drifts towards that.
+**Hedgehogs that stayed away** find `foodElsewhere()`, give or take `LUCK_ELSEWHERE`, and pay for the night like
+the others. The food is what the hedgehog burns at 10 °C a little below its winter goal (`FOOD_FOR`), so its weight drifts towards that. Large
+ones find more (`foraging()`), this year's young as much as an average one in its second year, which is more than their goal needs. So few of the others reach their goal without a good garden, least of all in the cold of October and November.
 A hedgehog that visits a good garden gains clearly more, so habitat pays off.
 
 **Hoglets grow up.** A hoglet that reaches `ADULT_WEIGHT` becomes an adult and leaves its
 mother's nest. It is now a visitor and may move into a free nest of its own later.
 
-**Litters.** Each female that is an adult, has not had a litter this year, lives in a hedgehog house
-isn't `sick` and weighs at least `MOTHER_WEIGHT` has a chance per night of having hoglets. `LITTER_CHANCE` sets it per
+**Litters.** Each female that has survived a winter, has not had a litter this year, lives in a hedgehog house
+isn't `sick` and weighs at least `MOTHER_SHAPE` of her winter goal has a chance per night of having hoglets. `LITTER_CHANCE` sets it per
 month: small in June and July, high in August and September.
 She loses some weight; the hoglets are new records with a low weight, placed in her nest.
 
@@ -476,7 +491,16 @@ the weights, because they decide how well a hedgehog defends itself.
 **Quarrels.** From `MANY_QUARRELS` in one night on, the report recommends feeders far apart and, above all, natural food. Only those at feeders count.
 
 **Season end.** After `SEASON_NIGHTS` nights (end of November), `endSeason()` checks every
-hedgehog against its `hibernationWeight()`: 500 g for those born this year, 800 g for adults.
+hedgehog against its own `hibernationWeight()`. It is computed from two saved numbers, the age `winters` and the build `frame`:
+
+| `winters` | Goal |
+| --- | --- |
+| 0, born this year | 500 g, whatever the build |
+| 1 | 750 g × `frame` |
+| 2 and more | 950 g × `frame` |
+
+`frame` is 1 for an average hedgehog, and at most `FRAME_SPREAD` more or less. Hoglets get half of it from their mother. The goal is also the measure for the
+defence against illness, for litters and for the hunger at dusk. What happens then:
 
 - heavy enough → hibernates and returns next year (a coin bonus each), lighter by `WINTER_LOSS`. One that is
   at the rescue centre is fed there and loses nothing;
@@ -484,7 +508,7 @@ hedgehog against its `hibernationWeight()`: 500 g for those born this year, 800 
   at least its `hibernationWeight()`, without a bonus. A hoglet returns as an adult without a nest;
 - otherwise too light → goes to a rescue centre and is removed from the game.
 
-Then `bornThisYear`, the litter flags and stays at the rescue centre are reset, mothers that left are unlinked, all
+Then everyone is a year older (`winters`), thirst, the litter flags and stays at the rescue centre are reset, mothers that left are unlinked, all
 insect populations are refilled (nothing hunts them over the winter), and the next year begins.
 
 ## Illness
@@ -509,7 +533,7 @@ settles at a load below one half, and nobody notices anything. One that catches 
 until it is ill. It is the same with one that is past one half already, unless it catches much less than before.
 
 **Fitness** is the weight divided by `hibernationWeight()`, within `FITNESS`, times a constitution that follows from the id: some hedgehogs are
-hardier than others all their lives. From `HARMLESS` on, a load costs up to `ILLNESS_LOSS` grams per night. So an ill hedgehog gets thinner,
+hardier than others all their lives. The worst thirst takes away `THIRST_WEAKENS` of it. From `HARMLESS` on, a load costs up to `ILLNESS_LOSS` grams per night. So an ill hedgehog gets thinner,
 defends itself worse and gets more ill: a second feedback loop. Hoglets are protected by their mother's milk, so their weight doesn't count. They start with
 a part of her loads (`FROM_MOTHER`).
 

@@ -65,7 +65,7 @@ describe('a part of the night', () => {
 
   it('is the whole night for a mother and her hoglets', () => {
     const mother = hog({ sex: 'f', weight: 900, nest: '8,14' });
-    const young = [200, 400].map((weight) => hog({ weight, hoglet: true, bornThisYear: true, mother: mother.id, nest: '8,14' }));
+    const young = [200, 400].map((weight) => hog({ weight, hoglet: true, winters: 0, mother: mother.id, nest: '8,14' }));
     const night = new Night(garden([mother, ...young]));
     const ended = play(night);
     for (const r of [mother, ...young]) {

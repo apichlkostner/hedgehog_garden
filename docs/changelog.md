@@ -95,3 +95,9 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
 - 2026-12-28: The beetle, bowl, drop and house above the hedgehogs look like the things in the garden and the icons in the log.
 - 2026-12-28: The fence hole is a sawn square gap with a wooden frame, as people make it for hedgehogs. The flower beds have real wildflowers,
   other ones in each month: crocuses and cowslips in spring, poppies and cornflowers in June, asters in autumn. Dry stems with seeds stay over the winter.
+- 2026-12-28: Hedgehogs have an age and a build, and with them a winter goal of their own: 500 g if born this year, about 750 g in the second autumn, about 950 g
+  later, 15 % more or less for large and small ones. Large and thin hedgehogs are hungrier, hoglets take after their mother, and grown males lose weight in June and July. Thirst lasts
+  over dry nights, costs weight and weakens the defence against illness. The list shows bars for food and water with a word each, full is good, and the weight next to the goal.
+- 2026-12-29: The debug view has a table with the inner values of all hedgehogs, also by day, in a window of its own (key T).
+- 2026-12-29: Feeders get dirty faster, so that neglect shows sooner: if nobody cleans, a small garden has its first ill-looking hedgehog around night 10
+  instead of 14. Nothing changes where feeders are kept clean.

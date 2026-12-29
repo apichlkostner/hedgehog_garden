@@ -16,11 +16,13 @@ take over two minutes. For many seeds, write a script that plays only the garden
 | --- | --- |
 | Bare and stocked garden | Habitat clearly matters |
 | Insects in the stocked garden, from June on | Settle at 50–75 % of capacity |
-| This year's young in the stocked garden | About 85 % reach 500 g, hardly any 700 g. Only about 3 are born per season: use many seeds |
+| This year's young in the stocked garden | About 90 % reach 500 g, hardly any 700 g. Only about 3 are born per season: use many seeds |
 | Hedgehogs in the stocked garden, from May on | About 4 out on average, at most about 7 at once; about 5 meetings per night, 1 quarrel at the feeders and one elsewhere every second night |
-| First season if nothing is built | About three in ten end with nobody ready for winter, two in ten once the dangers are fixed. Many seeds needed |
+| First season if nothing is built | About half end with nobody ready for winter, a third once the dangers are fixed. About one hedgehog in five is ready. Many seeds needed |
+| Stocked garden without water | About 40 % fewer hedgehogs are ready for winter than with water |
+| Winter goals reached in the stocked garden | By about 90 % of the young, 80 % in their second autumn and two thirds of the older ones |
 | Accidents per season with all dangers open | About 6 in a new garden, about 25 in the stocked one, most by the mower. High on purpose, so that making a place safe pays off |
-| Illness | Rare in the stocked garden: about 3 show signs per season and one falls ill every second or third. About 3 fall ill if nobody cleans the feeders, and one or two in a bare garden |
+| Illness | Rare in the stocked garden: about 3 show signs per season and one falls ill every second or third. About 5 fall ill if nobody cleans the feeders, and one or two in a bare garden |
 | Siblings in the stocked garden | Together about 98 % of the time, overlapping at most about 3 % |
 
 `tests/season.test.ts` guards the first two. If a change shifts the numbers on purpose, update the expected values there and the

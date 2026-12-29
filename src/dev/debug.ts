@@ -1,16 +1,21 @@
-// Debug view of a night, on the dev server only: what every hedgehog is up to and where it is heading,
-// and for a family each hoglet's leash. The texts are for developers: state names as in the code.
+// Debug view, on the dev server only: the inner values of every hedgehog, and at night what each is up to, where it is
+// heading, and for a family each hoglet's leash. The texts are for developers: state names as in the code.
 import { type Ctx, circle } from '../art/draw';
 import { type HogletFigures, OVERLAP, familiesOut } from './family';
 import { TILE as T, W } from '../model/garden';
+import { dehydration, hibernationWeight, hogGroups } from '../model/hedgehog';
+import { health } from '../model/health';
+import { fitness } from '../sim/illness';
 import { type Actor, type Night, isOut } from '../sim/night';
+import type { GameState, HedgehogRecord } from '../model/types';
 
 /** One colour per hoglet of a family; the mother and all others are white. */
 const COLOURS = ['#ff9f43', '#4dd2ff', '#b3ff66', '#ff7eb6'];
 const OTHERS = '#ffffff';
 const WARNING = '#ff4d4d';
-const LINE = 11; // height of a line of text, in garden pixels
+const AWAY = '#a8b0b8';
 
+/** Over the garden: goals, states and leashes. */
 export function drawDebug(ctx: Ctx, night: Night): void {
   ctx.save();
   ctx.font = '8px monospace';
@@ -20,21 +25,54 @@ export function drawDebug(ctx: Ctx, night: Night): void {
   for (const a of night.actors) {
     if (inFamily.has(a) || !isOut(a)) continue;
     drawPath(ctx, a, OTHERS);
-    text(ctx, a.state, a.x * T + 10, a.y * T - 10, OTHERS);
+    const label = `${a.rec.name} ${a.state}`;
+    text(ctx, label, Math.min(a.x * T + 10, W * T - ctx.measureText(label).width - 4), a.y * T - 10, OTHERS);
   }
-  const lines: [string, string][] = [[`t ${night.t.toFixed(2)} s (${(night.phase * 100).toFixed(1)} %)`, OTHERS]];
   for (const [mother, young] of families) {
     drawPath(ctx, mother, OTHERS);
+    young.forEach((f, i) => drawHoglet(ctx, mother, f, i, COLOURS[i % COLOURS.length]));
+  }
+  ctx.restore();
+}
+
+/** In its own window, if that is open: the inner values of all hedgehogs, and the distances within a family. */
+export function updateDebugTable(game: GameState, night: Night | null): void {
+  if (!tableWindow || tableWindow.closed) return;
+  const lines: [string, string][] = [];
+  if (night) lines.push([`t ${night.t.toFixed(2)} s (${(night.phase * 100).toFixed(1)} %)`, OTHERS]);
+  lines.push([HOG_HEADER, OTHERS]);
+  const hogs = hogGroups(game.hedgehogs).flat().map((r) => {
+    const a = night?.actors.find((o) => o.rec === r);
+    return { r, a, out: !!a && isOut(a) };
+  });
+  for (const { r, a, out } of [...hogs.filter((h) => h.out), ...hogs.filter((h) => !h.out)]) {
+    const bad = health(r) === 'sick' || dehydration(a ? { thirst: a.thirst } : r) > 0;
+    lines.push([hogLine(r, a), bad ? WARNING : night && !out ? AWAY : OTHERS]);
+  }
+  for (const [mother, young] of night ? familiesOut(night) : []) {
     lines.push([`${mother.rec.name}: ${mother.state}`, OTHERS]);
     young.forEach((f, i) => {
       const colour = COLOURS[i % COLOURS.length];
-      drawHoglet(ctx, mother, f, i, colour);
       lines.push([hogletLine(f, i), f.toSiblings.some((d) => d < OVERLAP) ? WARNING : colour]);
     });
   }
-  // The table goes to the side where the first family isn't.
-  drawTable(ctx, lines, families.length > 0 && families[0][0].x < W / 2);
-  ctx.restore();
+  showTable(tableWindow.document.body, lines);
+}
+
+const HOG_HEADER = 'name       age  weight/goal  frame  hung thir  worm germ  fit   ate wormy bowls  leaves  state';
+
+/**
+ * The raw numbers, with hunger and thirst growing with the need. During a night they are the actor's, else those saved in the
+ * record, which has no hunger. `fit` is how well it fights off illness, `leaves` the second of the night when it moves on.
+ */
+function hogLine(r: HedgehogRecord, a: Actor | undefined): string {
+  const two = (v: number | undefined): string => (v === undefined ? '-' : v.toFixed(2)).padStart(4);
+  const count = (v: number | undefined, width: number): string => String(v ?? '-').padStart(width);
+  const leaves = a && Number.isFinite(a.leaveAt) ? a.leaveAt.toFixed(0) : '-';
+  const state = r.awayNights ? `centre, ${r.awayNights} nights` : a?.state ?? (r.nest ? `nest ${r.nest}` : '-');
+  return `${r.name.slice(0, 10).padEnd(10)} ${r.sex}${count(r.winters, 2)}  ${`${r.weight}/${hibernationWeight(r)}`.padStart(11)}  `
+    + ` ${two(r.frame)}  ${two(a?.hunger)} ${two(a?.thirst ?? r.thirst)}  ${two(r.worms)} ${two(r.germs)}  ${two(fitness(r))}  `
+    + `${count(a?.ate, 3)} ${count(a?.wormy, 5)} ${count(a?.bowls, 5)}  ${leaves.padStart(6)}  ${state}`;
 }
 
 /** "1 Pip  follow    3.2/3.0  1.1": state, distance to the mother / where it follows, nearest sibling. */
@@ -85,10 +123,31 @@ function text(ctx: Ctx, s: string, x: number, y: number, colour: string): void {
   ctx.fillText(s, x, y);
 }
 
-function drawTable(ctx: Ctx, lines: [string, string][], right: boolean): void {
-  const width = Math.max(...lines.map(([s]) => ctx.measureText(s).width)) + 12;
-  const left = right ? W * T - width - T : T;
-  ctx.fillStyle = 'rgba(0,0,0,0.65)';
-  ctx.fillRect(left, T, width, lines.length * LINE + 6);
-  lines.forEach(([s, colour], i) => text(ctx, s, left + 6, T + 3 + (i + 0.5) * LINE, colour));
+/** The window with the table, so that it neither hides nor shrinks the garden. */
+let tableWindow: Window | null = null;
+
+/** Opens or closes it. Browsers only allow this right after a key press or a click. */
+export function toggleDebugTable(): void {
+  if (tableWindow && !tableWindow.closed) { tableWindow.close(); return; }
+  // With a name, a window that is left over from before a reload is used again.
+  tableWindow = window.open('', 'hedgehog-debug', 'popup,width=780,height=420');
+  if (!tableWindow) { alert('The browser blocked the window with the debug table. Allow pop-ups for this page.'); return; }
+  const { document: doc } = tableWindow;
+  doc.title = 'Hedgehogs';
+  doc.body.replaceChildren();
+  doc.body.style.cssText = 'margin: 8px; background: #111a10; font: 12px/1.3 monospace; white-space: pre';
+  // The keys work there too: a click into the window would otherwise take them from the game.
+  tableWindow.onkeydown = ({ key, ctrlKey, metaKey, altKey }) => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey, metaKey, altKey }));
+  };
+}
+window.addEventListener('pagehide', () => tableWindow?.close());
+
+function showTable(body: HTMLElement, lines: [string, string][]): void {
+  while (body.children.length > lines.length) body.lastChild!.remove();
+  lines.forEach(([s, colour], i) => {
+    const row = (body.children[i] ?? body.appendChild(body.ownerDocument.createElement('div'))) as HTMLElement;
+    if (row.textContent !== s) row.textContent = s; // names are not trusted: never as HTML
+    row.style.color = colour;
+  });
 }
