@@ -11,6 +11,9 @@ const TURN_MAX = 50;
 const ZOOM_MAX = 5;
 /** Room left around the garden when all of it is seen, as part of the picture. */
 const MARGIN = 0.02;
+/** Nothing in the garden is higher, and the steps in height in which the line of sight is followed, in tiles. */
+const HIGHEST = 2.3;
+const LOOK_STEP = 0.04;
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 /** What must be in the picture: the corners of the garden, on the ground and as high as the fence. */
 const CORNERS = [0, W].flatMap((x) => [0, H].flatMap((z) => [0, 0.7].map((y) => new Vector3(x, y, z))));
@@ -43,6 +46,37 @@ export class GardenCamera {
     const after = this.groundAt(x, y);
     if (before && after) this.target.add(before.sub(after));
     this.place();
+  }
+
+  /** Moves the garden with the finger: what lay under the first point then lies under the second one, as far as the garden's edge allows. */
+  pan(fromX: number, fromY: number, toX: number, toY: number): void {
+    const from = this.groundAt(fromX, fromY), to = this.groundAt(toX, toY);
+    if (!from || !to) return;
+    this.target.add(from.sub(to));
+    this.place();
+  }
+
+  /** Whether only a part of the garden is seen. */
+  get close(): boolean { return this.zoom > 1.02; }
+
+  /** Moves softly towards a place in the garden. Zoomed out, everything is seen anyway. */
+  follow(x: number, z: number, seconds: number): void {
+    if (!this.close) return;
+    this.target.lerp(new Vector3(x, 0, z), 1 - Math.exp(-seconds * 3));
+    this.place();
+  }
+
+  /**
+   * The place that is seen at a point: on the ground, or on something that stands there. `heightAt` is how high things are there.
+   * For a thing, the place is where the line of sight meets it, so it lies in the thing's tile.
+   */
+  placeAt(x: number, y: number, heightAt: (x: number, z: number) => number): Vector3 | null {
+    const ground = this.groundAt(x, y);
+    if (!ground) return null;
+    const { position } = this.camera, step = position.clone().sub(ground).divideScalar(position.y).multiplyScalar(LOOK_STEP);
+    const at = ground.clone().addScaledVector(step, Math.ceil(HIGHEST / LOOK_STEP));
+    for (; at.y > LOOK_STEP / 2; at.sub(step)) if (heightAt(at.x, at.z) >= at.y) return at;
+    return ground;
   }
 
   /** The place on the ground under a point of the picture (from -1 to 1, y up), or null if there is only sky. */

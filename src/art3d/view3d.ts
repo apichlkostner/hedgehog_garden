@@ -10,11 +10,11 @@ import { type GardenView, type Hover, fitScale } from '../art/view';
 import { H, TILE as T, W } from '../model/garden';
 import { GardenCamera } from './camera';
 import { GardenModel } from './garden3d';
-import type { GameState } from '../model/types';
+import type { GameState, Garden } from '../model/types';
 import type { Guest } from '../sim/guests';
 import { Life } from './life3d';
 import type { Mower } from '../sim/mower';
-import type { Night } from '../sim/night';
+import { type Night, isVisible } from '../sim/night';
 import { type SeasonLook, WINTER_LOOK } from '../art/season-art';
 import { Rain, Snowfall } from './weather3d';
 import { Rockets } from './rockets3d';
@@ -25,6 +25,7 @@ import { dimPoison } from './ground3d';
 import { mix } from '../art/draw';
 import { prepareCoats } from './hedgehog3d';
 import { snowCover } from './shapes';
+import { standingAt } from './heights';
 
 /** Degrees that the view turns per pixel of dragging. */
 const DRAG = 0.25;
@@ -57,6 +58,14 @@ export class View3d implements GardenView {
   private around = new Mesh(surroundings(), new MeshLambertMaterial());
   private marker = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 0.35 }));
   private meter = new Meter();
+  /** The garden that is shown. */
+  private shown: Garden | null = null;
+  /** Two fingers on the garden: the middle between them, their distance and direction. */
+  private fingers: { x: number; y: number; apart: number; angle: number } | null = null;
+  /** The hedgehog that the view follows, and one that it follows no more, because the garden was moved by hand. */
+  private followed: number | null = null;
+  private leftAlone: number | null = null;
+  private lastTime = 0;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.gl = new WebGLRenderer({ canvas, antialias: true });
@@ -82,7 +91,7 @@ export class View3d implements GardenView {
     this.resized = true;
   }
 
-  /** The wheel zooms, and the right mouse button turns. main.ts uses the left one only. */
+  /** The wheel zooms, the right mouse button turns, and with the shift key it moves the garden. main.ts uses the left button only. */
   private listen(): void {
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.canvas.addEventListener('wheel', (e) => {
@@ -91,7 +100,46 @@ export class View3d implements GardenView {
       this.view.zoomAt(Math.exp(-e.deltaY * 0.0015), x, y);
     }, { passive: false });
     this.canvas.addEventListener('pointerdown', (e) => { if (e.button === 2) this.canvas.setPointerCapture(e.pointerId); });
-    this.canvas.addEventListener('pointermove', (e) => { if (e.buttons & 2) this.view.orbit(-e.movementX * DRAG, e.movementY * DRAG); });
+    this.canvas.addEventListener('pointermove', (e) => { if (e.buttons & 2) this.drag(e.clientX - e.movementX, e.clientY - e.movementY, e.clientX, e.clientY, e.shiftKey); });
+    this.canvas.classList.add('view3d'); // see style.css
+    this.canvas.addEventListener('touchstart', (e) => this.twoFingers(e), { passive: false });
+    this.canvas.addEventListener('touchmove', (e) => this.twoFingers(e), { passive: false });
+    for (const end of ['touchend', 'touchcancel'] as const) this.canvas.addEventListener(end, () => { this.fingers = null; });
+  }
+
+  private drag(fromX: number, fromY: number, toX: number, toY: number, move: boolean): void {
+    if (!move) { this.view.orbit((fromX - toX) * DRAG, (toY - fromY) * DRAG); return; }
+    const from = this.inPicture(fromX, fromY), to = this.inPicture(toX, toY);
+    this.view.pan(from.x, from.y, to.x, to.y);
+    this.leftAlone = this.followed; // who looks elsewhere doesn't want to be pulled back
+  }
+
+  /** Two fingers zoom, turn and move the garden; if all of it is seen, moving them tilts it. One finger belongs to main.ts. */
+  private twoFingers(e: TouchEvent): void {
+    if (e.targetTouches.length !== 2) { this.fingers = null; return; }
+    if (e.cancelable) e.preventDefault(); // the browser would scroll or zoom the page
+    const [a, b] = e.targetTouches, dx = b.clientX - a.clientX, dy = b.clientY - a.clientY;
+    const now = { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, apart: Math.max(20, Math.hypot(dx, dy)), angle: Math.atan2(dy, dx) };
+    const before = this.fingers;
+    this.fingers = now;
+    if (!before) return;
+    const { x, y } = this.inPicture(now.x, now.y);
+    const twist = Math.atan2(Math.sin(now.angle - before.angle), Math.cos(now.angle - before.angle));
+    this.view.orbit((twist * 180) / Math.PI, 0);
+    this.view.zoomAt(now.apart / before.apart, x, y);
+    if (this.view.close) this.drag(before.x, before.y, now.x, now.y, true);
+    else this.view.orbit(0, (now.y - before.y) * DRAG);
+  }
+
+  /** Zoomed in, the view goes along with a hedgehog that is marked on its own. */
+  private follow(night: Night | null, selected: ReadonlySet<number>, time: number): void {
+    const [id] = selected, seconds = Math.min(0.1, Math.max(0, time - this.lastTime));
+    this.lastTime = time;
+    this.followed = night && selected.size === 1 ? id : null;
+    if (this.followed === null) this.leftAlone = null;
+    if (this.followed === null || this.followed === this.leftAlone) return;
+    const hog = night!.actors.find((a) => a.rec.id === id);
+    if (hog && isVisible(hog)) this.view.follow(hog.x, hog.y, seconds);
   }
 
   /** From -1 to 1, with y up. */
@@ -101,7 +149,7 @@ export class View3d implements GardenView {
   }
 
   toTile(clientX: number, clientY: number): { x: number; y: number } {
-    const { x, y } = this.inPicture(clientX, clientY), at = this.view.groundAt(x, y);
+    const { x, y } = this.inPicture(clientX, clientY), at = this.view.placeAt(x, y, (tx, tz) => (this.shown ? standingAt(this.shown, tx, tz) : 0));
     return at ? { x: at.x, y: at.z } : { x: -1, y: -1 };
   }
 
@@ -136,6 +184,7 @@ export class View3d implements GardenView {
       this.marker.position.set(hover.x + 0.5, 0.03, hover.y + 0.5);
       this.marker.material.color.set(hover.ok ? '#ffffff' : '#ff3c3c');
     }
+    this.follow(night, selected, time);
     // The shadows are half of the work. If nothing has moved, those of the last frame are still right.
     if (rebuilt || moved || night || winter) this.gl.shadowMap.needsUpdate = true;
     this.gl.render(this.scene, this.view.camera);
@@ -147,6 +196,7 @@ export class View3d implements GardenView {
     if (this.garden) { this.scene.remove(this.garden.group); this.garden.dispose(); }
     this.garden = new GardenModel(game.garden, look, this.lawn.texture);
     this.scene.add(this.garden.group);
+    this.shown = game.garden;
     this.flies = fliersNear(game.garden, FIREFLY_HOMES, 0.5, look.fireflies);
     this.butterflies = fliersNear(game.garden, ['flowers'], 0.6, look.butterflies);
     this.look = look;

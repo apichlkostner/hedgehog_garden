@@ -525,6 +525,8 @@ const mowersOut = (): readonly Mower[] => (winter ? [] : night?.mowers ?? dayMow
 
 function updateHover(): void {
   if (!pointer) { hover = null; tooltip.hidden = true; return; }
+  const view = $('view').getBoundingClientRect();
+  Object.assign(pointer, renderer.toTile(pointer.vx + view.left, pointer.vy + view.top)); // the camera may have moved
   const tx = Math.floor(pointer.x), ty = Math.floor(pointer.y);
   const tile = tileAt(game.garden, tx, ty);
   if (!tile) { hover = null; tooltip.hidden = true; return; }

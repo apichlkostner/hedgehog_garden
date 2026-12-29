@@ -108,7 +108,7 @@ drops the folder, and Three.js with it. It takes colours, signs and the lawn fro
 | --- | --- |
 | `view3d.ts` | `View3d`: the stage, the mouse for the camera, and the frame rate in the corner |
 | `life3d.ts` | `Life`: decides in each frame what moves where, from the state of the simulation. It uses the modules of the second table |
-| `camera.ts` | `GardenCamera`: tilt, turn and zoom, and the place on the ground under the mouse. Tested in Node |
+| `camera.ts` | `GardenCamera`: tilt, turn and zoom, the hedgehog that it follows, and the place under the mouse. Tested in Node |
 | `garden3d.ts` | `GardenModel`: everything that stands still. It is built anew when the garden or the month changes |
 | `ground3d.ts` | The lawn with openings for the pits, the ponds, and `pitDepth()`: how deep a hedgehog falls |
 | `plants3d.ts`, `house3d.ts` | A `Builder` for each type of tile: what grows, and what people have built |
@@ -117,7 +117,7 @@ drops the folder, and Three.js with it. It takes colours, signs and the lawn fro
 | `textures.ts` | Small pictures painted in code |
 | `light3d.ts` | `lightOf()`: sun, moon and sky by the time of the night, the winter and the weather; the fireflies |
 | `weather3d.ts`, `rockets3d.ts` | Rain and falling snow; the rockets of New Year's Eve, which light up the snow |
-| `heights.ts` | `topOf()` and `floorAt()`: how high things are, and the ground under those who climb over them |
+| `heights.ts` | `topOf()` and `floorAt()`: how high things are, and the ground under those who climb over them. `hoisted()`: how a drone lifts a hedgehog |
 
 What moves:
 

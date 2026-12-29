@@ -9,6 +9,22 @@ const TOPS: Partial<Record<TileType, number>> = {
 };
 export const topOf = (g: Garden, x: number, y: number): number => TOPS[tileAt(g, Math.floor(x), Math.floor(y))?.type ?? 'grass'] ?? 0;
 
+/** How much room a thing leaves at the sides of its tile. */
+const ROOM = 0.06;
+/** Half the thickness of a fence, a little more than it has, so that it is easy to point at. */
+const FENCE = 0.1;
+
+/** How high something stands at exactly this spot, to find out what is pointed at. */
+export function standingAt(g: Garden, x: number, y: number): number {
+  const type = tileAt(g, Math.floor(x), Math.floor(y))?.type, fx = x - Math.floor(x), fy = y - Math.floor(y);
+  if (type === 'wall') return topOf(g, x, y) + (1 - fy) * 0.7; // its roof rises to the back
+  if (type === 'fence' || type === 'hole') {
+    const upright = Math.floor(x) === 0 || Math.floor(x) === g.w - 1, across = Math.floor(y) === 0 || Math.floor(y) === g.h - 1;
+    return (upright && Math.abs(fx - 0.5) < FENCE) || (across && Math.abs(fy - 0.5) < FENCE) ? FENCE_HEIGHT : 0;
+  }
+  return Math.min(fx, fy, 1 - fx, 1 - fy) > ROOM ? topOf(g, x, y) : 0;
+}
+
 /** What one climbs over instead of walking through it. */
 const CLIMBED: Partial<Record<TileType, number>> = { logs: 0.52, compost: 0.42, leaves: 0.24 };
 /** How far from the edge of a tile its top begins. */

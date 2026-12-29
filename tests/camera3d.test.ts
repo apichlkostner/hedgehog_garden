@@ -45,4 +45,27 @@ describe('the camera of the 3D view', () => {
     c.zoomAt(0.01, 0.5, -0.5);
     expect(seenAt(c, 0, 0).distanceTo(before)).toBeLessThan(1e-6);
   });
+
+  it('finds a tall thing where it is seen, and the ground where nothing stands', () => {
+    const c = new GardenCamera(), wall = (_x: number, z: number): number => (z > 5 && z < 6 ? 1.5 : 0);
+    const top = new Vector3(16, 1.4, 5.98).project(c.camera), free = seenAt(c, 16, 12);
+    const hit = c.placeAt(top.x, top.y, wall)!;
+    expect(Math.floor(hit.z)).toBe(5);
+    expect(Math.floor(c.groundAt(top.x, top.y)!.z)).toBeLessThan(5); // on the ground, this is behind it
+    expect(c.placeAt(free.x, free.y, wall)!.z).toBeCloseTo(12, 4);
+  });
+
+  it('moves the garden with the finger, and follows only when it is close', () => {
+    const c = new GardenCamera(), start = seenAt(c, 0, 0);
+    c.follow(4, 4, 10);
+    expect(seenAt(c, 0, 0).distanceTo(start)).toBeLessThan(1e-6);
+    c.zoomAt(4, 0, 0);
+    const before = c.groundAt(0, 0)!;
+    c.pan(0, 0, 0.3, 0.1);
+    expect(c.groundAt(0.3, 0.1)!.distanceTo(before)).toBeLessThan(0.01);
+    c.follow(14, 9, 10);
+    const middle = c.groundAt(0, 0)!;
+    expect(middle.x).toBeCloseTo(14, 2);
+    expect(middle.z).toBeCloseTo(9, 2);
+  });
 });
