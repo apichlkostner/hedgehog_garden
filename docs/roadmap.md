@@ -10,7 +10,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 1. Models for all tiles, with real pits for pond, light well and stairs. *Done.*
 2. What moves: insects, butterflies, mowers, drones, cat and blackbird. *Done.*
-3. Weather, seasons and the winter.
+3. Weather, seasons and the winter. *Done.*
 4. The camera on phones, following the chosen hedgehog, and pointing at tall things.
 
 ## Next

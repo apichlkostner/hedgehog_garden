@@ -115,7 +115,8 @@ drops the folder, and Three.js with it. It takes colours, signs and the lawn fro
 | `shapes.ts` | The shapes that the models consist of, and `snowy()`: materials on which snow can lie |
 | `batch.ts` | `Batch`: draws many copies of a shape at once |
 | `textures.ts` | Small pictures painted in code |
-| `light3d.ts` | `lightAt()`: sun and moon by the time of the night; the fireflies |
+| `light3d.ts` | `lightOf()`: sun, moon and sky by the time of the night, the winter and the weather; the fireflies |
+| `weather3d.ts`, `rockets3d.ts` | Rain and falling snow; the rockets of New Year's Eve, which light up the snow |
 | `heights.ts` | `topOf()` and `floorAt()`: how high things are, and the ground under those who climb over them |
 
 What moves:

@@ -16,6 +16,8 @@ const DAY: Light = { sun: [255, 244, 222], strength: 2.5, from: [-14, 22, 11], s
 const SUNSET: Light = { sun: [255, 166, 96], strength: 1.9, from: [-24, 11, 9], sky: [196, 164, 176], ground: [92, 78, 66], glow: 1.15 };
 // Brighter than a real night: the hedgehogs are what one wants to see.
 const MOON: Light = { sun: [222, 224, 244], strength: 1.6, from: [-9, 22, 12], sky: [146, 154, 190], ground: [84, 84, 88], glow: 1.45 };
+// Darker, because snow is so much brighter than grass, and because of the rockets.
+const WINTER_MOON: Light = { sun: [190, 204, 250], strength: 0.75, from: [-9, 22, 12], sky: [112, 128, 190], ground: [84, 92, 124], glow: 0.75 };
 const SUNRISE: Light = { sun: [255, 190, 164], strength: 1.4, from: [22, 11, 10], sky: [176, 166, 200], ground: [86, 80, 78], glow: 1.1 };
 
 /** Fades from one light to another. The old one goes out before the new one shines, because they stand in different places. */
@@ -33,6 +35,27 @@ export function lightAt(phase: number | null): Light {
   if (phase < DUSK) return between(SUNSET, MOON, phase / DUSK);
   if (phase > DAWN) return between(MOON, SUNRISE, (phase - DAWN) / (1 - DAWN));
   return MOON;
+}
+
+/** What the light depends on. */
+export interface Sky {
+  /** The fraction of the night, or null by day. */
+  phase: number | null;
+  /** Between two seasons, how dark it is from 0 to 1; otherwise null. */
+  dark: number | null;
+  /** How white the ground is, 0 to 1. Snow throws back so much light that everything would be glaring. */
+  white: number;
+  /** How thick the clouds are, 0 to 1. */
+  clouds: number;
+}
+
+/** Sun or moon, dimmed by snow and by clouds, which take away more of the sun than of the sky. */
+export function lightOf({ phase, dark, white, clouds }: Sky): Light {
+  const light = dark === null ? lightAt(phase) : between(DAY, WINTER_MOON, dark), dimmed = 1 - 0.2 * white;
+  return {
+    ...light, strength: light.strength * dimmed * (1 - 0.6 * clouds), glow: light.glow * dimmed * (1 - 0.06 * clouds),
+    sky: mix(light.sky, mix(light.sky, [150, 160, 176], 0.5), clouds),
+  };
 }
 
 export class Lights {

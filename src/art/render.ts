@@ -38,8 +38,8 @@ const TILE_MARGIN = 10;
 const KEPT_GROUND: TileType[] = ['fence', 'hole', 'pellets'];
 
 /** Seconds in which snow comes or goes. */
-const LOOK_FADE = 1.2;
-const WINTER_LOOKS: Record<WinterStage, SeasonLook> = {
+export const LOOK_FADE = 1.2;
+export const WINTER_LOOKS: Record<WinterStage, SeasonLook> = {
   frost: MONTH_LOOKS[MONTH_LOOKS.length - 1], snow: WINTER_LOOK, thaw: THAW_LOOK,
 };
 
@@ -646,7 +646,7 @@ const RAIN_GLOOM = 0.14;
 const SPLASHES = 110;
 const SPLASH_TIME = 0.55; // seconds
 /** By day it only drizzles, so that it doesn't get in the way of building. */
-const DAY_RAIN = 0.4;
+export const DAY_RAIN = 0.4;
 
 /** How far a mower reaches from its middle, with its shadow, in garden pixels. */
 const MOWER_SIZE = 20;

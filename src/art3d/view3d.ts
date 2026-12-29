@@ -1,11 +1,11 @@
 // The garden in three dimensions, opened with ?3d on the dev server. It takes the place of Renderer (render.ts) and, like it, only looks
-// at the simulation. This file holds the stage together: garden, light, camera and all that moves. Not shown yet: weather and winter.
+// at the simulation. This file holds the stage together: garden, light, camera all that moves, and the weather.
 import {
-  BufferGeometry, CanvasTexture, Float32BufferAttribute, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
+  BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
   WebGLRenderer,
 } from 'three';
-import { FIREFLY_HOMES, type Flier, fliersNear, lawnTexture, monthLook } from '../art/render';
-import { Fireflies, Lights, lightAt } from './light3d';
+import { DAY_RAIN, FIREFLY_HOMES, type Flier, LOOK_FADE, WINTER_LOOKS, fliersNear, lawnTexture, monthLook } from '../art/render';
+import { Fireflies, Lights, lightOf } from './light3d';
 import { type GardenView, type Hover, fitScale } from '../art/view';
 import { H, TILE as T, W } from '../model/garden';
 import { GardenCamera } from './camera';
@@ -15,7 +15,9 @@ import type { Guest } from '../sim/guests';
 import { Life } from './life3d';
 import type { Mower } from '../sim/mower';
 import type { Night } from '../sim/night';
-import type { SeasonLook } from '../art/season-art';
+import { type SeasonLook, WINTER_LOOK } from '../art/season-art';
+import { Rain, Snowfall } from './weather3d';
+import { Rockets } from './rockets3d';
 import type { SickHog } from '../sim/illness';
 import type { Winter } from '../sim/winter';
 import { colour } from './batch';
@@ -40,7 +42,10 @@ export class View3d implements GardenView {
   private butterflies: Flier[] = [];
   private garden: GardenModel | null = null;
   private look: SeasonLook | null = null;
-  private lawn: CanvasTexture | null = null;
+  private rain = new Rain();
+  private snowfall = new Snowfall();
+  private rockets = new Rockets();
+  private lawn = new Lawn();
   private around = new Mesh(surroundings(), new MeshLambertMaterial());
   private marker = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 0.35 }));
   private meter = new Meter();
@@ -52,7 +57,7 @@ export class View3d implements GardenView {
     this.gl.shadowMap.autoUpdate = false; // see draw()
     this.around.receiveShadow = true;
     this.marker.renderOrder = 2;
-    this.scene.add(this.around, this.marker, this.lights.group, this.fireflies.points, this.life.group);
+    this.scene.add(this.around, this.marker, this.lights.group, this.fireflies.points, this.life.group, this.rain.group, this.snowfall.points, this.rockets.group);
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.listen();
@@ -97,13 +102,21 @@ export class View3d implements GardenView {
     selected: ReadonlySet<number>, time: number,
   ): void {
     const start = performance.now();
-    const look = monthLook(game), rebuilt = this.dirty || look !== this.look;
+    const look = winter ? WINTER_LOOKS[winter.stage] : this.snowed ? WINTER_LOOK : monthLook(game), rebuilt = this.dirty || look !== this.look;
     if (rebuilt) this.build(game, look);
-    const phase = night?.phase ?? null, raining = !winter && game.weather === 'rain';
-    this.lights.update(lightAt(phase));
+    // Snow comes and goes softly between two stages of the winter.
+    const white = this.lawn.fade(winter ? winter.stageAge / LOOK_FADE : 1);
+    snowCover.value = white;
+    this.around.material.color.copy(this.lawn.colour);
+    const phase = night?.phase ?? null, raining = !winter && !this.snowed && game.weather === 'rain', snowing = winter?.snowing ?? 0;
+    const dark = winter ? winter.dark : night ? 1 : 0;
+    this.lights.update(lightOf({ phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.45) : snowing * 0.6 }));
+    this.rain.update(time, !raining ? 0 : night ? 1 : DAY_RAIN);
+    this.snowfall.update(time, snowing);
+    this.rockets.update(winter?.rockets ?? null);
     this.fireflies.update(raining ? [] : this.flies, time, phase);
-    dimPoison(phase === null ? 1 : 0.3);
-    this.scene.background = colour(look.lawn[0], phase === null ? 0.72 : 0.12);
+    dimPoison(1 - 0.7 * dark);
+    this.scene.background = colour(look.lawn[0], 0.72 - 0.6 * dark);
     const moved = this.life.update({ game, night, winter, guests, mowers, sick, selected, time, flies: raining ? [] : this.butterflies });
 
     this.marker.visible = !!hover && hover.ok !== null;
@@ -112,21 +125,15 @@ export class View3d implements GardenView {
       this.marker.material.color.set(hover.ok ? '#ffffff' : '#ff3c3c');
     }
     // The shadows are half of the work. If nothing has moved, those of the last frame are still right.
-    if (rebuilt || moved || night) this.gl.shadowMap.needsUpdate = true;
+    if (rebuilt || moved || night || winter) this.gl.shadowMap.needsUpdate = true;
     this.gl.render(this.scene, this.view.camera);
     this.meter.count(start, this.gl);
   }
 
   private build(game: GameState, look: SeasonLook): void {
-    if (look !== this.look || !this.lawn) {
-      this.lawn?.dispose();
-      this.lawn = new CanvasTexture(lawnTexture(look));
-      this.lawn.colorSpace = SRGBColorSpace;
-      snowCover.value = look.white;
-      this.around.material.color.copy(colour(mix(...look.lawn, 0.35)));
-    }
+    if (look !== this.look) this.lawn.show(look);
     if (this.garden) { this.scene.remove(this.garden.group); this.garden.dispose(); }
-    this.garden = new GardenModel(game.garden, look, this.lawn);
+    this.garden = new GardenModel(game.garden, look, this.lawn.texture);
     this.scene.add(this.garden.group);
     this.flies = fliersNear(game.garden, FIREFLY_HOMES, 0.5, look.fireflies);
     this.butterflies = fliersNear(game.garden, ['flowers'], 0.6, look.butterflies);
@@ -134,6 +141,44 @@ export class View3d implements GardenView {
     this.dirty = false;
   }
 }
+
+/** The picture of the lawn, which fades from one look into the next. */
+class Lawn {
+  private canvas = document.createElement('canvas');
+  readonly texture = new CanvasTexture(this.canvas);
+  /** That of the ground outside. */
+  readonly colour = new Color();
+  private before: SeasonLook | null = null;
+  private now: SeasonLook | null = null;
+  private shown = -1;
+
+  constructor() { this.texture.colorSpace = SRGBColorSpace; }
+
+  show(look: SeasonLook): void {
+    this.before = this.now;
+    this.now = look;
+    this.shown = -1;
+  }
+
+  /** `f`: how far the new look has come, 1 for all of it. Returns how white it is. */
+  fade(f: number): number {
+    const { before, now, canvas } = this, share = before ? Math.min(1, f) : 1;
+    if (!now) return 0;
+    if (share !== this.shown) {
+      const picture = lawnTexture(now), ctx = canvas.getContext('2d')!;
+      if (canvas.width !== picture.width || canvas.height !== picture.height) { canvas.width = picture.width; canvas.height = picture.height; }
+      ctx.globalAlpha = 1;
+      if (before && share < 1) ctx.drawImage(lawnTexture(before), 0, 0);
+      ctx.globalAlpha = share;
+      ctx.drawImage(picture, 0, 0);
+      this.texture.needsUpdate = true;
+      this.shown = share;
+      this.colour.copy(outside(before ?? now)).lerp(outside(now), share);
+    }
+    return (before ?? now).white + (now.white - (before ?? now).white) * share;
+  }
+}
+const outside = (look: SeasonLook): Color => colour(mix(...look.lawn, 0.35));
 
 /** The ground outside the garden: a frame, because the garden has pits. */
 function surroundings(): BufferGeometry {

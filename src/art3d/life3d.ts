@@ -41,6 +41,8 @@ const LIFT = 0.8;
 /** Where hoglets sit in the basket, in tiles from its middle. */
 const SEATS = [[-0.22, -0.2], [0.22, -0.2], [-0.2, 0.18], [0.22, 0.2]];
 const ZZZ_ON_SNOW = new Color('#345484');
+const ZZZ = new Color('#e6f0ff');
+const NOBODY: ReadonlySet<number> = new Set();
 
 export class Life {
   readonly group = new Group();
@@ -93,7 +95,7 @@ export class Life {
       }
     }
     if (!standing.length) { this.grounded.clear(); this.lifted.clear(); }
-    this.figures.update(standing, time, m.selected, effects);
+    this.figures.update(standing, time, winter ? NOBODY : m.selected, effects); // a winter's hedgehogs have numbers of their own
     this.drones.end();
     this.insects.update(night?.insects ?? [], time, (x, y) => floorAt(g, x, y));
     this.butterflies.update(night || winter ? [] : m.flies, time);
@@ -179,9 +181,10 @@ export class Life {
   private updateSleepers({ game, night, winter, sick, time }: Moment): void {
     const over = (x: number, y: number, phase: number, colour?: Color): void => this.effects.sleep(x, topOf(game.garden, x, y) + 0.2, y, time + phase, colour);
     if (winter) {
+      const colour = ZZZ_ON_SNOW.clone().lerp(ZZZ, winter.dark);
       for (const nest of new Set(winter.sleepers.map((s) => s.nest))) {
         const [x, y] = parseKey(nest);
-        if (winter.asleepIn(nest).length) over(x + 0.5, y + 0.5, x, winter.dark < 0.5 ? ZZZ_ON_SNOW : undefined);
+        if (winter.asleepIn(nest).length) over(x + 0.5, y + 0.5, x, colour);
       }
     } else if (night) {
       for (const a of night.actors) if (a.state === 'sleeping') over(a.x, a.y, a.rec.id);
