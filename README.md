@@ -91,7 +91,7 @@ that is the same on every load. Your saved gardens are not touched.
 | `ill` | Dirty feeders, and a hedgehog lying ill in the garden. With `night=0.42` one coughs and one leaves droppings, with `night=0.08` the drone comes |
 | `guests` | The passing animals, one of each kind and coat; at night only those that come then |
 | `family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets. With `night=0.2` the family is out foraging |
-| `3d` | The prototype in three dimensions, also without `demo`. The wheel zooms; dragging with the right mouse button turns, and with the shift key moves. Two fingers do all of it. Zoomed in, the view follows the marked hedgehog |
+| `3d` | The prototype in three dimensions, also without `demo`. The wheel zooms; dragging with the right mouse button turns; with the middle one, or the right one and Ctrl, it moves, once zoomed in. Two fingers do all of it. Zoomed in, the view follows the marked hedgehog |
 | `winter=0.55` | The winter between two seasons, paused at 55 %: New Year's Eve. `P` plays on. `night` has no effect then |
 
 Some accidents to look at. A change of the balance may shift them:

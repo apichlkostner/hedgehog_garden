@@ -92,7 +92,10 @@ export class View3d implements GardenView {
     this.resized = true;
   }
 
-  /** The wheel zooms, the right mouse button turns, and with the shift key it moves the garden. main.ts uses the left button only. */
+  /**
+   * The wheel zooms and the right mouse button turns. The middle one moves the garden, and so does the right one with the Ctrl key, for
+   * those who have no middle one. Not with the shift key: Firefox then always opens its menu. main.ts uses the left button only.
+   */
   private listen(): void {
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.canvas.addEventListener('wheel', (e) => {
@@ -100,8 +103,17 @@ export class View3d implements GardenView {
       const { x, y } = this.inPicture(e.clientX, e.clientY);
       this.view.zoomAt(Math.exp(-e.deltaY * 0.0015), x, y);
     }, { passive: false });
-    this.canvas.addEventListener('pointerdown', (e) => { if (e.button === 2) this.canvas.setPointerCapture(e.pointerId); });
-    this.canvas.addEventListener('pointermove', (e) => { if (e.buttons & 2) this.drag(e.clientX - e.movementX, e.clientY - e.movementY, e.clientX, e.clientY, e.shiftKey); });
+    this.canvas.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); }); // or the page would scroll by itself
+    let last = { x: 0, y: 0 }; // not movementX, whose unit differs between browsers
+    this.canvas.addEventListener('pointerdown', (e) => {
+      last = { x: e.clientX, y: e.clientY };
+      if (e.button) this.canvas.setPointerCapture(e.pointerId);
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      const { x, y } = last, middle = !!(e.buttons & 4);
+      last = { x: e.clientX, y: e.clientY };
+      if (middle || e.buttons & 2) this.drag(x, y, e.clientX, e.clientY, middle || e.ctrlKey);
+    });
     this.canvas.classList.add('view3d'); // see style.css
     this.canvas.addEventListener('touchstart', (e) => this.twoFingers(e), { passive: false });
     this.canvas.addEventListener('touchmove', (e) => this.twoFingers(e), { passive: false });
