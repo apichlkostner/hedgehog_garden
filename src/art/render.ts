@@ -17,6 +17,7 @@ import { drawCovers, drawGrating, drawPits, drawPlaque, drawPoisonedGround } fro
 import { drawRocketGlow, drawRockets } from './fireworks-art';
 import { SPARKLE_TIME, drawSparkle } from './safe-art';
 import { drawInsect, paintButterfly } from './insects-art';
+import { drawUndergrowth, hasUndergrowth } from './flowers-art';
 import { signature } from './joins';
 import { drawDirt, drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import { health, illnessOf, isDirty } from '../model/health';
@@ -70,6 +71,7 @@ export class Renderer {
   private fireflies: Flier[] = [];
   private butterflies: Flier[] = [];
   private groundPictures = new Map<string, TilePicture>();
+  private undergrowthPictures = new Map<string, TilePicture>();
   private objectPictures = new Map<string, TilePicture>();
   dirty = true;
   /** Dangers that were dealt with a moment ago. `since` as in performance.now(), because the demo's animation time stands still. */
@@ -150,7 +152,8 @@ export class Renderer {
       const pctx = canvas.getContext('2d')!;
       pctx.setTransform(s, 0, 0, s, -left, -top);
       paint(pctx, g, x, y, this.look);
-      drawWhite(pctx, x * T, y * T, tile, this.look.white);
+      // Undergrowth is a flower bed, whatever stands on it.
+      drawWhite(pctx, x * T, y * T, kept === this.undergrowthPictures ? { ...tile, type: 'flowers' } : tile, this.look.white);
       pic = { shows: signature(g, x, y), canvas };
       kept.set(key(x, y), pic);
     }
@@ -161,12 +164,12 @@ export class Renderer {
   }
 
   private forgetAllTiles(): void {
-    for (const kept of [this.groundPictures, this.objectPictures]) kept.clear();
+    for (const kept of [this.groundPictures, this.undergrowthPictures, this.objectPictures]) kept.clear();
   }
 
   /** Drops the pictures of tiles that were changed or removed, and of those that join them. */
   private forgetChangedTiles(g: Garden): void {
-    for (const kept of [this.groundPictures, this.objectPictures]) {
+    for (const kept of [this.groundPictures, this.undergrowthPictures, this.objectPictures]) {
       for (const [k, pic] of kept) if (signature(g, ...parseKey(k)) !== pic.shows) kept.delete(k);
     }
   }
@@ -195,6 +198,9 @@ export class Renderer {
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
       if (KEPT_GROUND.includes(tileAt(g, x, y)!.type)) this.stamp(ctx, this.groundPictures, drawGround, g, x, y);
       else drawGround(ctx, g, x, y, this.look);
+    }
+    for (const { x, y } of findTiles(g, () => true)) {
+      if (hasUndergrowth(g, x, y)) this.stamp(ctx, this.undergrowthPictures, drawUndergrowth, g, x, y);
     }
     drawPonds(ctx, g, this.look);
     drawPits(ctx, g, this.look.white);

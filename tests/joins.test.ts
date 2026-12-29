@@ -1,5 +1,6 @@
 // How plants grow together across the borders of their tiles.
 import { describe, expect, it } from 'vitest';
+import { hasUndergrowth } from '../src/art/flowers-art';
 import { joins, signature } from '../src/art/joins';
 import type { Garden, TileType } from '../src/model/types';
 
@@ -28,5 +29,17 @@ describe('joins', () => {
     after.tiles[0].type = 'grass';
     const changed = after.tiles.map((_, i) => [i % 3, Math.floor(i / 3)]).filter(([x, y]) => signature(before, x, y) !== signature(after, x, y));
     expect(changed).toEqual([[0, 0], [1, 0], [0, 1], [1, 1]]);
+  });
+});
+
+describe('undergrowth', () => {
+  it('grows between plants and beside habitat, but not on the lawn, at water, or where no plant is', () => {
+    const beside = (left: TileType, own: TileType): boolean =>
+      hasUndergrowth(garden(['grass', 'grass', 'grass', left, own, 'grass', 'grass', 'grass', 'grass']), 1, 1);
+    expect(beside('shrub', 'flowers')).toBe(true);
+    expect(beside('logs', 'shrub')).toBe(true);
+    expect(beside('flowers', 'house')).toBe(true);
+    for (const other of ['grass', 'pond', 'water', 'food', 'fence', 'mower'] as const) expect(beside('shrub', other)).toBe(false);
+    expect(beside('logs', 'leaves')).toBe(false);
   });
 });
