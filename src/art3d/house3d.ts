@@ -75,7 +75,7 @@ export const water: Builder = (batch, _g, x, y) => {
   batch.add(DISC, { at: [x + 0.5, 0.075, y + 0.5], size: [0.25, 1, 0.25] }, [92, 156, 180]);
 };
 
-/** A bowl on a stone slab. The food in it changes at night: see Pellets in view3d.ts. */
+/** A bowl on a stone slab. The food in it changes at night: see updateFood() in life3d.ts. */
 export const food: Builder = (batch, _g, x, y, r) => {
   batch.add(BOX, { at: [x + 0.5, 0.025, y + 0.5], size: [0.82, 0.05, 0.82] }, [163, 156, 140], 0.95 + r() * 0.1);
   batch.add(DISH, { at: [x + 0.5, 0.05, y + 0.5], size: [0.29, 0.13, 0.29] }, [196, 112, 74]);

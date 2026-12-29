@@ -23,15 +23,23 @@ import type { Winter } from '../sim/winter';
 import { colour } from './batch';
 import { dimPoison } from './ground3d';
 import { mix } from '../art/draw';
+import { prepareCoats } from './hedgehog3d';
 import { snowCover } from './shapes';
 
 /** Degrees that the view turns per pixel of dragging. */
 const DRAG = 0.25;
 
 export class View3d implements GardenView {
-  dirty = true;
+  /** The garden has changed, and all models are made anew. */
+  private changed = true;
+  /** Only the picture must be drawn again. */
+  private resized = false;
+  get dirty(): boolean { return this.changed || this.resized; }
+  set dirty(value: boolean) { this.changed = value; }
   snowed = false;
+  /** Not shown in this view. */
   debug: GardenView['debug'] = null;
+  private size = '';
   private gl: WebGLRenderer;
   private scene = new Scene();
   private view = new GardenCamera();
@@ -62,13 +70,16 @@ export class View3d implements GardenView {
     window.addEventListener('resize', () => this.resize());
     this.listen();
     canvas.parentElement!.append(this.meter.element);
+    prepareCoats();
   }
 
   private resize(): void {
-    const s = fitScale(this.canvas);
-    this.gl.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const s = fitScale(this.canvas), ratio = Math.min(2, window.devicePixelRatio || 1), size = `${s} ${ratio}`;
+    if (size === this.size) return;
+    this.size = size;
+    this.gl.setPixelRatio(ratio);
     this.gl.setSize(Math.round(W * T * s), Math.round(H * T * s));
-    this.dirty = true;
+    this.resized = true;
   }
 
   /** The wheel zooms, and the right mouse button turns. main.ts uses the left one only. */
@@ -102,8 +113,9 @@ export class View3d implements GardenView {
     selected: ReadonlySet<number>, time: number,
   ): void {
     const start = performance.now();
-    const look = winter ? WINTER_LOOKS[winter.stage] : this.snowed ? WINTER_LOOK : monthLook(game), rebuilt = this.dirty || look !== this.look;
+    const look = winter ? WINTER_LOOKS[winter.stage] : this.snowed ? WINTER_LOOK : monthLook(game), rebuilt = this.changed || look !== this.look;
     if (rebuilt) this.build(game, look);
+    this.resized = false;
     // Snow comes and goes softly between two stages of the winter.
     const white = this.lawn.fade(winter ? winter.stageAge / LOOK_FADE : 1);
     snowCover.value = white;
@@ -138,7 +150,7 @@ export class View3d implements GardenView {
     this.flies = fliersNear(game.garden, FIREFLY_HOMES, 0.5, look.fireflies);
     this.butterflies = fliersNear(game.garden, ['flowers'], 0.6, look.butterflies);
     this.look = look;
-    this.dirty = false;
+    this.changed = false;
   }
 }
 

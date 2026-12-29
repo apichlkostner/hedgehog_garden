@@ -10,8 +10,11 @@ export type Point = [number, number, number];
 /** How much snow or frost lies on everything that faces the sky, 0 to 1. One value for all materials of the garden. */
 export const snowCover = { value: 0 };
 
-/** A material on which snow can lie. So no model needs a winter version. */
-export function snowy(parameters: MeshLambertMaterialParameters = {}): MeshLambertMaterial {
+/**
+ * A material on which snow can lie. So no model needs a winter version. `upright`: the light falls on both sides as the normals say,
+ * while three.js turns them round for the back of a surface.
+ */
+function snowy(parameters: MeshLambertMaterialParameters = {}, upright = false): MeshLambertMaterial {
   const material = new MeshLambertMaterial(parameters);
   material.onBeforeCompile = (shader) => {
     shader.uniforms.snowCover = snowCover;
@@ -27,7 +30,12 @@ export function snowy(parameters: MeshLambertMaterialParameters = {}): MeshLambe
       .replace('#include <common>', '#include <common>\nvarying float vFacesUp;\nuniform float snowCover;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.92, 0.98), smoothstep(0.3, 0.75, abs(vFacesUp)) * snowCover);`);
+    if (upright) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', `
+        float faceDirection = 1.0;
+        vec3 normal = normalize(vNormal);
+        vec3 nonPerturbedNormal = normal;`);
   };
+  material.customProgramCacheKey = () => `snowy ${upright}`;
   return material;
 }
 
@@ -39,7 +47,7 @@ export function triangles(...points: Point[]): BufferGeometry {
   return geometry;
 }
 
-const plain = snowy(), twoSided = snowy({ side: DoubleSide });
+const plain = snowy(), twoSided = snowy({ side: DoubleSide }), blades = snowy({ side: DoubleSide }, true);
 /** For what lies in a pit, out of the snow. */
 const sheltered = new MeshLambertMaterial();
 
@@ -77,7 +85,7 @@ export const LEAF: Shape = {
 export const TUFT: Shape = {
   geometry: triangles(
     [-0.05, 0, 0], [0.05, 0, 0], [0.04, 1, 0.1], [-0.12, 0, 0.05], [-0.03, 0, 0.05], [-0.25, 0.75, 0.1], [0.03, 0, 0.05], [0.12, 0, 0.05], [0.3, 0.8, 0],
-  ), material: twoSided, castShadow: false,
+  ), material: blades, castShadow: false,
 };
 TUFT.geometry.setAttribute('normal', new Float32BufferAttribute(Array.from({ length: 9 }, () => [0, 1, 0]).flat(), 3));
 

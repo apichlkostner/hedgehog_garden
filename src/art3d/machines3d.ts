@@ -1,6 +1,7 @@
 // The robotic mower and the rescue drone with its sling or basket, and the drone's light.
 import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, SpotLight } from 'three';
 import { Sculpt, sculpted } from './sculpt';
+import { overRoof } from './heights';
 import { TILE as T } from '../model/garden';
 
 const MOWER = new Sculpt().add('box', { at: [0, 3.6, 0], size: [22, 4, 15] }, [84, 92, 97]).add('ball', { at: [0, 5, 0], size: [12, 3.6, 8] }, [96, 105, 110])
@@ -33,7 +34,7 @@ const DISC = new CylinderGeometry(5.2, 5.2, 0.1, 24);
 const blur = new MeshBasicMaterial({ color: '#d2e1eb', transparent: true, opacity: 0.2, depthWrite: false });
 
 /** How high it flies above the ground, in tiles. */
-export const FLIGHT = 1.9;
+const FLIGHT = 1.9;
 /** How far a hedgehog hangs below the drone, and the bottom of the basket. */
 const ROPE = 20;
 const sling = (loaded: boolean): Sculpt => {
@@ -57,7 +58,7 @@ const BASKET = (() => {
   return s.add('ball', { at: [0, -ROPE + 0.3, 0], size: [BASKET_R - 1, 0.7, BASKET_R - 1] }, [140, 106, 66]).build();
 })();
 
-export type Load = 'empty' | 'hedgehog' | 'basket';
+type Load = 'empty' | 'hedgehog' | 'basket';
 
 class Drone {
   readonly group = new Group();
@@ -79,16 +80,16 @@ class Drone {
   }
 
   pose(x: number, z: number, time: number, load: Load): void {
-    this.group.position.set(x, FLIGHT + sway(time), z);
+    this.group.position.set(x, FLIGHT + overRoof(z) + sway(time), z);
     this.load.geometry = { empty: SLING, hedgehog: LOADED, basket: BASKET }[load];
     this.rotors.forEach((rotor, i) => { rotor.rotation.y = time * (i % 2 ? 37 : -37) + i; });
   }
 }
 
 /** All that hangs in the air bobs a little. */
-export const sway = (time: number): number => Math.sin(time * 3) * 0.03;
-/** How high a hedgehog hangs in the sling, and hoglets sit in the basket. */
-export const HANGING = FLIGHT - (ROPE * 1.15) / T + 0.05;
+const sway = (time: number): number => Math.sin(time * 3) * 0.03;
+/** How high a hedgehog hangs in the sling at `z`, and hoglets sit in the basket. */
+export const hangingAt = (z: number, time: number): number => FLIGHT - (ROPE * 1.15) / T + 0.05 + overRoof(z) + sway(time);
 
 /** At most this many lights are lit at once. Their number must not change: that would build every material anew. */
 const LIGHTS = 2;
@@ -115,7 +116,7 @@ export class Drones {
     drone.group.visible = true;
     drone.pose(x, z, time, load);
     if (!light || !beam) return;
-    light.position.set(x, FLIGHT + 1.2, z);
+    light.position.set(x, FLIGHT + overRoof(z) + 1.2, z);
     light.target.position.set(beam.x, 0, beam.z);
     light.intensity = 5;
   }

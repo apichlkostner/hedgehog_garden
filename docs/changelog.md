@@ -104,5 +104,5 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
 - 2026-12-29: Plants grow together, so that a full garden no longer shows the grid of its tiles: shrubs become a hedge, flower beds a meadow, and
   undergrowth fills the gaps between them and beside logs, leaves, compost and houses. `?demo&full` shows a dense garden.
 - 2026-12-29: Prototype in three dimensions, development only: `?3d` shows fence, shrubs, hedgehog houses and the hedgehogs as models under sun and moon,
-  with a camera that turns and zooms. Everything else is a plain block or missing. Both views share the interface `GardenView`, and the
+  with a camera that turns and zooms. Both views share the interface `GardenView`, and the
   tooltips moved from `render.ts` to `ui/tooltips.ts`. Three.js is a dev dependency and not in the published game.

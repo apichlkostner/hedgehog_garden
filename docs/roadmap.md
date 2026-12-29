@@ -12,6 +12,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 2. What moves: insects, butterflies, mowers, drones, cat and blackbird. *Done.*
 3. Weather, seasons and the winter. *Done.*
 4. The camera on phones, following the chosen hedgehog, and pointing at tall things.
+5. Speed while building: each placed tile still makes all models anew, which is slow in a full garden and on weak devices.
 
 ## Next
 

@@ -65,29 +65,30 @@ export class Insects {
   }
 }
 
-/** The left wings: a large one in front and a small one behind, white, because each butterfly gives them its colour. */
-const WING = new Sculpt().add('ball', { at: [0.6, 0, 1.9], size: [1.5, 0.07, 1.9], turn: [0, 0.4, 0] }, [255, 255, 255])
-  .add('ball', { at: [-1.2, 0, 1.3], size: [1.2, 0.07, 1.3] }, [225, 225, 225]).add('ball', { at: [0.8, 0.06, 2.4], size: [0.35, 0.07, 0.35] }, [70, 60, 60]).build();
+/** The wings of one side (1 or -1): a large one in front and a small one behind, white, because each butterfly gives them its colour. */
+const wing = (side: number) => new Sculpt().add('ball', { at: [0.6, 0, 1.9 * side], size: [1.5, 0.07, 1.9], turn: [0, 0.4 * side, 0] }, [255, 255, 255])
+  .add('ball', { at: [-1.2, 0, 1.3 * side], size: [1.2, 0.07, 1.3] }, [225, 225, 225]).add('ball', { at: [0.8, 0.06, 2.4 * side], size: [0.35, 0.07, 0.35] }, [70, 60, 60]).build();
 const BODY = new Sculpt().add('ball', { at: [0, 0, 0], size: [2, 0.42, 0.42] }, [56, 43, 32]).pair('rod', { at: [1.6, 0.1, 0.1], size: [0.08, 1.7, 0.08], turn: [0.5, 0, -1.1] }, [56, 43, 32]).build();
 
 export class Butterflies {
   readonly group = new Group();
-  private wings = new Swarm(WING, 40);
+  private left = new Swarm(wing(1), 20);
+  private right = new Swarm(wing(-1), 20);
   private bodies = new Swarm(BODY, 20);
 
-  constructor() { this.group.add(this.wings.mesh, this.bodies.mesh); }
+  constructor() { this.group.add(this.left.mesh, this.right.mesh, this.bodies.mesh); }
 
   update(flies: readonly Flier[], time: number): void {
-    this.wings.clear();
+    this.left.clear();
+    this.right.clear();
     this.bodies.clear();
     for (const f of flies) {
       const p = butterflyAt(f, time), ahead = butterflyAt(f, time + 0.1), r = rng((f.seed + 0.31) % 1), ph = r() * 9;
       const way = -Math.atan2(ahead.y - p.y, ahead.x - p.x), size = 1.6 / T, tint = colour(BUTTERFLY_COLORS[Math.floor(r() * BUTTERFLY_COLORS.length)]);
       const at: [number, number, number] = [p.x, 0.62 + Math.sin(time * 1.3 + ph) * 0.16 + Math.sin(time * 4.1 + ph) * 0.05, p.y];
       const beat = Math.sin(time * (9 + r() * 4) + ph) * 0.75 + 0.35;
-      this.wings.put({ at, size, turn: [-beat, way, 0] }, tint);
-      // The right wing is the left one turned over and around.
-      this.wings.put({ at, size: [size, size, -size], turn: [beat, way, 0] }, tint);
+      this.left.put({ at, size, turn: [-beat, way, 0] }, tint);
+      this.right.put({ at, size, turn: [beat, way, 0] }, tint);
       this.bodies.put({ at, size, turn: [0, way, 0] });
     }
   }

@@ -1,5 +1,5 @@
 // The hedgehog as a model. Units are the garden's pixels (TILE = 24), as in hedgehog-art.ts; it stands on y = 0 and looks along +x.
-// Its spines are one shape for each step of rolling up, made when it is first needed and shared by all hedgehogs.
+// Its spines are one shape for each step of rolling up, made before they are needed and shared by all hedgehogs.
 import {
   BufferGeometry, CustomBlending, Float32BufferAttribute, GreaterDepth, Group, LatheGeometry, MaxEquation, Mesh, MeshBasicMaterial, Vector2, Vector3,
 } from 'three';
@@ -107,6 +107,18 @@ function coat(hoglet: boolean, curl: number): BufferGeometry {
     coats.set(id, geometry);
   }
   return geometry;
+}
+
+/** Makes the spines for all steps in idle moments. One takes some milliseconds, too long while a hedgehog is rolling up. */
+export function prepareCoats(): void {
+  const steps = [false, true].flatMap((hoglet) => Array.from({ length: 2 * CURL_STEPS + 1 }, (_, step) => () => coat(hoglet, step / CURL_STEPS)));
+  const next = (): void => {
+    steps.shift()?.();
+    if (steps.length) wait(next);
+  };
+  // Safari has no requestIdleCallback.
+  const wait = (then: () => void): unknown => (window.requestIdleCallback ? window.requestIdleCallback(then) : setTimeout(then, 60));
+  wait(next);
 }
 
 const FUR: Rgb = [201, 165, 124], LEG: Rgb = [109, 79, 60], BLACK: Rgb = [22, 15, 12];

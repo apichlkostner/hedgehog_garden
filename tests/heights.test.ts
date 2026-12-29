@@ -1,6 +1,6 @@
 // How high things in the 3D view are.
 import { describe, expect, it } from 'vitest';
-import { floorAt, topOf } from '../src/art3d/heights';
+import { floorAt, hoisted, topOf } from '../src/art3d/heights';
 import { demoGame } from '../src/dev/demo';
 import { findTiles } from '../src/model/garden';
 
@@ -23,6 +23,23 @@ describe('the height of the ground', () => {
       const h = floorAt(garden, x + 0.5, y + 0.9999 - d);
       expect(Math.abs(h - last)).toBeLessThan(0.05);
       last = h;
+    }
+  });
+});
+
+describe('a hedgehog that is lifted', () => {
+  it('starts where it lay, is up before it moves away, and ends where the simulation takes it', () => {
+    for (const startY of [1.5, 9.5, 18.5]) {
+      const from = startY - 0.2;
+      expect(hoisted(from, startY, startY)).toEqual({ z: from, up: 0 });
+      let last = from;
+      for (let y = startY; y >= -3; y -= 0.05) {
+        const { z, up } = hoisted(from, startY, y);
+        if (z < from) expect(up).toBe(1);
+        expect(z).toBeLessThanOrEqual(last);
+        last = z;
+      }
+      expect(hoisted(from, startY, -3).z).toBeCloseTo(-3);
     }
   });
 });

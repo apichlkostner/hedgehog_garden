@@ -5,11 +5,11 @@ import { type Guest, PHRASE_TIME, isResting } from '../sim/guests';
 import { Batch, disposeBatch } from './batch';
 import { Butterflies, Insects } from './insects3d';
 import { Color, Group, type Mesh } from 'three';
-import { Drones, HANGING, MOWER_HEIGHT, mowerModel, sway } from './machines3d';
+import { Drones, MOWER_HEIGHT, hangingAt, mowerModel } from './machines3d';
 import { FOOD_PORTIONS, TILE as T, findTiles, parseKey } from '../model/garden';
 import { Figures, type Standing } from './figures3d';
 import { type GuestModel, guestModel } from './guests3d';
-import { floorAt, topOf } from './heights';
+import { floorAt, hoisted, topOf } from './heights';
 import { BALL } from './shapes';
 import { Effects } from './effects3d';
 import type { GameState, Garden } from '../model/types';
@@ -21,7 +21,7 @@ import { pitDepth } from './ground3d';
 import { rng } from '../art/draw';
 
 /** What one frame shows. */
-export interface Moment {
+interface Moment {
   game: GameState;
   night: Night | null;
   winter: Winter | null;
@@ -36,8 +36,8 @@ export interface Moment {
 
 /** How high cat and blackbird are at height 1 of the simulation, in tiles. */
 const UP: Record<Guest['kind'], number> = { cat: 0.95, blackbird: 3 };
-/** Seconds in which the drone lifts a hedgehog. */
-const LIFT = 0.8;
+/** From where on, on its way into a pit, a hedgehog sinks: until then it is on the lawn. */
+const EDGE = 0.6;
 /** Where hoglets sit in the basket, in tiles from its middle. */
 const SEATS = [[-0.22, -0.2], [0.22, -0.2], [-0.2, 0.18], [0.22, 0.2]];
 const ZZZ_ON_SNOW = new Color('#345484');
@@ -55,9 +55,8 @@ export class Life {
   private mowers: Mesh[] = [];
   private pellets = new Leftovers();
   private droppings = new Leftovers();
-  /** Hedgehogs seen on the ground, and when those among them were lifted off it. */
-  private grounded = new Set<number>();
-  private lifted = new Map<number, number>();
+  /** Where each hedgehog was last seen on the ground, and `y` of the simulation when it was lifted off it. */
+  private lying = new Map<number, { y: number; z: number; height: number }>();
   private sparkles: { x: number; y: number; reach: number; since: number }[] = [];
   private movedBefore = false;
 
@@ -86,7 +85,7 @@ export class Life {
         this.drones.fly(d.x, d.y, time, 'basket', { x: d.x + (looking ? Math.cos(time * 3) * 0.3 : 0), z: d.y + (looking ? Math.sin(time * 3) * 0.2 : 0) });
         d.basket.forEach((a, i) => {
           const [dx, dz] = SEATS[i % SEATS.length];
-          standing.push({ walker: a, x: d.x + dx, z: d.y + dz, height: HANGING + sway(time) + 0.02, scale: 0.85 });
+          standing.push({ walker: a, x: d.x + dx, z: d.y + dz, height: hangingAt(d.y + dz, time) + 0.02, scale: 0.85 });
         });
       }
     } else {
@@ -94,7 +93,7 @@ export class Life {
         standing.push({ walker: { rec, x, y, facing, moving: false, path: [], timer: 0, state: 'sick', rescued: null }, x: x + 0.5, z: y + 0.5, height: floorAt(g, x + 0.5, y + 0.5) });
       }
     }
-    if (!standing.length) { this.grounded.clear(); this.lifted.clear(); }
+    if (!standing.length) this.lying.clear();
     this.figures.update(standing, time, winter ? NOBODY : m.selected, effects); // a winter's hedgehogs have numbers of their own
     this.drones.end();
     this.insects.update(night?.insects ?? [], time, (x, y) => floorAt(g, x, y));
@@ -113,24 +112,25 @@ export class Life {
 
   /** Where a hedgehog is, with the drone that comes for it. */
   private stand(g: Garden, a: Walker, time: number): Standing {
-    const { id } = a.rec, sunk = sinking(a), carried = a.state === 'airlift';
-    const depth = sunk * pitDepth(g, Math.floor(a.x), Math.floor(a.y)), ground = floorAt(g, a.x, a.y) - depth;
-    let height = ground;
-    if (carried) {
-      if (this.grounded.delete(id)) this.lifted.set(id, time);
-      const f = Math.min(1, (time - (this.lifted.get(id) ?? -LIFT)) / LIFT);
-      height = ground + (HANGING + sway(time) - ground) * f * f * (3 - 2 * f);
-    } else { this.grounded.add(id); this.lifted.delete(id); }
+    const { id } = a.rec, carried = a.state === 'airlift', [tx, ty] = a.path[0] ?? [a.x, a.y];
+    const sunk = Math.max(0, (sinking(a) - EDGE) / (1 - EDGE)), depth = sunk * pitDepth(g, Math.floor(tx), Math.floor(ty));
+    // A light well's shaft lies at the wall, not in the middle of its tile.
+    let z = a.y - (a.rescued === 'lightwell' ? (SHAFT_OFFSET / T) * sunk : 0), height = floorAt(g, a.x, a.y) - depth;
+    if (!carried) this.lying.set(id, { y: a.y, z, height });
+    else {
+      const from = this.lying.get(id), { z: at, up } = from ? hoisted(from.z, from.y, a.y) : { z: a.y, up: 1 };
+      z = at;
+      height = (from?.height ?? 0) * (1 - up) + hangingAt(z, time) * up;
+    }
     if (a.rescued) {
-      const z = a.y - (carried ? 0 : a.timer * DRONE_SPEED);
-      this.drones.fly(a.x, z, time, carried ? 'hedgehog' : 'empty', a.rescued === 'winter' ? null : { x: a.x, z }); // in winter it comes by day
+      const droneZ = z - (carried ? 0 : a.timer * DRONE_SPEED);
+      this.drones.fly(a.x, droneZ, time, carried ? 'hedgehog' : 'empty', a.rescued === 'winter' ? null : { x: a.x, z: droneZ }); // in winter it comes by day
     }
     if (a.state === 'inPond') for (let i = 0; i < 3; i++) { // rings on the water
       const f = (time * 0.7 + i / 3) % 1;
       this.effects.ring(a.x, -0.055, a.y, 0.26 + f * 0.2, '#c8e4f0', 0.6 * (1 - f) * sunk);
     }
-    // A light well's shaft lies at the wall, not in the middle of its tile.
-    return { walker: a, x: a.x, z: a.y - (a.rescued === 'lightwell' && !carried ? (SHAFT_OFFSET / T) * sunk : 0), height };
+    return { walker: a, x: a.x, z, height };
   }
 
   /** Those on the lawn, and the others in their stations. */
@@ -163,9 +163,9 @@ export class Life {
         this.guests.set(a, model = guestModel(a));
         this.group.add(model.group);
       }
-      const riding = a.state === 'ride' && isResting(a);
+      const onMower = a.state === 'ride' && a.mount ? isResting(a) ? 1 : Math.max(0, 1 - Math.hypot(a.mount.x - a.x, a.mount.y - a.y)) : 0;
       // A singer sits on whatever is there, and one that comes down lands on it.
-      const height = riding ? MOWER_HEIGHT : Math.max(a.up * UP[a.kind], a.state === 'sing' ? topOf(g, a.x, a.y) : floorAt(g, a.x, a.y));
+      const height = Math.max(onMower * MOWER_HEIGHT, a.up * UP[a.kind], a.state === 'sing' ? topOf(g, a.x, a.y) : floorAt(g, a.x, a.y));
       model.pose(a, time, height);
       if (a.phrase === null) continue;
       const elapsed = PHRASE_TIME - a.timer;

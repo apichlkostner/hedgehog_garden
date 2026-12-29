@@ -1,12 +1,13 @@
 // Sun, moon and sky over the garden, and the fireflies: a function of the time of the night.
 import {
-  AdditiveBlending, BufferGeometry, CanvasTexture, Color, DirectionalLight, Float32BufferAttribute, Group, HemisphereLight, Points, PointsMaterial, Vector3,
+  AdditiveBlending, BufferGeometry, DirectionalLight, Float32BufferAttribute, Group, HemisphereLight, Points, PointsMaterial, Vector3,
 } from 'three';
 import { DUSK, type Flier, fireflyAlpha } from '../art/render';
 import { H, W } from '../model/garden';
 import { type Rgb, mix, rng } from '../art/draw';
 import { DAWN } from '../sim/night';
 import { colour } from './batch';
+import { spot } from './textures';
 
 /** The light at one moment. `from`: where sun or moon stands, seen from the middle of the garden. */
 export interface Light { sun: Rgb; strength: number; from: [number, number, number]; sky: Rgb; ground: Rgb; glow: number }
@@ -84,24 +85,15 @@ export class Lights {
   }
 }
 
-/** A soft round spot of light. */
-function glowPicture(): CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const ctx = canvas.getContext('2d')!, light = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  light.addColorStop(0, 'rgba(250,255,200,1)');
-  light.addColorStop(0.12, 'rgba(225,255,140,0.85)');
-  light.addColorStop(0.3, 'rgba(210,255,120,0.22)');
-  light.addColorStop(1, 'rgba(210,255,120,0)');
-  ctx.fillStyle = light;
-  ctx.fillRect(0, 0, 64, 64);
-  return new CanvasTexture(canvas);
-}
+/** More than a garden has: see fliersNear() in render.ts. */
+const MOST = 64;
 
 /** Decoration like in the 2D view: the same places and the same rhythm, but at different heights. */
 export class Fireflies {
-  readonly points = new Points(new BufferGeometry(), new PointsMaterial({
-    size: 0.75, map: glowPicture(), transparent: true, depthWrite: false, blending: AdditiveBlending, vertexColors: true,
+  private places = new Float32BufferAttribute(new Float32Array(MOST * 3), 3);
+  private colours = new Float32BufferAttribute(new Float32Array(MOST * 3), 3);
+  readonly points = new Points(new BufferGeometry().setAttribute('position', this.places).setAttribute('color', this.colours), new PointsMaterial({
+    size: 0.75, map: spot([[0, 'rgba(250,255,200,1)'], [0.12, 'rgba(225,255,140,0.85)'], [0.3, 'rgba(210,255,120,0.22)'], [1, 'rgba(210,255,120,0)']]), transparent: true, depthWrite: false, blending: AdditiveBlending, vertexColors: true,
   }));
 
   constructor() { this.points.frustumCulled = false; }
@@ -111,22 +103,18 @@ export class Fireflies {
     const alpha = phase === null ? 0 : fireflyAlpha(phase);
     this.points.visible = alpha > 0 && flies.length > 0;
     if (!this.points.visible) return;
-    const places: number[] = [], colours: number[] = [], c = new Color();
-    for (const f of flies) {
-      const r = rng(f.seed), speed = 0.15 + r() * 0.2, ph = r() * 100, rate = 0.8 + r() * 0.6;
+    const count = Math.min(MOST, flies.length);
+    for (let i = 0; i < count; i++) {
+      const f = flies[i], r = rng(f.seed), speed = 0.15 + r() * 0.2, ph = r() * 100, rate = 0.8 + r() * 0.6;
       const glow = Math.max(0, Math.sin(time * rate + ph)) ** 6 * alpha;
-      places.push(
-        f.x + 0.5 + Math.sin(time * speed + ph) * 1.2 + Math.sin(time * speed * 2.3 + ph * 2) * 0.4,
+      this.places.setXYZ(
+        i, f.x + 0.5 + Math.sin(time * speed + ph) * 1.2 + Math.sin(time * speed * 2.3 + ph * 2) * 0.4,
         0.65 + Math.sin(time * speed * 1.7 + ph * 3) * 0.35,
         f.y + 0.5 + Math.cos(time * speed * 0.8 + ph) * 0.9,
       );
-      c.setScalar(glow);
-      colours.push(c.r, c.g, c.b);
+      this.colours.setXYZ(i, glow, glow, glow);
     }
-    const { geometry } = this.points;
-    // A new garden can have another number of them, and the size of an attribute is fixed.
-    if (geometry.getAttribute('position')?.count !== flies.length) geometry.dispose();
-    geometry.setAttribute('position', new Float32BufferAttribute(places, 3));
-    geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
+    this.places.needsUpdate = this.colours.needsUpdate = true;
+    this.points.geometry.setDrawRange(0, count);
   }
 }
