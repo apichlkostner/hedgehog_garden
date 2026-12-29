@@ -182,18 +182,21 @@ const PLANTED: readonly TileType[] = ['shrub', 'flowers'];
 /** Beside plants, these get undergrowth too. It lies below them, so they stay easy to see. */
 const OVERGROWN: readonly TileType[] = [...PLANTED, 'logs', 'leaves', 'compost', 'house'];
 
+/** Not where only shrubs meet: the hedge would hide it, and painting it takes long. */
 const undergrowthJoins = (g: Garden, x: number, y: number): Join[] =>
-  joins(g, x, y, OVERGROWN).filter((j) => j.tiles.some((t) => PLANTED.includes(t.type)));
+  joins(g, x, y, OVERGROWN).filter(({ tiles }) => tiles.some((t) => PLANTED.includes(t.type)) && tiles.some((t) => t.type !== 'shrub'));
 
 export const hasUndergrowth = (g: Garden, x: number, y: number): boolean => undergrowthJoins(g, x, y).length > 0;
 
-/** Leaves that close the gaps between plants and beside them, with flowers next to a flower bed. */
+/** Leaves that close the gaps between plants and beside them, with flowers at the edge of a flower bed. Between beds, drawMeadow() has them. */
 export function drawUndergrowth(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
   const r = rng((tileAt(g, x, y)!.seed + 0.9) % 1);
-  const spots = undergrowthJoins(g, x, y).map((j) => ({ places: placesAt(j, r, look), blooms: j.tiles.some((t) => t.type === 'flowers') }));
+  const spots = undergrowthJoins(g, x, y).map((j) => ({
+    places: placesAt(j, r, look), blooms: j.tiles.some((t) => t.type === 'flowers') && j.tiles.some((t) => t.type !== 'flowers'),
+  }));
   const places = spots.flatMap((s) => s.places);
   for (const p of places) drawPatch(ctx, p.x, p.y, 8, look);
-  drawFoliage(ctx, places, look);
+  drawFoliage(ctx, places, look, 10); // most of it lies below other plants, and leaves take long to paint
   drawHeads(ctx, spots.flatMap((s) => (s.blooms ? s.places : [])), look);
 }
 
@@ -203,9 +206,10 @@ export function drawMeadow(ctx: Ctx, g: Garden, x: number, y: number, look: Seas
   drawHeads(ctx, joins(g, x, y, ['flowers']).flatMap((j) => placesAt(j, r, look)), look);
 }
 
-function drawFoliage(ctx: Ctx, places: Place[], look: SeasonLook): void {
+/** `leaves` is for each plant. */
+function drawFoliage(ctx: Ctx, places: Place[], look: SeasonLook, leaves = 24): void {
   const [dark, light] = look.foliage;
-  for (const { x, y, own } of places) rosette(ctx, x, y, dark, light, look.growth, own);
+  for (const { x, y, own } of places) rosette(ctx, x, y, leaves, dark, light, look.growth, own);
   if (look.white > 0.5) for (const { x, y, way } of places) blob(ctx, x + 1 + Math.cos(way), y + 1 + Math.sin(way), 3.2, 2.7, SNOW);
 }
 
@@ -227,8 +231,7 @@ function drawHeads(ctx: Ctx, places: Place[], look: SeasonLook): void {
 const SNOW = 'rgb(244,248,253)';
 
 /** Narrow leaves in all directions from one foot, the dark ones first; those towards the top left lie in the light. */
-function rosette(ctx: Ctx, x: number, y: number, dark: Rgb, light: Rgb, growth: number, r: () => number): void {
-  const n = 24;
+function rosette(ctx: Ctx, x: number, y: number, n: number, dark: Rgb, light: Rgb, growth: number, r: () => number): void {
   for (let i = 0; i < n; i++) {
     const a = r() * Math.PI * 2;
     const tone = (i / n) * 0.6 + r() * 0.3 - (Math.cos(a) + Math.sin(a)) * 0.14;

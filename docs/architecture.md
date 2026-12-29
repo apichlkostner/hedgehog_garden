@@ -343,7 +343,7 @@ and lower objects overlap higher ones:
    cover the ones above. Last the covers of safe light wells (`drawCovers()`), which
    go up the wall over the cellar window, and the plaque of a hedgehog-friendly garden.
 
-**Tile pictures.** Fences, holes, flower beds and all objects consist of many small strokes.
+**Tile pictures.** Fences, holes, undergrowth and all objects consist of many small strokes.
 `Renderer.stamp()` paints each of them once into a canvas of its own and copies it when the
 layer is redrawn. A picture is painted again when the type or `seed` of its tile or of one it can join changes
 (`signature()`), and all of them after a resize. A drawing may reach at most `TILE_MARGIN` pixels beyond its tile and must
@@ -351,13 +351,13 @@ depend only on the tile itself and those to its left, above it and in the corner
 
 **Joins.** Plants grow across tile borders. `joins()` gives the sides and corners where a tile meets those drawn before it, so
 each is painted once, by the later tile, and a change concerns four tiles at most. Shrubs join to a hedge
-(`drawHedge()`, with its shadow in `shadowLayer()`), flower beds to a meadow (`drawMeadow()`), and the undergrowth fills the rest. The
+(`drawHedge()`, with its shadow in `shadowLayer()`), flower beds to a meadow (`drawMeadow()`), and the undergrowth fills the rest, except between shrubs, where the hedge would hide it. The
 joins have random numbers of their own, so a plant looks the same with and without neighbours.
 
 **Seasons.** `season-art.ts` says how the garden looks in each month: a `SeasonLook` with colours, the plants in the flower beds, fallen
 leaves, butterflies and fireflies, frost and ice. When the month changes, `Renderer.setLook()` drops all tile pictures and the
 layer is drawn anew. `drawWhite()` puts hoarfrost (November) or snow on a tile's finished picture, only where something is
-painted, so items need no winter drawing of their own; only fence holes and flowers draw their snow themselves. The table `BED` gives
+painted, so items need no winter drawing of their own; only fence holes, flowers and the undergrowth draw their snow themselves. The table `BED` gives
 each place in a flower bed its plants from March to November, so that they fade where they flowered. The stages of the winter have looks
 of their own (`WINTER_LOOKS` in `render.ts`), and `draw()` fades from one to the next.
 
