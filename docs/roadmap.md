@@ -10,6 +10,14 @@ Nothing at the moment.
 
 ## Next
 
+**Decide about 3D.** The prototype (`?3d`, see *art3d* in [architecture.md](architecture.md)) should answer: is the hedgehog as lovable, is building
+easy, and does `?demo&full&3d` reach about 30 frames per second on our devices? Then one of these:
+
+- 3D replaces the flat view. Three.js becomes the first runtime dependency (decision 1 in [design-decisions.md](design-decisions.md)). Still to build:
+  the other tiles, insects, guests, drone, mowers, weather, seasons and winter, and touch gestures for the camera.
+- Both stay: good for weak devices, but everything is drawn twice.
+- The prototype goes: delete `src/art3d/`, its test, the line in `main.ts` and the two packages.
+
 Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested
 order; the design of each is still to be agreed.
 

@@ -100,7 +100,9 @@ let openSpring: readonly Sleeper[] | null = null;
 /** The same for the window about the plaque: the coins that came with it. */
 let openPlaque: number | null = null;
 
-const renderer: GardenView = new Renderer(canvas);
+/** `?3d` shows the prototype in three dimensions. The production build drops it, and Three.js with it. */
+const renderer: GardenView = import.meta.env.DEV && new URLSearchParams(location.search).has('3d')
+  ? new (await import('./art3d/view3d')).View3d(canvas) : new Renderer(canvas);
 renderer.snowed = demo?.month === 12;
 const sound = new Sound();
 

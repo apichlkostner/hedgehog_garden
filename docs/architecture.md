@@ -17,7 +17,7 @@ The code falls into three layers. Lower layers never import from higher ones. Th
 | --- | --- | --- |
 | **Model** | `model/` | Plain data and pure functions on it |
 | **Simulation and rules** | `sim/` | The model; no DOM, no canvas, no language |
-| **UI** | `art/` (all drawing), `sound/`, `ui/` (windows and lists of the page), `lang/` (texts), and `main.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
+| **UI** | `art/` (all drawing), `art3d/` (the prototype in three dimensions), `sound/`, `ui/` (windows and lists of the page), `lang/` (texts), and `main.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
 
 `dev/` stands beside the layers: development tools. Of these, `demo.ts` and `family.ts` also run in Node.
 
@@ -77,7 +77,8 @@ comes from and easily lead to circular imports.
 
 | Module | Responsibility |
 | --- | --- |
-| `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
+| `view.ts` | `GardenView`: what `main.ts` needs from a view of the garden. `fitScale()`: how large the garden is on the page |
+| `render.ts` | `Renderer`, the flat `GardenView`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
@@ -98,6 +99,20 @@ comes from and easily lead to circular imports.
 | `tool-icons.ts` | `toolIcon()`: the pictures on the tool buttons. Items use the drawings of `items-art.ts` |
 | `tools-art.ts` | The magnifying glass, the trowel and the hammer for the other buttons |
 
+### `src/art3d/`
+
+A prototype, opened with `?3d` on the dev server. `main.ts` then loads `View3d` instead of `Renderer`; both are a `GardenView`. The production build
+drops the folder, and Three.js with it. It takes colours, signs and the lawn from `art/`. One tile is one unit; the garden's `y` is the depth `z`.
+
+| Module | Responsibility |
+| --- | --- |
+| `view3d.ts` | `View3d`: the stage, the mouse for the camera, a figure with sign, ring and name for each hedgehog, and the frame rate in the corner |
+| `camera.ts` | `GardenCamera`: tilt, turn and zoom, and the place on the ground under the mouse. Tested in Node |
+| `garden3d.ts` | `buildGarden()`: models of fence, hole, shrub, house and grass, and plain blocks for all other tiles |
+| `batch.ts` | `Batch`: draws many copies of a shape at once |
+| `hedgehog3d.ts` | `HedgehogModel`: the hedgehog, posed anew in every frame. Its spines are one shape per step of rolling up, shared by all |
+| `light3d.ts` | `lightAt()`: sun and moon by the time of the night; the fireflies |
+
 ### `src/sound/`
 
 | Module | Responsibility |
@@ -113,6 +128,7 @@ comes from and easily lead to circular imports.
 | `hog-list.ts` | `HogList`: the hedgehogs in the side panel, whose buttons mark them in the garden |
 | `gardens-window.ts` | The window that lists the gardens. It knows the running game only through `GardensHost` |
 | `about-window.ts` | The window *Contact & privacy*. Its text is `about` in the dictionaries; like the gardens' window, it pauses a running night |
+| `tooltips.ts` | `describeTile()` and the others: the text of the tooltip in the garden, for both views |
 | `message-html.ts` | `messageHtml()`: a message of the log or the report with its icon |
 | `contact.ts` | Name and email of the person responsible, and the link to GitHub's privacy statement |
 | `pace.ts` | `frameDue()`: how often the game is drawn |
