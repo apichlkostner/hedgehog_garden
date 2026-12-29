@@ -101,3 +101,5 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
 - 2026-12-29: The debug view has a table with the inner values of all hedgehogs, also by day, in a window of its own (key T).
 - 2026-12-29: Feeders get dirty faster, so that neglect shows sooner: if nobody cleans, a small garden has its first ill-looking hedgehog around night 10
   instead of 14. Nothing changes where feeders are kept clean.
+- 2026-12-29: Plants grow together, so that a full garden no longer shows the grid of its tiles: shrubs become a hedge, flower beds a meadow, and
+  undergrowth fills the gaps between them and beside logs, leaves, compost and houses. `?demo&full` shows a dense garden.

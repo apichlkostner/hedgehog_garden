@@ -87,6 +87,7 @@ that is the same on every load. Your saved gardens are not touched.
 | `weather=rain` | Rain, or a dry spell with `dry` |
 | `steep` | The pond without its ramp |
 | `dangers` | The dangers of a new garden, none of them fixed |
+| `full` | Plants on nearly every tile, to see how they grow together |
 | `ill` | Dirty feeders, and a hedgehog lying ill in the garden. With `night=0.42` one coughs and one leaves droppings, with `night=0.08` the drone comes |
 | `guests` | The passing animals, one of each kind and coat; at night only those that come then |
 | `family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets. With `night=0.2` the family is out foraging |

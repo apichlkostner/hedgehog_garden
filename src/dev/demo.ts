@@ -17,6 +17,8 @@ export interface Demo {
   steep: boolean;
   /** Leaves the house's dangers as they are in a new garden: open pits, a mower at night, slug pellets. */
   dangers: boolean;
+  /** Plants on nearly every tile, to see how they grow together. See fillGarden(). */
+  full: boolean;
   /** A mother with hoglets instead of visitors; she falls into the pond. See openDemo(). */
   family: boolean;
   /** Hedgehogs with worms, with germs, and one lying ill in the garden, and dirty feeders. See addPatients(). */
@@ -35,7 +37,7 @@ export const demoSleepers: readonly Sleeper[] = [
   { name: 'Bramble', nest: '8,14' }, { name: 'Hazel', nest: '24,6' }, { name: 'Moss', nest: '6,5' },
 ];
 
-/** Reads `?demo&night=0.4&seed=7&steep&dangers&family&ill&guests&month=10&weather=rain&winter=0.5` from the URL's query; null without `demo`. */
+/** Reads `?demo&night=0.4&seed=7&steep&dangers&full&family&ill&guests&month=10&weather=rain&winter=0.5` from the URL's query; null without `demo`. */
 export function readDemo(search: string): Demo | null {
   const params = new URLSearchParams(search);
   if (!params.has('demo')) return null;
@@ -50,7 +52,7 @@ export function readDemo(search: string): Demo | null {
   const weather = (params.get('weather') ?? 'mild') as Weather;
   if (!WEATHERS.includes(weather)) throw new Error(`demo: weather must be one of ${WEATHERS.join(', ')}`);
   return {
-    seed, night, steep: params.has('steep'), dangers: params.has('dangers'), family: params.has('family'),
+    seed, night, steep: params.has('steep'), dangers: params.has('dangers'), full: params.has('full'), family: params.has('family'),
     ill: params.has('ill'), guests: params.has('guests'), month, weather, winter,
   };
 }
@@ -97,12 +99,13 @@ function readNumber(params: URLSearchParams, name: string): number | null {
 
 /** A new game with the stocked garden; the same settings give the same garden. */
 export function demoGame(
-  { seed, steep, dangers, family, ill = false, month = null, weather = 'mild' }:
-  Pick<Demo, 'seed' | 'steep' | 'dangers' | 'family'> & Partial<Pick<Demo, 'ill' | 'month' | 'weather'>>,
+  { seed, steep, dangers, family, full = false, ill = false, month = null, weather = 'mild' }:
+  Pick<Demo, 'seed' | 'steep' | 'dangers' | 'family'> & Partial<Pick<Demo, 'full' | 'ill' | 'month' | 'weather'>>,
 ): GameState {
   return withSeed(seed, () => {
     const game = newGame();
     stockGarden(game, { ramp: !steep && !family, dangers });
+    if (full) fillGarden(game);
     if (family) addFamily(game);
     if (ill) addPatients(game);
     if (month !== null) {
@@ -135,6 +138,16 @@ export function demoGuests(night: number | null): Guest[] {
     makeGuest('blackbird', { coat: 0, x: 24.5, y: 15.5, facing: 2.9, ...sitting }),
     makeGuest('blackbird', { coat: 1, x: 9.5, y: 2.5, facing: 0.4, up: 1, path: [[40, 15]], ...walking, state: 'leave', direct: true }),
   ].filter((a) => GUESTS[a.kind].most[timeOfDay(night)] > 0);
+}
+
+/** Mostly shrubs and flowers, with other habitat between them and a clearing in the middle. */
+function fillGarden({ garden }: GameState): void {
+  const mixture: ItemType[] = ['shrub', 'shrub', 'shrub', 'shrub', 'flowers', 'flowers', 'flowers', 'flowers', 'logs', 'logs', 'leaves', 'compost'];
+  for (const { x, y } of findTiles(garden, (t) => t.type === 'grass')) {
+    const type = mixture[Math.floor(Math.random() * mixture.length)];
+    const clearing = Math.hypot((x - 20) / 5, (y - 7) / 5) < 1;
+    if (!clearing && canPlace(garden, x, y, type).ok) placeItem(garden, x, y, type);
+  }
 }
 
 /** One resident per nest: too ill to leave, with a cough, and with an upset stomach. */

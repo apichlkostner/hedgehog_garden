@@ -13,16 +13,20 @@ describe('readDemo', () => {
   });
 
   it('shows the day with seed 1 by default', () => {
-    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, dangers: false, family: false, ill: false, guests: false, month: null, weather: 'mild', winter: null });
+    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, dangers: false, full: false, family: false, ill: false, guests: false, month: null, weather: 'mild', winter: null });
   });
 
   it('reads the night and the seed', () => {
-    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, dangers: false, family: false, ill: false, guests: false, month: null, weather: 'mild', winter: null });
-    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, dangers: false, family: false, ill: false, guests: false, month: null, weather: 'mild', winter: null });
+    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, dangers: false, full: false, family: false, ill: false, guests: false, month: null, weather: 'mild', winter: null });
+    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, dangers: false, full: false, family: false, ill: false, guests: false, month: null, weather: 'mild', winter: null });
   });
 
   it('reads the steep pond', () => {
-    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, dangers: false, family: false, ill: false, guests: false, month: null, weather: 'mild', winter: null });
+    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, dangers: false, full: false, family: false, ill: false, guests: false, month: null, weather: 'mild', winter: null });
+  });
+
+  it('reads the full garden', () => {
+    expect(readDemo('?demo&full')!.full).toBe(true);
   });
 
   it('reads the ill hedgehogs', () => {

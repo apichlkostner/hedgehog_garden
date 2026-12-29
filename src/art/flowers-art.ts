@@ -1,5 +1,8 @@
 // The wildflowers of the flower beds, seen from above like the shrubs and the pond. Which plants stand in a bed in
 // which month is in season-art.ts. Their height shows in the shadow each head throws on the leaves below it.
+import { tileAt } from '../model/garden';
+import type { Garden, TileType } from '../model/types';
+import { type Join, joins } from './joins';
 import type { Plant, SeasonLook } from './season-art';
 import { type Ctx, type Rgb, blob, hair, leaf, mix, rng, shade } from './draw';
 
@@ -134,28 +137,84 @@ const isDry = (plant: Plant): boolean => plant.endsWith('Seeds');
 const PLACES = 9;
 
 export function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number, look: SeasonLook): void {
-  const [dark, light] = look.foliage, snow = look.white > 0.5;
-  // A soft patch, a little larger than the tile, so neighbouring beds merge.
-  const patch = ctx.createRadialGradient(px + 12, py + 12, 3, px + 12, py + 12, 14);
-  const ground = snow ? '176,190,212' : dark.map((c) => Math.round(c * 0.8)).join(',');
-  patch.addColorStop(0, `rgba(${ground},${0.25 + look.growth * 0.5})`); // short leaves hide less of the lawn
-  patch.addColorStop(1, `rgba(${ground},0)`);
-  blob(ctx, px + 12, py + 12, 14, 14, patch);
+  drawPatch(ctx, px + 12, py + 12, 14, look); // a little larger than the tile
   // Beds differ, but a plant stays in its place all year: only the look decides what grows there.
   const first = Math.floor(r() * look.plants.length);
   const turn = r() * Math.PI * 2;
   const places = Array.from({ length: PLACES }, (_, i) => {
     // In a spiral like the seeds of a sunflower: evenly spread, but never in rows.
     const a = turn + i * 2.4, d = Math.sqrt((i + 0.4) / PLACES) * 11;
-    return {
-      x: px + 12 + Math.cos(a) * d + (r() - 0.5) * 2.5, y: py + 12 + Math.sin(a) * d + (r() - 0.5) * 2.5,
-      size: 0.82 + r() * 0.34, way: r() * Math.PI * 2, lean: 2.5 + r() * 2,
-      own: rng((r() * 997) % 1), // rng(r()) would only continue r(), and the rosettes would be alike
-      plant: look.plants[(first + i) % look.plants.length],
-    };
+    return place(px + 12 + Math.cos(a) * d + (r() - 0.5) * 2.5, py + 12 + Math.sin(a) * d + (r() - 0.5) * 2.5, first + i, r, look);
   });
-  for (const { x, y, own } of places) rosette(ctx, x, y, dark, light, look.growth, own);
-  if (snow) for (const { x, y, way } of places) blob(ctx, x + 1 + Math.cos(way), y + 1 + Math.sin(way), 3.2, 2.7, SNOW);
+  drawFoliage(ctx, places, look);
+  drawHeads(ctx, places, look);
+}
+
+/** What the leaves of a flower bed and the undergrowth stand on: soft at the rim, so that patches merge. */
+function drawPatch(ctx: Ctx, x: number, y: number, size: number, look: SeasonLook): void {
+  const patch = ctx.createRadialGradient(x, y, size * 0.2, x, y, size);
+  const ground = look.white > 0.5 ? '176,190,212' : look.foliage[0].map((c) => Math.round(c * 0.8)).join(',');
+  patch.addColorStop(0, `rgba(${ground},${0.25 + look.growth * 0.5})`); // short leaves hide less of the lawn
+  patch.addColorStop(1, `rgba(${ground},0)`);
+  blob(ctx, x, y, size, size, patch);
+}
+
+/** Where a plant stands, and how. `plant` is null in months in which it has only leaves. */
+interface Place { x: number; y: number; size: number; way: number; lean: number; own: () => number; plant: Plant | null }
+
+/** `kind` is its place in the list of plants. */
+function place(x: number, y: number, kind: number, r: () => number, look: SeasonLook): Place {
+  return {
+    x, y, size: 0.82 + r() * 0.34, way: r() * Math.PI * 2, lean: 2.5 + r() * 2,
+    own: rng((r() * 997) % 1), // rng(r()) would only continue r(), and the rosettes would be alike
+    plant: look.plants[kind % look.plants.length],
+  };
+}
+
+/** Places along a side where tiles meet, or around a corner. */
+function placesAt(j: Join, r: () => number, look: SeasonLook): Place[] {
+  const first = Math.floor(r() * look.plants.length);
+  return (j.dx || j.dy ? [-0.7, 0, 0.7] : [0]).map((along, i) =>
+    place(j.x + along * j.dx + (r() - 0.5) * 3, j.y + along * j.dy + (r() - 0.5) * 3, first + i, r, look));
+}
+
+const PLANTED: readonly TileType[] = ['shrub', 'flowers'];
+/** Beside plants, these get undergrowth too. It lies below them, so they stay easy to see. */
+const OVERGROWN: readonly TileType[] = [...PLANTED, 'logs', 'leaves', 'compost', 'house'];
+
+/** Not where only shrubs meet: the hedge would hide it, and painting it takes long. */
+const undergrowthJoins = (g: Garden, x: number, y: number): Join[] =>
+  joins(g, x, y, OVERGROWN).filter(({ tiles }) => tiles.some((t) => PLANTED.includes(t.type)) && tiles.some((t) => t.type !== 'shrub'));
+
+export const hasUndergrowth = (g: Garden, x: number, y: number): boolean => undergrowthJoins(g, x, y).length > 0;
+
+/** Leaves that close the gaps between plants and beside them, with flowers at the edge of a flower bed. Between beds, drawMeadow() has them. */
+export function drawUndergrowth(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
+  const r = rng((tileAt(g, x, y)!.seed + 0.9) % 1);
+  const spots = undergrowthJoins(g, x, y).map((j) => ({
+    places: placesAt(j, r, look), blooms: j.tiles.some((t) => t.type === 'flowers') && j.tiles.some((t) => t.type !== 'flowers'),
+  }));
+  const places = spots.flatMap((s) => s.places);
+  for (const p of places) drawPatch(ctx, p.x, p.y, 8, look);
+  drawFoliage(ctx, places, look, 10); // most of it lies below other plants, and leaves take long to paint
+  drawHeads(ctx, spots.flatMap((s) => (s.blooms ? s.places : [])), look);
+}
+
+/** Flowers where beds meet, on top of the leaves of both. */
+export function drawMeadow(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
+  const r = rng((tileAt(g, x, y)!.seed + 0.95) % 1);
+  drawHeads(ctx, joins(g, x, y, ['flowers']).flatMap((j) => placesAt(j, r, look)), look);
+}
+
+/** `leaves` is for each plant. */
+function drawFoliage(ctx: Ctx, places: Place[], look: SeasonLook, leaves = 24): void {
+  const [dark, light] = look.foliage;
+  for (const { x, y, own } of places) rosette(ctx, x, y, leaves, dark, light, look.growth, own);
+  if (look.white > 0.5) for (const { x, y, way } of places) blob(ctx, x + 1 + Math.cos(way), y + 1 + Math.sin(way), 3.2, 2.7, SNOW);
+}
+
+function drawHeads(ctx: Ctx, places: Place[], look: SeasonLook): void {
+  const snow = look.white > 0.5;
   for (const { x, y, size, way, lean, own, plant } of places) {
     if (!plant) continue;
     const { head, height } = PLANTS[plant];
@@ -172,8 +231,7 @@ export function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number, l
 const SNOW = 'rgb(244,248,253)';
 
 /** Narrow leaves in all directions from one foot, the dark ones first; those towards the top left lie in the light. */
-function rosette(ctx: Ctx, x: number, y: number, dark: Rgb, light: Rgb, growth: number, r: () => number): void {
-  const n = 24;
+function rosette(ctx: Ctx, x: number, y: number, n: number, dark: Rgb, light: Rgb, growth: number, r: () => number): void {
   for (let i = 0; i < n; i++) {
     const a = r() * Math.PI * 2;
     const tone = (i / n) * 0.6 + r() * 0.3 - (Math.cos(a) + Math.sin(a)) * 0.14;

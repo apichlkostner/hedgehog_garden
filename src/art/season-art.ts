@@ -159,14 +159,14 @@ export const whiten = (color: Rgb, white: number): Rgb => mix(color, [243, 247, 
 
 /**
  * Frost or snow on what the picture of a tile shows so far. Only for a tile's own canvas (Renderer.stamp()):
- * `source-atop` keeps to the painted shapes, so an item needs no drawing of its own for it.
+ * `source-atop` keeps to the painted shapes, so an item needs no drawing of its own for it. `hedge`: a shrub that joins the one above.
  */
-export function drawWhite(ctx: Ctx, px: number, py: number, { type, seed }: Tile, white: number): void {
+export function drawWhite(ctx: Ctx, px: number, py: number, { type, seed }: Tile, white: number, hedge = false): void {
   if (!white) return;
   const r = rng((seed + 0.15) % 1);
   ctx.save();
   ctx.globalCompositeOperation = 'source-atop';
-  if (white > 0.5) drawSnow(ctx, px, py, type, r);
+  if (white > 0.5) drawSnow(ctx, px, py, type, hedge, r);
   else for (let i = 0; i < white * 1000; i++) {              // hoarfrost: fine grains
     const size = 0.25 + r() * 0.45;
     blob(ctx, px - 5 + r() * (T + 10), py - 6 + r() * (T + 10), size, size * 0.75, 'rgba(238,244,248,0.5)');
@@ -177,7 +177,7 @@ export function drawWhite(ctx: Ctx, px: number, py: number, { type, seed }: Tile
 export const SNOW_COVER = 'rgba(243,247,253,0.84)';
 
 /** A closed cover on flat tops, through which their pattern still shows; cushions on everything else. */
-function drawSnow(ctx: Ctx, px: number, py: number, type: TileType, r: () => number): void {
+function drawSnow(ctx: Ctx, px: number, py: number, type: TileType, hedge: boolean, r: () => number): void {
   ctx.fillStyle = SNOW_COVER;
   if (type === 'house') return ctx.fillRect(px - 5, py - 9, T + 10, 18.5); // the roof, but not its eaves
   // A pixel more on each side, or the tiles' soft edges would show as lines.
@@ -186,7 +186,8 @@ function drawSnow(ctx: Ctx, px: number, py: number, type: TileType, r: () => num
   // These draw their own snow: a hole leaves its opening free, and on flowers it lies on the heads and between the plants.
   if (type === 'hole' || type === 'flowers') return;
   for (let i = 0; i < 60; i++) {
-    const down = r() ** 1.7, size = 1.4 + r() * 2.2;         // most of it lies at the top
+    // Most of it lies at the top. In a hedge that would be a white stripe along every row of tiles.
+    const down = r() ** (hedge ? 1 : 1.7), size = 1.4 + r() * 2.2;
     blob(ctx, px - 5 + r() * (T + 10), py - 6 + down * (T + 10), size, size * 0.75,
       `rgba(${244 - down * 22},${248 - down * 16},253,0.9)`);
   }

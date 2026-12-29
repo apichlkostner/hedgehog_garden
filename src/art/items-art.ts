@@ -1,10 +1,11 @@
 // How the tiles look: grass, fence and everything the player can place. Called by render.ts,
 // which paints most of it only once into its cached layer. Positions are garden pixels.
 import { TILE as T, banks, findTiles, tileAt } from '../model/garden';
-import { drawFlowers } from './flowers-art';
+import { drawFlowers, drawMeadow } from './flowers-art';
 import { drawPellets as drawSlugPellets, drawWall } from './house-art';
 import { type Range, SNOW_COVER, type SeasonLook, whiten } from './season-art';
-import type { Garden, TileRef } from '../model/types';
+import { joins } from './joins';
+import type { Garden, Tile, TileRef } from '../model/types';
 import { type Ctx, type Rgb, blob, circle, hair, leaf, mix, rng, shade } from './draw';
 
 /** Flat things, drawn first: grass blades, fences and holes, pond rims. */
@@ -32,8 +33,12 @@ export function drawObject(ctx: Ctx, g: Garden, x: number, y: number, look: Seas
   const px = x * T, py = y * T;
   const r = rng((t.seed + 0.5) % 1); // its own sequence, independent of the ground's
   switch (t.type) {
-    case 'flowers': return drawFlowers(ctx, px, py, r, look);
-    case 'shrub': return drawShrub(ctx, px, py, r, look, look.shrubs[Math.floor(t.seed * 997) % 3]);
+    case 'flowers':
+      drawFlowers(ctx, px, py, r, look);
+      return drawMeadow(ctx, g, x, y, look);
+    case 'shrub':
+      drawHedge(ctx, g, x, y, look);
+      return drawShrub(ctx, px, py, r, look, leavesOf(t, look));
     case 'logs': return drawLogs(ctx, px, py, r);
     case 'leaves': return drawLeaves(ctx, px, py, r);
     case 'compost': return drawCompost(ctx, px, py, r);
@@ -73,9 +78,24 @@ function drawFallenLeaves(ctx: Ctx, g: Garden, x: number, y: number, look: Seaso
   for (let i = 0; i < n; i++) fallenLeaf(ctx, x * T + r() * T, y * T + r() * T, 3 + r() * 1.2, 0.95, r);
 }
 
-function drawShrub(ctx: Ctx, px: number, py: number, r: () => number, look: SeasonLook, [dark, light]: Range): void {
-  // Overlapping clumps, up to about 4 px beyond the tile, so neighbours grow into a hedge.
-  const clumps = Array.from({ length: 8 }, () => ({ x: px + 5 + r() * 14, y: py + 4 + r() * 13, s: 4.6 + r() * 2.8 }));
+const leavesOf = (shrub: Tile, look: SeasonLook): Range => look.shrubs[Math.floor(shrub.seed * 997) % 3];
+
+/** Clumps where shrubs meet, below those of the shrub itself. Their leaves are of all these shrubs, so in autumn the colours blend. */
+function drawHedge(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
+  const r = rng((tileAt(g, x, y)!.seed + 0.95) % 1);
+  for (const j of joins(g, x, y, ['shrub'])) {
+    const ranges = j.tiles.map((t) => leavesOf(t, look));
+    const clumps = (j.dx || j.dy ? [-0.42, 0.42] : [0]).map((along) => ({
+      x: j.x + along * j.dx + (r() - 0.5) * 1.6, y: j.y + along * j.dy + (r() - 0.5) * 1.6, s: 4.8 + r() * 0.9,
+    }));
+    drawClumps(ctx, clumps, ranges[0][0], () => ranges[Math.floor(r() * ranges.length)], r);
+  }
+}
+
+interface Clump { x: number; y: number; s: number }
+
+/** Balls of leaves. `leaves` gives the colours of the next leaf, and `dark` is for the depth between them. */
+function drawClumps(ctx: Ctx, clumps: Clump[], dark: Rgb, leaves: () => Range, r: () => number): void {
   ctx.fillStyle = shade(dark, 0.85);
   for (const c of clumps) circle(ctx, c.x + 0.6, c.y + 1, c.s);
   const gap = shade(dark, 0.7);
@@ -90,10 +110,17 @@ function drawShrub(ctx: Ctx, px: number, py: number, r: () => number, look: Seas
       const a = r() * Math.PI * 2, d = Math.sqrt(1 - i / 34) * c.s * 0.85;
       const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
       const lit = 0.46 - (dx + dy) / (c.s * 2.1) - (d / c.s) * 0.08 + (r() - 0.5) * 0.25; // light from the top left
-      const color = shade(mix(dark, light, Math.min(1, Math.max(0, lit))), tone);
+      const [low, high] = leaves();
+      const color = shade(mix(low, high, Math.min(1, Math.max(0, lit))), tone);
       leaf(ctx, c.x + dx, c.y + dy, a + (r() - 0.5) * 1.2, 2.6 + r() * 0.8, 1.2, color);
     }
   }
+}
+
+function drawShrub(ctx: Ctx, px: number, py: number, r: () => number, look: SeasonLook, leaves: Range): void {
+  // Overlapping clumps, up to about 4 px beyond the tile.
+  const clumps = Array.from({ length: 8 }, () => ({ x: px + 5 + r() * 14, y: py + 4 + r() * 13, s: 4.6 + r() * 2.8 }));
+  drawClumps(ctx, clumps, leaves[0], () => leaves, r);
   const bears = r() < 0.5; // these shrubs blossom in spring and have berries from late summer on
   if (bears && look.blossom) {
     for (let i = 0; i < 14; i++) {

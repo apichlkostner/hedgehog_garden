@@ -17,6 +17,8 @@ import { drawCovers, drawGrating, drawPits, drawPlaque, drawPoisonedGround } fro
 import { drawRocketGlow, drawRockets } from './fireworks-art';
 import { SPARKLE_TIME, drawSparkle } from './safe-art';
 import { drawInsect, paintButterfly } from './insects-art';
+import { drawUndergrowth, hasUndergrowth } from './flowers-art';
+import { joins, signature } from './joins';
 import { drawDirt, drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import { health, illnessOf, isDirty } from '../model/health';
 import type { SickHog } from '../sim/illness';
@@ -28,12 +30,12 @@ import { tr } from '../lang/i18n';
 
 type TilePainter = typeof drawObject;
 
-/** The finished picture of one tile, kept until the tile changes. */
-interface TilePicture { type: TileType; seed: number; canvas: HTMLCanvasElement }
+/** The finished picture of one tile, kept until its signature() changes. */
+interface TilePicture { shows: string; canvas: HTMLCanvasElement }
 
 /** How far a drawing may reach beyond its tile, in garden pixels. */
 const TILE_MARGIN = 10;
-/** Ground that is worth keeping. Grass is quick to draw, and a pond depends on its neighbours. */
+/** Ground that is worth keeping. Grass is quick to draw, and a pond depends on all its neighbours. */
 const KEPT_GROUND: TileType[] = ['fence', 'hole', 'pellets'];
 
 /** Seconds in which snow comes or goes. */
@@ -69,6 +71,7 @@ export class Renderer {
   private fireflies: Flier[] = [];
   private butterflies: Flier[] = [];
   private groundPictures = new Map<string, TilePicture>();
+  private undergrowthPictures = new Map<string, TilePicture>();
   private objectPictures = new Map<string, TilePicture>();
   dirty = true;
   /** Dangers that were dealt with a moment ago. `since` as in performance.now(), because the demo's animation time stands still. */
@@ -103,8 +106,7 @@ export class Renderer {
     this.canvas.height = this.layer.height = this.still.height = height;
     if (this.pxScale !== s * dpr) {
       this.pxScale = s * dpr;
-      this.groundPictures.clear();
-      this.objectPictures.clear();
+      this.forgetAllTiles();
     }
     this.before = null;
     this.dirty = true;
@@ -122,8 +124,7 @@ export class Renderer {
   private setLook(look: SeasonLook): void {
     if (look === this.look) return;
     this.look = look;
-    this.groundPictures.clear();
-    this.objectPictures.clear();
+    this.forgetAllTiles();
     this.dirty = true;
   }
 
@@ -136,10 +137,11 @@ export class Renderer {
   /**
    * Draws a tile by copying its picture, which is painted first if there is none yet.
    * So placing one item doesn't repaint the thousands of leaves and boards of all the others.
-   * The drawing may depend only on the tile's type and seed and on the look, not on neighbours, insects or `fixed`.
+   * The drawing may depend only on the look and on the type and seed of the tile and of those to its left, above it and in the
+   * corner between them (see joins.ts), not on other neighbours, insects or `fixed`.
    */
   private stamp(ctx: Ctx, kept: Map<string, TilePicture>, paint: TilePainter, g: Garden, x: number, y: number): void {
-    const tile = tileAt(g, x, y)!, { type, seed } = tile;
+    const tile = tileAt(g, x, y)!;
     const s = this.pxScale;
     // Whole screen pixels, so that copying doesn't blur the picture.
     const left = Math.floor((x * T - TILE_MARGIN) * s), top = Math.floor((y * T - TILE_MARGIN) * s);
@@ -150,8 +152,10 @@ export class Renderer {
       const pctx = canvas.getContext('2d')!;
       pctx.setTransform(s, 0, 0, s, -left, -top);
       paint(pctx, g, x, y, this.look);
-      drawWhite(pctx, x * T, y * T, tile, this.look.white);
-      pic = { type, seed, canvas };
+      // Undergrowth is a flower bed, whatever stands on it.
+      const covered: Tile = kept === this.undergrowthPictures ? { ...tile, type: 'flowers' } : tile;
+      drawWhite(pctx, x * T, y * T, covered, this.look.white, joins(g, x, y, ['shrub']).some((j) => j.dx > 0));
+      pic = { shows: signature(g, x, y), canvas };
       kept.set(key(x, y), pic);
     }
     ctx.save();
@@ -160,13 +164,14 @@ export class Renderer {
     ctx.restore();
   }
 
-  /** Drops the pictures of tiles that were changed or removed. */
+  private forgetAllTiles(): void {
+    for (const kept of [this.groundPictures, this.undergrowthPictures, this.objectPictures]) kept.clear();
+  }
+
+  /** Drops the pictures of tiles that were changed or removed, and of those that join them. */
   private forgetChangedTiles(g: Garden): void {
-    for (const kept of [this.groundPictures, this.objectPictures]) {
-      for (const [k, pic] of kept) {
-        const t = tileAt(g, ...parseKey(k))!;
-        if (t.type !== pic.type || t.seed !== pic.seed) kept.delete(k);
-      }
+    for (const kept of [this.groundPictures, this.undergrowthPictures, this.objectPictures]) {
+      for (const [k, pic] of kept) if (signature(g, ...parseKey(k)) !== pic.shows) kept.delete(k);
     }
   }
 
@@ -194,6 +199,9 @@ export class Renderer {
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
       if (KEPT_GROUND.includes(tileAt(g, x, y)!.type)) this.stamp(ctx, this.groundPictures, drawGround, g, x, y);
       else drawGround(ctx, g, x, y, this.look);
+    }
+    for (const { x, y } of findTiles(g, () => true)) {
+      if (hasUndergrowth(g, x, y)) this.stamp(ctx, this.undergrowthPictures, drawUndergrowth, g, x, y);
     }
     drawPonds(ctx, g, this.look);
     drawPits(ctx, g, this.look.white);
@@ -433,6 +441,10 @@ function shadowLayer(g: Garden, color: string): HTMLCanvasElement {
     const sx = x * T + f.x + f.height * LIGHT[0], sy = y * T + f.y + f.height * LIGHT[1];
     if (f.kind === 'ellipse') ellipse(sctx, sx, sy, f.w, f.h);
     else { sctx.beginPath(); sctx.roundRect(sx, sy, f.w, f.h, 2); sctx.fill(); }
+    // Under a hedge it goes through.
+    for (const j of joins(g, x, y, ['shrub'])) {
+      ellipse(sctx, j.x + f.height * LIGHT[0], j.y + 1 + f.height * LIGHT[1], 6 + j.dx * 0.35, 6 + j.dy * 0.35);
+    }
   }
   return shadows;
 }
