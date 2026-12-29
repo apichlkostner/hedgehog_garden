@@ -81,7 +81,8 @@ comes from and easily lead to circular imports.
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
-| `flowers-art.ts` | `drawFlowers()`: a bed of wildflowers from above, with a drawing for each plant |
+| `flowers-art.ts` | `drawFlowers()`: a bed of wildflowers from above, with a drawing for each plant. `drawMeadow()` and `drawUndergrowth()`: what grows between the tiles |
+| `joins.ts` | `joins()`: where plants grow across the borders of their tiles. `signature()`: what the picture of a tile depends on |
 | `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
 | `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and step of rolling up, and kept in offscreen canvases |
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
@@ -328,6 +329,8 @@ and lower objects overlap higher ones:
    light patches and darker clumps run across tile borders. Built once per month.
    On it lies the pale ground around slug pellets (`drawPoisonedGround()`).
 2. **Ground** (`drawGround()`): grass blades, fence and holes, pond rims.
+   Then the undergrowth (`drawUndergrowth()`): leaves and flowers in the gaps between plants, and between plants and logs, leaves, compost
+   or houses. It lies below these items, so they stay easy to see.
    Then all ponds together (`drawPonds()`): water, stones, plants, ramps. Each pass covers every
    pond tile, so stones and lilies can cross tile borders. Light well, stairs (`drawPits()`) and the mower's station
    follow. They look different once they are safe, so no picture of them is kept.
@@ -342,9 +345,14 @@ and lower objects overlap higher ones:
 
 **Tile pictures.** Fences, holes, flower beds and all objects consist of many small strokes.
 `Renderer.stamp()` paints each of them once into a canvas of its own and copies it when the
-layer is redrawn. A picture is painted again when the tile's type or `seed` changes, and all of
-them after a resize. A drawing may reach at most `TILE_MARGIN` pixels beyond its tile and must
-depend only on the tile itself; ponds depend on their neighbours, so they are not kept.
+layer is redrawn. A picture is painted again when the type or `seed` of its tile or of one it can join changes
+(`signature()`), and all of them after a resize. A drawing may reach at most `TILE_MARGIN` pixels beyond its tile and must
+depend only on the tile itself and those to its left, above it and in the corner between them. Ponds depend on all neighbours, so they are not kept.
+
+**Joins.** Plants grow across tile borders. `joins()` gives the sides and corners where a tile meets those drawn before it, so
+each is painted once, by the later tile, and a change concerns four tiles at most. Shrubs join to a hedge
+(`drawHedge()`, with its shadow in `shadowLayer()`), flower beds to a meadow (`drawMeadow()`), and the undergrowth fills the rest. The
+joins have random numbers of their own, so a plant looks the same with and without neighbours.
 
 **Seasons.** `season-art.ts` says how the garden looks in each month: a `SeasonLook` with colours, the plants in the flower beds, fallen
 leaves, butterflies and fireflies, frost and ice. When the month changes, `Renderer.setLook()` drops all tile pictures and the

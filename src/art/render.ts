@@ -18,7 +18,7 @@ import { drawRocketGlow, drawRockets } from './fireworks-art';
 import { SPARKLE_TIME, drawSparkle } from './safe-art';
 import { drawInsect, paintButterfly } from './insects-art';
 import { drawUndergrowth, hasUndergrowth } from './flowers-art';
-import { signature } from './joins';
+import { joins, signature } from './joins';
 import { drawDirt, drawGround, drawObject, drawPellets, drawPonds } from './items-art';
 import { health, illnessOf, isDirty } from '../model/health';
 import type { SickHog } from '../sim/illness';
@@ -440,6 +440,10 @@ function shadowLayer(g: Garden, color: string): HTMLCanvasElement {
     const sx = x * T + f.x + f.height * LIGHT[0], sy = y * T + f.y + f.height * LIGHT[1];
     if (f.kind === 'ellipse') ellipse(sctx, sx, sy, f.w, f.h);
     else { sctx.beginPath(); sctx.roundRect(sx, sy, f.w, f.h, 2); sctx.fill(); }
+    // Under a hedge it goes through.
+    for (const j of joins(g, x, y, ['shrub'])) {
+      ellipse(sctx, j.x + f.height * LIGHT[0], j.y + 1 + f.height * LIGHT[1], 6 + j.dx * 0.35, 6 + j.dy * 0.35);
+    }
   }
   return shadows;
 }

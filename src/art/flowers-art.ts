@@ -197,6 +197,12 @@ export function drawUndergrowth(ctx: Ctx, g: Garden, x: number, y: number, look:
   drawHeads(ctx, spots.flatMap((s) => (s.blooms ? s.places : [])), look);
 }
 
+/** Flowers where beds meet, on top of the leaves of both. */
+export function drawMeadow(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
+  const r = rng((tileAt(g, x, y)!.seed + 0.95) % 1);
+  drawHeads(ctx, joins(g, x, y, ['flowers']).flatMap((j) => placesAt(j, r, look)), look);
+}
+
 function drawFoliage(ctx: Ctx, places: Place[], look: SeasonLook): void {
   const [dark, light] = look.foliage;
   for (const { x, y, own } of places) rosette(ctx, x, y, dark, light, look.growth, own);
