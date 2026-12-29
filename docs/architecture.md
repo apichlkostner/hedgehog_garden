@@ -106,7 +106,8 @@ drops the folder, and Three.js with it. It takes colours, signs and the lawn fro
 
 | Module | Responsibility |
 | --- | --- |
-| `view3d.ts` | `View3d`: the stage, the mouse for the camera, a figure with sign, ring and name for each hedgehog, and the frame rate in the corner |
+| `view3d.ts` | `View3d`: the stage, the mouse for the camera, and the frame rate in the corner |
+| `life3d.ts` | `Life`: decides in each frame what moves where, from the state of the simulation. It uses the modules of the second table |
 | `camera.ts` | `GardenCamera`: tilt, turn and zoom, and the place on the ground under the mouse. Tested in Node |
 | `garden3d.ts` | `GardenModel`: everything that stands still. It is built anew when the garden or the month changes |
 | `ground3d.ts` | The lawn with openings for the pits, the ponds, and `pitDepth()`: how deep a hedgehog falls |
@@ -114,8 +115,19 @@ drops the folder, and Three.js with it. It takes colours, signs and the lawn fro
 | `shapes.ts` | The shapes that the models consist of, and `snowy()`: materials on which snow can lie |
 | `batch.ts` | `Batch`: draws many copies of a shape at once |
 | `textures.ts` | Small pictures painted in code |
-| `hedgehog3d.ts` | `HedgehogModel`: the hedgehog, posed anew in every frame. Its spines are one shape per step of rolling up, shared by all |
 | `light3d.ts` | `lightAt()`: sun and moon by the time of the night; the fireflies |
+| `heights.ts` | `topOf()` and `floorAt()`: how high things are, and the ground under those who climb over them |
+
+What moves:
+
+| Module | Responsibility |
+| --- | --- |
+| `sculpt.ts` | `Sculpt`: melts simple parts into one coloured shape. `Swarm`: many copies of a shape, placed anew in every frame |
+| `hedgehog3d.ts` | `HedgehogModel`: the hedgehog, posed anew in every frame. Its spines are one shape per step of rolling up, shared by all |
+| `figures3d.ts` | `Figures`: the hedgehogs in the garden, with sign, ring and name |
+| `insects3d.ts`, `guests3d.ts` | Insects and butterflies; cat and blackbird |
+| `machines3d.ts` | The robotic mower, and `Drones` with their light and load |
+| `effects3d.ts` | `Effects`: small signs in the air, such as notes, Zzz and clouds, and rings on the ground |
 
 ### `src/sound/`
 

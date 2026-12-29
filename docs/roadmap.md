@@ -8,8 +8,8 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 **The garden in three dimensions** (`?3d`, see *art3d* in [architecture.md](architecture.md)), still beside the flat view. Steps:
 
-1. Models for all tiles, with real pits for pond, light well and stairs.
-2. What moves: insects, butterflies, mowers, drones, cat and blackbird.
+1. Models for all tiles, with real pits for pond, light well and stairs. *Done.*
+2. What moves: insects, butterflies, mowers, drones, cat and blackbird. *Done.*
 3. Weather, seasons and the winter.
 4. The camera on phones, following the chosen hedgehog, and pointing at tall things.
 

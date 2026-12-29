@@ -506,18 +506,25 @@ function drawFireflies(ctx: Ctx, flies: Flier[], time: number, alpha: number, px
 }
 
 const BUTTERFLY_SIZE = 1.3;
-const BUTTERFLY_COLORS: Rgb[] = [[246, 240, 224], [240, 208, 92], [222, 130, 66], [134, 168, 226]];
+export const BUTTERFLY_COLORS: Rgb[] = [[246, 240, 224], [240, 208, 92], [222, 130, 66], [134, 168, 226]];
 
-/** Butterflies flutter around flower beds by day; wing width follows the wing beat. */
+/** Where a butterfly is at a moment, in tiles. It flutters around its flower bed. */
+export function butterflyAt(f: Flier, t: number): { x: number; y: number } {
+  const r = rng(f.seed), speed = 0.25 + r() * 0.2, ph = r() * 100;
+  return {
+    x: f.x + 0.5 + Math.sin(t * speed + ph) * 1.6 + Math.sin(t * speed * 3.1 + ph) * 0.3,
+    y: f.y + 0.5 + Math.cos(t * speed * 0.7 + ph) * 1.2 + Math.sin(t * speed * 2.3) * 0.3,
+  };
+}
+
+/** Butterflies by day; wing width follows the wing beat. */
 function drawButterflies(ctx: Ctx, flies: Flier[], time: number): void {
   for (const f of flies) {
     const r = rng(f.seed);
-    const speed = 0.25 + r() * 0.2, ph = r() * 100, beat = 9 + r() * 4;
+    r(); // its speed: see butterflyAt()
+    const ph = r() * 100, beat = 9 + r() * 4;
     const color = BUTTERFLY_COLORS[Math.floor(r() * BUTTERFLY_COLORS.length)];
-    const at = (t: number) => ({
-      x: (f.x + 0.5 + Math.sin(t * speed + ph) * 1.6 + Math.sin(t * speed * 3.1 + ph) * 0.3) * T,
-      y: (f.y + 0.5 + Math.cos(t * speed * 0.7 + ph) * 1.2 + Math.sin(t * speed * 2.3) * 0.3) * T,
-    });
+    const at = (t: number) => { const { x, y } = butterflyAt(f, t); return { x: x * T, y: y * T }; };
     const p = at(time), ahead = at(time + 0.1);
     const flap = 0.25 + 0.75 * Math.abs(Math.sin(time * beat + ph));
     // Its shadow on the ground, offset like all shadows, since it flies above the lawn.
@@ -709,7 +716,7 @@ const COUGH_EVERY = 4.5;
 const COUGH_TIME = 1;
 
 /** How far into a fit of coughing one with too many worms is: 0 to 1, or null between them. */
-function coughing(r: Walker['rec'], time: number): number | null {
+export function coughing(r: Walker['rec'], time: number): number | null {
   if (r.worms === undefined || r.germs === undefined) return null;
   const load = { worms: r.worms, germs: r.germs };
   if (health(load) === 'fit' || illnessOf(load) !== 'worms') return null;
@@ -742,7 +749,7 @@ export function sinking(a: Walker): number {
 }
 
 /** How far the middle of a light well's shaft lies above the middle of its tile, in pixels. */
-const SHAFT_OFFSET = 4.6;
+export const SHAFT_OFFSET = 4.6;
 
 /** A hedgehog that had an accident, and the drone: on its way for as long as the timer runs. */
 function drawRescue(ctx: Ctx, a: Walker, time: number, phase: number, selected: boolean, pxScale: number): void {
@@ -901,9 +908,9 @@ function drawGuest(ctx: Ctx, a: Guest, time: number, dark: number, pxScale: numb
   if (a.phrase !== null) drawNotes(ctx, a.x * T, a.y * T, PHRASE_TIME - a.timer, a.phrase);
 }
 
-const NOTES = 4;
-const NOTE_EVERY = 0.45;
-const NOTE_LIFE = 0.95; // the last one is gone when the phrase ends
+export const NOTES = 4;
+export const NOTE_EVERY = 0.45;
+export const NOTE_LIFE = 0.95; // the last one is gone when the phrase ends
 const NOTES_HEIGHT = 29; // how far they reach above the bird, in garden pixels
 
 /** Small notes rising from a singer. `elapsed` is how long it has been singing this phrase, in seconds. */

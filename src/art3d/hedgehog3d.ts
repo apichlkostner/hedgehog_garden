@@ -1,28 +1,21 @@
 // The hedgehog as a model. Units are the garden's pixels (TILE = 24), as in hedgehog-art.ts; it stands on y = 0 and looks along +x.
 // Its spines are one shape for each step of rolling up, made when it is first needed and shared by all hedgehogs.
 import {
-  BufferGeometry, Float32BufferAttribute, Group, IcosahedronGeometry, LatheGeometry, Mesh, MeshBasicMaterial, MeshLambertMaterial, Vector2, Vector3,
+  BufferGeometry, CustomBlending, Float32BufferAttribute, GreaterDepth, Group, LatheGeometry, MaxEquation, Mesh, MeshBasicMaterial, Vector2, Vector3,
 } from 'three';
+import { Sculpt, sculpted } from './sculpt';
 import { type Rgb, mix, rng } from '../art/draw';
-import { TILE as T } from '../model/garden';
-import { type Walker, hogSize, sinking } from '../art/render';
+import type { Walker } from '../art/render';
 import { colour } from './batch';
 
 const SPINES = 420;
 const HAIRS = 260;
 /** Steps from the usual look to the spines over the face, and as many again to the ball. */
 const CURL_STEPS = 8;
-/** A light well's shaft lies at the wall, not in the middle of its tile. */
-const SHAFT_OFFSET = 0.17;
 const SEED = 0.137;
 
-const material = new MeshLambertMaterial({ vertexColors: true });
-const paint = (rgb: Rgb): MeshLambertMaterial => new MeshLambertMaterial({ color: colour(rgb) });
-const FUR = paint([201, 165, 124]), MASK = paint([128, 89, 63]), LEG = paint([109, 79, 60]), EAR = paint([128, 92, 70]), INNER = paint([194, 150, 128]);
-const BLACK = paint([22, 15, 12]);
 /** Not lit, so that the eyes stay alive at night. */
 const GLINT = new MeshBasicMaterial({ color: '#ffffff' });
-const ROUND = new IcosahedronGeometry(1, 3);
 /** The face from the neck to the nose, along +x. */
 const FACE = new LatheGeometry([[0, -2.5], [3.1, -2], [4, -0.4], [3.6, 1.4], [2.4, 3.2], [1.5, 4.8], [1, 6.1], [0, 6.9]].map(([r, h]) => new Vector2(r, h)), 18)
   .rotateZ(-Math.PI / 2);
@@ -116,75 +109,70 @@ function coat(hoglet: boolean, curl: number): BufferGeometry {
   return geometry;
 }
 
-const SKIN: [Rgb, Rgb] = [[93, 71, 53], [140, 108, 78]];
+const FUR: Rgb = [201, 165, 124], LEG: Rgb = [109, 79, 60], BLACK: Rgb = [22, 15, 12];
+const BELLY = new Sculpt().add('ball', { at: [0, 0, 0] }, [93, 71, 53]).build();
+const HEAD = new Sculpt().shape(FACE, { at: [0, 0, 0] }, FUR)
+  .add('ball', { at: [3.9, 0.35, 0], size: [2.4, 1.35, 1.35] }, [128, 89, 63]) // the darker bridge of the nose
+  .add('ball', { at: [7, 0.25, 0], size: [0.95, 0.85, 0.95] }, BLACK).pair('ball', { at: [2.7, 1.35, 2.05], size: [0.85, 0.95, 0.75] }, BLACK)
+  .pair('ball', { at: [-0.2, 2.8, 3], size: [0.7, 1.6, 1.4] }, [128, 92, 70]).pair('ball', { at: [0.25, 2.8, 3.05], size: [0.45, 1.1, 0.95] }, [194, 150, 128]).build();
+/** The light in its eyes and on its nose. */
+const GLINTS = new Sculpt().add('ball', { at: [7.4, 0.85, 0.25], size: [0.22, 0.2, 0.24] }, BLACK).pair('ball', { at: [3.05, 1.8, 2.5], size: [0.27, 0.27, 0.24] }, BLACK).build();
+/** Two legs that move together: a front one and the hind one across from it. `side`: that of the front one. */
+const legs = (side: number): BufferGeometry => {
+  const s = new Sculpt();
+  for (const [x, z] of [[3.4, 3.3 * side], [-5.4, -3.4 * side]]) s.add('ball', { at: [x, 1.8, z], size: [1.25, 1.9, 1.2] }, LEG).add('ball', { at: [x + 0.7, 0.55, z], size: [1.75, 0.6, 1.2] }, LEG);
+  return s.build();
+};
+const LEGS = [legs(1), legs(-1)];
 
-/** One hedgehog on the stage. It is kept from frame to frame, and `pose()` moves it. */
+/**
+ * Drawn only where something stands in front of it, before the hedgehog itself: so it can be made out in a shrub or behind a house. The
+ * lighter of the two colours wins, so that overlapping spines don't add up.
+ */
+const ghost = new MeshBasicMaterial({ color: '#54503f', depthFunc: GreaterDepth, depthWrite: false, blending: CustomBlending, blendEquation: MaxEquation });
+
+/** One hedgehog. It is kept from frame to frame, and `pose()` moves its parts. Where it stands is up to figures3d.ts. */
 export class HedgehogModel {
   readonly group = new Group();
-  private body = new Mesh(ROUND, paint(SKIN[0]));
-  private coat = new Mesh<BufferGeometry, MeshLambertMaterial>(undefined, material);
+  private body = new Mesh(BELLY, sculpted);
+  private coat = new Mesh<BufferGeometry>(undefined, sculpted);
+  private shadow = new Mesh<BufferGeometry>(undefined, ghost);
   private head = new Group();
-  private legs: { mesh: Group; x: number; swing: number }[] = [];
+  private legs = LEGS.map((geometry) => new Mesh(geometry, sculpted));
 
   constructor() {
-    const part = (parent: Group, geometry: BufferGeometry, m: MeshLambertMaterial | MeshBasicMaterial, at: [number, number, number], size: [number, number, number] = [1, 1, 1]): Mesh => {
-      const mesh = new Mesh(geometry, m);
-      mesh.position.set(...at);
-      mesh.scale.set(...size);
-      parent.add(mesh);
-      return mesh;
-    };
-    part(this.head, FACE, FUR, [0, 0, 0]);
-    part(this.head, ROUND, MASK, [3.9, 0.35, 0], [2.4, 1.35, 1.35]); // the darker bridge of the nose
-    part(this.head, ROUND, BLACK, [7, 0.25, 0], [0.95, 0.85, 0.95]);
-    part(this.head, ROUND, GLINT, [7.4, 0.85, 0.25], [0.22, 0.2, 0.24]);
-    for (const side of [-1, 1]) {
-      part(this.head, ROUND, BLACK, [2.7, 1.35, side * 2.05], [0.85, 0.95, 0.75]);
-      part(this.head, ROUND, GLINT, [3.05, 1.8, side * 2.5], [0.27, 0.27, 0.24]);
-      part(this.head, ROUND, EAR, [-0.2, 2.8, side * 3], [0.7, 1.6, 1.4]);
-      part(this.head, ROUND, INNER, [0.25, 2.8, side * 3.05], [0.45, 1.1, 0.95]);
-    }
-    for (const [x, z, swing] of [[3.4, 3.3, 1], [3.4, -3.3, -1], [-5.4, 3.4, -1], [-5.4, -3.4, 1]]) {
-      const mesh = new Group();
-      part(mesh, ROUND, LEG, [0, 1.8, 0], [1.25, 1.9, 1.2]);
-      part(mesh, ROUND, LEG, [0.7, 0.55, 0], [1.75, 0.6, 1.2]);
-      mesh.position.set(x, 0, z);
-      this.legs.push({ mesh, x, swing });
-      this.group.add(mesh);
-    }
-    this.group.add(this.body, this.coat, this.head);
-    this.group.traverse((o) => { if (o instanceof Mesh) o.castShadow = o.material !== GLINT; });
+    const face = new Mesh(HEAD, sculpted);
+    this.head.add(face, new Mesh(GLINTS, GLINT));
+    this.group.add(this.body, this.coat, this.head, ...this.legs, this.shadow);
+    this.shadow.renderOrder = 1;
+    for (const mesh of [this.body, this.coat, face, ...this.legs]) { mesh.castShadow = true; mesh.renderOrder = 2; }
+    this.head.children[1].renderOrder = 2;
     this.coat.receiveShadow = true;
   }
 
-  /** `height`: how far above the ground it is carried, in tiles. */
-  pose(a: Walker, time: number, height: number): void {
+  /** `cough`: how far into a fit of coughing it is, 0 to 1, or null. */
+  pose(a: Walker, time: number, cough: number | null): void {
     const { rec } = a, curl = a.curl ?? 0, hood = Math.min(1, curl), ball = Math.max(0, curl - 1);
-    const size = hogSize(rec) / T, step = a.moving ? Math.sin(time * 20 + rec.id) : 0;
-    this.group.position.set(a.x, height, a.y - (a.rescued === 'lightwell' ? SHAFT_OFFSET * sinking(a) : 0));
+    const step = a.moving ? Math.sin(time * 20 + rec.id) : 0, jerk = cough === null ? 0 : -1.4 * Math.abs(Math.sin(cough * Math.PI * 2));
     this.group.rotation.y = -a.facing; // the garden's y points towards the viewer
-    this.group.scale.setScalar(size);
-    this.coat.geometry = coat(rec.hoglet, curl);
-    const { at, size: reach } = bodyAt(ball);
-    // It rocks a little with every step.
-    const bob = Math.abs(step) * 0.35;
-    this.body.position.copy(at).y += bob;
-    this.body.scale.copy(reach).multiplyScalar(0.98);
-    this.coat.position.y = bob;
-    const lying = a.state === 'sick' || a.state === 'hurt' || a.state === 'weak' ? 1 : 0;
+    this.coat.geometry = this.shadow.geometry = coat(rec.hoglet, curl);
+    const { at, size } = bodyAt(ball), lying = a.state === 'sick' || a.state === 'hurt' || a.state === 'weak' ? 1.6 : 0;
+    const bob = Math.abs(step) * 0.35 - lying; // it rocks a little with every step
+    this.body.position.set(at.x + jerk * 0.4, at.y + bob, at.z);
+    this.body.scale.copy(size).multiplyScalar(0.98);
+    this.coat.position.set(jerk * 0.4, bob, 0);
+    this.shadow.position.copy(this.coat.position);
     const nose = a.state === 'sniff' || a.state === 'avoid' ? 0.22 + Math.sin(time * 14) * 0.1
-      : a.state === 'eat' || a.state === 'feed' || a.state === 'drink' ? -0.5 + Math.sin(time * 14) * 0.06 : -0.12 - lying * 0.2;
+      : a.state === 'eat' || a.state === 'feed' || a.state === 'drink' ? -0.5 + Math.sin(time * 14) * 0.06 : lying ? -0.35 : -0.12;
     // The head is larger than in nature, for hoglets even more, as in the 2D drawing.
     this.head.visible = ball < 0.8;
     this.head.scale.setScalar((rec.hoglet ? 1.4 : 1.15) * (1 - ball * 0.5));
-    this.head.position.set(5 - hood * 1.6 - ball * 5, 4.6 + bob, 0);
+    this.head.position.set(5 - hood * 1.6 - ball * 5 + jerk, 4.6 + bob, 0);
     this.head.rotation.set(0, step * 0.07, nose);
-    for (const { mesh, x, swing } of this.legs) {
+    this.legs.forEach((mesh, i) => {
+      const swing = step * (i ? -1 : 1);
       mesh.visible = ball < 0.5 && !lying;
-      mesh.position.set(x + step * swing * 1.7, Math.max(0, step * swing) * 0.7, mesh.position.z);
-    }
-    if (lying) { this.body.position.y -= 1.6; this.coat.position.y -= 1.6; this.head.position.y -= 1.6; }
+      mesh.position.set(swing * 1.7, Math.max(0, swing) * 0.7, 0);
+    });
   }
-
-  dispose(): void { this.body.material.dispose(); }
 }

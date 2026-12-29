@@ -1,42 +1,30 @@
-// The garden in three dimensions: a prototype, opened with ?3d on the dev server. It takes the place of Renderer (render.ts) and, like it,
-// only looks at the simulation. Not shown yet: guests, insects, drones, driving mowers, weather and winter.
+// The garden in three dimensions, opened with ?3d on the dev server. It takes the place of Renderer (render.ts) and, like it, only looks
+// at the simulation. This file holds the stage together: garden, light, camera and all that moves. Not shown yet: weather and winter.
 import {
-  BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PlaneGeometry, RingGeometry, SRGBColorSpace, Scene, Sprite, SpriteMaterial,
+  BufferGeometry, CanvasTexture, Float32BufferAttribute, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
   WebGLRenderer,
 } from 'three';
-import { FIREFLY_HOMES, type Flier, STATE_SIGN, type Walker, fliersNear, hogSize, lawnTexture, monthLook, sinking } from '../art/render';
-import { type GardenView, type Hover, fitScale } from '../art/view';
-import { FOOD_PORTIONS, H, TILE as T, W, findTiles } from '../model/garden';
+import { FIREFLY_HOMES, type Flier, fliersNear, lawnTexture, monthLook } from '../art/render';
 import { Fireflies, Lights, lightAt } from './light3d';
-import { type Night, isVisible } from '../sim/night';
-import { GardenModel } from './garden3d';
-import { Batch, colour, disposeBatch } from './batch';
+import { type GardenView, type Hover, fitScale } from '../art/view';
+import { H, TILE as T, W } from '../model/garden';
 import { GardenCamera } from './camera';
-import type { GameState, Garden } from '../model/types';
+import { GardenModel } from './garden3d';
+import type { GameState } from '../model/types';
 import type { Guest } from '../sim/guests';
-import { HedgehogModel } from './hedgehog3d';
+import { Life } from './life3d';
 import type { Mower } from '../sim/mower';
+import type { Night } from '../sim/night';
 import type { SeasonLook } from '../art/season-art';
 import type { SickHog } from '../sim/illness';
 import type { Winter } from '../sim/winter';
-import { drawSign } from '../art/signs-art';
-import { BALL, snowCover } from './shapes';
-import { mix, rng } from '../art/draw';
-import { dimPoison, pitDepth } from './ground3d';
+import { colour } from './batch';
+import { dimPoison } from './ground3d';
+import { mix } from '../art/draw';
+import { snowCover } from './shapes';
 
 /** Degrees that the view turns per pixel of dragging. */
 const DRAG = 0.25;
-/** How high a hedgehog hangs under the drone, in tiles. */
-const CARRIED = 1.2;
-/** Garden pixels around a sign, and picture pixels for each of them. */
-const SIGN_SIDE = 16;
-const SIGN_SCALE = 8;
-
-/** Signs, names and rings are seen through everything: they say where a hedgehog is, also behind a shrub. */
-const OVERLAY = { depthTest: false, depthWrite: false, transparent: true };
-
-/** A hedgehog on the stage with all that belongs to it. */
-interface Figure { model: HedgehogModel; sign: Sprite; ring: Mesh; name: Sprite; shownName: string }
 
 export class View3d implements GardenView {
   dirty = true;
@@ -46,19 +34,16 @@ export class View3d implements GardenView {
   private scene = new Scene();
   private view = new GardenCamera();
   private lights = new Lights();
+  private life = new Life();
   private fireflies = new Fireflies();
   private flies: Flier[] = [];
+  private butterflies: Flier[] = [];
   private garden: GardenModel | null = null;
-  private pellets = new Pellets();
   private look: SeasonLook | null = null;
   private lawn: CanvasTexture | null = null;
   private around = new Mesh(surroundings(), new MeshLambertMaterial());
-  private marker = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ ...OVERLAY, opacity: 0.35 }));
-  private figures = new Map<number, Figure>();
-  private signs = new Map<string, SpriteMaterial>();
+  private marker = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 0.35 }));
   private meter = new Meter();
-  /** Whether the shadows of the last frame included hedgehogs. */
-  private walkers = false;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.gl = new WebGLRenderer({ canvas, antialias: true });
@@ -66,8 +51,8 @@ export class View3d implements GardenView {
     this.gl.shadowMap.type = PCFShadowMap;
     this.gl.shadowMap.autoUpdate = false; // see draw()
     this.around.receiveShadow = true;
-    this.marker.renderOrder = 1;
-    this.scene.add(this.around, this.pellets.group, this.marker, this.lights.group, this.fireflies.points);
+    this.marker.renderOrder = 2;
+    this.scene.add(this.around, this.marker, this.lights.group, this.fireflies.points, this.life.group);
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.listen();
@@ -104,37 +89,30 @@ export class View3d implements GardenView {
     return at ? { x: at.x, y: at.z } : { x: -1, y: -1 };
   }
 
-  // Not in the prototype.
-  sparkle(): void {}
-  clearSparkles(): void {}
+  sparkle(x: number, y: number, reach: number): void { this.life.sparkle(x, y, reach); }
+  clearSparkles(): void { this.life.clearSparkles(); }
 
   draw(
-    game: GameState, night: Night | null, winter: Winter | null, _guests: Guest[], _mowers: readonly Mower[], sick: readonly SickHog[], hover: Hover | null,
+    game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], sick: readonly SickHog[], hover: Hover | null,
     selected: ReadonlySet<number>, time: number,
   ): void {
     const start = performance.now();
     const look = monthLook(game), rebuilt = this.dirty || look !== this.look;
     if (rebuilt) this.build(game, look);
-    const phase = night?.phase ?? null;
+    const phase = night?.phase ?? null, raining = !winter && game.weather === 'rain';
     this.lights.update(lightAt(phase));
-    this.fireflies.update(this.flies, time, phase);
+    this.fireflies.update(raining ? [] : this.flies, time, phase);
     dimPoison(phase === null ? 1 : 0.3);
     this.scene.background = colour(look.lawn[0], phase === null ? 0.72 : 0.12);
-
-    const walkers: Walker[] = night
-      ? night.actors.filter(isVisible)
-      : sick.map(({ rec, x, y, facing }) => ({ rec, x: x + 0.5, y: y + 0.5, facing, moving: false, path: [], timer: 0, state: 'sick', rescued: null }));
-    this.pose(game.garden, walkers, selected, time);
-    const refilled = this.pellets.update(game.garden, night, winter, rebuilt);
+    const moved = this.life.update({ game, night, winter, guests, mowers, sick, selected, time, flies: raining ? [] : this.butterflies });
 
     this.marker.visible = !!hover && hover.ok !== null;
     if (hover) {
       this.marker.position.set(hover.x + 0.5, 0.03, hover.y + 0.5);
       this.marker.material.color.set(hover.ok ? '#ffffff' : '#ff3c3c');
     }
-    // The shadows are half of the work. By day nothing moves, so those of the last frame are still right.
-    if (rebuilt || refilled || walkers.length || this.walkers) this.gl.shadowMap.needsUpdate = true;
-    this.walkers = walkers.length > 0;
+    // The shadows are half of the work. If nothing has moved, those of the last frame are still right.
+    if (rebuilt || moved || night) this.gl.shadowMap.needsUpdate = true;
     this.gl.render(this.scene, this.view.camera);
     this.meter.count(start, this.gl);
   }
@@ -151,75 +129,9 @@ export class View3d implements GardenView {
     this.garden = new GardenModel(game.garden, look, this.lawn);
     this.scene.add(this.garden.group);
     this.flies = fliersNear(game.garden, FIREFLY_HOMES, 0.5, look.fireflies);
+    this.butterflies = fliersNear(game.garden, ['flowers'], 0.6, look.butterflies);
     this.look = look;
     this.dirty = false;
-  }
-
-  /** Puts a figure on the stage for each hedgehog, and takes away those that are gone. */
-  private pose(g: Garden, walkers: readonly Walker[], selected: ReadonlySet<number>, time: number): void {
-    const here = new Set(walkers.map((a) => a.rec.id));
-    for (const [id, f] of this.figures) if (!here.has(id)) this.remove(id, f);
-    for (const a of walkers) {
-      const f = this.figures.get(a.rec.id) ?? this.addFigure(a.rec.id);
-      const size = hogSize(a.rec), sunk = sinking(a);
-      const height = a.state === 'airlift' ? CARRIED : -sunk * pitDepth(g, Math.floor(a.x), Math.floor(a.y));
-      f.model.pose(a, time, height);
-      const sign = STATE_SIGN[a.state];
-      f.sign.visible = !!sign;
-      if (sign) f.sign.material = this.signMaterial(sign);
-      f.sign.position.set(a.x, height + size * 0.62, a.y);
-      const marked = selected.has(a.rec.id);
-      f.ring.visible = f.name.visible = marked;
-      f.ring.position.set(a.x, height + 0.03, a.y);
-      f.ring.scale.setScalar(size);
-      if (!marked) continue;
-      if (f.shownName !== a.rec.name) {
-        f.name.material.map?.dispose();
-        f.name.material.map = nameTexture(a.rec.name);
-        f.name.material.needsUpdate = true;
-        f.shownName = a.rec.name;
-      }
-      f.name.position.set(a.x, height, a.y);
-    }
-  }
-
-  private addFigure(id: number): Figure {
-    const sign = new Sprite(), name = new Sprite(new SpriteMaterial(OVERLAY));
-    sign.scale.setScalar(SIGN_SIDE / T);
-    sign.center.set(0.5, 0); // it stands on its place
-    name.scale.set(NAME_WIDTH, NAME_WIDTH / 4, 1);
-    name.center.set(0.5, 2.6); // below the hedgehog
-    const ring = new Mesh(new RingGeometry(0.6, 0.66, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ ...OVERLAY, color: '#ffe066' }));
-    ring.renderOrder = 1;
-    sign.renderOrder = name.renderOrder = 2;
-    const figure: Figure = { model: new HedgehogModel(), sign, ring, name, shownName: '' };
-    this.scene.add(figure.model.group, sign, ring, name);
-    this.figures.set(id, figure);
-    return figure;
-  }
-
-  private remove(id: number, { model, sign, ring, name }: Figure): void {
-    this.scene.remove(model.group, sign, ring, name);
-    model.dispose();
-    ring.geometry.dispose();
-    (ring.material as MeshBasicMaterial).dispose();
-    name.material.map?.dispose();
-    name.material.dispose();
-    this.figures.delete(id);
-  }
-
-  private signMaterial(sign: Parameters<typeof drawSign>[1]): SpriteMaterial {
-    let material = this.signs.get(sign);
-    if (!material) {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = SIGN_SIDE * SIGN_SCALE;
-      const ctx = canvas.getContext('2d')!;
-      ctx.scale(SIGN_SCALE, SIGN_SCALE);
-      drawSign(ctx, sign, SIGN_SIDE / 2, SIGN_SIDE - 1, SIGN_SCALE);
-      material = new SpriteMaterial({ ...OVERLAY, map: spriteTexture(canvas) });
-      this.signs.set(sign, material);
-    }
-    return material;
   }
 }
 
@@ -233,57 +145,6 @@ function surroundings(): BufferGeometry {
   geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
   geometry.computeVertexNormals();
   return geometry;
-}
-
-/** The food in the bowls. It gets less in the course of the night, so it is kept apart from the garden. */
-class Pellets {
-  readonly group = new Group();
-  private shows = '';
-
-  /** Whether it changed. */
-  update(g: Garden, night: Night | null, winter: Winter | null, moved: boolean): boolean {
-    const bowls = findTiles(g, (t) => t.type === 'food').map(({ x, y, t }) => ({ x, y, seed: t.seed, n: winter ? 0 : night ? t.portions ?? 0 : FOOD_PORTIONS }));
-    const now = bowls.map((b) => b.n).join();
-    if (now === this.shows && !moved) return false;
-    this.shows = now;
-    const batch = new Batch();
-    for (const { x, y, seed, n } of bowls) {
-      const r = rng(seed * 0.77);
-      for (let i = 0; i < n * 7; i++) {
-        const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.2;
-        batch.add(BALL, { at: [x + 0.5 + Math.cos(a) * d, 0.09 + (0.03 + n * 0.012) * (1 - d * 4) + r() * 0.02, y + 0.5 + Math.sin(a) * d], size: [0.036, 0.024, 0.026], turn: [0, r() * 3, 0] }, [178, 128, 80], 0.85 + r() * 0.35);
-      }
-    }
-    for (const part of [...this.group.children]) { this.group.remove(part); disposeBatch(part as Group); }
-    this.group.add(batch.build());
-    return true;
-  }
-}
-
-function spriteTexture(canvas: HTMLCanvasElement): CanvasTexture {
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
-/** In tiles; a quarter of it is the height. */
-const NAME_WIDTH = 2.4;
-
-function nameTexture(name: string): CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 384;
-  canvas.height = 96;
-  const ctx = canvas.getContext('2d')!;
-  ctx.font = 'bold 50px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 8;
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#000a';
-  ctx.strokeText(name, 192, 48, 370);
-  ctx.fillStyle = '#ffe066';
-  ctx.fillText(name, 192, 48, 370);
-  return spriteTexture(canvas);
 }
 
 /**
