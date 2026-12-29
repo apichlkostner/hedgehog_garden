@@ -189,7 +189,7 @@ There are two causes, and the signs tell which one it is:
   garden in broad daylight.
 - **The player calls the rescue centre** with a click on it. That is free, and the hedgehog is back after a month, well and well fed. If nobody calls, the
   drone fetches it the next night. That costs coins and takes two months. All of them come back.
-- **No habitat makes ill.** More of it always helps. Only feeding stations need care: cleaning is free, one click, about every third night
+- **No habitat makes ill.** More of it always helps. Only feeding stations need care: cleaning is free, one click, about every second night
   where many hedgehogs eat.
 
 ## Economy

@@ -32,7 +32,7 @@ const HARMLESS = 0.55;
 const ILLNESS_LOSS = 60;
 
 /** Dirt per meal: more if the one that eats is ill. */
-const DIRT_PER_MEAL = 0.035;
+const DIRT_PER_MEAL = 0.05;
 /** The share of the dirt that rain and sun take away per night, also where the feeder is gone. */
 const DIRT_FADES = 0.1;
 /** The share that is left after cleaning: the ground around the bowl. */

@@ -99,3 +99,5 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
   later, 15 % more or less for large and small ones. Large and thin hedgehogs are hungrier, hoglets take after their mother, and grown males lose weight in June and July. Thirst lasts
   over dry nights, costs weight and weakens the defence against illness. The list shows bars for food and water with a word each, full is good, and the weight next to the goal.
 - 2026-12-29: The debug view has a table with the inner values of all hedgehogs, also by day, in a window of its own (key T).
+- 2026-12-29: Feeders get dirty faster, so that neglect shows sooner: if nobody cleans, a small garden has its first ill-looking hedgehog around night 10
+  instead of 14. Nothing changes where feeders are kept clean.
