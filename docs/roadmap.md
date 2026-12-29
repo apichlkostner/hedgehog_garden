@@ -6,17 +6,12 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**The garden in three dimensions** (`?3d`, see *art3d* in [architecture.md](architecture.md)), still beside the flat view. Steps:
-
-1. Models for all tiles, with real pits for pond, light well and stairs. *Done.*
-2. What moves: insects, butterflies, mowers, drones, cat and blackbird. *Done.*
-3. Weather, seasons and the winter. *Done.*
-4. The camera on phones, following the chosen hedgehog, and pointing at tall things. *Done.*
-5. Speed while building: each placed tile still makes all models anew, which is slow in a full garden and on weak devices.
+Nothing at the moment.
 
 ## Next
 
-**Decide about 3D**, once it can do all that the flat view can, and runs well on phones and weak computers:
+**Decide about 3D** (`?3d`, see *art3d* in [architecture.md](architecture.md)). It shows all that the flat view does, but the speed on phones and weak
+computers is still to be tried:
 
 - 3D replaces the flat view. Three.js becomes the first runtime dependency (decision 1 in [design-decisions.md](design-decisions.md)).
 - Both stay: good for weak devices, but everything is drawn twice.

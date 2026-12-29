@@ -5,7 +5,7 @@ import { STAIRS_DEPTH, STAIRS_OPENING, WELL_DEPTH, WELL_OPENING, buildGround, pi
 import { H, W, findTiles, tileAt } from '../src/model/garden';
 import { describe, expect, it, vi } from 'vitest';
 import { Batch } from '../src/art3d/batch';
-import { GardenModel } from '../src/art3d/garden3d';
+import { GardenModel, TileModels } from '../src/art3d/garden3d';
 import { demoGame } from '../src/dev/demo';
 
 // Textures are painted on a canvas. Here nobody looks at them, so anything can be called on it.
@@ -75,5 +75,28 @@ describe('the models of the garden', () => {
       return out;
     };
     expect(matrices()).toEqual(matrices());
+  });
+
+  it('are the same whether tiles are kept or made anew, after any change', () => {
+    const g = garden(), kept = new TileModels(), look = MONTH_LOOKS[2];
+    const numbers = (tiles?: TileModels): ArrayLike<number>[] => {
+      const out: ArrayLike<number>[] = [];
+      new GardenModel(g, look, new Texture(), tiles).group.traverse((o) => { if (o instanceof InstancedMesh) out.push(o.instanceMatrix.array, o.instanceColor!.array); });
+      return out;
+    };
+    const same = (): boolean => {
+      const a = numbers(kept), b = numbers();
+      return a.length === b.length && a.every((list, i) => list.length === b[i].length && !Array.prototype.some.call(list, (v, k) => v !== b[i][k]));
+    };
+    expect(same()).toBe(true);
+    const types = [...new Set(findTiles(g, () => true).map(({ t }) => t.type))].filter((type) => type !== 'fence' && type !== 'wall');
+    for (const type of types) { // the last one: that of a group also changes the look of the others
+      const { t } = findTiles(g, (tile) => tile.type === type).at(-1)!;
+      t.fixed = !t.fixed;
+      expect(same(), `${type} made safe`).toBe(true);
+      if (type === 'hole') continue;
+      t.type = type === 'grass' ? 'shrub' : 'grass';
+      expect(same(), `${type} taken away`).toBe(true);
+    }
   });
 });

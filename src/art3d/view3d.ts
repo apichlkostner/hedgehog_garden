@@ -9,7 +9,7 @@ import { Fireflies, Lights, lightOf } from './light3d';
 import { type GardenView, type Hover, fitScale } from '../art/view';
 import { H, TILE as T, W } from '../model/garden';
 import { GardenCamera } from './camera';
-import { GardenModel } from './garden3d';
+import { GardenModel, TileModels } from './garden3d';
 import type { GameState, Garden } from '../model/types';
 import type { Guest } from '../sim/guests';
 import { Life } from './life3d';
@@ -50,6 +50,7 @@ export class View3d implements GardenView {
   private flies: Flier[] = [];
   private butterflies: Flier[] = [];
   private garden: GardenModel | null = null;
+  private tiles = new TileModels();
   private look: SeasonLook | null = null;
   private rain = new Rain();
   private snowfall = new Snowfall();
@@ -194,7 +195,7 @@ export class View3d implements GardenView {
   private build(game: GameState, look: SeasonLook): void {
     if (look !== this.look) this.lawn.show(look);
     if (this.garden) { this.scene.remove(this.garden.group); this.garden.dispose(); }
-    this.garden = new GardenModel(game.garden, look, this.lawn.texture);
+    this.garden = new GardenModel(game.garden, look, this.lawn.texture, this.tiles);
     this.scene.add(this.garden.group);
     this.shown = game.garden;
     this.flies = fliersNear(game.garden, FIREFLY_HOMES, 0.5, look.fireflies);
