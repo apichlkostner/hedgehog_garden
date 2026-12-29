@@ -153,7 +153,8 @@ export class Renderer {
       pctx.setTransform(s, 0, 0, s, -left, -top);
       paint(pctx, g, x, y, this.look);
       // Undergrowth is a flower bed, whatever stands on it.
-      drawWhite(pctx, x * T, y * T, kept === this.undergrowthPictures ? { ...tile, type: 'flowers' } : tile, this.look.white);
+      const covered: Tile = kept === this.undergrowthPictures ? { ...tile, type: 'flowers' } : tile;
+      drawWhite(pctx, x * T, y * T, covered, this.look.white, joins(g, x, y, ['shrub']).some((j) => j.dx > 0));
       pic = { shows: signature(g, x, y), canvas };
       kept.set(key(x, y), pic);
     }
