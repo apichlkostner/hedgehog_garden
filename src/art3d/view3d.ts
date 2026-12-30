@@ -123,7 +123,7 @@ export class View3d implements GardenView {
     this.marker.renderOrder = 2;
     this.scene.fog = this.haze;
     this.scene.add(this.around, this.marker, this.lights.group, this.fireflies.points, this.life.group, this.rain.group, this.snowfall.points, this.rockets.group,
-      this.lamps.group, this.sky.mesh, this.water.mesh);
+      this.lamps.group, this.sky.mesh, this.water.group);
     // For looking at it, and for screenshots: ?quality=high or ?quality=low instead of finding out what the device can do.
     const quality = new URLSearchParams(location.search).get('quality');
     if (quality) this.pace = null;

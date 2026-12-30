@@ -123,7 +123,7 @@ player first changes to it, so it is a file of its own in the build. On the dev 
 | `wind3d.ts` | `blow()`: the time and how strong the wind is. `addWind()` lets shrubs, hedges and trees lean in gusts, in the shader of their materials |
 | `lamps3d.ts` | `litLamps()`: which lamps and windows are lit when. `Lamps`: the lamp at our house, a real light, and the glow of those in the park |
 | `sky3d.ts` | `SkyDome`: the sky, which only shows in what mirrors it: water, glass, steel, ice and wet stones |
-| `water3d.ts` | `Water`: waves, drops, glitter and the mirror image, for which the garden is drawn a second time from below the water |
+| `water3d.ts` | `Water`: the water of ponds and dishes with waves, drops and glitter. For the mirror image in the ponds, the garden is drawn a second time from below the water |
 | `picture3d.ts` | `Picture`: the way of a frame onto the canvas, with light that spreads around lamps. `Pace` notices when a device is too slow for it |
 | `weather3d.ts`, `rockets3d.ts` | Rain and falling snow; the rockets of New Year's Eve, which light up the snow |
 | `heights.ts` | `topOf()` and `floorAt()`: how high things are, and the ground under those who climb over them. `hoisted()`: how a drone lifts a hedgehog |

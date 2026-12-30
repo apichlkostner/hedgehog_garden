@@ -224,8 +224,8 @@ export const CONCRETE_FLAT = made(FLAT, concrete);
 export const EARTH_FLAT = made(FLAT, earth);
 export const GRAVEL_FLAT = made(FLAT, gravel);
 export const ROOF_FLAT = made(FLAT, roof);
-/** The water in a bowl. */
-export const POOL: Shape = { geometry: DISC.geometry, material: glass.dark, castShadow: false };
+/** The frozen water in a dish. */
+export const ICE_DISC: Shape = { geometry: DISC.geometry, material: ice, castShadow: false };
 /** The upright half disc of a doorway, facing forwards. */
 export const ARCH: Shape = { geometry: new CircleGeometry(1, 16, 0, Math.PI), material: plain, castShadow: false };
 /** A round dish, radius 1 and 1 high, open at the top. */

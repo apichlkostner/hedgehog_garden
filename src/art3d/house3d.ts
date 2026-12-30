@@ -1,6 +1,6 @@
 // Models of what people have built: fence and holes, hedgehog houses, bowls, the house with light well and stairs, the mower's station.
 import {
-  ARCH, BALL, BOX, CHIP, CLAY_BOX, CONCRETE_BOX, CONCRETE_CHIP, CONCRETE_PIT, DISH, EARTH_DISC, LUMP, PANE, PIT_BOX, PLASTER_BOX, PLASTER_GABLE, POOL, type Point,
+  ARCH, BALL, BOX, CHIP, CLAY_BOX, CONCRETE_BOX, CONCRETE_CHIP, CONCRETE_PIT, DISH, EARTH_DISC, ICE_DISC, LUMP, PANE, PIT_BOX, PLASTER_BOX, PLASTER_GABLE, type Point,
   ROOF_BOX, SHINGLE_BOX, STEEL_BOX, STONE_BOX, WOOD_BOX, WOOD_GABLE, type Window, shade,
 } from './shapes';
 import { CONCRETE, PLASTER, PLINTH, ROOF, drawPlaque } from '../art/house-art';
@@ -8,6 +8,7 @@ import { Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { type Rgb, mix } from '../art/draw';
 import { STAIRS_DEPTH, STAIRS_OPENING, WELL_DEPTH, flight } from './ground3d';
 import { isCorner, isHedgehogFriendly, isSafe, plaquePlace, tileAt } from '../model/garden';
+import { DISH_WATER } from './water3d';
 import type { Builder } from './plants3d';
 import type { Garden } from '../model/types';
 import { ROOF_ROW } from './relief';
@@ -74,10 +75,10 @@ export const house: Builder = (batch, _g, x, y, r) => {
   batch.add(SHINGLE_BOX, { at: [cx, wall + roof + 0.045, cz], size: [0.09, 0.04, deep + 0.15] }, SHINGLE, 0.75);
 };
 
-/** A shallow glazed dish with water. */
-export const water: Builder = (batch, _g, x, y) => {
+/** A shallow glazed dish. Its water is in water3d.ts, and only its ice is here. */
+export const water: Builder = (batch, _g, x, y, _r, look) => {
   batch.add(DISH, { at: [x + 0.5, 0, y + 0.5], size: [0.31, 0.11, 0.31] }, [196, 188, 172]);
-  batch.add(POOL, { at: [x + 0.5, 0.075, y + 0.5], size: [0.25, 1, 0.25] }, [122, 176, 196]);
+  if (look.ice) batch.add(ICE_DISC, { at: [x + 0.5, DISH_WATER.height, y + 0.5], size: DISH_WATER.radius }, [196, 218, 230]);
   shade(batch, x + 0.5, y + 0.5, 0.95, 0.95);
 };
 

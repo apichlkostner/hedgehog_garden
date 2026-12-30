@@ -4,7 +4,7 @@ import { findTiles, tileAt } from '../src/model/garden';
 import { lampPlace, litLamps } from '../src/art3d/lamps3d';
 import { Pace } from '../src/art3d/picture3d';
 import { demoGame } from '../src/dev/demo';
-import { waterSurface } from '../src/art3d/water3d';
+import { DISH_WATER, dishSurface, waterSurface } from '../src/art3d/water3d';
 
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
 
@@ -53,6 +53,17 @@ describe('the water', () => {
     expect(area).toBeCloseTo(findTiles(g, (t) => t.type === 'pond').length);
     expect(middle).toBe(1);
     expect([...shore.array].every((v) => v >= 0 && v <= 1)).toBe(true);
+  });
+
+  it('fills every dish and faces up', () => {
+    const g = garden(), dishes = findTiles(g, (t) => t.type === 'water'), p = dishSurface(g)!.getAttribute('position');
+    expect(dishes.length).toBeGreaterThan(0);
+    for (let i = 0; i < p.count; i += 3) {
+      expect((p.getX(i + 1) - p.getX(i)) * (p.getY(i + 2) - p.getY(i)) - (p.getX(i + 2) - p.getX(i)) * (p.getY(i + 1) - p.getY(i))).toBeGreaterThan(0);
+      expect(dishes.some(({ x, y }) => Math.hypot(p.getX(i + 1) - x - 0.5, p.getY(i + 1) + y + 0.5) < DISH_WATER.radius + 1e-6)).toBe(true);
+    }
+    for (const { t } of dishes) t.type = 'grass';
+    expect(dishSurface(g)).toBeNull();
   });
 
   it('is not there without a pond', () => {
