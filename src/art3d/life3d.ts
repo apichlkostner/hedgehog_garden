@@ -255,7 +255,7 @@ class Leftovers {
     const batch = new Batch();
     build(batch);
     for (const old of this.group.children.slice() as Group[]) { this.group.remove(old); disposeBatch(old); }
-    this.group.add(batch.build());
+    this.group.add(batch.build(false)); // they consist of small matt balls only
     return true;
   }
 }

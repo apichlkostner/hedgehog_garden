@@ -1,7 +1,7 @@
 // Everything in the garden that stands still, as models. Each type of tile has its Builder in plants3d.ts or house3d.ts.
 import { type Builder, compost, dirt, flowers, grass, leaves, logs, shrub } from './plants3d';
 import type { Garden, TileType } from '../model/types';
-import { Group, type Texture } from 'three';
+import { Group, type Material } from 'three';
 import { buildGround, disposeGround, flight } from './ground3d';
 import { fence, food, house, lightwell, pellets, plaque, stairs, station, wall, water } from './house3d';
 import { Batch, disposeBatch } from './batch';
@@ -47,12 +47,12 @@ export class GardenModel {
   private ground: Group;
   private things: Group;
 
-  /** Like the drawings, the models depend only on the look and on the tiles with their seeds. */
-  constructor(g: Garden, look: SeasonLook, lawnTexture: Texture, tiles = new TileModels()) {
+  /** Like the drawings, the models depend only on the look and on the tiles with their seeds. `fine`: see Batch.build(). */
+  constructor(g: Garden, look: SeasonLook, lawn: Material, fine: boolean, tiles = new TileModels()) {
     const batch = new Batch();
-    this.ground = buildGround(batch, g, look, lawnTexture);
+    this.ground = buildGround(batch, g, look, lawn);
     tiles.addAll(batch, g, look);
-    this.things = batch.build();
+    this.things = batch.build(fine);
     this.group.add(this.ground, this.things);
     const sign = plaque(g);
     if (sign) this.group.add(sign);

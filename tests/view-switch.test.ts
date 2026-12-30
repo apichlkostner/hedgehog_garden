@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 let trouble: 'connection' | 'webgl' | null = null;
 const stored = new Map<string, string>();
 
-class FakeView { dirty = false; snowed = false; debug = null; draw = vi.fn(); clearSparkles = vi.fn(); }
+class FakeView { dirty = false; snowed = false; debug = null; draw = vi.fn(); clearSparkles = vi.fn(); prepare = vi.fn(async () => {}); }
 const flat = new FakeView(), solid = new FakeView();
 
 const fakeCanvas = () => ({ hidden: false, after: vi.fn(), remove: vi.fn() }) as unknown as HTMLCanvasElement;

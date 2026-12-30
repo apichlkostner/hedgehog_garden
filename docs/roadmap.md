@@ -6,21 +6,14 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**Surfaces with relief and shine in the 3D view.** Nearly everything only scatters the light so far (`MeshLambertMaterial`). The design is agreed:
-
-1. Height pictures computed in code, without files: grain of wood, bark, plaster, concrete and stone, roof tiles, earth.
-2. Materials in `shapes.ts` with relief, a roughness of their own (`MeshStandardMaterial`) and slight changes of colour. The shapes are scaled, so the
-   shader lays the pictures on by the real size, as `snowy()` does with the snow. Snow covers the relief.
-3. Give them to the models: fence, hedgehog houses, log pile, our house, stones, paths and the village.
-4. A fine relief for the lawn, and a slight waxy shine for leaves.
-5. The simple quality keeps the matt materials of today. Compare pictures by day, at night, in rain and in snow.
+Nothing at the moment.
 
 ## Next
 
 **More for the 3D view** (why both views stay: decision 25 in [design-decisions.md](design-decisions.md)). First look at the frame rate and at both
 qualities on a phone. Later:
 
-- Wood, stone and paths shine when it rains (after the surfaces).
+- Wood, stone and paths shine when it rains: lower the roughness of the surfaces in `relief.ts`.
 - To be checked: the height of the sun by day follows the season, high in June and low in November. Today it is always low (`DAY` in `light3d.ts`),
   because long shadows give the picture its depth, and it comes from the front left, so that what faces the viewer isn't dark. Does it still look good with a high sun?
 - Shadows of clouds, and wind in grass and shrubs.

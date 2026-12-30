@@ -4,6 +4,7 @@ import {
   MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry, type Texture, Vector2,
 } from 'three';
 import type { Batch, Shape } from './batch';
+import { SURFACES, type SurfaceKind, addRelief, freeRelief } from './relief';
 
 /** What lies in this layer is seen by the camera, but not mirrored in the water: see water3d.ts. */
 export const NO_MIRROR_LAYER = 1;
@@ -20,11 +21,11 @@ export type Point = [number, number, number];
 /** How much snow or frost lies on everything that faces the sky, 0 to 1. One value for all materials of the garden. */
 export const snowCover = { value: 0 };
 
-/**
- * A material on which snow can lie. So no model needs a winter version. `upright`: the light falls on both sides as the normals say,
- * while three.js turns them round for the back of a surface.
- */
-function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M, upright = false): M {
+/** `upright`: the light falls on both sides as the normals say, while three.js turns them round for the back of a surface. */
+interface Dress { upright?: boolean; relief?: SurfaceKind }
+
+/** A material on which snow can lie, with or without a relief. So no model needs a winter version. */
+function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M, { upright = false, relief }: Dress = {}): M {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.snowCover = snowCover;
     shader.vertexShader = shader.vertexShader
@@ -37,8 +38,9 @@ function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M
         vFacesUp = normalize(mat3(modelMatrix) * facing).y;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vFacesUp;\nuniform float snowCover;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float covered = smoothstep(0.3, 0.75, abs(vFacesUp)) * snowCover;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float covered = smoothstep(0.3, 0.75, abs(vFacesUp)) * snowCover;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.92, 0.98), covered);`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         metalnessFactor *= 1.0 - covered;
@@ -47,9 +49,30 @@ function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M
         float faceDirection = 1.0;
         vec3 normal = normalize(vNormal);
         vec3 nonPerturbedNormal = normal;`);
+    if (relief) addRelief(shader, relief); // at last, so that its colours come before the snow
   };
-  material.customProgramCacheKey = () => `snowy ${upright}`;
+  material.customProgramCacheKey = () => `snowy ${upright} ${!!relief}`;
   return material;
+}
+
+/** A surface with relief and a shine of its own, for the high quality. */
+const surface = (relief: SurfaceKind): MeshStandardMaterial => snowy(new MeshStandardMaterial({ roughness: SURFACES[relief].rough }), { relief });
+
+/** A relief on what doesn't turn white by itself. `covered`: how much of it the snow fills, as a term of the shader. */
+function carved<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M, relief: SurfaceKind, covered: 'snowCover' | '0.0'): M {
+  material.onBeforeCompile = (shader) => {
+    addRelief(shader, relief);
+    shader.uniforms.snowCover = snowCover;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform float snowCover;\n#define covered ${covered}`);
+  };
+  material.customProgramCacheKey = () => `carved ${covered}`;
+  return material;
+}
+
+/** The lawn. Its picture turns white in winter. It is the largest surface, so it stays matt, which is cheap. */
+export function lawnMaterial(map: Texture, fine: boolean, color = 0xffffff): MeshLambertMaterial {
+  const material = new MeshLambertMaterial({ map, color, side: DoubleSide });
+  return fine ? carved(material, 'lawn', 'snowCover') : material;
 }
 
 /** Triangles, three points each, with a normal for each triangle. */
@@ -60,14 +83,16 @@ export function triangles(...points: Point[]): BufferGeometry {
   return geometry;
 }
 
-// Leaves, wood, plaster and lawn are matt. A material that can shine would look the same on them, but take the graphics card much longer.
+// Matt: all of the simple quality, and at the high one what is too small or too far away for a relief. A material that can shine takes the
+// graphics card much longer.
 const plain = snowy(new MeshLambertMaterial()), twoSided = snowy(new MeshLambertMaterial({ side: DoubleSide }));
-const blades = snowy(new MeshLambertMaterial({ side: DoubleSide }), true);
+const blades = snowy(new MeshLambertMaterial({ side: DoubleSide }), { upright: true });
 /** For what lies in a pit, out of the snow. */
 const sheltered = new MeshLambertMaterial();
 
 // What shines, and mirrors the sky.
-const wet = snowy(new MeshStandardMaterial({ roughness: 0.28 })), steel = snowy(new MeshStandardMaterial({ roughness: 0.35, metalness: 0.85 }));
+const wet = snowy(new MeshStandardMaterial({ roughness: 0.28 })), wetStone = snowy(new MeshStandardMaterial({ roughness: 0.28 }), { relief: 'stone' });
+const steel = snowy(new MeshStandardMaterial({ roughness: 0.35, metalness: 0.85 }));
 const pane = (): MeshStandardMaterial => snowy(new MeshStandardMaterial({ roughness: 0.1, metalness: 0.7, emissive: '#ffa64d', emissiveIntensity: 0 }));
 /** The glass of windows: dark all night, or with a light behind it that goes out early or late. */
 const glass = { dark: pane(), early: pane(), late: pane() };
@@ -76,7 +101,7 @@ export const ice = new MeshStandardMaterial({ roughness: 0.3, metalness: 0.15, t
 
 /** The sky that is mirrored in glass, steel, ice and wet stones. */
 export function mirrorSky(sky: Texture): void {
-  for (const material of [wet, steel, ice, ...Object.values(glass)]) {
+  for (const material of [wet, wetStone, steel, ice, ...Object.values(glass)]) {
     if (!material.envMap) material.needsUpdate = true;
     material.envMap = sky;
   }
@@ -85,11 +110,40 @@ export function mirrorSky(sky: Texture): void {
 /** How bright the light behind a window is, 0 to 1. */
 export function lightWindow(window: Window, light: number): void { glass[window].emissiveIntensity = light * 2.2; }
 
+/** The materials that only the high quality needs. */
+const fineOnly = new Set<MeshStandardMaterial>();
+/** A shape of another surface, which is matt again at the simple quality. */
+function made(simple: Shape, material: MeshStandardMaterial): Shape {
+  fineOnly.add(material);
+  return { ...simple, material, simple };
+}
+/** Frees what the graphics card keeps for the high quality, once nothing is drawn with it any more. */
+export function freeSurfaces(): void {
+  for (const material of fineOnly) material.dispose();
+  freeRelief();
+}
+const [wood, shingle, bark, rings, plaster, concrete, stone, roof, clay, earth, gravel] =
+  (['wood', 'shingle', 'bark', 'rings', 'plaster', 'concrete', 'stone', 'roof', 'clay', 'earth', 'gravel'] as const).map(surface);
+shingle.color.setScalar(2.2); // bleached by the weather: in the shade, their grain would be lost in the dark
+/** The skin of a fresh leaf: a slight shine, as of wax. */
+const waxy = snowy(new MeshStandardMaterial({ side: DoubleSide, roughness: 0.55 }));
+
 /** One tile wide, with its middle at the origin. */
 export const BOX: Shape = { geometry: new BoxGeometry(1, 1, 1), material: plain };
 export const PIT_BOX: Shape = { geometry: BOX.geometry, material: sheltered };
 /** Too small for a shadow worth its price. */
 export const CHIP: Shape = { geometry: BOX.geometry, material: plain, castShadow: false };
+export const WOOD_BOX = made(BOX, wood);
+export const SHINGLE_BOX = made(BOX, shingle);
+export const WOOD_CHIP = made(CHIP, wood);
+export const PLASTER_BOX = made(BOX, plaster);
+export const CONCRETE_BOX = made(BOX, concrete);
+export const CONCRETE_CHIP = made(CHIP, concrete);
+export const CONCRETE_PIT = made(PIT_BOX, carved(new MeshStandardMaterial({ roughness: SURFACES.concrete.rough }), 'concrete', '0.0'));
+export const STONE_BOX = made(BOX, stone);
+export const CLAY_BOX = made(BOX, clay);
+export const ROOF_BOX = made(BOX, roof);
+export const EARTH_BOX = made(BOX, earth);
 export const STEEL_BOX: Shape = { geometry: BOX.geometry, material: steel };
 const panes = (geometry: BufferGeometry): Record<Window, Shape> => {
   const shape = (window: Window): Shape => ({ geometry, material: glass[window], castShadow: false });
@@ -100,16 +154,29 @@ export const PANE = panes(BOX.geometry);
 export const FLAT_PANE = panes(new PlaneGeometry(1, 1));
 /** Radius 1. */
 export const LUMP: Shape = { geometry: new IcosahedronGeometry(1, 2), material: plain };
+export const EARTH_LUMP = made(LUMP, earth);
 /** Under leaves, so it can be coarse: a full garden has hundreds. */
 export const CORE: Shape = { geometry: new IcosahedronGeometry(1, 1), material: plain };
 /** A stone at the water. */
-export const WET_STONE: Shape = { geometry: CORE.geometry, material: wet };
+export const WET_STONE = made({ geometry: CORE.geometry, material: wet }, wetStone);
 export const BALL: Shape = { geometry: CORE.geometry, material: plain, castShadow: false };
 /** Lies along x: radius 1 and 1 long. */
 export const LOG: Shape = { geometry: new CylinderGeometry(1, 1, 1, 14).rotateZ(Math.PI / 2), material: plain };
+export const BARK_LOG = made(LOG, bark);
+/** Shows the rings of the tree at its ends. */
+export const CUT_LOG = made(LOG, rings);
 export const STEM: Shape = { geometry: new CylinderGeometry(1, 1, 1, 4).translate(0, 0.5, 0), material: plain, castShadow: false };
+export const TRUNK = made(STEM, bark);
 /** Lies on the ground, radius 1. */
 export const DISC: Shape = { geometry: new CircleGeometry(1, 24).rotateX(-Math.PI / 2), material: plain, castShadow: false };
+export const EARTH_DISC = made(DISC, earth);
+export const GRAVEL_DISC = made(DISC, gravel);
+/** One tile of flat ground, or a strip of a roof. */
+export const FLAT: Shape = { geometry: new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material: plain };
+export const CONCRETE_FLAT = made(FLAT, concrete);
+export const EARTH_FLAT = made(FLAT, earth);
+export const GRAVEL_FLAT = made(FLAT, gravel);
+export const ROOF_FLAT = made(FLAT, roof);
 /** The water in a bowl. */
 export const POOL: Shape = { geometry: DISC.geometry, material: glass.dark, castShadow: false };
 /** The upright half disc of a doorway, facing forwards. */
@@ -123,10 +190,13 @@ export const DISH: Shape = {
 export const GABLE: Shape = {
   geometry: triangles([-0.5, 0, 0.5], [0.5, 0, 0.5], [0, 1, 0.5], [0.5, 0, -0.5], [-0.5, 0, -0.5], [0, 1, -0.5]), material: plain,
 };
-/** A leaf with its stem end at the origin and a fold along the middle, pointing up. */
-export const LEAF: Shape = {
+export const WOOD_GABLE = made(GABLE, wood);
+export const PLASTER_GABLE = made(GABLE, plaster);
+/** A leaf with its stem end at the origin and a fold along the middle, pointing up. This one is dry, or the petal of a flower. */
+export const DRY_LEAF: Shape = {
   geometry: triangles([0, 0, 0], [0.32, 0.5, 0.12], [0, 1, 0], [0, 0, 0], [0, 1, 0], [-0.32, 0.5, 0.12]), material: twoSided, castShadow: false,
 };
+export const LEAF = made(DRY_LEAF, waxy);
 /** Three blades. Their normals point up, so that a tuft is as bright as the lawn around it. */
 export const TUFT: Shape = {
   geometry: triangles(

@@ -1,7 +1,7 @@
 // The garden in three dimensions, the other view beside Renderer (render.ts). Like it, it only looks at the simulation, and it is only
 // loaded when the player wants it: see ViewSwitch. This file holds the stage together: garden, light, camera, all that moves, and the weather.
 import {
-  BufferGeometry, CanvasTexture, Float32BufferAttribute, Fog, type Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, MirroredRepeatWrapping, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
+  BufferGeometry, CanvasTexture, Float32BufferAttribute, Fog, type Group, Mesh, MeshBasicMaterial, MirroredRepeatWrapping, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
   WebGLRenderer,
 } from 'three';
 import { DAY_RAIN, FIREFLY_HOMES, type Flier, LOOK_FADE, WINTER_LOOKS, fliersNear, monthLook } from '../art/looks';
@@ -30,13 +30,16 @@ import { RIM, dimPoison } from './ground3d';
 import { buildVillage, disposeVillage } from './village3d';
 import { hedgehogGlow } from './sculpt';
 import { prepareCoats } from './hedgehog3d';
-import { NO_MIRROR_LAYER, snowCover } from './shapes';
+import { NO_MIRROR_LAYER, freeSurfaces, lawnMaterial, snowCover } from './shapes';
+import { prepareRelief } from './relief';
 import { standingAt } from './heights';
 
 /** How far behind the garden everything is lost in the haze, in tiles. */
 const HAZE = 60;
 /** How much the hedgehogs shine by themselves in the middle of the night, as a part of their colour. */
 const HEDGEHOG_GLOW = 0.16;
+/** The lawn outside the garden is a little darker. */
+const AROUND = 0xeaeaea;
 /** Degrees that the view turns per pixel of dragging. */
 const DRAG = 0.25;
 /** Degrees for each press of an arrow key, and what it does: the same as dragging in its direction. */
@@ -48,6 +51,8 @@ const KEYS: Readonly<Record<string, readonly [turn: number, tilt: number]>> = {
 export class View3d implements GardenView {
   /** The garden has changed, and all models are made anew. */
   private changed = true;
+  /** With relief and shine on the models. */
+  private fine = true;
   /** Only the picture must be drawn again. */
   private resized = false;
   get dirty(): boolean { return this.changed || this.resized; }
@@ -79,7 +84,8 @@ export class View3d implements GardenView {
   private snowfall = new Snowfall();
   private rockets = new Rockets();
   private lawn = new Lawn();
-  private around = new Mesh(surroundings(), new MeshLambertMaterial({ map: this.lawn.texture, color: 0xeaeaea }));
+  private around = new Mesh(surroundings(), lawnMaterial(this.lawn.texture, true, AROUND));
+  private turf = lawnMaterial(this.lawn.texture, true);
   private marker = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 0.35 }));
   /** Only on the dev server. */
   private meter = import.meta.env.DEV ? new Meter() : null;
@@ -120,6 +126,9 @@ export class View3d implements GardenView {
     prepareCoats();
   }
 
+  /** What takes long and can be done before the view is shown, while the page goes on. */
+  async prepare(): Promise<void> { if (this.fine) await prepareRelief(); }
+
   private resize(): void {
     const s = fitScale(this.canvas), ratio = Math.min(2, window.devicePixelRatio || 1), size = `${s} ${ratio}`;
     if (size === this.size) return;
@@ -130,13 +139,21 @@ export class View3d implements GardenView {
     this.resized = true;
   }
 
-  /** For slow devices: coarser shadows, only the sky is mirrored in the water, and light doesn't spread. It never goes back, or it would flicker. */
+  /** For slow devices: no relief, coarser shadows, only the sky is mirrored in the water, and light doesn't spread. It never goes back, or it would flicker. */
   private simplify(): void {
     this.pace = null;
     this.water.simplify();
     this.lights.soften(false);
     this.gl.shadowMap.needsUpdate = true;
     this.picture.simplify();
+    this.fine = false;
+    for (const material of [this.around.material, this.turf]) material.dispose();
+    this.around.material = lawnMaterial(this.lawn.texture, false, AROUND);
+    this.turf = lawnMaterial(this.lawn.texture, false);
+    if (this.village) { this.scene.remove(this.village); disposeVillage(this.village); this.village = null; }
+    if (this.garden) { this.scene.remove(this.garden.group); this.garden.dispose(); this.garden = null; }
+    freeSurfaces();
+    this.changed = true; // all models are made anew
   }
 
   /**
@@ -276,13 +293,13 @@ export class View3d implements GardenView {
   }
 
   private build(game: GameState, look: SeasonLook): void {
-    if (look !== this.look) {
-      this.lawn.show(look);
+    if (look !== this.look) this.lawn.show(look);
+    if (look !== this.look || !this.village) {
       if (this.village) { this.scene.remove(this.village); disposeVillage(this.village); }
-      this.scene.add(this.village = buildVillage(look));
+      this.scene.add(this.village = buildVillage(look, this.fine));
     }
     if (this.garden) { this.scene.remove(this.garden.group); this.garden.dispose(); }
-    this.garden = new GardenModel(game.garden, look, this.lawn.texture, this.tiles);
+    this.garden = new GardenModel(game.garden, look, this.turf, this.fine, this.tiles);
     this.scene.add(this.garden.group);
     this.water.show(game.garden, look.ice);
     this.lamps.place(game.garden);

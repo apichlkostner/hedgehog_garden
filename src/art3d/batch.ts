@@ -4,7 +4,11 @@ import type { Rgb } from '../art/draw';
 
 /** Something to be copied. The shapes live as long as the page, so they are never disposed of.
  * `order`: for transparent ones, when they are drawn; see `renderOrder` of Three.js. */
-export interface Shape { geometry: BufferGeometry; material: Material; castShadow?: boolean; order?: number }
+export interface Shape {
+  geometry: BufferGeometry; material: Material; castShadow?: boolean; order?: number;
+  /** What is drawn at the simple quality in its place: the same shape without relief and shine. */
+  simple?: Shape;
+}
 
 /** Where a copy stands, in tiles, and how it is turned and scaled. */
 export interface Place { at: [number, number, number]; size?: [number, number, number] | number; turn?: [number, number, number] }
@@ -42,9 +46,14 @@ export class Batch {
     }
   }
 
-  build(): Group {
-    const group = new Group();
+  /** `fine`: with relief and shine. Without, shapes that then look the same become one, which saves the graphics card work. */
+  build(fine: boolean): Group {
+    const group = new Group(), drawn = new Map<Shape, Copies[]>();
     for (const [shape, lists] of this.copies) {
+      const as = fine ? shape : shape.simple ?? shape;
+      drawn.set(as, [...(drawn.get(as) ?? []), ...lists]);
+    }
+    for (const [shape, lists] of drawn) {
       const count = lists.reduce((sum, l) => sum + l.colours.length / 3, 0), mesh = new InstancedMesh(shape.geometry, shape.material, count);
       const colours = new Float32Array(count * 3);
       let at = 0;

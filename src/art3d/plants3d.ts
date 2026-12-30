@@ -1,6 +1,6 @@
 // Models of what grows and lies in the garden: grass, shrubs, flower beds, logs, leaves and compost.
 import { AUTUMN, leavesOf } from '../art/items-art';
-import { BALL, BOX, CHIP, CORE, CUP, DISC, LEAF, LOG, LUMP, RAYS, STEM, TUFT, shade } from './shapes';
+import { BALL, BARK_LOG, CHIP, CORE, CUP, CUT_LOG, DISC, DRY_LEAF, EARTH_BOX, EARTH_LUMP, LEAF, LUMP, RAYS, STEM, TUFT, WOOD_BOX, shade } from './shapes';
 import type { Batch, Shape } from './batch';
 import type { Plant, Range, SeasonLook } from '../art/season-art';
 import { type Rgb, mix, rng } from '../art/draw';
@@ -15,7 +15,7 @@ const pick = <V>(list: readonly V[], r: () => number): V => list[Math.floor(r() 
 
 /** A leaf lying about, on the lawn or on a pile. */
 function fallenLeaf(batch: Batch, x: number, h: number, z: number, r: () => number, light = 1): void {
-  batch.add(LEAF, { at: [x, h, z], size: 0.16 + r() * 0.07, turn: [1.25 + r() * 0.4, r() * Math.PI * 2, 0] }, pick(AUTUMN, r), light * (0.85 + r() * 0.3));
+  batch.add(DRY_LEAF, { at: [x, h, z], size: 0.16 + r() * 0.07, turn: [1.25 + r() * 0.4, r() * Math.PI * 2, 0] }, pick(AUTUMN, r), light * (0.85 + r() * 0.3));
 }
 
 export const grass: Builder = (batch, g, x, y, r, look) => {
@@ -145,9 +145,9 @@ export const logs: Builder = (batch, _g, x, y, r) => {
   // The upper log lies on the two others.
   for (const [z, h, rad] of [[0.24, 0.15, 0.15], [0.72, 0.15, 0.15], [0.48, 0.385, 0.16]]) {
     const long = 0.76 + r() * 0.16, cx = x + 0.5 + (r() - 0.5) * 0.08, turn = (r() - 0.5) * 0.08;
-    batch.add(LOG, { at: [cx, h, y + z], size: [long, rad, rad], turn: [r() * 6, turn, 0] }, BARK, 0.85 + r() * 0.3);
-    batch.add(LOG, { at: [cx, h, y + z], size: [long + 0.012, rad * 0.86, rad * 0.86], turn: [0, turn, 0] }, CUT);
-    batch.add(LOG, { at: [cx, h, y + z], size: [long + 0.02, rad * 0.5, rad * 0.5], turn: [0, turn, 0] }, CUT, 0.8);
+    batch.add(BARK_LOG, { at: [cx, h, y + z], size: [long, rad, rad], turn: [r() * 6, turn, 0] }, BARK, 0.85 + r() * 0.3);
+    batch.add(CUT_LOG, { at: [cx, h, y + z], size: [long + 0.012, rad * 0.86, rad * 0.86], turn: [0, turn, 0] }, CUT);
+    batch.add(CUT_LOG, { at: [cx, h, y + z], size: [long + 0.02, rad * 0.5, rad * 0.5], turn: [0, turn, 0] }, CUT, 0.8);
     for (let i = 0; i < 7; i++) { // strips of bark
       const a = r() * Math.PI * 1.6 - 0.8 * Math.PI;
       batch.add(CHIP, { at: [cx + (r() - 0.5) * long * 0.7, h + Math.cos(a) * rad, y + z + Math.sin(a) * rad], size: [0.12 + r() * 0.15, 0.015, 0.035], turn: [a, turn, 0] }, BARK, 0.6 + r() * 0.8);
@@ -183,20 +183,20 @@ export const compost: Builder = (batch, _g, x, y, r) => {
   const cx = x + 0.5, cz = y + 0.5, half = 0.41;
   shade(batch, cx, cz, 1.45, 1.45);
   for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-    batch.add(BOX, { at: [cx + sx * half, 0.23, cz + sz * half], size: [0.11, 0.46, 0.11] }, COMPOST_WOOD, 1.12);
+    batch.add(WOOD_BOX, { at: [cx + sx * half, 0.23, cz + sz * half], size: [0.11, 0.46, 0.11] }, COMPOST_WOOD, 1.12);
   }
   for (let row = 0; row < 3; row++) for (const side of [-1, 1]) {
     const h = 0.07 + row * 0.145;
-    batch.add(BOX, { at: [cx, h, cz + side * half], size: [half * 2, 0.115, 0.045] }, COMPOST_WOOD, 0.85 + r() * 0.25);
-    batch.add(BOX, { at: [cx + side * half, h, cz], size: [0.045, 0.115, half * 2] }, COMPOST_WOOD, 0.85 + r() * 0.25);
+    batch.add(WOOD_BOX, { at: [cx, h, cz + side * half], size: [half * 2, 0.115, 0.045] }, COMPOST_WOOD, 0.85 + r() * 0.25);
+    batch.add(WOOD_BOX, { at: [cx + side * half, h, cz], size: [0.045, 0.115, half * 2] }, COMPOST_WOOD, 0.85 + r() * 0.25);
   }
-  batch.add(LUMP, { at: [cx, 0.24, cz], size: [0.4, 0.2, 0.4] }, [84, 60, 40]);
-  batch.add(BOX, { at: [cx, 0.14, cz], size: [0.78, 0.28, 0.78] }, [70, 50, 34]);
+  batch.add(EARTH_LUMP, { at: [cx, 0.24, cz], size: [0.4, 0.2, 0.4] }, [84, 60, 40]);
+  batch.add(EARTH_BOX, { at: [cx, 0.14, cz], size: [0.78, 0.28, 0.78] }, [70, 50, 34]);
   for (let i = 0; i < 40; i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()), h = 0.24 + 0.2 * Math.sqrt(1 - d * d * 0.9);
     const at: [number, number, number] = [cx + Math.cos(a) * d * 0.34, h, cz + Math.sin(a) * d * 0.34];
     if (i % 3) batch.add(BALL, { at, size: 0.02 + r() * 0.025 }, [98, 70, 46], 0.7 + r() * 0.6);
-    else batch.add(LEAF, { at, size: 0.12 + r() * 0.06, turn: [1.2 + r() * 0.5, r() * 6.3, 0] }, pick(SCRAPS, r));
+    else batch.add(DRY_LEAF, { at, size: 0.12 + r() * 0.06, turn: [1.2 + r() * 0.5, r() * 6.3, 0] }, pick(SCRAPS, r));
   }
 };
 

@@ -60,6 +60,7 @@ export class ViewSwitch implements GardenView {
     this.flat.canvas.after(canvas); // before the view is made, which measures the room around it
     try {
       const view = new View3d(canvas); // fails without WebGL
+      await view.prepare();
       view.snowed = this.snowed;
       view.debug = this.debug;
       this.listen(canvas);
