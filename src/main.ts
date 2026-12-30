@@ -24,8 +24,8 @@ import { isDirty } from './model/health';
 import { DayMowers, type Mower } from './sim/mower';
 import { type Actor, Night, STEP, isOut, isVisible } from './sim/night';
 import { frameDue } from './ui/pace';
-import { type GardenView, type Hover } from './art/view';
-import { Renderer } from './art/render';
+import type { Hover } from './art/view';
+import { ViewSwitch } from './ui/view-switch';
 import { describeGuest, describeMower, describeSick, describeTile, describeWinterHog, describeWinterTile } from './ui/tooltips';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './sim/saves';
 import { Sound } from './sound/sound';
@@ -37,7 +37,6 @@ import { type Sleeper, WINTER_LENGTH, Winter, type WinterHog } from './sim/winte
 type Buildable = Exclude<Tool, 'inspect' | 'remove'>;
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const canvas = $<HTMLCanvasElement>('canvas');
 const tooltip = $('tooltip');
 /** Distance between a finger and its tooltip, in pixels. */
 const FINGER = 28;
@@ -100,9 +99,9 @@ let openSpring: readonly Sleeper[] | null = null;
 /** The same for the window about the plaque: the coins that came with it. */
 let openPlaque: number | null = null;
 
-/** `?3d` shows the prototype in three dimensions. The production build drops it, and Three.js with it. */
-const renderer: GardenView = import.meta.env.DEV && new URLSearchParams(location.search).has('3d')
-  ? new (await import('./art3d/view3d')).View3d(canvas) : new Renderer(canvas);
+/** `?3d` opens the view in three dimensions, whatever the player has chosen. Only on the dev server. */
+const open3d = import.meta.env.DEV && new URLSearchParams(location.search).has('3d');
+const renderer = new ViewSwitch($<HTMLCanvasElement>('canvas'), listenTo, !demo && !open3d);
 renderer.snowed = demo?.month === 12;
 const sound = new Sound();
 
@@ -209,7 +208,7 @@ function refreshTools(): void {
   const { name, desc } = toolInfo(tool);
   $('toolHelp').innerHTML = `<b>${name}:</b> ${desc}`; // the name is only visible on phones
   // Decides whether a finger on the garden builds or scrolls the page (touch-action in style.css).
-  canvas.classList.toggle('building', isDay() && tool !== 'inspect');
+  $('view').classList.toggle('building', isDay() && tool !== 'inspect');
 }
 
 const canRemove = (type: TileType): boolean => isItem(type) || type === 'pellets';
@@ -628,42 +627,45 @@ function buildFirst(g: Gesture): void {
 
 // One path for mouse, pen and finger. A gesture is known by its pointerId, not by isPrimary: that is the
 // first finger on the whole page, which may be the thumb that holds the phone.
-canvas.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0) return;
-  if (e.pointerType === 'touch') {
-    fingers.add(e.pointerId);
-    // Two fingers on the garden zoom.
-    if (fingers.size > 1) { clearPointer(); return; }
-  }
-  gesture = null;
-  setPointer(e); // a finger sends no move before it touches
-  gesture = {
-    id: e.pointerId, building: isDay() && tool !== 'inspect', tile: pointerTile(pointer!), from: pointer!, waiting: true, built: false,
-    hog: actorAt(pointer!.x, pointer!.y), sick: sickAt(pointer!.x, pointer!.y),
-  };
-  if (!pointer!.touch) buildFirst(gesture);
-  updateHover();
-});
-canvas.addEventListener('pointermove', (e) => {
-  // Without a gesture, a mouse or pen still points at things; a finger doesn't.
-  if (gesture ? gesture.id !== e.pointerId : e.pointerType === 'touch') return;
-  setPointer(e);
-  // While another mouse button is held, releasing the left one sends no pointerup.
-  if (gesture && !(e.buttons & 1)) gesture = null;
-  if (gesture && !gesture.building) {
-    const { vx, vy } = gesture.from;
-    if (Math.hypot(pointer!.vx - vx, pointer!.vy - vy) > TAP_SLIP) gesture.waiting = false; // no longer a tap
-  } else if (gesture) {
-    const to = pointerTile(pointer!);
-    const path = tilesBetween(gesture.tile, to);
-    if (path.length) buildFirst(gesture);
-    if (gesture.building) for (const t of path) gesture.built = applyTool(t.x, t.y);
-    gesture.tile = to;
-  }
-  updateHover();
-});
-// A finger always "leaves" when it is lifted; what remains visible then is decided in pointerup.
-canvas.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') clearPointer(); });
+/** Each view has a canvas of its own: see ViewSwitch. */
+function listenTo(canvas: HTMLCanvasElement): void {
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    if (e.pointerType === 'touch') {
+      fingers.add(e.pointerId);
+      // Two fingers on the garden zoom.
+      if (fingers.size > 1) { clearPointer(); return; }
+    }
+    gesture = null;
+    setPointer(e); // a finger sends no move before it touches
+    gesture = {
+      id: e.pointerId, building: isDay() && tool !== 'inspect', tile: pointerTile(pointer!), from: pointer!, waiting: true, built: false,
+      hog: actorAt(pointer!.x, pointer!.y), sick: sickAt(pointer!.x, pointer!.y),
+    };
+    if (!pointer!.touch) buildFirst(gesture);
+    updateHover();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    // Without a gesture, a mouse or pen still points at things; a finger doesn't.
+    if (gesture ? gesture.id !== e.pointerId : e.pointerType === 'touch') return;
+    setPointer(e);
+    // While another mouse button is held, releasing the left one sends no pointerup.
+    if (gesture && !(e.buttons & 1)) gesture = null;
+    if (gesture && !gesture.building) {
+      const { vx, vy } = gesture.from;
+      if (Math.hypot(pointer!.vx - vx, pointer!.vy - vy) > TAP_SLIP) gesture.waiting = false; // no longer a tap
+    } else if (gesture) {
+      const to = pointerTile(pointer!);
+      const path = tilesBetween(gesture.tile, to);
+      if (path.length) buildFirst(gesture);
+      if (gesture.building) for (const t of path) gesture.built = applyTool(t.x, t.y);
+      gesture.tile = to;
+    }
+    updateHover();
+  });
+  // A finger always "leaves" when it is lifted; what remains visible then is decided in pointerup.
+  canvas.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') clearPointer(); });
+}
 // The browser took over the gesture, to scroll or to zoom.
 window.addEventListener('pointercancel', (e) => {
   fingers.delete(e.pointerId);
@@ -685,7 +687,7 @@ window.addEventListener('pointerup', (e) => {
 });
 // A tap anywhere else closes a tooltip that a finger left open.
 window.addEventListener('pointerdown', (e) => {
-  if (pointer?.touch && !gesture && e.target !== canvas) clearPointer();
+  if (pointer?.touch && !gesture && e.target !== renderer.canvas) clearPointer();
 });
 
 $('startNightBtn').addEventListener('click', startNight);
@@ -708,6 +710,26 @@ function refreshSoundButton(): void {
   btn.title = sound.on ? m.soundOff : m.soundOn;
 }
 $('soundBtn').addEventListener('click', () => { sound.toggle(); refreshSoundButton(); });
+
+/** The button names the view that it leads to. */
+function refreshViewButton(): void {
+  const btn = $('viewBtn'), m = tr().page;
+  btn.textContent = renderer.is3d ? '2D' : '3D';
+  btn.title = renderer.is3d ? m.showFlat : m.show3d;
+  btn.setAttribute('aria-label', btn.title);
+}
+
+/** Works at any time, also during a night: the views only look at the game. */
+async function changeView(): Promise<void> {
+  const btn = $('viewBtn');
+  btn.setAttribute('aria-busy', 'true');
+  $('viewWarning').hidden = await renderer.change();
+  btn.removeAttribute('aria-busy');
+  clearPointer(); // it belongs to the canvas that is gone
+  refreshViewButton();
+}
+$('viewBtn').addEventListener('click', () => void changeView());
+$('viewWarning').addEventListener('click', () => { $('viewWarning').hidden = true; });
 
 /** Continues with another garden, or with the same one as it was last saved. A running night is lost. */
 function playGarden(next: OpenGarden): void {
@@ -776,6 +798,7 @@ function applyLanguage(): void {
   translatePage();
   $('fullBtn').title = tr().page.fullscreen;
   refreshSoundButton();
+  refreshViewButton();
   describeSaved();
   setNamePool(tr().hogNames);
   buildTools();
@@ -867,3 +890,4 @@ refreshAll();
 if (demo && demo.winter !== null) showDemoWinter(demo.seed, demo.winter);
 else if (demo && demo.night !== null) showDemoNight(demo.seed, demo.night);
 requestAnimationFrame(frame);
+if (open3d || renderer.wants3d()) void changeView();

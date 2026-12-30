@@ -364,14 +364,15 @@ Large hedgehogs are harder to get through the winter. The ages of newcomers, the
 ## 25. Two views of one garden: flat and in three dimensions
 
 **Decision.** Both views stay. The flat one is the default and sets the pace: new things are drawn
-there first, and the 3D view may show a plain stand-in for a while. The 3D view stays on the dev
-server (`?3d`) until it is beautiful enough; then a switch in the game comes with it.
+there first, and the 3D view may show a plain stand-in for a while. A button in the header changes
+between them at any time, and Three.js is only loaded when the player wants it.
 
 **Why.** Each has its charm. The flat view is finished, fast, and runs without WebGL; the 3D view
 can grow beside it without hurry. Rules, simulation, texts, tooltips and input exist only once:
 both are a `GardenView` and only look at the simulation.
 
-**Cost.** Every new object, animal and kind of weather needs a drawing and a model.
+**Cost.** Every new object, animal and kind of weather needs a drawing and a model. Three.js is larger
+than the rest of the game, so the first change takes a moment.
 
 ---
 

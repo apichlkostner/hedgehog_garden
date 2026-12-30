@@ -131,6 +131,9 @@ export const de: Messages = {
     sound: 'Ton',
     soundOff: 'Ton ausschalten',
     soundOn: 'Ton einschalten',
+    show3d: 'Garten in 3D zeigen',
+    showFlat: 'Garten flach zeigen',
+    no3d: 'Der Garten lässt sich hier nicht in 3D zeigen. Vielleicht fehlt dem Browser WebGL, oder die Verbindung war gestört.',
     dayHeading: 'Tagsüber: Pflege deinen Garten',
     startNight: 'Nacht beginnen',
     dangerHint: 'Manches in deinem Garten schadet Igeln. Zeige auf alles, was verdächtig aussieht: Dort steht, was zu tun ist.',
@@ -258,9 +261,14 @@ export const de: Messages = {
       heading: 'Mit KI entwickelt',
       text: 'Dieses Spiel wurde mit Hilfe von KI entwickelt. Im Spiel selbst läuft keine KI.',
     },
+    software: {
+      heading: 'Software von anderen',
+      text: 'Die 3D-Ansicht zeichnet Three.js, das unter der MIT-Lizenz frei verfügbar ist.',
+    },
+    licence: 'Lizenz von Three.js (englisch)',
     storage: {
       heading: 'Die Gärten bleiben im Browser',
-      text: 'Gärten, gewählte Sprache und ob der Ton an ist, werden nur in diesem Browser gespeichert und nirgendwohin gesendet. Es gibt keine Cookies, keine Werbung und kein Tracking. Löschen geht unter „Gärten“ oder über die Websitedaten im Browser.',
+      text: 'Gärten, gewählte Sprache, ob der Ton an ist und ob der Garten in 3D gezeigt wird, werden nur in diesem Browser gespeichert und nirgendwohin gesendet. Es gibt keine Cookies, keine Werbung und kein Tracking. Löschen geht unter „Gärten“ oder über die Websitedaten im Browser.',
     },
     hosting: {
       heading: 'Beim Aufruf der Seite',

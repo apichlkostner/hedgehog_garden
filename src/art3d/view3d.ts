@@ -1,5 +1,5 @@
-// The garden in three dimensions, opened with ?3d on the dev server. It takes the place of Renderer (render.ts) and, like it, only looks
-// at the simulation. This file holds the stage together: garden, light, camera, all that moves, and the weather.
+// The garden in three dimensions, the other view beside Renderer (render.ts). Like it, it only looks at the simulation, and it is only
+// loaded when the player wants it: see ViewSwitch. This file holds the stage together: garden, light, camera, all that moves, and the weather.
 import {
   BufferGeometry, CanvasTexture, Float32BufferAttribute, Fog, type Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, MirroredRepeatWrapping, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
   WebGLRenderer,
@@ -81,7 +81,8 @@ export class View3d implements GardenView {
   private lawn = new Lawn();
   private around = new Mesh(surroundings(), new MeshLambertMaterial({ map: this.lawn.texture, color: 0xeaeaea }));
   private marker = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 0.35 }));
-  private meter = new Meter();
+  /** Only on the dev server. */
+  private meter = import.meta.env.DEV ? new Meter() : null;
   /** The garden that is shown. */
   private shown: Garden | null = null;
   /** Two fingers on the garden: the middle between them, their distance and direction. */
@@ -115,7 +116,7 @@ export class View3d implements GardenView {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.listen();
-    canvas.parentElement!.append(this.meter.element);
+    if (this.meter) canvas.after(this.meter.element);
     prepareCoats();
   }
 
@@ -153,7 +154,7 @@ export class View3d implements GardenView {
     }, { passive: false });
     window.addEventListener('keydown', (e) => {
       const change = KEYS[e.key];
-      if (!change || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open], #modal:not([hidden])')) return;
+      if (!change || this.canvas.hidden || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open], #modal:not([hidden])')) return;
       if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
       e.preventDefault(); // or the page would scroll
       this.view.orbit(...change);
@@ -270,7 +271,7 @@ export class View3d implements GardenView {
     this.haze.near = this.view.depth;
     this.haze.far = this.haze.near + HAZE;
     this.picture.draw(this.scene, this.view.camera);
-    this.meter.count(start, this.gl);
+    this.meter?.count(start, this.gl);
   }
 
   private build(game: GameState, look: SeasonLook): void {
@@ -361,6 +362,7 @@ class Meter {
   private since = performance.now();
 
   constructor() {
+    this.element.className = 'meter'; // hidden with the canvas: see style.css
     this.element.style.cssText = 'position:absolute;left:24px;top:8px;padding:2px 8px;border-radius:6px;background:#0008;color:#fff;font:12px monospace;pointer-events:none';
   }
 

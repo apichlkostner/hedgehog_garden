@@ -16,7 +16,7 @@ The code falls into three layers. Lower layers never import from higher ones. Th
 | --- | --- | --- |
 | **Model** | `model/` | Plain data and pure functions on it |
 | **Simulation and rules** | `sim/` | The model; no DOM, no canvas, no language |
-| **UI** | `art/` (all drawing), `art3d/` (the prototype in three dimensions), `sound/`, `ui/` (windows and lists of the page), `lang/` (texts), and `main.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
+| **UI** | `art/` (all drawing), `art3d/` (the view in three dimensions), `sound/`, `ui/` (windows and lists of the page), `lang/` (texts), and `main.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
 
 `dev/` stands beside the layers: development tools. Of these, `demo.ts` and `family.ts` also run in Node.
 
@@ -102,8 +102,8 @@ comes from and easily lead to circular imports.
 
 ### `src/art3d/`
 
-A prototype, opened with `?3d` on the dev server. `main.ts` then loads `View3d` instead of `Renderer`; both are a `GardenView`. The production build
-drops the folder, and Three.js with it. It takes colours, signs and the lawn from `art/`. One tile is one unit; the garden's `y` is the depth `z`.
+The garden in three dimensions. `View3d` and `Renderer` are both a `GardenView`; `ViewSwitch` in `ui/` loads this folder, and Three.js with it, when the
+player first changes to it, so it is a file of its own in the build. On the dev server, `?3d` opens it. It takes colours, signs and the lawn from `art/`. One tile is one unit; the garden's `y` is the depth `z`.
 
 | Module | Responsibility |
 | --- | --- |
@@ -155,6 +155,7 @@ What moves:
 | `hog-list.ts` | `HogList`: the hedgehogs in the side panel, whose buttons mark them in the garden |
 | `gardens-window.ts` | The window that lists the gardens. It knows the running game only through `GardensHost` |
 | `about-window.ts` | The window *Contact & privacy*. Its text is `about` in the dictionaries; like the gardens' window, it pauses a running night |
+| `view-switch.ts` | `ViewSwitch`: the flat view and the one in three dimensions, and the change between them |
 | `tooltips.ts` | `describeTile()` and the others: the text of the tooltip in the garden, for both views |
 | `message-html.ts` | `messageHtml()`: a message of the log or the report with its icon |
 | `contact.ts` | Name and email of the person responsible, and the link to GitHub's privacy statement |
@@ -476,6 +477,13 @@ The day is silent. Crickets need a night of at least 10 °C and get louder up to
 pauses the audio. Browsers allow sound only after a click or a key, so after a reload it starts with the first one.
 
 The setting is stored under `hedgehog-garden-sound` in `localStorage`, only while the sound is on.
+
+## Two views
+
+`ViewSwitch` (`ui/view-switch.ts`) is a `GardenView` itself, so `main.ts` doesn't need to know which view is seen. Each view has a canvas of its own, because
+a canvas can't change from 2D to WebGL. Once made, both stay: only the visible one is drawn, but `dirty` goes to both, so that the hidden one knows of every
+change of the garden. The choice is stored under `hedgehog-garden-view` in `localStorage`, only while the garden is shown in 3D. If the view can't be
+loaded or there is no WebGL, `change()` returns false and the flat view stays.
 
 ## Icons
 

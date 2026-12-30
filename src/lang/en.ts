@@ -127,6 +127,9 @@ export const en = {
     sound: 'Sound',
     soundOff: 'Turn the sound off',
     soundOn: 'Turn the sound on',
+    show3d: 'Show the garden in 3D',
+    showFlat: 'Show the garden flat',
+    no3d: 'The garden can\'t be shown in 3D here. The browser may lack WebGL, or the connection failed.',
     dayHeading: 'Daytime: tend your garden',
     startNight: 'Start the night',
     dangerHint: 'Some things in your garden harm hedgehogs. Point at anything that looks suspicious to read what can be done.',
@@ -260,9 +263,14 @@ export const en = {
       heading: 'Made with AI',
       text: 'This game was developed with the help of AI. No AI runs in the game itself.',
     },
+    software: {
+      heading: 'Software by others',
+      text: 'The 3D view is drawn with Three.js, which is free under the MIT licence.',
+    },
+    licence: 'Licence of Three.js',
     storage: {
       heading: 'Your gardens stay in your browser',
-      text: 'Your gardens, the language you choose and whether the sound is on are saved only in this browser and sent nowhere. There are no cookies, no ads and no tracking. You can delete them under “Gardens” or by clearing this site\'s data in your browser.',
+      text: 'Your gardens, the language you choose, whether the sound is on and whether you see the garden in 3D are saved only in this browser and sent nowhere. There are no cookies, no ads and no tracking. You can delete them under “Gardens” or by clearing this site\'s data in your browser.',
     },
     hosting: {
       heading: 'Visiting this page',

@@ -52,6 +52,10 @@ On a phone, drag a finger to build and use two fingers to zoom (browsers don't z
 a finger scrolls the page and a tap shows what is there. The game is best played with the phone held sideways, in full screen (button next to **Gardens**; not on iPhones).
 To try it, run `npm run dev -- --host` and open the network address it prints on a phone in the same Wi-Fi.
 
+The button **3D** in the header shows the garden in three dimensions, and **2D** flat again. In 3D the wheel zooms; dragging with the right mouse button
+turns; with the middle one, or the right one and Ctrl, it moves, once zoomed in. On a touchpad, two fingers zoom; hold Shift and move the pointer to turn
+and tilt, or use the arrow keys. On a touchscreen, two fingers do all of it. Zoomed in, the view follows the marked hedgehog.
+
 Progress is saved in the browser (`localStorage`), so every device has its own gardens. **Gardens** in the header lists them:
 start as many as you like, switch between them, and duplicate one before you try something. Export a garden to a file to keep
 it safe or to import it on another device. Opening a garden during a night loses that night.
@@ -63,7 +67,7 @@ The game is available in English and German
 
 This game was developed with the help of AI.
 
-The game sends no data and uses no cookies or tracking; gardens, language and the sound setting stay in the browser. The published
+The game sends no data and uses no cookies or tracking; gardens, language, the sound setting and the choice of 2D or 3D stay in the browser. The published
 page is hosted by GitHub, which logs visitors' IP addresses. The full text is in the game, under **Contact & privacy** below the log.
 
 ## Documentation
@@ -91,8 +95,8 @@ that is the same on every load. Your saved gardens are not touched.
 | `ill` | Dirty feeders, and a hedgehog lying ill in the garden. With `night=0.42` one coughs and one leaves droppings, with `night=0.08` the drone comes |
 | `guests` | The passing animals, one of each kind and coat; at night only those that come then |
 | `family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets. With `night=0.2` the family is out foraging |
-| `3d` | The prototype in three dimensions, also without `demo`. The wheel zooms; dragging with the right mouse button turns; with the middle one, or the right one and Ctrl, it moves, once zoomed in. On a touchpad, two fingers zoom; hold Shift and move the pointer to turn and tilt, or use the arrow keys. On a touchscreen, two fingers do all of it. Zoomed in, the view follows the marked hedgehog |
-| `quality=high` | With `3d`: the high quality also on a slow device, or the simple one with `low`. Otherwise the view goes over to the simple one when frames come too slowly |
+| `3d` | The view in three dimensions, also without `demo` |
+| `quality=high` | In 3D, also in the published game: the high quality also on a slow device, or the simple one with `low`. Otherwise the view goes over to the simple one when frames come too slowly |
 | `winter=0.55` | The winter between two seasons, paused at 55 %: New Year's Eve. `P` plays on. `night` has no effect then |
 
 Some accidents to look at. A change of the balance may shift them:
