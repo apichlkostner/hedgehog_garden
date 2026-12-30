@@ -118,7 +118,7 @@ player first changes to it, so it is a file of its own in the build. On the dev 
 | `relief.ts` | `SURFACES`: how wood, bark, plaster, roofs, gravel, the lawn and so on look close up. `reliefPicture()` computes the slopes as a picture that repeats without a seam, and `addRelief()` lays it on a shape in the shader, by the real size and with the grain along the longest side. `prepareRelief()` computes the pictures one by one while the view loads. Tested in Node |
 | `batch.ts` | `Batch`: draws many copies of a shape at once, at the simple quality those of `Shape.simple` |
 | `textures.ts` | Small pictures painted in code |
-| `light3d.ts` | `lightOf()`: sun, moon, sky and haze by the time of the night, the winter and the weather; the shadows; the fireflies |
+| `light3d.ts` | `lightOf()`: sun, moon, sky and haze by the month, the time of the night, the winter and the weather; the shadows; the fireflies |
 | `lamps3d.ts` | `litLamps()`: which lamps and windows are lit when. `Lamps`: the lamp at our house, a real light, and the glow of those in the park |
 | `sky3d.ts` | `SkyDome`: the sky, which only shows in what mirrors it: water, glass, steel, ice and wet stones |
 | `water3d.ts` | `Water`: waves, drops, glitter and the mirror image, for which the garden is drawn a second time from below the water |

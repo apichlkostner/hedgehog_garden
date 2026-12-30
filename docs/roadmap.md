@@ -6,18 +6,17 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-Nothing at the moment.
+**Sun, rain and wind in the 3D view**, one commit per step:
+
+1. Done: the sun by day stands at 42° in June and at 18° in November.
+2. In the rain, wood, stone, roofs and paths get darker, and at the high quality they mirror the sky.
+3. Leaves, grass and flowers sway in the wind, and on days without rain the shadows of clouds drift over the garden.
 
 ## Next
 
-**More for the 3D view** (why both views stay: decision 25 in [design-decisions.md](design-decisions.md)). First look at the frame rate and at both
-qualities on a phone. Later:
+**More for the 3D view** (why both views stay: decision 25 in [design-decisions.md](design-decisions.md)):
 
-- Wood, stone and paths shine when it rains: lower the roughness of the surfaces in `relief.ts`.
-- To be checked: the height of the sun by day follows the season, high in June and low in November. Today it is always low (`DAY` in `light3d.ts`),
-  because long shadows give the picture its depth, and it comes from the front left, so that what faces the viewer isn't dark. Does it still look good with a high sun?
-- Shadows of clouds, and wind in grass and shrubs.
-- Pointing at animals in the air: a hedgehog under the drone, a flying blackbird.
+- Look at the frame rate and at both qualities on a phone.
 - Just for fun, not for playing: the world seen from a hedgehog's height, with stars in the sky.
 
 Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested

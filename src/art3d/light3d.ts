@@ -15,6 +15,7 @@ export interface Light { sun: Rgb; strength: number; from: [number, number, numb
 
 // The light comes from the front left. From behind, as the shadows of the 2D drawing fall, all that faces the viewer would be dark.
 // The sun is warm, strong and low, and the light of the sky cool and weak: long shadows and their contrast give the picture its depth.
+// This is the sun of April; `sunnyDay()` moves it with the season.
 const DAY: Light = { sun: [255, 216, 160], strength: 7.4, from: [-23, 11.5, 6], sky: [168, 190, 255], ground: [116, 112, 116], glow: 1.4, haze: [198, 216, 228], zenith: [84, 142, 214] };
 const SUNSET: Light = { sun: [255, 184, 112], strength: 5.2, from: [-24, 10, 8], sky: [176, 156, 196], ground: [104, 88, 80], glow: 1.15, haze: [222, 160, 126], zenith: [92, 98, 156] };
 // Brighter than a real night: the hedgehogs are what one wants to see.
@@ -22,6 +23,23 @@ const MOON: Light = { sun: [200, 208, 246], strength: 1.1, from: [-11, 20, 12], 
 // Darker, because snow is so much brighter than grass, and because of the rockets.
 const WINTER_MOON: Light = { sun: [190, 204, 250], strength: 0.75, from: [-9, 22, 12], sky: [112, 128, 190], ground: [84, 92, 124], glow: 0.75, haze: [52, 66, 108], zenith: [16, 26, 62] };
 const SUNRISE: Light = { sun: [255, 198, 164], strength: 4, from: [23, 10, 9], sky: [176, 166, 200], ground: [86, 80, 78], glow: 0.95, haze: [218, 176, 172], zenith: [104, 122, 184] };
+
+/** How high the sun stands by day in each month of the season, April to November, in degrees. Lower than in nature: above 45, the shadows would be too short. */
+const SUN_HEIGHT = [26, 36, 42, 41, 35, 28, 22, 18] as const;
+/** How far to the front it comes from, in degrees: 0 is from the left. The higher it stands, the further, or walls and hedgehogs would be darker in June. */
+const SUN_WAY = { low: 14.6, high: 26.6 } as const;
+/** How much of the light that a higher sun would add on the lawn is taken away, 0 to 1. With all of it the lawn would glare. */
+const TAMED = 0.55;
+
+/** The light by day in a month of the season, 0 for April. */
+function sunnyDay(month: number): Light {
+  const rad = Math.PI / 180, first = SUN_HEIGHT[0], degrees = SUN_HEIGHT[month], high = Math.max(0, (degrees - first) / (Math.max(...SUN_HEIGHT) - first));
+  const height = degrees * rad, way = (SUN_WAY.low + (SUN_WAY.high - SUN_WAY.low) * high) * rad;
+  return {
+    ...DAY, from: [-Math.cos(way) * Math.cos(height), Math.sin(height), Math.sin(way) * Math.cos(height)],
+    strength: DAY.strength * Math.min(1, Math.sin(first * rad) / Math.sin(height)) ** TAMED,
+  };
+}
 
 /** How much brighter the sky is while neither sun nor moon shines, or it would be darker then than at midnight. */
 const BETWEEN = 0.5;
@@ -35,9 +53,8 @@ function between(a: Light, b: Light, f: number): Light {
   };
 }
 
-/** `phase` is the fraction of the night, or null by day. */
-export function lightAt(phase: number | null): Light {
-  if (phase === null) return DAY;
+/** `phase` is the fraction of the night. */
+function nightLight(phase: number): Light {
   if (phase < DUSK) return between(SUNSET, MOON, phase / DUSK);
   if (phase > DAWN) return between(MOON, SUNRISE, (phase - DAWN) / (1 - DAWN));
   return MOON;
@@ -45,6 +62,8 @@ export function lightAt(phase: number | null): Light {
 
 /** What the light depends on. */
 export interface Sky {
+  /** The month of the season, 0 for April. By day the height of the sun depends on it. */
+  month: number;
   /** The fraction of the night, or null by day. */
   phase: number | null;
   /** Between two seasons, how dark it is from 0 to 1; otherwise null. */
@@ -56,8 +75,8 @@ export interface Sky {
 }
 
 /** Sun or moon, dimmed by snow and by clouds, which take away more of the sun than of the sky. */
-export function lightOf({ phase, dark, white, clouds }: Sky): Light {
-  const light = dark === null ? lightAt(phase) : between(DAY, WINTER_MOON, dark), dimmed = 1 - 0.2 * white;
+export function lightOf({ month, phase, dark, white, clouds }: Sky): Light {
+  const day = sunnyDay(month), light = dark !== null ? between(day, WINTER_MOON, dark) : phase === null ? day : nightLight(phase), dimmed = 1 - 0.2 * white;
   const grey = 0.85 * (light.haze[0] + light.haze[1] + light.haze[2]) / 3;
   return {
     ...light, strength: light.strength * dimmed * (1 - 0.6 * clouds), glow: light.glow * dimmed * (1 - 0.06 * clouds),

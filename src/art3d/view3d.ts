@@ -29,6 +29,7 @@ import { colour } from './batch';
 import { RIM, dimPoison } from './ground3d';
 import { buildVillage, disposeVillage } from './village3d';
 import { hedgehogGlow } from './sculpt';
+import { SEASON_MONTHS, monthIndex } from '../sim/game';
 import { prepareCoats } from './hedgehog3d';
 import { NO_MIRROR_LAYER, freeSurfaces, lawnMaterial, snowCover } from './shapes';
 import { prepareRelief } from './relief';
@@ -264,7 +265,9 @@ export class View3d implements GardenView {
     snowCover.value = white;
     const phase = night?.phase ?? null, raining = !winter && !this.snowed && game.weather === 'rain', snowing = winter?.snowing ?? 0;
     const dark = winter ? winter.dark : night ? 1 : 0;
-    const sky = { phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.45) : snowing * 0.6 }, light = lightOf(sky);
+    // The new year is already counted in winter: until the thaw, which begins in the dark, the sun is as low as in November.
+    const month = winter && winter.stage !== 'thaw' ? SEASON_MONTHS - 1 : monthIndex(game);
+    const sky = { month, phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.45) : snowing * 0.6 }, light = lightOf(sky);
     this.lights.update(light);
     hedgehogGlow.value = HEDGEHOG_GLOW * this.lamps.update(sky);
     this.sky.update(light, sky.clouds, time);
