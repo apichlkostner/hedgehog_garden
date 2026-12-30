@@ -4,8 +4,9 @@ import {
   BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
   WebGLRenderer,
 } from 'three';
-import { DAY_RAIN, FIREFLY_HOMES, type Flier, LOOK_FADE, WINTER_LOOKS, fliersNear, lawnTexture, monthLook } from '../art/render';
+import { DAY_RAIN, FIREFLY_HOMES, type Flier, LOOK_FADE, WINTER_LOOKS, fliersNear, monthLook } from '../art/looks';
 import { Fireflies, Lights, lightOf } from './light3d';
+import { lawnTexture } from '../art/lawn-art';
 import { type GardenView, type Hover, fitScale } from '../art/view';
 import { H, TILE as T, W } from '../model/garden';
 import { GardenCamera } from './camera';

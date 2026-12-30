@@ -78,6 +78,8 @@ comes from and easily lead to circular imports.
 | --- | --- |
 | `view.ts` | `GardenView`: what `main.ts` needs from a view of the garden. `fitScale()`: how large the garden is on the page |
 | `render.ts` | `Renderer`, the flat `GardenView`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
+| `looks.ts` | What both views agree on: the looks of months and weather, sizes and signs of the hedgehogs, places of fireflies and butterflies. Draws nothing |
+| `lawn-art.ts` | `lawnTexture()`: the lawn under the whole garden, for both views |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
@@ -391,7 +393,7 @@ leaves, butterflies and fireflies, frost and ice. When the month changes, `Rende
 layer is drawn anew. `drawWhite()` puts hoarfrost (November) or snow on a tile's finished picture, only where something is
 painted, so items need no winter drawing of their own; only fence holes, flowers and the undergrowth draw their snow themselves. The table `BED` gives
 each place in a flower bed its plants from March to November, so that they fade where they flowered. The stages of the winter have looks
-of their own (`WINTER_LOOKS` in `render.ts`), and `draw()` fades from one to the next.
+of their own (`WINTER_LOOKS` in `looks.ts`), and `draw()` fades from one to the next.
 
 **Weather.** `GameState.weather` is the coming night's, so its look is there on the day before. In a dry spell `setLook()` takes the
 month from `DRY_LOOKS`, with a lawn like straw. Rain is drawn by `drawRain()` as a function of time: at night below the insects and
@@ -478,7 +480,7 @@ beside an icon has an element of its own there, since `translatePage()` replaces
 says, it gets a label for screen readers. Texts in the dictionaries contain no icons except the coin before an amount, so only those are HTML.
 
 `LOG_ICONS` in `message-html.ts` names an icon for every key of a message; a new key without one is a compile error. The log saves only
-keys, so old logs get the icons too. The signs above the hedgehogs follow from their state (`STATE_SIGN` in `render.ts`).
+keys, so old logs get the icons too. The signs above the hedgehogs follow from their state (`STATE_SIGN` in `looks.ts`).
 `signs-art.ts` paints each thing once per screen scale, a little brighter than in the garden and with a dark edge, and then copies the picture.
 
 ## Coordinates

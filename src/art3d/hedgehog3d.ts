@@ -5,7 +5,7 @@ import {
 } from 'three';
 import { Sculpt, sculpted } from './sculpt';
 import { type Rgb, mix, rng } from '../art/draw';
-import type { Walker } from '../art/render';
+import type { Walker } from '../art/looks';
 import { colour } from './batch';
 
 const SPINES = 420;

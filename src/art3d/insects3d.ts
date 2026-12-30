@@ -1,5 +1,5 @@
 // The hedgehogs' prey at night and the butterflies by day. A little larger and lighter than in nature, as in insects-art.ts.
-import { BUTTERFLY_COLORS, type Flier, butterflyAt } from '../art/render';
+import { BUTTERFLY_COLORS, type Flier, butterflyAt } from '../art/looks';
 import type { Insect, PreyKind } from '../sim/night';
 import { Sculpt, Swarm } from './sculpt';
 import { Group } from 'three';

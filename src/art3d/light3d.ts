@@ -2,7 +2,7 @@
 import {
   AdditiveBlending, BufferGeometry, DirectionalLight, Float32BufferAttribute, Group, HemisphereLight, Points, PointsMaterial, Vector3,
 } from 'three';
-import { DUSK, type Flier, fireflyAlpha } from '../art/render';
+import { DUSK, type Flier, fireflyAlpha } from '../art/looks';
 import { H, W } from '../model/garden';
 import { type Rgb, mix, rng } from '../art/draw';
 import { DAWN } from '../sim/night';
@@ -85,7 +85,7 @@ export class Lights {
   }
 }
 
-/** More than a garden has: see fliersNear() in render.ts. */
+/** More than a garden has: see fliersNear() in looks.ts. */
 const MOST = 64;
 
 /** Decoration like in the 2D view: the same places and the same rhythm, but at different heights. */

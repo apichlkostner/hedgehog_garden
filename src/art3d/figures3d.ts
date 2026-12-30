@@ -1,6 +1,6 @@
 // The hedgehogs on the stage, each with its sign, and with ring and name if it is marked.
 import { Group, Mesh, MeshBasicMaterial, RingGeometry, Sprite, SpriteMaterial, type Texture } from 'three';
-import { STATE_SIGN, type Walker, coughing, hogSize } from '../art/render';
+import { STATE_SIGN, type Walker, coughing, hogSize } from '../art/looks';
 import type { Effects } from './effects3d';
 import { HedgehogModel } from './hedgehog3d';
 import { TILE as T } from '../model/garden';
