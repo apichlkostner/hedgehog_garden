@@ -1,5 +1,5 @@
 // The garden in three dimensions, opened with ?3d on the dev server. It takes the place of Renderer (render.ts) and, like it, only looks
-// at the simulation. This file holds the stage together: garden, light, camera all that moves, and the weather.
+// at the simulation. This file holds the stage together: garden, light, camera, all that moves, and the weather.
 import {
   BufferGeometry, CanvasTexture, Float32BufferAttribute, Fog, type Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, MirroredRepeatWrapping, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
   WebGLRenderer,
@@ -13,23 +13,30 @@ import { GardenCamera } from './camera';
 import { GardenModel, TileModels } from './garden3d';
 import type { GameState, Garden } from '../model/types';
 import type { Guest } from '../sim/guests';
+import { Lamps } from './lamps3d';
 import { Life } from './life3d';
 import type { Mower } from '../sim/mower';
 import { type Night, isVisible } from '../sim/night';
 import { type SeasonLook, WINTER_LOOK } from '../art/season-art';
 import { Rain, Snowfall } from './weather3d';
+import { Pace, Picture } from './picture3d';
 import { Rockets } from './rockets3d';
 import type { SickHog } from '../sim/illness';
+import { SkyDome } from './sky3d';
+import { Water } from './water3d';
 import type { Winter } from '../sim/winter';
 import { colour } from './batch';
 import { RIM, dimPoison } from './ground3d';
 import { buildVillage, disposeVillage } from './village3d';
+import { hedgehogGlow } from './sculpt';
 import { prepareCoats } from './hedgehog3d';
-import { snowCover } from './shapes';
+import { NO_MIRROR_LAYER, snowCover } from './shapes';
 import { standingAt } from './heights';
 
 /** How far behind the garden everything is lost in the haze, in tiles. */
 const HAZE = 60;
+/** How much the hedgehogs shine by themselves in the middle of the night, as a part of their colour. */
+const HEDGEHOG_GLOW = 0.16;
 /** Degrees that the view turns per pixel of dragging. */
 const DRAG = 0.25;
 /** Degrees for each press of an arrow key, and what it does: the same as dragging in its direction. */
@@ -50,9 +57,15 @@ export class View3d implements GardenView {
   debug: GardenView['debug'] = null;
   private size = '';
   private gl: WebGLRenderer;
+  private picture: Picture;
+  /** Null once it is known whether the device is fast enough. */
+  private pace: Pace | null = new Pace();
   private scene = new Scene();
   private view = new GardenCamera();
   private lights = new Lights();
+  private lamps = new Lamps();
+  private sky: SkyDome;
+  private water = new Water();
   private life = new Life();
   private fireflies = new Fireflies();
   private flies: Flier[] = [];
@@ -85,10 +98,20 @@ export class View3d implements GardenView {
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = PCFShadowMap;
     this.gl.shadowMap.autoUpdate = false; // see draw()
+    this.gl.info.autoReset = false; // a frame is drawn in several steps: see Picture
+    this.sky = new SkyDome(this.gl);
+    this.picture = new Picture(this.gl, this.scene, this.view.camera);
+    this.view.camera.layers.enable(NO_MIRROR_LAYER);
+    for (const o of [this.around, this.marker]) o.layers.set(NO_MIRROR_LAYER);
     this.around.receiveShadow = true;
     this.marker.renderOrder = 2;
     this.scene.fog = this.haze;
-    this.scene.add(this.around, this.marker, this.lights.group, this.fireflies.points, this.life.group, this.rain.group, this.snowfall.points, this.rockets.group);
+    this.scene.add(this.around, this.marker, this.lights.group, this.fireflies.points, this.life.group, this.rain.group, this.snowfall.points, this.rockets.group,
+      this.lamps.group, this.sky.mesh, this.water.mesh);
+    // For looking at it, and for screenshots: ?quality=high or ?quality=low instead of finding out what the device can do.
+    const quality = new URLSearchParams(location.search).get('quality');
+    if (quality) this.pace = null;
+    if (quality === 'low') this.simplify();
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.listen();
@@ -100,9 +123,19 @@ export class View3d implements GardenView {
     const s = fitScale(this.canvas), ratio = Math.min(2, window.devicePixelRatio || 1), size = `${s} ${ratio}`;
     if (size === this.size) return;
     this.size = size;
-    this.gl.setPixelRatio(ratio);
-    this.gl.setSize(Math.round(W * T * s), Math.round(H * T * s));
+    const width = Math.round(W * T * s), height = Math.round(H * T * s);
+    this.picture.resize(width, height, ratio);
+    this.water.resize(width * ratio, height * ratio);
     this.resized = true;
+  }
+
+  /** For slow devices: coarser shadows, only the sky is mirrored in the water, and light doesn't spread. It never goes back, or it would flicker. */
+  private simplify(): void {
+    this.pace = null;
+    this.water.simplify();
+    this.lights.soften(false);
+    this.gl.shadowMap.needsUpdate = true;
+    this.picture.simplify();
   }
 
   /**
@@ -204,6 +237,7 @@ export class View3d implements GardenView {
     selected: ReadonlySet<number>, time: number,
   ): void {
     const start = performance.now();
+    if (this.pace?.tooSlow(start, document.hasFocus())) this.simplify();
     const look = winter ? WINTER_LOOKS[winter.stage] : this.snowed ? WINTER_LOOK : monthLook(game), rebuilt = this.changed || look !== this.look;
     if (rebuilt) this.build(game, look);
     this.resized = false;
@@ -212,8 +246,11 @@ export class View3d implements GardenView {
     snowCover.value = white;
     const phase = night?.phase ?? null, raining = !winter && !this.snowed && game.weather === 'rain', snowing = winter?.snowing ?? 0;
     const dark = winter ? winter.dark : night ? 1 : 0;
-    const light = lightOf({ phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.45) : snowing * 0.6 });
+    const sky = { phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.45) : snowing * 0.6 }, light = lightOf(sky);
     this.lights.update(light);
+    hedgehogGlow.value = HEDGEHOG_GLOW * this.lamps.update(sky);
+    this.sky.update(light, sky.clouds, time);
+    this.water.update(light, !raining ? 0 : night ? 1 : DAY_RAIN, sky.clouds, time);
     this.rain.update(time, !raining ? 0 : night ? 1 : DAY_RAIN);
     this.snowfall.update(time, snowing);
     this.rockets.update(winter?.rockets ?? null);
@@ -232,7 +269,7 @@ export class View3d implements GardenView {
     if (rebuilt || moved || night || winter) this.gl.shadowMap.needsUpdate = true;
     this.haze.near = this.view.depth;
     this.haze.far = this.haze.near + HAZE;
-    this.gl.render(this.scene, this.view.camera);
+    this.picture.draw(this.scene, this.view.camera);
     this.meter.count(start, this.gl);
   }
 
@@ -245,6 +282,8 @@ export class View3d implements GardenView {
     if (this.garden) { this.scene.remove(this.garden.group); this.garden.dispose(); }
     this.garden = new GardenModel(game.garden, look, this.lawn.texture, this.tiles);
     this.scene.add(this.garden.group);
+    this.water.show(game.garden, look.ice);
+    this.lamps.place(game.garden);
     this.shown = game.garden;
     this.flies = fliersNear(game.garden, FIREFLY_HOMES, 0.5, look.fireflies);
     this.butterflies = fliersNear(game.garden, ['flowers'], 0.6, look.butterflies);

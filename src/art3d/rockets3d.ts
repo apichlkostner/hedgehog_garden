@@ -16,6 +16,8 @@ const TRAIL = 8;
 const BALL = SPARKS * 2;
 /** More than are ever in the air at once. */
 const MOST = 6 * BALL * TAIL;
+/** Brighter than white, so that light spreads around them: see picture3d.ts. */
+const BRIGHT = 5;
 /** Rockets that light up the garden at the same time. */
 const LIGHTS = 3;
 
@@ -63,7 +65,7 @@ export class Rockets {
     if (this.used >= MOST) return;
     const { r, g, b } = colour(rgb);
     this.positions.setXYZ(this.used, x, h, z);
-    this.colours.setXYZ(this.used++, r * light, g * light, b * light);
+    this.colours.setXYZ(this.used++, r * light * BRIGHT, g * light * BRIGHT, b * light * BRIGHT);
   }
 
   private trail(r: Rocket): void {

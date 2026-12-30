@@ -92,6 +92,7 @@ that is the same on every load. Your saved gardens are not touched.
 | `guests` | The passing animals, one of each kind and coat; at night only those that come then |
 | `family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets. With `night=0.2` the family is out foraging |
 | `3d` | The prototype in three dimensions, also without `demo`. The wheel zooms; dragging with the right mouse button turns; with the middle one, or the right one and Ctrl, it moves, once zoomed in. On a touchpad, two fingers zoom; hold Shift and move the pointer to turn and tilt, or use the arrow keys. On a touchscreen, two fingers do all of it. Zoomed in, the view follows the marked hedgehog |
+| `quality=high` | With `3d`: the high quality also on a slow device, or the simple one with `low`. Otherwise the view goes over to the simple one when frames come too slowly |
 | `winter=0.55` | The winter between two seasons, paused at 55 %: New Year's Eve. `P` plays on. `night` has no effect then |
 
 Some accidents to look at. A change of the balance may shift them:

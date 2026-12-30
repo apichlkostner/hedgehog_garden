@@ -1,7 +1,7 @@
 // Models of what people have built: fence and holes, hedgehog houses, bowls, the house with light well and stairs, the mower's station.
-import { ARCH, BALL, BOX, CHIP, DISC, DISH, GABLE, LUMP, PIT_BOX, type Point } from './shapes';
+import { ARCH, BALL, BOX, CHIP, DISC, DISH, GABLE, LUMP, PANE, PIT_BOX, POOL, type Point, STEEL_BOX, type Window, shade } from './shapes';
 import { CONCRETE, PLASTER, PLINTH, ROOF, drawPlaque } from '../art/house-art';
-import { Mesh, MeshLambertMaterial, PlaneGeometry } from 'three';
+import { Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { type Rgb, mix } from '../art/draw';
 import { STAIRS_DEPTH, STAIRS_OPENING, WELL_DEPTH, flight } from './ground3d';
 import { isCorner, isHedgehogFriendly, isSafe, plaquePlace, tileAt } from '../model/garden';
@@ -50,6 +50,7 @@ const SHINGLE: Rgb = [122, 84, 58];
 /** A small wooden house. Its gable with the entrance looks to the front, as in the 2D drawing. */
 export const house: Builder = (batch, _g, x, y, r) => {
   const cx = x + 0.5, cz = y + 0.55, wide = 0.76, deep = 0.72, wall = 0.42, roof = 0.36;
+  shade(batch, cx, cz, 1.45, 1.4);
   for (let i = 0; i < 4; i++) {
     batch.add(BOX, { at: [cx, (i + 0.5) * (wall / 4), cz], size: [wide - (i % 2) * 0.012, wall / 4 - 0.006, deep - (i % 2) * 0.012] }, HOUSE_WOOD, 0.88 + r() * 0.2);
   }
@@ -72,12 +73,14 @@ export const house: Builder = (batch, _g, x, y, r) => {
 /** A shallow glazed dish with water. */
 export const water: Builder = (batch, _g, x, y) => {
   batch.add(DISH, { at: [x + 0.5, 0, y + 0.5], size: [0.31, 0.11, 0.31] }, [196, 188, 172]);
-  batch.add(DISC, { at: [x + 0.5, 0.075, y + 0.5], size: [0.25, 1, 0.25] }, [92, 156, 180]);
+  batch.add(POOL, { at: [x + 0.5, 0.075, y + 0.5], size: [0.25, 1, 0.25] }, [122, 176, 196]);
+  shade(batch, x + 0.5, y + 0.5, 0.95, 0.95);
 };
 
 /** A bowl on a stone slab. The food in it changes at night: see updateFood() in life3d.ts. */
 export const food: Builder = (batch, _g, x, y, r) => {
   batch.add(BOX, { at: [x + 0.5, 0.025, y + 0.5], size: [0.82, 0.05, 0.82] }, [163, 156, 140], 0.95 + r() * 0.1);
+  shade(batch, x + 0.5, y + 0.5, 0.75, 0.75, 0.056);
   batch.add(DISH, { at: [x + 0.5, 0.05, y + 0.5], size: [0.29, 0.13, 0.29] }, [196, 112, 74]);
 };
 
@@ -97,6 +100,8 @@ export const pellets: Builder = (batch, _g, x, y, r) => {
 export const WALL_HEIGHT = 1.45;
 export const HOUSE_DEPTH = 5;
 export const GLASS: Rgb = [110, 146, 162], FRAME: Rgb = [244, 239, 226];
+/** Which light a window has. `where` is any number that differs between windows. */
+export const windowOf = (where: number): Window => (['late', 'early', 'dark', 'early', 'dark'] as const)[Math.floor(Math.abs(where) * 7.3) % 5];
 
 /**
  * One tile's width of the player's house. Only its front stands in the garden; behind the fence it goes on to its back, with the ridge of
@@ -108,7 +113,7 @@ export const wall: Builder = (batch, g, x, y, r) => {
   batch.add(BOX, { at: [cx, 0.14, middle + 0.01], size: [1, 0.28, HOUSE_DEPTH + 0.02] }, PLINTH);
   const pane = (at: Point, w: number, h: number): void => {
     batch.add(CHIP, { at, size: [w + 0.1, h + 0.1, 0.03] }, FRAME);
-    for (const side of [-1, 1]) batch.add(CHIP, { at: [at[0] + side * (w / 4 + 0.01), at[1], at[2] + 0.012], size: [w / 2 - 0.03, h, 0.03] }, GLASS);
+    for (const side of [-1, 1]) batch.add(PANE[windowOf(at[0])], { at: [at[0] + side * (w / 4 + 0.01), at[1], at[2] + 0.012], size: [w / 2 - 0.03, h, 0.03] }, GLASS);
   };
   // The path from the back door to the street, half on this tile and half on the one before. Old gardens have no house and so no path.
   if (x === 15 || x === 16) batch.add(CHIP, { at: [x === 15 ? 15.75 : 16.25, 0.015, back - 2.3], size: [0.5, 0.03, 4.6] }, [176, 172, 162]);
@@ -136,7 +141,7 @@ export const wall: Builder = (batch, g, x, y, r) => {
     batch.add(GABLE, { at: [cx, WALL_HEIGHT, middle], size: [HOUSE_DEPTH, (HOUSE_DEPTH / 2) * Math.tan(slope), 1], turn: [0, Math.PI / 2, 0] }, PLASTER);
     for (const [v, h] of [[-1.2, 0.82], [1.2, 0.82], [0, WALL_HEIGHT + 0.55]]) {
       batch.add(CHIP, { at: [out, h, middle + v], size: [0.05, 0.6, 0.62] }, FRAME);
-      batch.add(CHIP, { at: [out + side * 0.012, h, middle + v], size: [0.05, 0.5, 0.52] }, GLASS);
+      batch.add(PANE[windowOf(v + side)], { at: [out + side * 0.012, h, middle + v], size: [0.05, 0.5, 0.52] }, GLASS);
     }
     if (side > 0) batch.add(BOX, { at: [cx - 2, WALL_HEIGHT + 1.75, middle - 0.4], size: [0.6, 1, 0.6] }, [150, 96, 76]);
   }
@@ -155,13 +160,13 @@ export const lightwell: Builder = (batch, g, x, y) => {
   const gap = safe ? 0.02 : 0.23, bars = safe ? 10 : 7, long = deep - 0.04 - gap;
   for (let i = 0; i <= bars; i++) {
     const bx = cx + (i / bars - 0.5) * inner;
-    batch.add(BOX, { at: [bx, 0.035, y + gap + long / 2], size: [0.022, 0.025, long] }, STEEL);
-    if (safe) batch.add(BOX, { at: [bx, 0.17, y + 0.075], size: [0.018, 0.3, 0.018] }, STEEL);
+    batch.add(STEEL_BOX, { at: [bx, 0.035, y + gap + long / 2], size: [0.022, 0.025, long] }, STEEL);
+    if (safe) batch.add(STEEL_BOX, { at: [bx, 0.17, y + 0.075], size: [0.018, 0.3, 0.018] }, STEEL);
   }
-  for (const z of [gap, gap + long]) batch.add(BOX, { at: [cx, 0.04, y + z], size: [inner + 0.06, 0.035, 0.04] }, STEEL, 1.1);
+  for (const z of [gap, gap + long]) batch.add(STEEL_BOX, { at: [cx, 0.04, y + z], size: [inner + 0.06, 0.035, 0.04] }, STEEL, 1.1);
   if (safe) {
-    for (let i = 1; i < 6; i++) batch.add(BOX, { at: [cx, 0.037, y + gap + (i / 6) * long], size: [inner, 0.02, 0.016] }, STEEL);
-    batch.add(BOX, { at: [cx, 0.32, y + 0.075], size: [inner + 0.06, 0.035, 0.04] }, STEEL, 1.1);
+    for (let i = 1; i < 6; i++) batch.add(STEEL_BOX, { at: [cx, 0.037, y + gap + (i / 6) * long], size: [inner, 0.02, 0.016] }, STEEL);
+    batch.add(STEEL_BOX, { at: [cx, 0.32, y + 0.075], size: [inner + 0.06, 0.035, 0.04] }, STEEL, 1.1);
   }
 };
 
@@ -180,6 +185,7 @@ export const stairs: Builder = (batch, g, x, y, r) => {
 
 /** The mower's station: a plate and a post. With a timer, a small clock stands beside it. */
 export const station: Builder = (batch, g, x, y) => {
+  shade(batch, x + 0.5, y + 0.5, 1.2, 1.3);
   batch.add(BOX, { at: [x + 0.5, 0.025, y + 0.52], size: [0.76, 0.05, 0.88] }, [74, 80, 84]);
   batch.add(BOX, { at: [x + 0.5, 0.2, y + 0.12], size: [0.56, 0.4, 0.16] }, [43, 47, 50]);
   if (!isSafe(g, x, y)) return;
@@ -197,8 +203,8 @@ let plaqueMesh: Mesh | null = null;
 export function plaque(g: Garden): Mesh | null {
   const place = isHedgehogFriendly(g) && plaquePlace(g);
   if (!place) return null;
-  plaqueMesh ??= new Mesh(new PlaneGeometry(1, 0.7), new MeshLambertMaterial({
-    transparent: true, map: paintTexture(400, 280, (ctx) => { ctx.scale(20, 20); drawPlaque(ctx, 10, 7, 1); }),
+  plaqueMesh ??= new Mesh(new PlaneGeometry(1, 0.7), new MeshStandardMaterial({
+    transparent: true, roughness: 0.4, map: paintTexture(400, 280, (ctx) => { ctx.scale(20, 20); drawPlaque(ctx, 10, 7, 1); }),
   }));
   plaqueMesh.position.set(place.x + 0.5, 0.85, place.y + 1.03);
   return plaqueMesh;

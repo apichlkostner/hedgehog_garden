@@ -29,6 +29,7 @@ It needs WebGL. On the Raspberry Pi 4 (no screen, X11 or Wayland needed), replac
   (`/fps/` in the page's text): the first picture takes some seconds.
 - Without them the processor draws, several times slower, and a full garden runs into timeouts. `--use-angle=gles` and `vulkan` give no WebGL.
 - Take the pictures before and after a change with the same flags: they change the flat view a little too.
+- Add `&quality=high`, and look at `&quality=low` too. Without it the Pi is found too slow after some seconds, and the picture changes.
 - The frame rate on the Pi says little about phones and PCs.
 
 ## Good to know

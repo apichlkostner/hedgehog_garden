@@ -1,6 +1,6 @@
 // The ground: the lawn with openings for the pits, the ponds, and how deep it goes down where a hedgehog can fall in.
 import { BufferGeometry, CircleGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Texture } from 'three';
-import { BALL, CHIP, CORE, DISC, type Point, RAYS, TUFT } from './shapes';
+import { BALL, CHIP, DISC, type Point, RAYS, TUFT, WET_STONE, ice } from './shapes';
 import { H, PELLET_REACH, W, banks, findTiles, tileAt } from '../model/garden';
 import { type Rgb, rng } from '../art/draw';
 import type { Batch } from './batch';
@@ -12,7 +12,7 @@ import { spot } from './textures';
 /** How far the water stays from a side with a bank, and the radius of its outer corners, in tiles. */
 const BANK = 0.1;
 const CORNER = 0.3;
-const WATER = -0.07;
+export const WATER = -0.07;
 const BED = -0.42;
 /** Openings of the other pits within their tile: left, top, right and bottom. The pits themselves are in house3d.ts. */
 export const WELL_OPENING = [2 / 24, 0, 22 / 24, 17 / 24] as const;
@@ -70,7 +70,10 @@ class Surface {
   }
 }
 
-type Line = [x0: number, z0: number, x1: number, z1: number];
+export type Line = [x0: number, z0: number, x1: number, z1: number];
+
+/** The water's edge of all ponds. */
+export const shoreOf = (g: Garden): Line[] => findTiles(g, (t) => t.type === 'pond').flatMap(({ x, y }) => pondEdge(g, x, y, new Surface()));
 
 /** The water's edge in a pond tile, in short pieces, and the lawn that reaches into the tile. */
 function pondEdge(g: Garden, x: number, y: number, lawn: Surface): Line[] {
@@ -108,18 +111,17 @@ function pondEdge(g: Garden, x: number, y: number, lawn: Surface): Line[] {
 }
 
 const lawnMaterial = new MeshLambertMaterial({ side: DoubleSide });
-const bedMaterial = new MeshLambertMaterial({ color: colour([46, 66, 60]) });
+const bedMaterial = new MeshLambertMaterial({ color: colour([70, 84, 66]) });
 const wallMaterial = new MeshLambertMaterial({ color: colour([92, 78, 54]), side: DoubleSide });
-const waterMaterial = new MeshLambertMaterial({ transparent: true });
 /** Pale, sickly ground around slug pellets. */
 const poisonMaterial = new MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.7 });
 const poisonShape = new CircleGeometry(PELLET_REACH + 0.5, 32).rotateX(-Math.PI / 2);
 
 const STONES: Rgb[] = [[168, 154, 130], [150, 150, 142], [150, 150, 142]];
 
-/** Lawn, ponds and poisoned ground. Its geometries are its own: see disposeGround(). */
+/** Lawn, the ponds without their water (see water3d.ts) but with their ice, and poisoned ground. Its geometries are its own: see disposeGround(). */
 export function buildGround(batch: Batch, g: Garden, look: SeasonLook, lawnTexture: Texture): Group {
-  const lawn = new Surface(), water = new Surface(), bed = new Surface(), walls = new Surface();
+  const lawn = new Surface(), frozen = new Surface(), bed = new Surface(), walls = new Surface();
   const around = (x: number, y: number, [l, t, r, b]: readonly [number, number, number, number]): void => {
     lawn.flat(x, y, x + l, y + 1, 0);
     lawn.flat(x + r, y, x + 1, y + 1, 0);
@@ -131,7 +133,7 @@ export function buildGround(batch: Batch, g: Garden, look: SeasonLook, lawnTextu
     else if (t.type === 'stairs') around(x, y, STAIRS_OPENING);
     else if (t.type !== 'pond') lawn.flat(Math.max(x, RIM), Math.max(y, RIM), Math.min(x + 1, W - RIM), Math.min(y + 1, H - RIM), 0);
     else {
-      water.flat(x, y, x + 1, y + 1, look.ice ? WATER + 0.03 : WATER);
+      if (look.ice) frozen.flat(x, y, x + 1, y + 1, WATER + 0.03);
       bed.flat(x, y, x + 1, y + 1, BED);
       const lines = pondEdge(g, x, y, lawn);
       for (const [x0, z0, x1, z1] of lines) {
@@ -145,10 +147,9 @@ export function buildGround(batch: Batch, g: Garden, look: SeasonLook, lawnTextu
   }
 
   lawnMaterial.map = lawnTexture;
-  waterMaterial.color.copy(colour(look.ice ? [206, 226, 236] : [62, 124, 150]));
-  waterMaterial.opacity = look.ice ? 0.95 : 0.72;
+  ice.color.copy(colour([206, 226, 236]));
   const group = new Group();
-  for (const [surface, material] of [[lawn, lawnMaterial], [bed, bedMaterial], [walls, wallMaterial], [water, waterMaterial]] as const) {
+  for (const [surface, material] of [[lawn, lawnMaterial], [bed, bedMaterial], [walls, wallMaterial], [frozen, ice]] as const) {
     const mesh = new Mesh(surface.build(), material);
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -176,7 +177,7 @@ function pondSide(batch: Batch, lines: Line[], r: () => number, look: SeasonLook
     const long = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(long / 0.2)), turn = -Math.atan2(z1 - z0, x1 - x0);
     for (let i = 0; i < n; i++) {
       const f = (i + 0.5) / n, at: Point = [x0 + (x1 - x0) * f + (r() - 0.5) * 0.03, 0, z0 + (z1 - z0) * f + (r() - 0.5) * 0.03];
-      batch.add(CORE, { at, size: [0.105 + r() * 0.035, 0.05 + r() * 0.035, 0.075 + r() * 0.02], turn: [0, turn + (r() - 0.5) * 0.5, 0] }, STONES[Math.floor(r() * 3)], 0.85 + r() * 0.25);
+      batch.add(WET_STONE, { at, size: [0.105 + r() * 0.035, 0.05 + r() * 0.035, 0.075 + r() * 0.02], turn: [0, turn + (r() - 0.5) * 0.5, 0] }, STONES[Math.floor(r() * 3)], 0.85 + r() * 0.25);
       if (r() < 0.16) {
         for (let k = 0; k < 4; k++) batch.add(TUFT, { at: [at[0] + (r() - 0.5) * 0.1, 0, at[2] + (r() - 0.5) * 0.1], size: [0.4, 0.22 + r() * 0.16, 0.4], turn: [0, r() * 3, 0] }, look.reeds, 0.8 + r() * 0.4);
       }

@@ -11,15 +11,9 @@ Nothing at the moment.
 ## Next
 
 **Make the 3D view beautiful** (`?3d`; why both views stay: decision 25 in [design-decisions.md](design-decisions.md)). The
-village around the garden is there. Next comes the light, still to be agreed:
-
-1. **Night:** cooler and darker, with lit windows in the houses and a lamp at the wall. The hedgehogs must stay easy to see.
-2. **Shadows:** softer, with a little shade where things touch the ground.
-3. **Sky:** a gradient from day to dusk, night and dawn, with clouds, stars and a moon. The camera looks down so steeply that it can't be seen:
-   perhaps only the shadows of clouds and the moon in the pond, and the rest with the view from a hedgehog's height.
-
-After each step, look at the frame rate on a phone. Later: wind in grass and shrubs, water with reflections and waves, a view from a
-hedgehog's height, and pointing at animals in the air: a hedgehog under the drone, a flying blackbird.
+village around the garden, the light and the water are there. First look at the frame rate and at both qualities on a phone. Later: shadows of
+clouds, wind in grass and shrubs, and pointing at animals in the air: a hedgehog under the drone, a flying blackbird. An extra just for fun, not for
+playing: the world seen from a hedgehog's height, with stars in the sky.
 
 Before it is published:
 

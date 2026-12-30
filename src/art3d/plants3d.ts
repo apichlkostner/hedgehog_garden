@@ -1,6 +1,6 @@
 // Models of what grows and lies in the garden: grass, shrubs, flower beds, logs, leaves and compost.
 import { AUTUMN, leavesOf } from '../art/items-art';
-import { BALL, BOX, CHIP, CORE, CUP, DISC, LEAF, LOG, LUMP, RAYS, STEM, TUFT } from './shapes';
+import { BALL, BOX, CHIP, CORE, CUP, DISC, LEAF, LOG, LUMP, RAYS, STEM, TUFT, shade } from './shapes';
 import type { Batch, Shape } from './batch';
 import type { Plant, Range, SeasonLook } from '../art/season-art';
 import { type Rgb, mix, rng } from '../art/draw';
@@ -58,6 +58,7 @@ export function leafyLump(batch: Batch, l: Lump, leaves: () => Range, r: () => n
 
 export const shrub: Builder = (batch, g, x, y, r, look) => {
   const leaves = leavesOf(tileAt(g, x, y)!, look), bears = r() < 0.5;
+  shade(batch, x + 0.5, y + 0.5, 1.6, 1.6);
   for (let i = 0; i < 5; i++) {
     const top = i === 4, a = (i / 4) * Math.PI * 2 + r(), d = top ? 0 : 0.2 + r() * 0.06;
     const l = { x: x + 0.5 + Math.cos(a) * d, y: top ? 0.42 : 0.24 + r() * 0.1, z: y + 0.5 + Math.sin(a) * d, s: top ? 0.36 : 0.26 + r() * 0.06 };
@@ -140,6 +141,7 @@ export const flowers: Builder = (batch, g, x, y, r, look) => {
 const BARK: Rgb = [112, 80, 55], CUT: Rgb = [200, 162, 114], MOSS: Rgb = [110, 142, 66];
 
 export const logs: Builder = (batch, _g, x, y, r) => {
+  shade(batch, x + 0.5, y + 0.48, 1.35, 1.25);
   // The upper log lies on the two others.
   for (const [z, h, rad] of [[0.24, 0.15, 0.15], [0.72, 0.15, 0.15], [0.48, 0.385, 0.16]]) {
     const long = 0.76 + r() * 0.16, cx = x + 0.5 + (r() - 0.5) * 0.08, turn = (r() - 0.5) * 0.08;
@@ -162,6 +164,7 @@ export const logs: Builder = (batch, _g, x, y, r) => {
 };
 
 export const leaves: Builder = (batch, _g, x, y, r) => {
+  shade(batch, x + 0.5, y + 0.5, 1.1, 1);
   batch.add(LUMP, { at: [x + 0.5, 0, y + 0.5], size: [0.36, 0.25, 0.32] }, [118, 78, 46]);
   for (let i = 0; i < 90; i++) {
     const a = i * 2.4 + r(), d = Math.sqrt((i + 0.5) / 90);
@@ -178,6 +181,7 @@ const SCRAPS: Rgb[] = [[122, 150, 70], [94, 124, 56], [190, 146, 76], [170, 92, 
 
 export const compost: Builder = (batch, _g, x, y, r) => {
   const cx = x + 0.5, cz = y + 0.5, half = 0.41;
+  shade(batch, cx, cz, 1.45, 1.45);
   for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
     batch.add(BOX, { at: [cx + sx * half, 0.23, cz + sz * half], size: [0.11, 0.46, 0.11] }, COMPOST_WOOD, 1.12);
   }

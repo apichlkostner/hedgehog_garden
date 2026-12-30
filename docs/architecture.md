@@ -111,15 +111,23 @@ drops the folder, and Three.js with it. It takes colours, signs and the lawn fro
 | `life3d.ts` | `Life`: decides in each frame what moves where, from the state of the simulation. It uses the modules of the second table |
 | `camera.ts` | `GardenCamera`: tilt, turn and zoom, the hedgehog that it follows, and the place under the mouse. Tested in Node |
 | `garden3d.ts` | `GardenModel`: everything that stands still. It is put together anew when the garden or the month changes; `TileModels` keeps the tiles that are still the same |
-| `ground3d.ts` | The lawn with openings for the pits, the ponds, and `pitDepth()`: how deep a hedgehog falls |
+| `ground3d.ts` | The lawn with openings for the pits, the ponds without their water, and `pitDepth()`: how deep a hedgehog falls |
 | `plants3d.ts`, `house3d.ts` | A `Builder` for each type of tile: what grows, and what people have built |
 | `village3d.ts` | `buildVillage()`: the neighbours' gardens, the street and the village around ours, made anew only when the look changes, with month, weather or stage of the winter. Beside the garden and in front of it everything stays low, since the view turns |
-| `shapes.ts` | The shapes that the models consist of, and `snowy()`: materials on which snow can lie |
+| `shapes.ts` | The shapes that the models consist of, matt or shining, `snowy()`: materials on which snow can lie, and `shade()`: the dark patch where something touches the ground |
 | `batch.ts` | `Batch`: draws many copies of a shape at once |
 | `textures.ts` | Small pictures painted in code |
-| `light3d.ts` | `lightOf()`: sun, moon, sky and haze by the time of the night, the winter and the weather; the fireflies |
+| `light3d.ts` | `lightOf()`: sun, moon, sky and haze by the time of the night, the winter and the weather; the shadows; the fireflies |
+| `lamps3d.ts` | `litLamps()`: which lamps and windows are lit when. `Lamps`: the lamp at our house, a real light, and the glow of those in the park |
+| `sky3d.ts` | `SkyDome`: the sky, which only shows in what mirrors it: water, glass, steel, ice and wet stones |
+| `water3d.ts` | `Water`: waves, drops, glitter and the mirror image, for which the garden is drawn a second time from below the water |
+| `picture3d.ts` | `Picture`: the way of a frame onto the canvas, with light that spreads around lamps. `Pace` notices when a device is too slow for it |
 | `weather3d.ts`, `rockets3d.ts` | Rain and falling snow; the rockets of New Year's Eve, which light up the snow |
 | `heights.ts` | `topOf()` and `floorAt()`: how high things are, and the ground under those who climb over them. `hoisted()`: how a drone lifts a hedgehog |
+
+There are two qualities. The high one has fine soft shadows, the garden mirrored in the ponds, and light that spreads (bloom). If the frames come
+too slowly for a while, `View3d.simplify()` goes over to the low one until the page is loaded again; nothing is saved. Things in the layer
+`NO_MIRROR_LAYER` are left out of the mirror image: the village, signs and names.
 
 What moves:
 

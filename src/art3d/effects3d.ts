@@ -1,5 +1,6 @@
 // Small signs of life: letters over sleepers, notes over a singing bird, rings on the water, glows. All are placed anew in every frame.
 import { AdditiveBlending, Color, Group, Mesh, MeshBasicMaterial, NormalBlending, RingGeometry, Sprite, SpriteMaterial, type Texture } from 'three';
+import { NO_MIRROR_LAYER } from './shapes';
 import { paintTexture, spot } from './textures';
 import type { Ctx } from '../art/draw';
 
@@ -57,6 +58,7 @@ export class Effects {
     material.opacity = Math.min(1, opacity);
     sprite.position.set(x, h, z);
     sprite.scale.setScalar(size);
+    sprite.layers.set(kind === 'glow' ? 0 : NO_MIRROR_LAYER);
     sprite.visible = true;
   }
 
