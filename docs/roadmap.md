@@ -36,6 +36,13 @@ order; the design of each is still to be agreed.
    free. If they are not found, the drone searches the next night (`searchYoung()` in `night.ts`), also in other gardens, and costs coins if
    there are any.
    Idea: a trained search dog helps, and also finds sick hedgehogs that hide in the garden.
+2. **Through the logs, around the compost.** So far hedgehogs walk over both. On a branch of its own, in this order:
+   - **Log pile:** they creep through the gaps between the logs, as slowly as now, and eat there. Only the drawing changes: in 3D they stay on the
+     ground (`CLIMBED` in `heights.ts`) and the pile gets gaps that show; the flat view draws them under the upper logs.
+   - **Compost heap:** closed and dense, so only burrowing animals get in. It becomes an obstacle, and its worms and beetles come out at its edge, on
+     a free tile beside it, where the hedgehogs look for them. If it has no free tile around it, it gives no insects, and the tooltip says why. It
+     must not block a fence hole, also not in old saves. Then check the balance with `npm run sim`.
+   - Leaf piles stay as they are: hedgehogs nest in them.
 
 ## Ideas
 
