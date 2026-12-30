@@ -32,6 +32,11 @@ import { standingAt } from './heights';
 const HAZE = 60;
 /** Degrees that the view turns per pixel of dragging. */
 const DRAG = 0.25;
+/** Degrees for each press of an arrow key, and what it does: the same as dragging in its direction. */
+const KEY_STEP = 4;
+const KEYS: Readonly<Record<string, readonly [turn: number, tilt: number]>> = {
+  ArrowLeft: [KEY_STEP, 0], ArrowRight: [-KEY_STEP, 0], ArrowUp: [0, -KEY_STEP], ArrowDown: [0, KEY_STEP],
+};
 
 export class View3d implements GardenView {
   /** The garden has changed, and all models are made anew. */
@@ -103,14 +108,28 @@ export class View3d implements GardenView {
   /**
    * The wheel zooms and the right mouse button turns. The middle one moves the garden, and so does the right one with the Ctrl key, for
    * those who have no middle one. Not with the shift key: Firefox then always opens its menu. main.ts uses the left button only.
+   * On a touchpad it is hard to drag with the right button. So the wheel, that is two fingers, turns and tilts with the shift key, and so do
+   * the arrow keys.
    */
   private listen(): void {
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
+      if (e.shiftKey) {
+        const pixels = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+        this.view.orbit(e.deltaX * pixels * DRAG, -e.deltaY * pixels * DRAG);
+        return;
+      }
       const { x, y } = this.inPicture(e.clientX, e.clientY);
       this.view.zoomAt(Math.exp(-e.deltaY * 0.0015), x, y);
     }, { passive: false });
+    window.addEventListener('keydown', (e) => {
+      const change = KEYS[e.key];
+      if (!change || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+      if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
+      e.preventDefault(); // or the page would scroll
+      this.view.orbit(...change);
+    });
     this.canvas.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); }); // or the page would scroll by itself
     let last = { x: 0, y: 0 }; // not movementX, whose unit differs between browsers
     this.canvas.addEventListener('pointerdown', (e) => {
