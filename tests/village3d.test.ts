@@ -47,7 +47,7 @@ describe('the village around the garden', () => {
     for (const look of LOOKS) {
       const all = meshes(buildVillage(look));
       const triangles = all.reduce((sum, m) => sum + (m.count * (m.geometry.index ?? m.geometry.getAttribute('position')).count) / 3, 0);
-      expect(all.length).toBeLessThanOrEqual(12);
+      expect(all.length).toBeLessThanOrEqual(14); // three of them are windows: dark, and lit early or late
       expect(triangles).toBeLessThanOrEqual(25_000);
       expect(all.some((m) => m.castShadow)).toBe(false);
     }

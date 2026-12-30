@@ -3,9 +3,10 @@
 import {
   BufferGeometry, CustomBlending, Float32BufferAttribute, GreaterDepth, Group, LatheGeometry, MaxEquation, Mesh, MeshBasicMaterial, Vector2, Vector3,
 } from 'three';
-import { Sculpt, sculpted } from './sculpt';
+import { Sculpt, hedgehogSkin } from './sculpt';
 import { type Rgb, mix, rng } from '../art/draw';
 import type { Walker } from '../art/looks';
+import { NO_MIRROR_LAYER } from './shapes';
 import { colour } from './batch';
 
 const SPINES = 420;
@@ -146,17 +147,18 @@ const ghost = new MeshBasicMaterial({ color: '#54503f', depthFunc: GreaterDepth,
 /** One hedgehog. It is kept from frame to frame, and `pose()` moves its parts. Where it stands is up to figures3d.ts. */
 export class HedgehogModel {
   readonly group = new Group();
-  private body = new Mesh(BELLY, sculpted);
-  private coat = new Mesh<BufferGeometry>(undefined, sculpted);
+  private body = new Mesh(BELLY, hedgehogSkin);
+  private coat = new Mesh<BufferGeometry>(undefined, hedgehogSkin);
   private shadow = new Mesh<BufferGeometry>(undefined, ghost);
   private head = new Group();
-  private legs = LEGS.map((geometry) => new Mesh(geometry, sculpted));
+  private legs = LEGS.map((geometry) => new Mesh(geometry, hedgehogSkin));
 
   constructor() {
-    const face = new Mesh(HEAD, sculpted);
+    const face = new Mesh(HEAD, hedgehogSkin);
     this.head.add(face, new Mesh(GLINTS, GLINT));
     this.group.add(this.body, this.coat, this.head, ...this.legs, this.shadow);
     this.shadow.renderOrder = 1;
+    this.shadow.layers.set(NO_MIRROR_LAYER);
     for (const mesh of [this.body, this.coat, face, ...this.legs]) { mesh.castShadow = true; mesh.renderOrder = 2; }
     this.head.children[1].renderOrder = 2;
     this.coat.receiveShadow = true;

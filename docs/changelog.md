@@ -112,3 +112,7 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
 - 2026-12-30: The garden of the 3D view (`?3d`) lies in a village: neighbours with gardens and fences like ours on both sides, a street behind the house with
   more houses and a small park, fruit trees that blossom and stand bare in winter, a farm track with a meadow in front, and fields that end in haze. The
   player's house is a whole one with a ridge and a back. The camera tilts down further to show it all.
+- 2026-12-30: Light and water of the 3D view (`?3d`): a warm sun with soft shadows and shade where things touch the ground, a cooler night with lit windows
+  that go out one after the other, park lamps and a lamp at the house, which burns only in the early evening. Glass, steel, ice and wet stones shine. The
+  ponds have waves, mirror the garden and the sky, glitter, and show rings in the rain. Light spreads around what is bright. Slow devices get a
+  simpler picture by themselves.

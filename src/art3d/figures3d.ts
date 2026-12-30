@@ -5,6 +5,7 @@ import type { Effects } from './effects3d';
 import { HedgehogModel } from './hedgehog3d';
 import { TILE as T } from '../model/garden';
 import { type Sign, drawSign } from '../art/signs-art';
+import { NO_MIRROR_LAYER, SHADE, SHADE_HEIGHT } from './shapes';
 import { paintTexture } from './textures';
 
 /** Garden pixels around a sign, and picture pixels for each of them. */
@@ -52,16 +53,18 @@ class Figure {
   private sign = new Sprite();
   private name = new Sprite(new SpriteMaterial(OVERLAY));
   private ring = new Mesh(RING, ringMaterial);
+  private shade = new Mesh(SHADE.geometry, SHADE.material);
   private shownName = '';
 
   constructor() {
+    for (const o of [this.sign, this.name, this.ring]) o.layers.set(NO_MIRROR_LAYER);
     this.sign.scale.setScalar(SIGN_SIDE / T);
     this.sign.center.set(0.5, 0); // it stands on its place
     this.name.scale.set(NAME_WIDTH, NAME_WIDTH / 4, 1);
     this.name.center.set(0.5, 2.6); // below the hedgehog
     this.ring.renderOrder = 3;
     this.sign.renderOrder = this.name.renderOrder = 4;
-    this.group.add(this.model.group, this.sign, this.name, this.ring);
+    this.group.add(this.model.group, this.sign, this.name, this.ring, this.shade);
   }
 
   pose({ walker: a, x, z, height, scale = 1 }: Standing, time: number, marked: boolean, effects: Effects): void {
@@ -69,6 +72,9 @@ class Figure {
     this.model.pose(a, time, cough);
     this.model.group.position.set(x, height, z);
     this.model.group.scale.setScalar(size / T);
+    this.shade.visible = a.state !== 'airlift' && scale === 1;
+    this.shade.position.set(x, height + SHADE_HEIGHT, z);
+    this.shade.scale.setScalar(size * 0.5);
     const sign = STATE_SIGN[a.state];
     this.sign.visible = !!sign;
     if (sign) this.sign.material = signMaterial(sign);

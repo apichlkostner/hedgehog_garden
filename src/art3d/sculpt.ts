@@ -15,6 +15,16 @@ const PARTS = {
 /** Its colours are in the shape. */
 export const sculpted = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
 
+/** How much the hedgehogs shine by themselves, so that they are easy to see at night. */
+export const hedgehogGlow = { value: 0 };
+export const hedgehogSkin = sculpted.clone();
+hedgehogSkin.onBeforeCompile = (shader) => {
+  shader.uniforms.hedgehogGlow = hedgehogGlow;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float hedgehogGlow;')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * hedgehogGlow;');
+};
+
 export class Sculpt {
   private positions: number[] = [];
   private normals: number[] = [];

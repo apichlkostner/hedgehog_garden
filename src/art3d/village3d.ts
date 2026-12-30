@@ -2,17 +2,16 @@
 // scenery: it is the same for every garden, nothing in it can be clicked, and the simulation knows nothing about it. Our own house is a
 // part of the garden: see `wall` in house3d.ts. What lies beside the garden and in front of it stays low, because the view turns, and it
 // would hide the hedgehogs.
-import { BOX, DISC, GABLE, LEAF, STEM, TUFT } from './shapes';
+import { BOX, DISC, FLAT_PANE, GABLE, LEAF, NO_MIRROR_LAYER, STEM, TUFT, shade as patch } from './shapes';
 import { Batch, type Shape, disposeBatch } from './batch';
-import { FENCE_HEIGHT, FENCE_WOOD, FRAME, GLASS, HOUSE_DEPTH, WALL_HEIGHT } from './house3d';
-import { BoxGeometry, type Group, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SphereGeometry } from 'three';
+import { FENCE_HEIGHT, FENCE_WOOD, FRAME, GLASS, HOUSE_DEPTH, WALL_HEIGHT, windowOf } from './house3d';
+import { BoxGeometry, type Group, PlaneGeometry, SphereGeometry } from 'three';
 import { H, W } from '../model/garden';
 import { PLASTER, PLINTH, ROOF } from '../art/house-art';
 import { type Range, type SeasonLook, WINTER_LOOK } from '../art/season-art';
 import { type Rgb, mix, rng } from '../art/draw';
 import { RIM } from './ground3d';
 import { leafyLump } from './plants3d';
-import { spot } from './textures';
 
 type Area = readonly [x0: number, z0: number, x1: number, z1: number];
 type Spot = readonly [x: number, z: number];
@@ -46,9 +45,6 @@ const BOARD: Shape = { geometry: new BoxGeometry(1, 1, 1), material: BOX.materia
   const faces = [...BOARD.geometry.index!.array]; // six numbers for each side: right, left, top, bottom, front, back
   BOARD.geometry.setIndex([...faces.slice(12, 18), ...faces.slice(24)]);
 }
-/** Its own material, so that the windows can be lit at night. It faces forwards. */
-const PANE: Shape = { geometry: new PlaneGeometry(1, 1), material: new MeshLambertMaterial() };
-
 /** What grows on a field. Its colours follow the reeds, which turn from green to straw. The lawn's would not do: they become white at once. */
 type Crop = 'corn' | 'grass' | 'ploughed';
 const FIELDS: readonly { area: Area; crop: Crop }[] = [
@@ -119,6 +115,8 @@ const HOME = 16;
 /** The round place in the middle of a small park between the houses, open to the street and to the fields. */
 const PARK: Spot = [17.8, -19.6];
 const PLACE = 2.7;
+/** The lamps beside its path: the middle of their light. */
+export const PARK_LAMPS: readonly [number, number, number][] = [-1, 1].map((side) => [PARK[0] + side, 2.1, PARK[1] + 4.2]);
 
 const gatesOf = (row: number): number[] => HOUSES.filter(({ at }) => Math.abs(at[1] - row) < 1).map(({ at }) => at[0]);
 const [LEFT, RIGHT] = [RIM - PLOT, W - RIM + PLOT];
@@ -202,15 +200,8 @@ const BARK: Rgb = [98, 78, 60];
 const BLOSSOM: Range = [[206, 160, 176], [255, 246, 248]];
 const APPLE: Range = [[150, 40, 34], [214, 74, 52]];
 
-/** A soft dark patch, in place of a real shadow. Made when first needed, because it is painted on a canvas. */
-let patch: Shape | null = null;
-function shade(batch: Batch, x: number, z: number, width: number, depth: number): void {
-  patch ??= {
-    geometry: DISC.geometry,
-    material: new MeshBasicMaterial({ map: spot([[0, 'rgba(255,255,255,0.42)'], [0.55, 'rgba(255,255,255,0.3)'], [1, 'rgba(255,255,255,0)']]), transparent: true, depthWrite: false }),
-  };
-  batch.add(patch, { at: [x, 0.06, z], size: [width / 2, 1, depth / 2] }, [10, 24, 16]);
-}
+/** In place of a real shadow. Higher than the street and the paths. */
+const shade = (batch: Batch, x: number, z: number, width: number, depth: number): void => patch(batch, x, z, width, depth, 0.06);
 
 /** On each piece of a hedge. */
 const HEDGE_LEAVES = 9;
@@ -274,13 +265,14 @@ function house(batch: Batch, { at: [x, z], wide, walls, roof, floors }: House, r
   roofed(batch, x, z, wide, deep, high, walls, roof, r);
   batch.add(BOX, { at: [x + wide * 0.26, high + deep * 0.36, z - 0.4], size: [0.6, 1, 0.6] }, [150, 96, 76]);
   const window = (u: number, h: number): void => {
+    const glass = FLAT_PANE[windowOf(x + u * 3.7 + h)];
     batch.add(BOX, { at: [x + u, h, z + deep / 2], size: [0.86, 0.74, 0.06] }, FRAME);
-    for (const s of [-1, 1]) batch.add(PANE, { at: [x + u + s * 0.19, h, z + deep / 2 + 0.04], size: [0.33, 0.6, 1] }, GLASS);
+    for (const s of [-1, 1]) batch.add(glass, { at: [x + u + s * 0.19, h, z + deep / 2 + 0.04], size: [0.33, 0.6, 1] }, GLASS);
   };
   for (let floor = 0; floor < floors; floor++) for (const u of [-0.36, -0.14, 0.14, 0.36]) window(u * wide, 0.86 + floor * FLOOR);
   for (const side of [-1, 1]) for (const v of [-1.2, 1.2]) {
     batch.add(BOX, { at: [x + (side * wide) / 2, 0.86, z + v], size: [0.06, 0.74, 0.86] }, FRAME);
-    batch.add(PANE, { at: [x + side * (wide / 2 + 0.04), 0.86, z + v], size: [0.7, 0.6, 1], turn: [0, (side * Math.PI) / 2, 0] }, GLASS);
+    batch.add(FLAT_PANE[windowOf(x + side + v)], { at: [x + side * (wide / 2 + 0.04), 0.86, z + v], size: [0.7, 0.6, 1], turn: [0, (side * Math.PI) / 2, 0] }, GLASS);
   }
   // A door on the side that we see. The path to the street begins there, or at the back.
   batch.add(BOX, { at: [x, 0.62, z + deep / 2], size: [0.7, 1.2, 0.08] }, DOOR);
@@ -315,10 +307,10 @@ function park(batch: Batch, look: SeasonLook, r: () => number): void {
     batch.add(LEAF, { at: [x + Math.cos(a) * out, flower ? 0.34 : 0.06, z + Math.sin(a) * out], size: flower ? 0.24 : 0.42 * look.growth, turn: [flower ? 1.2 : 0.5 + r() * 0.4, r() * 6, 0] }, rgb);
   }
   for (const angle of [0.9, 2.24, 4.04, 5.38]) bench(batch, x + Math.sin(angle) * (PLACE - 0.4), z + Math.cos(angle) * (PLACE - 0.4), angle + Math.PI);
-  for (const side of [-1, 1]) {
-    batch.add(BOX, { at: [x + side, 1, z + 4.2], size: [0.08, 2, 0.08] }, IRON);
-    batch.add(BOX, { at: [x + side, 2.1, z + 4.2], size: [0.26, 0.32, 0.26] }, [236, 226, 196]);
-    batch.add(BOX, { at: [x + side, 2.29, z + 4.2], size: [0.36, 0.06, 0.36] }, IRON);
+  for (const [lx, h, lz] of PARK_LAMPS) {
+    batch.add(BOX, { at: [lx, 1, lz], size: [0.08, 2, 0.08] }, IRON);
+    batch.add(BOX, { at: [lx, h, lz], size: [0.26, 0.32, 0.26] }, [236, 226, 196]);
+    batch.add(BOX, { at: [lx, h + 0.19, lz], size: [0.36, 0.06, 0.36] }, IRON);
   }
 }
 const PETALS: readonly Rgb[] = [[222, 92, 142], [250, 244, 232], [240, 190, 60], [160, 124, 218]];
@@ -347,7 +339,7 @@ export function buildVillage(look: SeasonLook): Group {
   park(batch, look, rng(0.71));
   const group = batch.build();
   // Shadows are half of the work of a frame, and most of the village lies outside the light that casts them.
-  for (const mesh of group.children) mesh.castShadow = false;
+  for (const mesh of group.children) { mesh.castShadow = false; mesh.layers.set(NO_MIRROR_LAYER); }
   return group;
 }
 

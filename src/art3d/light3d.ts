@@ -9,24 +9,29 @@ import { DAWN } from '../sim/night';
 import { colour } from './batch';
 import { spot } from './textures';
 
-/** The light at one moment. `from`: where sun or moon stands, seen from the middle of the garden. `haze`: the colour of the distance. */
-export interface Light { sun: Rgb; strength: number; from: [number, number, number]; sky: Rgb; ground: Rgb; glow: number; haze: Rgb }
+/** The light at one moment. `from`: where sun or moon stands, seen from the middle of the garden. `haze`: the colour of the distance,
+ * and `zenith`: that of the sky high above, which is seen in the water. */
+export interface Light { sun: Rgb; strength: number; from: [number, number, number]; sky: Rgb; ground: Rgb; glow: number; haze: Rgb; zenith: Rgb }
 
 // The light comes from the front left. From behind, as the shadows of the 2D drawing fall, all that faces the viewer would be dark.
-const DAY: Light = { sun: [255, 244, 222], strength: 2.5, from: [-14, 22, 11], sky: [226, 238, 255], ground: [120, 128, 84], glow: 1.7, haze: [206, 220, 222] };
-const SUNSET: Light = { sun: [255, 166, 96], strength: 1.9, from: [-24, 11, 9], sky: [196, 164, 176], ground: [92, 78, 66], glow: 1.15, haze: [206, 158, 134] };
+// The sun is warm, strong and low, and the light of the sky cool and weak: long shadows and their contrast give the picture its depth.
+const DAY: Light = { sun: [255, 216, 160], strength: 7.4, from: [-23, 11.5, 6], sky: [168, 190, 255], ground: [116, 112, 116], glow: 1.4, haze: [198, 216, 228], zenith: [84, 142, 214] };
+const SUNSET: Light = { sun: [255, 184, 112], strength: 5.2, from: [-24, 10, 8], sky: [176, 156, 196], ground: [104, 88, 80], glow: 1.15, haze: [222, 160, 126], zenith: [92, 98, 156] };
 // Brighter than a real night: the hedgehogs are what one wants to see.
-const MOON: Light = { sun: [222, 224, 244], strength: 1.6, from: [-9, 22, 12], sky: [146, 154, 190], ground: [84, 84, 88], glow: 1.45, haze: [66, 80, 104] };
+const MOON: Light = { sun: [200, 208, 246], strength: 1.1, from: [-11, 20, 12], sky: [134, 146, 206], ground: [80, 80, 104], glow: 1, haze: [34, 46, 78], zenith: [14, 24, 56] };
 // Darker, because snow is so much brighter than grass, and because of the rockets.
-const WINTER_MOON: Light = { sun: [190, 204, 250], strength: 0.75, from: [-9, 22, 12], sky: [112, 128, 190], ground: [84, 92, 124], glow: 0.75, haze: [66, 80, 122] };
-const SUNRISE: Light = { sun: [255, 190, 164], strength: 1.4, from: [22, 11, 10], sky: [176, 166, 200], ground: [86, 80, 78], glow: 1.1, haze: [204, 172, 176] };
+const WINTER_MOON: Light = { sun: [190, 204, 250], strength: 0.75, from: [-9, 22, 12], sky: [112, 128, 190], ground: [84, 92, 124], glow: 0.75, haze: [52, 66, 108], zenith: [16, 26, 62] };
+const SUNRISE: Light = { sun: [255, 198, 164], strength: 4, from: [23, 10, 9], sky: [176, 166, 200], ground: [86, 80, 78], glow: 0.95, haze: [218, 176, 172], zenith: [104, 122, 184] };
+
+/** How much brighter the sky is while neither sun nor moon shines, or it would be darker then than at midnight. */
+const BETWEEN = 0.5;
 
 /** Fades from one light to another. The old one goes out before the new one shines, because they stand in different places. */
 function between(a: Light, b: Light, f: number): Light {
   const near = f < 0.5 ? a : b;
   return {
     sun: near.sun, from: near.from, strength: near.strength * Math.abs(1 - 2 * f),
-    sky: mix(a.sky, b.sky, f), ground: mix(a.ground, b.ground, f), glow: a.glow + (b.glow - a.glow) * f, haze: mix(a.haze, b.haze, f),
+    sky: mix(a.sky, b.sky, f), ground: mix(a.ground, b.ground, f), glow: a.glow + (b.glow - a.glow) * f + BETWEEN * (1 - Math.abs(1 - 2 * f)), haze: mix(a.haze, b.haze, f), zenith: mix(a.zenith, b.zenith, f),
   };
 }
 
@@ -56,7 +61,7 @@ export function lightOf({ phase, dark, white, clouds }: Sky): Light {
   const grey = 0.85 * (light.haze[0] + light.haze[1] + light.haze[2]) / 3;
   return {
     ...light, strength: light.strength * dimmed * (1 - 0.6 * clouds), glow: light.glow * dimmed * (1 - 0.06 * clouds),
-    sky: mix(light.sky, mix(light.sky, [150, 160, 176], 0.5), clouds), haze: mix(light.haze, [grey, grey, grey], 0.7 * clouds),
+    sky: mix(light.sky, mix(light.sky, [150, 160, 176], 0.5), clouds), haze: mix(light.haze, [grey, grey, grey], 0.7 * clouds), zenith: mix(light.zenith, [grey, grey, grey], 0.8 * clouds),
   };
 }
 
@@ -67,13 +72,22 @@ export class Lights {
 
   constructor() {
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.soften(true);
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.03;
     this.sun.target.position.set(W / 2, 0, H / 2);
     // Wide enough for the whole garden, whatever way the light falls.
     Object.assign(this.sun.shadow.camera, { left: -20, right: 20, top: 16, bottom: -16, near: 1, far: 70 });
     this.group.add(this.sun, this.sun.target, this.sky);
+  }
+
+  /** Finer shadows with softer edges, or cheaper ones. */
+  soften(fine: boolean): void {
+    const { shadow } = this.sun;
+    shadow.mapSize.setScalar(fine ? 4096 : 2048);
+    shadow.radius = fine ? 4.5 : 2;
+    shadow.map?.dispose(); // made anew in its new size
+    shadow.map = null;
   }
 
   update(light: Light): void {
@@ -86,6 +100,8 @@ export class Lights {
   }
 }
 
+/** Brighter than white, so that light spreads around them: see picture3d.ts. */
+const BRIGHT = 2.5;
 /** More than a garden has: see fliersNear() in looks.ts. */
 const MOST = 64;
 
@@ -113,7 +129,7 @@ export class Fireflies {
         0.65 + Math.sin(time * speed * 1.7 + ph * 3) * 0.35,
         f.y + 0.5 + Math.cos(time * speed * 0.8 + ph) * 0.9,
       );
-      this.colours.setXYZ(i, glow, glow, glow);
+      this.colours.setXYZ(i, glow * BRIGHT, glow * BRIGHT, glow * BRIGHT);
     }
     this.places.needsUpdate = this.colours.needsUpdate = true;
     this.points.geometry.setDrawRange(0, count);
