@@ -3,7 +3,7 @@ import { BufferGeometry, CircleGeometry, DoubleSide, Float32BufferAttribute, Gro
 import { BALL, DISC, type Point, RAYS, TUFT, WET_STONE, WOOD_CHIP, ice } from './shapes';
 import { H, PELLET_REACH, W, banks, findTiles, tileAt } from '../model/garden';
 import { type Rgb, rng } from '../art/draw';
-import { addClouds } from './air3d';
+import { addClouds } from './clouds3d';
 import type { Batch } from './batch';
 import type { Garden } from '../model/types';
 import type { SeasonLook } from '../art/season-art';

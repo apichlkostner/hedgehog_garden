@@ -1,6 +1,6 @@
 // The relief of surfaces in the 3D view, as far as it can be checked without a picture.
 import { hedgehogSkin, sculpted } from '../src/art3d/sculpt';
-import { BOX, CONCRETE_PIT, LEAF, RAYS, STALK, STEEL_BOX, TUFT, WOOD_BOX, lawnMaterial } from '../src/art3d/shapes';
+import { BOX, CONCRETE_PIT, LEAF, STEEL_BOX, TUFT, WOOD_BOX, lawnMaterial } from '../src/art3d/shapes';
 import { type Material, MeshStandardMaterial, ShaderLib, Texture } from 'three';
 import { PIXELS, SURFACES, type SurfaceKind, reliefPicture } from '../src/art3d/relief';
 import { describe, expect, it } from 'vitest';
@@ -8,8 +8,7 @@ import { describe, expect, it } from 'vitest';
 const SNOW = ['vFacesUp = normalize(', 'float covered = smoothstep(', 'mix(diffuseColor.rgb, vec3(0.88, 0.92, 0.98), covered)'];
 const RELIEF = ['vReal = position', 'uniform sampler2D relief;', 'vec4 surface;', 'diffuseColor.rgb *= 1.0 + (surface.b', 'normal = normalize(normal - alongU'];
 const RAIN = ['uniform float wetness;', 'float soaked = wetness', 'diffuseColor.rgb *= 1.0 - 0.'], SHINE = ['roughnessFactor = mix(roughnessFactor, 0.35, soaked)', 'outgoingLight += mix(wetHorizon'];
-const WIND = ['uniform float windTime, windForce;', 'vec2 sway = vec2(', 'mvPosition.xyz += mat3(viewMatrix) * vec3(sway.x'];
-const CLOUDS = ['uniform sampler2D clouds;', 'vBelowClouds = below.xz', 'float sunny = sunThrough(vBelowClouds)', 'directLight.color *= sunny;'];
+const CLOUDS = ['uniform sampler2D clouds;', 'vBelowClouds = (modelMatrix * below).xz', 'float sunny = sunThrough(vBelowClouds)', 'directLight.color *= sunny;'];
 const KINDS = Object.keys(SURFACES) as SurfaceKind[];
 
 describe('the relief of surfaces', () => {
@@ -30,15 +29,13 @@ describe('the relief of surfaces', () => {
   // Each part of our shaders replaces a line of those of Three.js. If an update renames a line, the part would silently be missing.
   it.each<[string, () => Material, string[]]>([
     ['matt, with snow', () => BOX.material, [...SNOW, ...RAIN]],
-    ['grass, with snow', () => TUFT.material, [...SNOW, ...WIND, 'float faceDirection = 1.0;']],
+    ['grass, with snow', () => TUFT.material, [...SNOW, 'float faceDirection = 1.0;']],
     ['shining, with snow', () => STEEL_BOX.material, [...SNOW, 'metalnessFactor *= 1.0 - covered']],
     ['relief, with snow', () => WOOD_BOX.material, [...SNOW, ...RELIEF, ...RAIN, ...SHINE, 'metalnessFactor *= 1.0 - covered']],
     ['relief in a pit', () => CONCRETE_PIT.material, ['#define covered 0.0', ...RELIEF]],
     ['the lawn', () => lawnMaterial(new Texture(), true), ['#define covered snowCover', ...RELIEF]],
     ['the simple lawn', () => lawnMaterial(new Texture(), false), []],
-    ['leaves', () => LEAF.material, [...SNOW, ...WIND]],
-    ['petals', () => RAYS.material, [...SNOW, ...WIND]],
-    ['stems', () => STALK.material, [...SNOW, ...WIND, ...RAIN]],
+    ['leaves', () => LEAF.material, [...SNOW]],
     ['animals', () => sculpted, []],
     ['hedgehogs', () => hedgehogSkin, ['uniform float hedgehogGlow;', 'diffuseColor.rgb * hedgehogGlow;']],
   ])('all parts of the shader are in their places: %s', (_, material, parts) => {

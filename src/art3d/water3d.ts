@@ -2,7 +2,7 @@
 // scene is drawn a second time from below the water, but only while a pond is in the picture.
 import { BufferGeometry, type Camera, Color, Float32BufferAttribute, type ShaderMaterial } from 'three';
 import { type Line, WATER, shoreOf } from './ground3d';
-import { SUN_THROUGH_CLOUDS, cloudUniforms } from './air3d';
+import { SUN_THROUGH_CLOUDS, cloudUniforms } from './clouds3d';
 import { GLITTER, SKY_LAYER } from './sky3d';
 import type { Garden } from '../model/types';
 import type { Light } from './light3d';

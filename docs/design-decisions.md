@@ -374,6 +374,9 @@ both are a `GardenView` and only look at the simulation.
 **Cost.** Every new object, animal and kind of weather needs a drawing and a model. Three.js is larger
 than the rest of the game, so the first change takes a moment.
 
+**Tried and dropped.** Wind in the plants of the 3D view: with their large, angular leaves they looked like jelly
+when whole shrubs swayed, and like creatures when each leaf moved. So plants stand still.
+
 ---
 
 ## Known limitations

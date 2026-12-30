@@ -2,7 +2,7 @@
 // many parts it has. Units and directions are those of hedgehog-art.ts: garden pixels, standing on y = 0 and looking along +x.
 import { BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, InstancedMesh, MeshLambertMaterial, BoxGeometry } from 'three';
 import { type Place, colour, matrixOf } from './batch';
-import { addClouds } from './air3d';
+import { addClouds } from './clouds3d';
 import type { Rgb } from '../art/draw';
 
 /** Radius 1, or for the box 1 on each side. Cone and rod stand on the origin and are 1 high. */

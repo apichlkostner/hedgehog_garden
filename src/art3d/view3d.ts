@@ -25,7 +25,7 @@ import type { SickHog } from '../sim/illness';
 import { SkyDome } from './sky3d';
 import { Water } from './water3d';
 import type { Winter } from '../sim/winter';
-import { blow } from './air3d';
+import { driftClouds } from './clouds3d';
 import { colour } from './batch';
 import { RIM, dimPoison } from './ground3d';
 import { buildVillage, disposeVillage } from './village3d';
@@ -40,8 +40,6 @@ import { standingAt } from './heights';
 const HAZE = 60;
 /** How much the hedgehogs shine by themselves in the middle of the night, as a part of their colour. */
 const HEDGEHOG_GLOW = 0.16;
-/** How strong the wind is by day, in the rain, and in the night or in winter. */
-const WIND = { day: 1, rain: 1.4, calm: 0.6 } as const;
 /** How dark the shadows of clouds are on a usual day, and in a dry spell with its few thin clouds. */
 const CLOUD_SHADOW = { mild: 0.5, dry: 0.3 } as const;
 /** The lawn outside the garden is a little darker. */
@@ -103,7 +101,7 @@ export class View3d implements GardenView {
   private followed: number | null = null;
   private leftAlone: number | null = null;
   private lastTime = 0;
-  /** For players who don't want everything to move, plants and clouds stand still. */
+  /** For players who don't want everything to move, the clouds stand still. */
   private still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** How high the thing is that was pointed at last, in tiles. */
   private grabbed = 0;
@@ -280,10 +278,7 @@ export class View3d implements GardenView {
     this.sky.update(light, sky.clouds, time);
     soak(raining ? 1 : 0, colour(light.haze), colour(light.zenith));
     const sunny = !night && !winter && !this.snowed && !raining;
-    blow({
-      time: this.still ? 0 : time, wind: this.still ? 0 : raining ? WIND.rain : sunny ? WIND.day : WIND.calm,
-      clouds: !sunny ? 0 : game.weather === 'dry' ? CLOUD_SHADOW.dry : CLOUD_SHADOW.mild,
-    });
+    driftClouds(this.still ? 0 : time, !sunny ? 0 : game.weather === 'dry' ? CLOUD_SHADOW.dry : CLOUD_SHADOW.mild);
     this.water.update(light, !raining ? 0 : night ? 1 : DAY_RAIN, sky.clouds, time);
     this.rain.update(time, !raining ? 0 : night ? 1 : DAY_RAIN);
     this.snowfall.update(time, snowing);

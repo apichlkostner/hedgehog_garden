@@ -1,8 +1,6 @@
 // Models of what grows and lies in the garden: grass, shrubs, flower beds, logs, leaves and compost.
 import { AUTUMN, leavesOf } from '../art/items-art';
-import {
-  BALL, BARK_LOG, BUD, CHIP, CORE, CUP, CUT_LOG, DISC, EARTH_BOX, EARTH_LUMP, FALLEN_LEAF, LEAF, LUMP, RAYS, ROUND_HEAD, STALK, STEM, TUFT, WOOD_BOX, shade,
-} from './shapes';
+import { BALL, BARK_LOG, CHIP, CORE, CUP, CUT_LOG, DISC, DRY_LEAF, EARTH_BOX, EARTH_LUMP, LEAF, LUMP, RAYS, STEM, TUFT, WOOD_BOX, shade } from './shapes';
 import type { Batch, Shape } from './batch';
 import type { Plant, Range, SeasonLook } from '../art/season-art';
 import { type Rgb, mix, rng } from '../art/draw';
@@ -17,7 +15,7 @@ const pick = <V>(list: readonly V[], r: () => number): V => list[Math.floor(r() 
 
 /** A leaf lying about, on the lawn or on a pile. */
 function fallenLeaf(batch: Batch, x: number, h: number, z: number, r: () => number, light = 1): void {
-  batch.add(FALLEN_LEAF, { at: [x, h, z], size: 0.16 + r() * 0.07, turn: [1.25 + r() * 0.4, r() * Math.PI * 2, 0] }, pick(AUTUMN, r), light * (0.85 + r() * 0.3));
+  batch.add(DRY_LEAF, { at: [x, h, z], size: 0.16 + r() * 0.07, turn: [1.25 + r() * 0.4, r() * Math.PI * 2, 0] }, pick(AUTUMN, r), light * (0.85 + r() * 0.3));
 }
 
 export const grass: Builder = (batch, g, x, y, r, look) => {
@@ -28,7 +26,7 @@ export const grass: Builder = (batch, g, x, y, r, look) => {
   if (r() < look.daisies) {
     const at: [number, number] = [x + 0.2 + r() * 0.6, y + 0.2 + r() * 0.6];
     batch.add(RAYS, { at: [at[0], 0.07, at[1]], size: 0.075 }, [250, 250, 240]);
-    batch.add(BUD, { at: [at[0], 0.075, at[1]], size: 0.025 }, [242, 201, 76]);
+    batch.add(BALL, { at: [at[0], 0.075, at[1]], size: 0.025 }, [242, 201, 76]);
   }
   if (!look.fallen) return;
   const own = rng((tileAt(g, x, y)!.seed + 0.65) % 1);
@@ -65,7 +63,7 @@ export const shrub: Builder = (batch, g, x, y, r, look) => {
     const top = i === 4, a = (i / 4) * Math.PI * 2 + r(), d = top ? 0 : 0.2 + r() * 0.06;
     const l = { x: x + 0.5 + Math.cos(a) * d, y: top ? 0.42 : 0.24 + r() * 0.1, z: y + 0.5 + Math.sin(a) * d, s: top ? 0.36 : 0.26 + r() * 0.06 };
     leafyLump(batch, l, () => leaves, r, (at, n) => {
-      if (n < 14 && r() < 0.35 && bears && (look.blossom || look.berries)) batch.add(BUD, { at, size: 0.035 }, look.blossom ? [248, 238, 240] : [184, 48, 58]);
+      if (n < 14 && r() < 0.35 && bears && (look.blossom || look.berries)) batch.add(BALL, { at, size: 0.035 }, look.blossom ? [248, 238, 240] : [184, 48, 58]);
     });
   }
   // Where shrubs meet they grow into a hedge, with leaves of both.
@@ -86,12 +84,12 @@ const HEADS: Record<Plant, Head> = {
   poppy: { shape: CUP, rgb: [226, 62, 44], heart: [42, 21, 18], size: 0.12, height: 0.38 },
   cornflower: { shape: RAYS, rgb: [84, 114, 224], heart: [90, 67, 150], size: 0.105, height: 0.38 },
   mallow: { shape: RAYS, rgb: [212, 136, 198], heart: [243, 227, 238], size: 0.095, height: 0.36, heads: 2 },
-  yarrow: { shape: ROUND_HEAD, rgb: [238, 228, 220], size: 0.035, height: 0.36, heads: 8, flat: 0.6 },
-  carrot: { shape: ROUND_HEAD, rgb: [244, 246, 238], size: 0.038, height: 0.42, heads: 10, flat: 0.6 },
+  yarrow: { shape: LUMP, rgb: [238, 228, 220], size: 0.035, height: 0.36, heads: 8, flat: 0.6 },
+  carrot: { shape: LUMP, rgb: [244, 246, 238], size: 0.038, height: 0.42, heads: 10, flat: 0.6 },
   knapweed: { shape: CUP, rgb: [192, 92, 172], heart: [150, 60, 134], size: 0.09, height: 0.38 },
   aster: { shape: RAYS, rgb: [158, 126, 214], heart: [230, 180, 60], size: 0.1, height: 0.32 },
-  poppySeeds: { shape: ROUND_HEAD, rgb: [160, 136, 92], size: 0.05, height: 0.38 },
-  umbelSeeds: { shape: ROUND_HEAD, rgb: [134, 102, 66], size: 0.03, height: 0.4, heads: 8, flat: 0.6 },
+  poppySeeds: { shape: LUMP, rgb: [160, 136, 92], size: 0.05, height: 0.38 },
+  umbelSeeds: { shape: LUMP, rgb: [134, 102, 66], size: 0.03, height: 0.4, heads: 8, flat: 0.6 },
   knapweedSeeds: { shape: CUP, rgb: [190, 164, 118], size: 0.06, height: 0.36 },
 };
 const DRY: Rgb = [142, 112, 74];
@@ -107,12 +105,12 @@ function flower(batch: Batch, x: number, z: number, plant: Plant, r: () => numbe
   };
   for (let k = 0; k < (small ? 1 : n); k++) {
     const [tx, th, tz] = top(k), out = Math.hypot(tx - x, tz - z);
-    batch.add(STALK, { at: [x, 0, z], size: [0.009, Math.hypot(th, out), 0.009], turn: [Math.atan2(out, th), Math.atan2(tx - x, tz - z), 0] }, stem);
+    batch.add(STEM, { at: [x, 0, z], size: [0.009, Math.hypot(th, out), 0.009], turn: [Math.atan2(out, th), Math.atan2(tx - x, tz - z), 0] }, stem);
   }
   for (let k = 0; k < n; k++) {
     const at = top(k), size = h.size * (0.9 + r() * 0.2);
     batch.add(h.shape, { at, size: [size, size * (h.flat ?? 1), size], turn: [0.35, way + k, 0] }, h.rgb, 0.9 + r() * 0.2);
-    if (h.heart) batch.add(BUD, { at: [at[0], at[1] + size * 0.12, at[2]], size: size * 0.32 }, h.heart);
+    if (h.heart) batch.add(BALL, { at: [at[0], at[1] + size * 0.12, at[2]], size: size * 0.32 }, h.heart);
   }
 }
 
@@ -198,7 +196,7 @@ export const compost: Builder = (batch, _g, x, y, r) => {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()), h = 0.24 + 0.2 * Math.sqrt(1 - d * d * 0.9);
     const at: [number, number, number] = [cx + Math.cos(a) * d * 0.34, h, cz + Math.sin(a) * d * 0.34];
     if (i % 3) batch.add(BALL, { at, size: 0.02 + r() * 0.025 }, [98, 70, 46], 0.7 + r() * 0.6);
-    else batch.add(FALLEN_LEAF, { at, size: 0.12 + r() * 0.06, turn: [1.2 + r() * 0.5, r() * 6.3, 0] }, pick(SCRAPS, r));
+    else batch.add(DRY_LEAF, { at, size: 0.12 + r() * 0.06, turn: [1.2 + r() * 0.5, r() * 6.3, 0] }, pick(SCRAPS, r));
   }
 };
 
