@@ -9,7 +9,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 **Sun, rain and wind in the 3D view**, one commit per step:
 
 1. Done: the sun by day stands at 42° in June and at 18° in November.
-2. In the rain, wood, stone, roofs and paths get darker, and at the high quality they mirror the sky.
+2. Done: in the rain, wood, stone, roofs and paths get darker, and at the high quality they mirror the sky.
 3. Leaves, grass and flowers sway in the wind, and on days without rain the shadows of clouds drift over the garden.
 
 ## Next

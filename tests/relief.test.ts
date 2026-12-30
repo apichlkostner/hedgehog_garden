@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 const SNOW = ['vFacesUp = normalize(', 'float covered = smoothstep(', 'mix(diffuseColor.rgb, vec3(0.88, 0.92, 0.98), covered)'];
 const RELIEF = ['vReal = position', 'uniform sampler2D relief;', 'vec4 surface;', 'diffuseColor.rgb *= 1.0 + (surface.b', 'normal = normalize(normal - alongU'];
+const RAIN = ['uniform float wetness;', 'float soaked = wetness', 'diffuseColor.rgb *= 1.0 - 0.'], SHINE = ['roughnessFactor = mix(roughnessFactor, 0.35, soaked)', 'outgoingLight += mix(wetHorizon'];
 const KINDS = Object.keys(SURFACES) as SurfaceKind[];
 
 describe('the relief of surfaces', () => {
@@ -25,10 +26,10 @@ describe('the relief of surfaces', () => {
 
   // Each part of our shaders replaces a line of those of Three.js. If an update renames a line, the part would silently be missing.
   it.each<[string, () => Material, string[]]>([
-    ['matt, with snow', () => BOX.material, SNOW],
+    ['matt, with snow', () => BOX.material, [...SNOW, ...RAIN]],
     ['grass, with snow', () => TUFT.material, [...SNOW, 'float faceDirection = 1.0;']],
     ['shining, with snow', () => STEEL_BOX.material, [...SNOW, 'metalnessFactor *= 1.0 - covered']],
-    ['relief, with snow', () => WOOD_BOX.material, [...SNOW, ...RELIEF, 'metalnessFactor *= 1.0 - covered']],
+    ['relief, with snow', () => WOOD_BOX.material, [...SNOW, ...RELIEF, ...RAIN, ...SHINE, 'metalnessFactor *= 1.0 - covered']],
     ['relief in a pit', () => CONCRETE_PIT.material, ['#define covered 0.0', ...RELIEF]],
     ['the lawn', () => lawnMaterial(new Texture(), true), ['#define covered snowCover', ...RELIEF]],
   ])('all parts of the shader are in their places: %s', (_, material, parts) => {
@@ -41,7 +42,11 @@ describe('the relief of surfaces', () => {
     const at = (text: string): number => shader.fragmentShader.indexOf(text), first = shader.fragmentShader.search(/\bcovered\b/);
     expect(first).toBe(Math.max(at('covered = smoothstep'), at('covered 0.0'), at('covered snowCover')));
     if (parts.includes(SNOW[2]) && parts.includes(RELIEF[3])) expect(at(RELIEF[3])).toBeLessThan(at(SNOW[2]));
+    if (parts.includes(RELIEF[3]) && parts.includes(RAIN[2])) {
+      expect(at(RELIEF[3])).toBeLessThan(at(RAIN[2]));
+      expect(at(RAIN[2])).toBeLessThan(at(SNOW[2]));
+    }
     // Every uniform that is declared by us has a value.
-    for (const name of ['snowCover', 'relief', 'reliefLook']) if (new RegExp(`uniform \\w+ ${name};`).test(all)) expect(shader.uniforms).toHaveProperty(name);
+    for (const name of ['snowCover', 'relief', 'reliefLook', 'wetness']) if (new RegExp(`uniform \\w+ ${name};`).test(all)) expect(shader.uniforms).toHaveProperty(name);
   });
 });

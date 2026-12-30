@@ -31,7 +31,7 @@ import { buildVillage, disposeVillage } from './village3d';
 import { hedgehogGlow } from './sculpt';
 import { SEASON_MONTHS, monthIndex } from '../sim/game';
 import { prepareCoats } from './hedgehog3d';
-import { NO_MIRROR_LAYER, freeSurfaces, lawnMaterial, snowCover } from './shapes';
+import { NO_MIRROR_LAYER, freeSurfaces, lawnMaterial, snowCover, soak } from './shapes';
 import { prepareRelief } from './relief';
 import { standingAt } from './heights';
 
@@ -271,6 +271,7 @@ export class View3d implements GardenView {
     this.lights.update(light);
     hedgehogGlow.value = HEDGEHOG_GLOW * this.lamps.update(sky);
     this.sky.update(light, sky.clouds, time);
+    soak(raining ? 1 : 0, colour(light.haze), colour(light.zenith));
     this.water.update(light, !raining ? 0 : night ? 1 : DAY_RAIN, sky.clouds, time);
     this.rain.update(time, !raining ? 0 : night ? 1 : DAY_RAIN);
     this.snowfall.update(time, snowing);

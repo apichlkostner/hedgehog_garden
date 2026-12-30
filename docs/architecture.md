@@ -114,7 +114,7 @@ player first changes to it, so it is a file of its own in the build. On the dev 
 | `ground3d.ts` | The lawn with openings for the pits, the ponds without their water, and `pitDepth()`: how deep a hedgehog falls |
 | `plants3d.ts`, `house3d.ts` | A `Builder` for each type of tile: what grows, and what people have built |
 | `village3d.ts` | `buildVillage()`: the neighbours' gardens, the street and the village around ours, made anew only when the look changes, with month, weather or stage of the winter. Beside the garden and in front of it everything stays low, since the view turns |
-| `shapes.ts` | The shapes that the models consist of, with their materials: matt, shining, or a surface with relief such as `WOOD_BOX`. `snowy()`: materials on which snow can lie, and `shade()`: the dark patch where something touches the ground |
+| `shapes.ts` | The shapes that the models consist of, with their materials: matt, shining, or a surface with relief such as `WOOD_BOX`. `snowy()`: materials on which snow can lie and which get wet in the rain (`soak()`), and `shade()`: the dark patch where something touches the ground |
 | `relief.ts` | `SURFACES`: how wood, bark, plaster, roofs, gravel, the lawn and so on look close up. `reliefPicture()` computes the slopes as a picture that repeats without a seam, and `addRelief()` lays it on a shape in the shader, by the real size and with the grain along the longest side. `prepareRelief()` computes the pictures one by one while the view loads. Tested in Node |
 | `batch.ts` | `Batch`: draws many copies of a shape at once, at the simple quality those of `Shape.simple` |
 | `textures.ts` | Small pictures painted in code |

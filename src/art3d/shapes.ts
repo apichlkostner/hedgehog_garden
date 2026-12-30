@@ -1,6 +1,6 @@
 // The shapes and materials of the garden's models. They live as long as the page.
 import {
-  BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, LatheGeometry, Mesh, MeshBasicMaterial,
+  BoxGeometry, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, LatheGeometry, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry, type Texture, Vector2,
 } from 'three';
 import type { Batch, Shape } from './batch';
@@ -21,11 +21,46 @@ export type Point = [number, number, number];
 /** How much snow or frost lies on everything that faces the sky, 0 to 1. One value for all materials of the garden. */
 export const snowCover = { value: 0 };
 
-/** `upright`: the light falls on both sides as the normals say, while three.js turns them round for the back of a surface. */
-interface Dress { upright?: boolean; relief?: SurfaceKind }
+/** How wet everything is that soaks in the rain, 0 to 1, and the colours of the sky that it mirrors then. */
+const wetness = { value: 0 }, wetHorizon = { value: new Color() }, wetZenith = { value: new Color() };
+export function soak(amount: number, horizon: Color, zenith: Color): void {
+  wetness.value = amount;
+  wetHorizon.value.copy(horizon);
+  wetZenith.value.copy(zenith);
+}
+
+/**
+ * `upright`: the light falls on both sides as the normals say, while three.js turns them round for the back of a surface.
+ * `rain`: what it does to the surface. A matt one only gets darker, one that can shine also gets smooth and mirrors the sky.
+ */
+interface Dress { upright?: boolean; relief?: SurfaceKind; rain?: 'darkens' | 'shines' }
+
+/** How much darker a surface is when it is wet. All kinds of things are matt, also leaves, so there it is less. */
+const WET_DARK = { darkens: 0.18, shines: 0.4 } as const;
+
+/**
+ * Rain on a surface: most of it on what faces up. The sky is computed instead of taken from its picture, as in water3d.ts: that costs little, and
+ * the material stays the same in all weathers. It goes into the shader before the snow, which covers it.
+ */
+function wettable(shader: { fragmentShader: string; uniforms: Record<string, { value: unknown }> }, rain: 'darkens' | 'shines'): void {
+  Object.assign(shader.uniforms, { wetness, wetHorizon, wetZenith });
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float wetness;\nuniform vec3 wetHorizon, wetZenith;')
+    .replace('#include <color_fragment>', `float soaked = wetness * mix(0.35, 1.0, smoothstep(0.0, 0.6, vFacesUp)) * (1.0 - covered);
+      #include <color_fragment>
+      diffuseColor.rgb *= 1.0 - ${WET_DARK[rain]} * soaked;`);
+  if (rain === 'darkens') return;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.35, soaked);')
+    .replace('#include <opaque_fragment>', `vec3 toEye = normalize(vViewPosition);
+      float wetUp = inverseTransformDirection(reflect(-toEye, normal), viewMatrix).y;
+      float mirrored = 0.03 + 0.5 * pow(1.0 - max(dot(normal, toEye), 0.0), 3.0);
+      outgoingLight += mix(wetHorizon, wetZenith, pow(max(wetUp, 0.0), 0.6)) * mirrored * soaked * smoothstep(-0.1, 0.2, wetUp);
+      #include <opaque_fragment>`);
+}
 
 /** A material on which snow can lie, with or without a relief. So no model needs a winter version. */
-function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M, { upright = false, relief }: Dress = {}): M {
+function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M, { upright = false, relief, rain }: Dress = {}): M {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.snowCover = snowCover;
     shader.vertexShader = shader.vertexShader
@@ -49,14 +84,16 @@ function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M
         float faceDirection = 1.0;
         vec3 normal = normalize(vNormal);
         vec3 nonPerturbedNormal = normal;`);
-    if (relief) addRelief(shader, relief); // at last, so that its colours come before the snow
+    // At last, so that their colours come before the snow, and the relief before the rain.
+    if (rain) wettable(shader, rain);
+    if (relief) addRelief(shader, relief);
   };
-  material.customProgramCacheKey = () => `snowy ${upright} ${!!relief}`;
+  material.customProgramCacheKey = () => `snowy ${upright} ${!!relief} ${rain}`;
   return material;
 }
 
 /** A surface with relief and a shine of its own, for the high quality. */
-const surface = (relief: SurfaceKind): MeshStandardMaterial => snowy(new MeshStandardMaterial({ roughness: SURFACES[relief].rough }), { relief });
+const surface = (relief: SurfaceKind): MeshStandardMaterial => snowy(new MeshStandardMaterial({ roughness: SURFACES[relief].rough }), { relief, rain: 'shines' });
 
 /** A relief on what doesn't turn white by itself. `covered`: how much of it the snow fills, as a term of the shader. */
 function carved<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M, relief: SurfaceKind, covered: 'snowCover' | '0.0'): M {
@@ -85,7 +122,7 @@ export function triangles(...points: Point[]): BufferGeometry {
 
 // Matt: all of the simple quality, and at the high one what is too small or too far away for a relief. A material that can shine takes the
 // graphics card much longer.
-const plain = snowy(new MeshLambertMaterial()), twoSided = snowy(new MeshLambertMaterial({ side: DoubleSide }));
+const plain = snowy(new MeshLambertMaterial(), { rain: 'darkens' }), twoSided = snowy(new MeshLambertMaterial({ side: DoubleSide }));
 const blades = snowy(new MeshLambertMaterial({ side: DoubleSide }), { upright: true });
 /** For what lies in a pit, out of the snow. */
 const sheltered = new MeshLambertMaterial();
