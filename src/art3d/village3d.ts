@@ -114,7 +114,7 @@ const HOUSES: readonly House[] = [
   { at: [30, ACROSS - 0.4], wide: 8.4, walls: PLASTER, roof: SLATE, floors: 1 },
   { at: [43, ACROSS], wide: 8.4, walls: [206, 200, 186], roof: ROOF, floors: 2 },
 ];
-/** Where the middle of our own house is. */
+/** Where the path from our own house meets the street. The path belongs to the house: see `wall` in house3d.ts. */
 const HOME = 16;
 /** The round place in the middle of a small park between the houses, open to the street and to the fields. */
 const PARK: Spot = [17.8, -19.6];
@@ -338,7 +338,6 @@ export function buildVillage(look: SeasonLook): Group {
   const batch = new Batch();
   for (const { area, crop } of FIELDS) plot(batch, area, cropColour(crop, look), 0.02);
   roads(batch);
-  plot(batch, [HOME - 0.5, STREET.front + 0.6, HOME + 0.5, LINE - HOUSE_DEPTH / 2], PAVEMENT, 0.03);
   wildGrass(batch, look);
   beds(batch, look);
   WOOD.forEach((f, i) => fence(batch, f, rng(0.19 + i * 0.05)));

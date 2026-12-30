@@ -9,7 +9,7 @@ import { Drones, MOWER_HEIGHT, hangingAt, mowerModel } from './machines3d';
 import { FOOD_PORTIONS, TILE as T, findTiles, parseKey } from '../model/garden';
 import { Figures, type Standing } from './figures3d';
 import { type GuestModel, guestModel } from './guests3d';
-import { GONE, SEARCH_GONE, floorAt, hoisted, presence, topOf } from './heights';
+import { GONE, floorAt, hoisted, presence, topOf } from './heights';
 import { BALL } from './shapes';
 import { Effects } from './effects3d';
 import type { GameState, Garden } from '../model/types';
@@ -82,7 +82,7 @@ export class Life {
       for (const d of night.drones) {
         // While it hovers over a house or a hoglet, the light circles over the spot.
         const looking = !d.leaving && d.target && d.hover < SEARCH_TIME;
-        const size = presence(d.y, SEARCH_GONE);
+        const size = presence(d.y, GONE.night);
         this.drones.fly(d.x, d.y, time, 'basket', size, { x: d.x + (looking ? Math.cos(time * 3) * 0.3 : 0), z: d.y + (looking ? Math.sin(time * 3) * 0.2 : 0) });
         d.basket.forEach((a, i) => {
           const [dx, dz] = SEATS[i % SEATS.length];
@@ -113,20 +113,20 @@ export class Life {
 
   /** Where a hedgehog is, with the drone that comes for it. */
   private stand(g: Garden, a: Walker, time: number): Standing {
-    const { id } = a.rec, carried = a.state === 'airlift', [tx, ty] = a.path[0] ?? [a.x, a.y];
+    const { id } = a.rec, carried = a.state === 'airlift', [tx, ty] = a.path[0] ?? [a.x, a.y], gone = a.rescued === 'winter' ? GONE.winter : GONE.night;
     const sunk = Math.max(0, (sinking(a) - EDGE) / (1 - EDGE)), depth = sunk * pitDepth(g, Math.floor(tx), Math.floor(ty));
     // A light well's shaft lies at the wall, not in the middle of its tile.
     let z = a.y - (a.rescued === 'lightwell' ? (SHAFT_OFFSET / T) * sunk : 0), height = floorAt(g, a.x, a.y) - depth, scale = 1;
     if (!carried) this.lying.set(id, { y: a.y, z, height });
     else {
-      const from = this.lying.get(id), { z: at, up } = from ? hoisted(from.z, from.y, a.y) : { z: a.y, up: 1 };
+      const from = this.lying.get(id), { z: at, up } = from ? hoisted(from.z, from.y, a.y, gone) : { z: a.y, up: 1 };
       z = at;
-      scale = presence(z, GONE);
+      scale = presence(z, gone);
       height = (from?.height ?? 0) * (1 - up) + hangingAt(z, time, scale) * up;
     }
     if (a.rescued) {
       const droneZ = z - (carried ? 0 : a.timer * DRONE_SPEED);
-      this.drones.fly(a.x, droneZ, time, carried ? 'hedgehog' : 'empty', presence(droneZ, GONE), a.rescued === 'winter' ? null : { x: a.x, z: droneZ }); // in winter it comes by day
+      this.drones.fly(a.x, droneZ, time, carried ? 'hedgehog' : 'empty', presence(droneZ, gone), a.rescued === 'winter' ? null : { x: a.x, z: droneZ }); // in winter it comes by day
     }
     if (a.state === 'inPond') for (let i = 0; i < 3; i++) { // rings on the water
       const f = (time * 0.7 + i / 3) % 1;

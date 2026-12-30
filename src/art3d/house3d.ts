@@ -110,6 +110,8 @@ export const wall: Builder = (batch, g, x, y, r) => {
     batch.add(CHIP, { at, size: [w + 0.1, h + 0.1, 0.03] }, FRAME);
     for (const side of [-1, 1]) batch.add(CHIP, { at: [at[0] + side * (w / 4 + 0.01), at[1], at[2] + 0.012], size: [w / 2 - 0.03, h, 0.03] }, GLASS);
   };
+  // The path from the back door to the street, half on this tile and half on the one before. Old gardens have no house and so no path.
+  if (x === 15 || x === 16) batch.add(CHIP, { at: [x === 15 ? 15.75 : 16.25, 0.015, back - 2.3], size: [0.5, 0.03, 4.6] }, [176, 172, 162]);
   if (tileAt(g, x, y + 1)?.type === 'lightwell') pane([cx, 0.14, front + 0.03], 0.55, 0.14);
   else if (x % 3 === 0) {
     pane([cx, 0.82, front], 0.52, 0.5);

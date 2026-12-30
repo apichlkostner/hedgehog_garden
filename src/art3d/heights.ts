@@ -1,6 +1,6 @@
 // How high things in the garden are, in tiles: for all that walks over them, sits on them, or is pointed at.
 import type { Garden, TileType } from '../model/types';
-import { FENCE_HEIGHT } from './house3d';
+import { FENCE_HEIGHT, HOUSE_DEPTH } from './house3d';
 import { tileAt } from '../model/garden';
 
 /** The top of a thing. What is not listed is flat. */
@@ -14,10 +14,14 @@ const ROOM = 0.06;
 /** Half the thickness of a fence, a little more than it has, so that it is easy to point at. */
 const FENCE = 0.1;
 
-/** How high something stands at exactly this spot, to find out what is pointed at. */
+/** How high the roof of the player's house is, `back` tiles behind its front: it rises to the ridge in the middle and falls again. */
+const roofAt = (back: number): number => 1.5 + 0.7 * Math.min(back, HOUSE_DEPTH - back);
+
+/** How high something stands at exactly this spot, to find out what is pointed at. Only the house goes on behind the garden. */
 export function standingAt(g: Garden, x: number, y: number): number {
+  if (y < 0) return y > 1 - HOUSE_DEPTH && tileAt(g, Math.floor(x), 0)?.type === 'wall' ? roofAt(1 - y) : 0;
   const type = tileAt(g, Math.floor(x), Math.floor(y))?.type, fx = x - Math.floor(x), fy = y - Math.floor(y);
-  if (type === 'wall') return topOf(g, x, y) + (1 - fy) * 0.7; // its roof rises to the back
+  if (type === 'wall') return roofAt(1 - fy);
   if (type === 'fence' || type === 'hole') {
     const upright = Math.floor(x) === 0 || Math.floor(x) === g.w - 1, across = Math.floor(y) === 0 || Math.floor(y) === g.h - 1;
     return (upright && Math.abs(fx - 0.5) < FENCE) || (across && Math.abs(fy - 0.5) < FENCE) ? FENCE_HEIGHT : 0;
@@ -46,9 +50,8 @@ export function overRoof(z: number): number {
   return 3 * f * f * (3 - 2 * f);
 }
 
-/** Where a drone that carries a hedgehog away is gone, and one that searches for hoglets, which the simulation takes out earlier. */
-export const GONE = -3;
-export const SEARCH_GONE = -1;
+/** Where the simulation takes out a drone that flies away: at night (`night.ts`), and in winter (`ABOVE` in `winter.ts`). */
+export const GONE = { night: -1, winter: -3 } as const;
 /** How many tiles before that a drone begins to fade into the distance. */
 const DISTANCE = 2.5;
 /** How large a drone and its load are drawn at `z`, 0 to 1. The street is in the picture, so they must not vanish all at once. */
@@ -63,8 +66,9 @@ const HOIST = 2;
 /**
  * The simulation carries a hedgehog away at once. Here it is hoisted first, or it would go through the walls of a pit and of the house;
  * then it catches up. `from` is where it lay, `startY` and `y` where the simulation began and is now. `up` goes from 0 to 1.
+ * `gone`: see GONE.
  */
-export function hoisted(from: number, startY: number, y: number): { z: number; up: number } {
-  const flown = startY - y, all = startY - GONE, hoist = Math.min(HOIST, all * 0.45), f = Math.min(1, flown / hoist);
-  return { z: flown <= hoist ? from : from + ((GONE - from) * (flown - hoist)) / (all - hoist), up: f * f * (3 - 2 * f) };
+export function hoisted(from: number, startY: number, y: number, gone: number): { z: number; up: number } {
+  const flown = startY - y, all = startY - gone, hoist = Math.min(HOIST, all * 0.45), f = Math.min(1, flown / hoist);
+  return { z: flown <= hoist ? from : from + ((gone - from) * (flown - hoist)) / (all - hoist), up: f * f * (3 - 2 * f) };
 }

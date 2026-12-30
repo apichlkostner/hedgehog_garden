@@ -14,7 +14,7 @@ const ZOOM_MAX = 5;
 /** Room left around the garden when all of it is seen, as part of the picture. */
 const MARGIN = 0.02;
 /** Nothing in the garden is higher, and the steps in which the line of sight is followed, in height and along the ground, in tiles. */
-const HIGHEST = 2.3;
+const HIGHEST = 3.3;
 const LOOK_STEP = 0.04;
 const LOOK_ALONG = 0.05; // a fence is thin
 const UP = new Vector3(0, 1, 0);

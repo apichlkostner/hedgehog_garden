@@ -120,7 +120,7 @@ export class View3d implements GardenView {
     }, { passive: false });
     window.addEventListener('keydown', (e) => {
       const change = KEYS[e.key];
-      if (!change || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+      if (!change || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open], #modal:not([hidden])')) return;
       if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
       e.preventDefault(); // or the page would scroll
       this.view.orbit(...change);
@@ -190,7 +190,10 @@ export class View3d implements GardenView {
     // A tool stays at the height where it began: once a shrub is gone, the same point would show the tile behind it.
     const at = dragging ? this.view.groundAt(x, y, this.grabbed) : this.view.placeAt(x, y, (tx, tz) => (this.shown ? standingAt(this.shown, tx, tz) : 0));
     if (!dragging) this.grabbed = at?.y ?? 0;
-    return at ? { x: at.x, y: at.z } : { x: -1, y: -1 };
+    if (!at) return { x: -1, y: -1 };
+    // The house goes on behind the garden, but all of it belongs to its tiles in the first row.
+    const onRoof = !dragging && at.y > 0.1 && at.z < 0; // on the ground, y is only about 0
+    return { x: at.x, y: onRoof ? 0.5 : at.z };
   }
 
   sparkle(x: number, y: number, reach: number): void { this.life.sparkle(x, y, reach); }
