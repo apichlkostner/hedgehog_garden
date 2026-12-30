@@ -1,12 +1,14 @@
 // What lies around the garden: the edge of a village. Only scenery: it is the same for every garden, nothing in it can be clicked, and the
 // simulation knows nothing about it. Behind the garden (z < 0) things may be tall. Beside it and in front they stay low, because the
 // view turns, and they would hide the hedgehogs.
-import { Batch, disposeBatch } from './batch';
-import { BOX, RAYS, TUFT } from './shapes';
-import { type Rgb, mix, rng } from '../art/draw';
+import { BOX, DISC, LEAF, RAYS, STEM, TUFT } from './shapes';
+import { Batch, type Shape, disposeBatch } from './batch';
+import { type Group, MeshBasicMaterial, PlaneGeometry, SphereGeometry } from 'three';
 import { H, W } from '../model/garden';
-import type { Group } from 'three';
-import type { SeasonLook } from '../art/season-art';
+import { type Range, type SeasonLook, WINTER_LOOK } from '../art/season-art';
+import { type Rgb, mix, rng } from '../art/draw';
+import { leafyLump } from './plants3d';
+import { spot } from './textures';
 
 type Area = readonly [x0: number, z0: number, x1: number, z1: number];
 
@@ -20,6 +22,10 @@ const RUT = 0.42;
 
 const EARTH: Rgb = [128, 106, 76];
 const GRAVEL: Rgb = [158, 146, 122];
+
+/** One tile of flat ground, and a piece of hedge: half a ball of radius 1 that stands on the ground. */
+const FLAT: Shape = { geometry: new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material: BOX.material };
+const MOUND: Shape = { geometry: new SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), material: BOX.material };
 
 /** What grows on a field. Its colours follow the reeds, which turn from green to straw. The lawn's would not do: they become white at once. */
 type Crop = 'corn' | 'grass' | 'ploughed';
@@ -38,9 +44,9 @@ function cropColour(crop: Crop, look: SeasonLook): Rgb {
   return crop === 'corn' ? mix(look.reeds, [206, 184, 104], 0.45) : mix(look.reeds, [150, 184, 92], 0.4);
 }
 
-/** A flat piece of ground. `h` keeps pieces that lie on each other apart. */
+/** A flat piece of ground. Its height `h` keeps pieces that lie on each other apart. */
 function plot(batch: Batch, [x0, z0, x1, z1]: Area, rgb: Rgb, h: number, light = 1): void {
-  batch.add(BOX, { at: [(x0 + x1) / 2, h / 2, (z0 + z1) / 2], size: [x1 - x0, h, z1 - z0] }, rgb, light);
+  batch.add(FLAT, { at: [(x0 + x1) / 2, h, (z0 + z1) / 2], size: [x1 - x0, 1, z1 - z0] }, rgb, light);
 }
 
 function fields(batch: Batch, look: SeasonLook): void {
@@ -72,10 +78,106 @@ function wildGrass(batch: Batch, look: SeasonLook): void {
     tuft(batch, W - 0.4 + r() * 0.5, r() * H, 0.18, blade, r);
   }
   for (let i = 0; i < 160; i++) tuft(batch, -10 + r() * (W + 20), TRACK + (r() - 0.5) * 0.3, 0.1, blade, r);
-  for (let i = 0; i < 800; i++) {
+  for (let i = 0; i < 500; i++) {
     const x = EDGE[0] + r() * (0.4 - EDGE[0]), z = r() * (EDGE[3] - 3);
     tuft(batch, x, z, 0.1 + 0.2 * look.growth, blade, r);
     if (r() < look.daisies * 1.5) batch.add(RAYS, { at: [x, 0.1 + 0.16 * look.growth, z], size: 0.09 }, r() < 0.5 ? [250, 250, 240] : [240, 208, 84]);
+  }
+}
+
+/** From one end to the other, how high, and which of the three colours of shrubs it has. */
+interface Hedge { from: readonly [number, number]; to: readonly [number, number]; height: number; kind: 0 | 1 | 2 }
+export const HEDGES: readonly Hedge[] = [
+  // Behind the neighbours' gardens, open towards the fields in the middle.
+  { from: [-9, -11.6], to: [9, -11.6], height: 1.1, kind: 0 },
+  { from: [22, -11.6], to: [W + 10, -11.6], height: 1.1, kind: 1 },
+  { from: [9.6, -11], to: [9.6, -2.2], height: 0.9, kind: 1 },
+  { from: [21.6, -11], to: [21.6, -2.2], height: 0.9, kind: 0 },
+  { from: [EDGE[0], -10.6], to: [EDGE[0], 5], height: 0.6, kind: 2 },
+  { from: [EDGE[0], 7.5], to: [EDGE[0], H], height: 0.6, kind: 0 },
+  { from: [EDGE[2], -10.6], to: [EDGE[2], H], height: 0.6, kind: 1 },
+  // Shrubs in the garden to the right.
+  { from: [35.4, 3], to: [37, 3.5], height: 0.7, kind: 2 },
+  { from: [38.6, 11], to: [38.8, 12.8], height: 0.7, kind: 0 },
+  { from: [34.6, 16.6], to: [35.8, 16.4], height: 0.6, kind: 1 },
+];
+
+/** `size` is about its height in tiles. */
+interface Tree { at: readonly [number, number]; size: number; kind: 0 | 1 | 2; fruit?: boolean }
+export const TREES: readonly Tree[] = [
+  { at: [-4.6, -3.4], size: 2.9, kind: 2 },
+  { at: [-0.6, -2.4], size: 2.2, kind: 0, fruit: true },
+  { at: [8, -3.2], size: 2.3, kind: 1, fruit: true },
+  { at: [11.3, -8.6], size: 3, kind: 1 },
+  { at: [20.2, -5.4], size: 2.3, kind: 2, fruit: true },
+  { at: [22.9, -2.6], size: 2.1, kind: 0, fruit: true },
+  { at: [32.8, -3.4], size: 2.7, kind: 1 },
+  // Lonely ones between the fields.
+  { at: [3, -21], size: 3.4, kind: 0 },
+  { at: [21.5, -25], size: 3.6, kind: 2 },
+];
+
+const BARK: Rgb = [98, 78, 60];
+const BLOSSOM: Range = [[206, 160, 176], [255, 246, 248]];
+const APPLE: Range = [[150, 40, 34], [214, 74, 52]];
+
+/** A soft dark patch, in place of a real shadow. Made when first needed, because it is painted on a canvas. */
+let patch: Shape | null = null;
+function shade(batch: Batch, x: number, z: number, width: number, depth: number): void {
+  patch ??= {
+    geometry: DISC.geometry,
+    material: new MeshBasicMaterial({ map: spot([[0, 'rgba(255,255,255,0.42)'], [0.55, 'rgba(255,255,255,0.3)'], [1, 'rgba(255,255,255,0)']]), transparent: true, depthWrite: false }),
+  };
+  batch.add(patch, { at: [x, 0.06, z], size: [width / 2, 1, depth / 2] }, [10, 24, 16]);
+}
+
+/** On each piece of a hedge. */
+const HEDGE_LEAVES = 16;
+
+function hedge(batch: Batch, { from, to, height, kind }: Hedge, r: () => number, look: SeasonLook): void {
+  const long = Math.hypot(to[0] - from[0], to[1] - from[1]), n = Math.round(long / 0.8);
+  shade(batch, (from[0] + to[0]) / 2 + 0.2, (from[1] + to[1]) / 2 + 0.1, Math.abs(to[0] - from[0]) + 1.8, Math.abs(to[1] - from[1]) + 1.8);
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, tall = height * (0.85 + r() * 0.25), wide = 0.6 + r() * 0.12;
+    const x = from[0] + (to[0] - from[0]) * f + (r() - 0.5) * 0.2, z = from[1] + (to[1] - from[1]) * f + (r() - 0.5) * 0.2;
+    batch.add(MOUND, { at: [x, 0, z], size: [wide, tall, wide], turn: [0, r() * 3, 0] }, mix(...look.shrubs[kind], 0.2 + r() * 0.15));
+    for (let k = 0; k < HEDGE_LEAVES; k++) {
+      const up = 0.95 - 0.8 * (k / HEDGE_LEAVES), a = k * 2.4 + r(), out = Math.sqrt(1 - up * up) * wide * 0.95;
+      batch.add(LEAF, {
+        at: [x + Math.cos(a) * out, up * tall * 0.97, z + Math.sin(a) * out], size: 0.3 + r() * 0.12, turn: [Math.acos(up) + 0.7 + r() * 0.5, Math.PI / 2 - a, 0],
+      }, mix(...look.shrubs[kind], Math.min(1, 0.25 + up * 0.35 + r() * 0.4)));
+    }
+  }
+}
+
+/** Branches that reach out from the top of the trunk, each with a few twigs. */
+function branches(batch: Batch, x: number, z: number, size: number, r: () => number): void {
+  const limb = (at: readonly [number, number, number], long: number, thick: number, lean: number, yaw: number): [number, number, number] => {
+    batch.add(STEM, { at: [...at], size: [thick, long, thick], turn: [lean, yaw, 0] }, BARK, 0.85 + r() * 0.3);
+    return [at[0] + Math.sin(lean) * Math.sin(yaw) * long, at[1] + Math.cos(lean) * long, at[2] + Math.sin(lean) * Math.cos(yaw) * long];
+  };
+  for (let i = 0; i < 9; i++) {
+    const yaw = i * 2.4 + r() * 0.5, lean = 0.2 + (i / 9) * 0.8, from = size * (0.42 - (i / 9) * 0.1);
+    const end = limb([x, from, z], size * (0.34 + r() * 0.1), size * 0.018, lean, yaw);
+    for (let k = 0; k < 4; k++) limb(end, size * (0.14 + r() * 0.1), size * 0.009, lean * (0.3 + r() * 1.1), yaw + (r() - 0.5) * 2.4);
+  }
+}
+
+function tree(batch: Batch, { at: [x, z], size, kind, fruit }: Tree, r: () => number, look: SeasonLook): void {
+  shade(batch, x + 0.3, z, size * 1.05, size * 0.9);
+  batch.add(STEM, { at: [x, 0, z], size: [size * 0.04, size * 0.45, size * 0.04] }, BARK);
+  // All winter long, shrubs have the same colours: those of twigs.
+  if (look.shrubs === WINTER_LOOK.shrubs) { branches(batch, x, z, size, r); return; }
+  const leaves = (): Range => {
+    const chance = r();
+    if (fruit && look.blossom && chance < 0.55) return BLOSSOM;
+    return fruit && look.berries && chance < 0.08 ? APPLE : look.shrubs[kind];
+  };
+  for (let i = 0; i < 6; i++) {
+    const top = i === 5, a = (i / 5) * Math.PI * 2 + r() * 0.6, out = top ? 0 : size * 0.2;
+    leafyLump(batch, {
+      x: x + Math.cos(a) * out, y: size * (top ? 0.76 : 0.52 + r() * 0.08), z: z + Math.sin(a) * out, s: size * (top ? 0.24 : 0.2 + r() * 0.03), leaf: size * 0.65,
+    }, leaves, r);
   }
 }
 
@@ -85,6 +187,8 @@ export function buildVillage(look: SeasonLook): Group {
   fields(batch, look);
   track(batch);
   wildGrass(batch, look);
+  HEDGES.forEach((h, i) => hedge(batch, h, rng(0.11 + i * 0.07), look));
+  TREES.forEach((t, i) => tree(batch, t, rng(0.13 + i * 0.07), look));
   const group = batch.build();
   // Shadows are half of the work of a frame, and most of the village lies outside the light that casts them.
   for (const mesh of group.children) mesh.castShadow = false;

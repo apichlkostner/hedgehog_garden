@@ -38,10 +38,11 @@ export const grass: Builder = (batch, g, x, y, r, look) => {
 /** On each lump of a shrub. */
 const LEAVES = 44;
 
-interface Lump { x: number; y: number; z: number; s: number }
+/** `s` is its radius, and `leaf` how much larger than on a shrub its leaves are. */
+interface Lump { x: number; y: number; z: number; s: number; leaf?: number }
 
 /** A ball of leaves, which lie on it like shingles: along it and downwards, with the tip a little off it. */
-function leafyLump(batch: Batch, l: Lump, leaves: () => Range, r: () => number, dress?: (at: [number, number, number], i: number) => void): void {
+export function leafyLump(batch: Batch, l: Lump, leaves: () => Range, r: () => number, dress?: (at: [number, number, number], i: number) => void): void {
   batch.add(CORE, { at: [l.x, l.y, l.z], size: l.s * 0.92 }, mix(...leaves(), 0.12));
   for (let i = 0; i < LEAVES; i++) {
     // Evenly over the upper part of the lump.
@@ -49,7 +50,7 @@ function leafyLump(batch: Batch, l: Lump, leaves: () => Range, r: () => number, 
     const [nx, nz] = [Math.cos(a) * out, Math.sin(a) * out];
     const lean = Math.acos(up) + 0.85 + r() * 0.45;
     batch.add(LEAF, {
-      at: [l.x + nx * l.s * 0.88, Math.max(0.03, l.y + up * l.s * 0.88), l.z + nz * l.s * 0.88], size: 0.17 + r() * 0.07, turn: [lean, Math.PI / 2 - a, 0],
+      at: [l.x + nx * l.s * 0.88, Math.max(0.03, l.y + up * l.s * 0.88), l.z + nz * l.s * 0.88], size: (0.17 + r() * 0.07) * (l.leaf ?? 1), turn: [lean, Math.PI / 2 - a, 0],
     }, mix(...leaves(), Math.min(1, 0.25 + up * 0.35 + r() * 0.45)));
     dress?.([l.x + nx * l.s * 1.12, l.y + up * l.s * 1.12, l.z + nz * l.s * 1.12], i);
   }
