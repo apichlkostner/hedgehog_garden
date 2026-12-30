@@ -1,10 +1,12 @@
 // What lies around the garden: the edge of a village. Only scenery: it is the same for every garden, nothing in it can be clicked, and the
 // simulation knows nothing about it. Behind the garden (z < 0) things may be tall. Beside it and in front they stay low, because the
 // view turns, and they would hide the hedgehogs.
-import { BOX, DISC, LEAF, RAYS, STEM, TUFT } from './shapes';
+import { BOX, DISC, GABLE, LEAF, RAYS, STEM, TUFT } from './shapes';
 import { Batch, type Shape, disposeBatch } from './batch';
-import { type Group, MeshBasicMaterial, PlaneGeometry, SphereGeometry } from 'three';
+import { FRAME, GLASS } from './house3d';
+import { type Group, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SphereGeometry } from 'three';
 import { H, W } from '../model/garden';
+import { PLASTER, PLINTH, ROOF } from '../art/house-art';
 import { type Range, type SeasonLook, WINTER_LOOK } from '../art/season-art';
 import { type Rgb, mix, rng } from '../art/draw';
 import { leafyLump } from './plants3d';
@@ -181,6 +183,49 @@ function tree(batch: Batch, { at: [x, z], size, kind, fruit }: Tree, r: () => nu
   }
 }
 
+/** The long side with the eaves looks along `turn`: 0 is to the front. `wide` is measured along the ridge. */
+interface House { at: readonly [number, number]; wide: number; deep: number; turn: number; walls: Rgb; roof: Rgb }
+export const HOUSES: readonly House[] = [
+  { at: [3.4, -6.6], wide: 5.2, deep: 3.4, turn: 0.12, walls: PLASTER, roof: ROOF },
+  { at: [27.8, -6.8], wide: 5, deep: 3.4, turn: -0.1, walls: [226, 222, 212], roof: [112, 104, 104] },
+  { at: [37.4, -7.4], wide: 4.6, deep: 3.4, turn: Math.PI / 2, walls: [212, 186, 150], roof: [148, 78, 58] },
+];
+const WALLS = 1.5;
+const RISE = 1.35;
+const DOOR: Rgb = [92, 74, 58];
+/** Its own material, so that the windows can be lit at night. It faces forwards. */
+const PANE: Shape = { geometry: new PlaneGeometry(1, 1), material: new MeshLambertMaterial() };
+
+function house(batch: Batch, { at: [x, z], wide, deep, turn, walls, roof }: House, r: () => number): void {
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  /** From the house's own directions: `u` along the ridge, `v` towards its front. */
+  const at = (u: number, h: number, v: number): [number, number, number] => [x + u * cos + v * sin, h, z - u * sin + v * cos];
+  const [w, d] = Math.abs(cos) > 0.7 ? [wide, deep] : [deep, wide];
+  shade(batch, x + 0.3, z + 0.2, w * 1.6, d * 1.7);
+  batch.add(BOX, { at: at(0, WALLS / 2, 0), size: [wide, WALLS, deep], turn: [0, turn, 0] }, walls);
+  batch.add(BOX, { at: at(0, 0.12, 0), size: [wide + 0.06, 0.24, deep + 0.06], turn: [0, turn, 0] }, PLINTH);
+  batch.add(GABLE, { at: at(0, WALLS, 0), size: [deep, RISE, wide], turn: [0, turn + Math.PI / 2, 0] }, walls);
+  // Strips from the ridge down to the eaves, a little beyond the walls.
+  const slope = Math.atan2(RISE, deep / 2), long = Math.hypot(RISE, deep / 2) + 0.3, rows = 7;
+  for (const side of [-1, 1]) for (let i = 0; i < rows; i++) {
+    const down = ((i + 0.5) / rows) * long;
+    batch.add(BOX, {
+      at: at(0, WALLS + RISE + 0.05 - Math.sin(slope) * down, side * Math.cos(slope) * down), size: [wide + 0.5, 0.07, (long / rows) * 1.08], turn: [side * slope, turn, 0],
+    }, roof, 0.86 + r() * 0.24);
+  }
+  batch.add(BOX, { at: at(wide * 0.28, WALLS + RISE, -deep * 0.12), size: [0.42, 0.9, 0.42], turn: [0, turn, 0] }, [150, 96, 76]);
+  /** On the wall that looks along `to`, `u` to the side of its middle. */
+  const window = (to: number, u: number, h: number, high = 0.6): void => {
+    const quarter = to % 2 === 1, away = (quarter ? wide : deep) / 2, a = (to * Math.PI) / 2;
+    const place = (out: number, aside = 0): [number, number, number] => at((u + aside) * Math.cos(a) + (away + out) * Math.sin(a), h, (away + out) * Math.cos(a) - (u + aside) * Math.sin(a));
+    batch.add(BOX, { at: place(0), size: [0.72, high + 0.12, 0.05], turn: [0, turn + a, 0] }, FRAME);
+    for (const side of [-1, 1]) batch.add(PANE, { at: place(0.035, side * 0.155), size: [0.27, high, 1], turn: [0, turn + a, 0] }, GLASS);
+  };
+  for (const u of [-0.34, 0.06, 0.34]) window(0, u * wide, 0.88);
+  for (const to of [1, 3]) { window(to, -0.75, 0.88); window(to, 0.75, 0.88); window(to, 0, WALLS + 0.45, 0.45); }
+  batch.add(BOX, { at: at(-0.14 * wide, 0.62, deep / 2), size: [0.6, 1.1, 0.08], turn: [0, turn, 0] }, DOOR);
+}
+
 /** The models of the surroundings. They depend only on the look. */
 export function buildVillage(look: SeasonLook): Group {
   const batch = new Batch();
@@ -189,6 +234,7 @@ export function buildVillage(look: SeasonLook): Group {
   wildGrass(batch, look);
   HEDGES.forEach((h, i) => hedge(batch, h, rng(0.11 + i * 0.07), look));
   TREES.forEach((t, i) => tree(batch, t, rng(0.13 + i * 0.07), look));
+  HOUSES.forEach((h, i) => house(batch, h, rng(0.17 + i * 0.07)));
   const group = batch.build();
   // Shadows are half of the work of a frame, and most of the village lies outside the light that casts them.
   for (const mesh of group.children) mesh.castShadow = false;

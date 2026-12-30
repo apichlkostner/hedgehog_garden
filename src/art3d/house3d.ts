@@ -94,7 +94,7 @@ export const pellets: Builder = (batch, _g, x, y, r) => {
 };
 
 const WALL_HEIGHT = 1.45;
-const GLASS: Rgb = [110, 146, 162], FRAME: Rgb = [244, 239, 226];
+export const GLASS: Rgb = [110, 146, 162], FRAME: Rgb = [244, 239, 226];
 
 /** The front of the player's house, with the lower edge of its roof. */
 export const wall: Builder = (batch, g, x, y, r) => {
