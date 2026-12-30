@@ -104,8 +104,6 @@ export class View3d implements GardenView {
   private followed: number | null = null;
   private leftAlone: number | null = null;
   private lastTime = 0;
-  /** Only for trying it out: ?wind=2 is twice as strong, and ?wind=0 none. */
-  private windiness = Number(new URLSearchParams(location.search).get('wind') ?? 1);
   /** For players who don't want everything to move, plants and clouds stand still. */
   private still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** How high the thing is that was pointed at last, in tiles. */
@@ -283,7 +281,7 @@ export class View3d implements GardenView {
     this.sky.update(light, sky.clouds, time);
     soak(raining ? 1 : 0, colour(light.haze), colour(light.zenith));
     const sunny = !night && !winter && !this.snowed && !raining;
-    blow(time, this.still ? 0 : this.windiness * (raining ? WIND.rain : sunny ? WIND.day : WIND.calm));
+    blow(time, this.still ? 0 : raining ? WIND.rain : sunny ? WIND.day : WIND.calm);
     driftClouds(this.still ? 0 : time, !sunny ? 0 : game.weather === 'dry' ? CLOUD_SHADOW.dry : CLOUD_SHADOW.mild);
     this.water.update(light, !raining ? 0 : night ? 1 : DAY_RAIN, sky.clouds, time);
     this.rain.update(time, !raining ? 0 : night ? 1 : DAY_RAIN);

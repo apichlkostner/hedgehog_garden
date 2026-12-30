@@ -6,13 +6,7 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**Wind in the shrubs of the 3D view**, a trial on the branch `3d-wind`. It still wobbles a little. To be judged on a PC with about 30 frames per second,
-not on the Raspberry Pi. `?wind=2` makes it twice as strong, `?wind=0` turns it off. All in `addWind()` in `wind3d.ts`:
-
-1. Take out the swinging (`sin(windTime * 2.1 ...)` and `sin(windTime * 1.1 ...)` in `lean`) and the trembling of the bunches (`blown.y`), so that a
-   shrub only leans slowly in a gust and rises again.
-2. If that looks calm, perhaps bring back a trace of the trembling. If it still wobbles, drop the wind and delete the branch.
-3. If it stays: a fixed strength, remove `?wind`, and bring decision 25 in [design-decisions.md](design-decisions.md), `architecture.md` and the changelog up to date.
+Nothing at the moment.
 
 ## Next
 
