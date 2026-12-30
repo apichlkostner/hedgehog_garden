@@ -25,12 +25,15 @@ import type { SickHog } from '../sim/illness';
 import { SkyDome } from './sky3d';
 import { Water } from './water3d';
 import type { Winter } from '../sim/winter';
+import { blow } from './wind3d';
+import { driftClouds } from './clouds3d';
 import { colour } from './batch';
 import { RIM, dimPoison } from './ground3d';
 import { buildVillage, disposeVillage } from './village3d';
 import { hedgehogGlow } from './sculpt';
+import { SEASON_MONTHS, monthIndex } from '../sim/game';
 import { prepareCoats } from './hedgehog3d';
-import { NO_MIRROR_LAYER, freeSurfaces, lawnMaterial, snowCover } from './shapes';
+import { NO_MIRROR_LAYER, freeSurfaces, lawnMaterial, snowCover, soak } from './shapes';
 import { prepareRelief } from './relief';
 import { standingAt } from './heights';
 
@@ -38,6 +41,10 @@ import { standingAt } from './heights';
 const HAZE = 60;
 /** How much the hedgehogs shine by themselves in the middle of the night, as a part of their colour. */
 const HEDGEHOG_GLOW = 0.16;
+/** How strong the wind is by day, in the rain, and in the night or in winter. */
+const WIND = { day: 1, rain: 1.3, calm: 0.6 } as const;
+/** How dark the shadows of clouds are on a usual day, and in a dry spell with its few thin clouds. */
+const CLOUD_SHADOW = { mild: 0.5, dry: 0.3 } as const;
 /** The lawn outside the garden is a little darker. */
 const AROUND = 0xeaeaea;
 /** Degrees that the view turns per pixel of dragging. */
@@ -97,6 +104,8 @@ export class View3d implements GardenView {
   private followed: number | null = null;
   private leftAlone: number | null = null;
   private lastTime = 0;
+  /** For players who don't want everything to move, plants and clouds stand still. */
+  private still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** How high the thing is that was pointed at last, in tiles. */
   private grabbed = 0;
 
@@ -114,7 +123,7 @@ export class View3d implements GardenView {
     this.marker.renderOrder = 2;
     this.scene.fog = this.haze;
     this.scene.add(this.around, this.marker, this.lights.group, this.fireflies.points, this.life.group, this.rain.group, this.snowfall.points, this.rockets.group,
-      this.lamps.group, this.sky.mesh, this.water.mesh);
+      this.lamps.group, this.sky.mesh, this.water.group);
     // For looking at it, and for screenshots: ?quality=high or ?quality=low instead of finding out what the device can do.
     const quality = new URLSearchParams(location.search).get('quality');
     if (quality) this.pace = null;
@@ -264,10 +273,16 @@ export class View3d implements GardenView {
     snowCover.value = white;
     const phase = night?.phase ?? null, raining = !winter && !this.snowed && game.weather === 'rain', snowing = winter?.snowing ?? 0;
     const dark = winter ? winter.dark : night ? 1 : 0;
-    const sky = { phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.45) : snowing * 0.6 }, light = lightOf(sky);
+    // The new year is already counted in winter: until the thaw, which begins in the dark, the sun is as low as in November.
+    const month = winter && winter.stage !== 'thaw' ? SEASON_MONTHS - 1 : monthIndex(game);
+    const sky = { month, phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.75) : snowing * 0.6 }, light = lightOf(sky);
     this.lights.update(light);
     hedgehogGlow.value = HEDGEHOG_GLOW * this.lamps.update(sky);
     this.sky.update(light, sky.clouds, time);
+    soak(raining ? 1 : 0, colour(light.haze), colour(light.zenith));
+    const sunny = !night && !winter && !this.snowed && !raining;
+    blow(time, this.still ? 0 : raining ? WIND.rain : sunny ? WIND.day : WIND.calm);
+    driftClouds(this.still ? 0 : time, !sunny ? 0 : game.weather === 'dry' ? CLOUD_SHADOW.dry : CLOUD_SHADOW.mild);
     this.water.update(light, !raining ? 0 : night ? 1 : DAY_RAIN, sky.clouds, time);
     this.rain.update(time, !raining ? 0 : night ? 1 : DAY_RAIN);
     this.snowfall.update(time, snowing);

@@ -374,6 +374,10 @@ both are a `GardenView` and only look at the simulation.
 **Cost.** Every new object, animal and kind of weather needs a drawing and a model. Three.js is larger
 than the rest of the game, so the first change takes a moment.
 
+**Wind in the 3D view.** Shrubs, hedges and trees only lean slowly in a gust and rise again, and between gusts it is calm.
+Tried and dropped: when whole shrubs swung they looked like jelly, and when each leaf moved, like creatures. Grass and
+flowers stand still. Up to about one and a half times the strength of now looked good, five times was too much.
+
 ---
 
 ## Known limitations

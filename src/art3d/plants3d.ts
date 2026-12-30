@@ -1,6 +1,8 @@
 // Models of what grows and lies in the garden: grass, shrubs, flower beds, logs, leaves and compost.
 import { AUTUMN, leavesOf } from '../art/items-art';
-import { BALL, BARK_LOG, CHIP, CORE, CUP, CUT_LOG, DISC, DRY_LEAF, EARTH_BOX, EARTH_LUMP, LEAF, LUMP, RAYS, STEM, TUFT, WOOD_BOX, shade } from './shapes';
+import {
+  BALL, BARK_LOG, BERRY, BUNCH, CHIP, CORE, CUP, CUT_LOG, DISC, DRY_LEAF, EARTH_BOX, EARTH_LUMP, FAR_BUNCH, LEAF, LEAFY_CORE, LUMP, RAYS, STEM, TUFT, WOOD_BOX, shade,
+} from './shapes';
 import type { Batch, Shape } from './batch';
 import type { Plant, Range, SeasonLook } from '../art/season-art';
 import { type Rgb, mix, rng } from '../art/draw';
@@ -35,35 +37,36 @@ export const grass: Builder = (batch, g, x, y, r, look) => {
   for (let i = 0; i < n; i++) fallenLeaf(batch, x + own(), 0.02, y + own(), own);
 };
 
-/** On each lump of a shrub. */
-const LEAVES = 44;
+/** Bunches of leaves on each lump of a shrub, and of a tree in the village. */
+const BUNCHES = { near: 26, far: 18 } as const;
 
-/** `s` is its radius, and `leaf` how much larger than on a shrub its leaves are. */
-interface Lump { x: number; y: number; z: number; s: number; leaf?: number }
+/** `s` is its radius. */
+interface Lump { x: number; y: number; z: number; s: number; far?: boolean }
 
-/** A ball of leaves, which lie on it like shingles: along it and downwards, with the tip a little off it. */
+/** A ball of leaves: bunches all over it that point outwards, around a dark core. */
 export function leafyLump(batch: Batch, l: Lump, leaves: () => Range, r: () => number, dress?: (at: [number, number, number], i: number) => void): void {
-  batch.add(CORE, { at: [l.x, l.y, l.z], size: l.s * 0.92 }, mix(...leaves(), 0.12));
-  for (let i = 0; i < LEAVES; i++) {
+  batch.add(LEAFY_CORE, { at: [l.x, l.y, l.z], size: l.s * 0.8 }, mix(...leaves(), 0), 0.6);
+  const n = l.far ? BUNCHES.far : BUNCHES.near, wide = l.far ? 1.2 : 1, own = r() * 0.16; // no lump is quite like the next
+  for (let i = 0; i < n; i++) {
     // Evenly over the upper part of the lump.
-    const up = 1 - ((i + 0.5) / LEAVES) * 1.35, a = i * 2.4 + r() * 0.6, out = Math.sqrt(1 - up * up);
-    const [nx, nz] = [Math.cos(a) * out, Math.sin(a) * out];
-    const lean = Math.acos(up) + 0.85 + r() * 0.45;
-    batch.add(LEAF, {
-      at: [l.x + nx * l.s * 0.88, Math.max(0.03, l.y + up * l.s * 0.88), l.z + nz * l.s * 0.88], size: (0.17 + r() * 0.07) * (l.leaf ?? 1), turn: [lean, Math.PI / 2 - a, 0],
-    }, mix(...leaves(), Math.min(1, 0.25 + up * 0.35 + r() * 0.45)));
-    dress?.([l.x + nx * l.s * 1.12, l.y + up * l.s * 1.12, l.z + nz * l.s * 1.12], i);
+    const up = 1 - ((i + 0.5) / n) * 1.45, a = i * 2.4 + r() * 0.5, out = Math.sqrt(1 - up * up), far = l.s * (0.8 + r() * 0.16);
+    const [nx, nz] = [Math.cos(a) * out, Math.sin(a) * out], size = l.s * wide * (0.4 + r() * 0.12), flip = (): number => (r() < 0.5 ? -size : size);
+    batch.add(l.far ? FAR_BUNCH : BUNCH, {
+      at: [l.x + nx * far, Math.max(0.05, l.y + up * far), l.z + nz * far], size: [flip(), size, flip()], turn: [Math.acos(up) + (r() - 0.5) * 0.5, Math.PI / 2 - a, (r() - 0.5) * 0.5],
+    }, mix(...leaves(), Math.min(1, 0.2 + own + Math.max(0, up) * 0.3 + r() * 0.3)));
+    dress?.([l.x + nx * l.s * 1.1, l.y + up * l.s * 1.1, l.z + nz * l.s * 1.1], i);
   }
 }
 
 export const shrub: Builder = (batch, g, x, y, r, look) => {
   const leaves = leavesOf(tileAt(g, x, y)!, look), bears = r() < 0.5;
   shade(batch, x + 0.5, y + 0.5, 1.6, 1.6);
-  for (let i = 0; i < 5; i++) {
-    const top = i === 4, a = (i / 4) * Math.PI * 2 + r(), d = top ? 0 : 0.2 + r() * 0.06;
-    const l = { x: x + 0.5 + Math.cos(a) * d, y: top ? 0.42 : 0.24 + r() * 0.1, z: y + 0.5 + Math.sin(a) * d, s: top ? 0.36 : 0.26 + r() * 0.06 };
+  const begin = r() * Math.PI * 2;
+  for (let i = 0; i < 6; i++) { // four around, and two above them, side by side
+    const top = i >= 4, a = begin + (top ? i * Math.PI + 0.8 : (i / 4) * Math.PI * 2 + r() * 0.5), d = top ? 0.1 : 0.21 + r() * 0.06;
+    const l = { x: x + 0.5 + Math.cos(a) * d, y: top ? 0.4 + (i - 4) * 0.08 : 0.2 + r() * 0.12, z: y + 0.5 + Math.sin(a) * d, s: top ? 0.27 : 0.23 + r() * 0.06 };
     leafyLump(batch, l, () => leaves, r, (at, n) => {
-      if (n < 14 && r() < 0.35 && bears && (look.blossom || look.berries)) batch.add(BALL, { at, size: 0.035 }, look.blossom ? [248, 238, 240] : [184, 48, 58]);
+      if (n < 14 && r() < 0.35 && bears && (look.blossom || look.berries)) batch.add(BERRY, { at, size: 0.027 }, look.blossom ? [248, 238, 240] : [184, 48, 58]);
     });
   }
   // Where shrubs meet they grow into a hedge, with leaves of both.

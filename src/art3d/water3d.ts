@@ -1,7 +1,8 @@
-// The water of the ponds: small waves, a mirror image of what stands around them, and the glitter of sun or moon. For the mirror image, the
+// The water of the ponds and of the water dishes: small waves, a mirror image of what stands around them, and the glitter of sun or moon. For the mirror image, the
 // scene is drawn a second time from below the water, but only while a pond is in the picture.
-import { BufferGeometry, type Camera, Color, Float32BufferAttribute, type ShaderMaterial } from 'three';
+import { BufferGeometry, type Camera, Color, Float32BufferAttribute, Group, Mesh, ShaderMaterial } from 'three';
 import { type Line, WATER, shoreOf } from './ground3d';
+import { SUN_THROUGH_CLOUDS, cloudUniforms } from './clouds3d';
 import { GLITTER, SKY_LAYER } from './sky3d';
 import type { Garden } from '../model/types';
 import type { Light } from './light3d';
@@ -44,12 +45,34 @@ export function waterSurface(g: Garden): BufferGeometry | null {
   return geometry;
 }
 
+/** The radius of the water in a dish, and how high it lies, in tiles. The dish itself is in house3d.ts. */
+export const DISH_WATER = { radius: 0.25, height: 0.075 } as const;
+
+/** The water in all dishes, or null without any, in the same directions as that of the ponds. */
+export function dishSurface(g: Garden): BufferGeometry | null {
+  const dishes = findTiles(g, (t) => t.type === 'water'), points: number[] = [], shore: number[] = [], around = 24, { radius } = DISH_WATER;
+  if (!dishes.length) return null;
+  for (const { x, y } of dishes) for (let i = 0; i < around; i++) {
+    points.push(x + 0.5, -(y + 0.5), 0);
+    for (const k of [i, i + 1]) {
+      const a = (k / around) * Math.PI * 2;
+      points.push(x + 0.5 + Math.cos(a) * radius, -(y + 0.5) + Math.sin(a) * radius, 0);
+    }
+    shore.push(radius, 0, 0);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
+  geometry.setAttribute('shore', new Float32BufferAttribute(shore, 1));
+  return geometry;
+}
+
 const SHADER = {
   name: 'Water',
   uniforms: {
     color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, // these three belong to Reflector
-    mirror: { value: 1 }, time: { value: 0 }, rain: { value: 0 }, light: { value: new Color() }, sun: { value: new Color() },
+    mirror: { value: 1 }, time: { value: 0 }, rain: { value: 0 }, light: { value: new Color() }, sunlight: { value: new Color() }, sun: { value: new Color() },
     horizon: { value: new Color() }, zenith: { value: new Color() }, toSun: { value: GLITTER },
+    dish: { value: 0 }, // 1 for the water of a dish: calmer, clearer, and with smaller rings
   },
   vertexShader: `
     uniform mat4 textureMatrix;
@@ -65,11 +88,12 @@ const SHADER = {
     }`,
   fragmentShader: `
     uniform sampler2D tDiffuse;
-    uniform vec3 light, sun, horizon, zenith, toSun;
-    uniform float mirror, time, rain;
+    uniform vec3 light, sunlight, sun, horizon, zenith, toSun;
+    uniform float mirror, time, rain, dish;
     varying vec4 vMirrored;
     varying vec3 vPlace;
     varying float vShore;
+    ${SUN_THROUGH_CLOUDS}
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
     // How steep the water is, from waves that run in different directions.
@@ -96,22 +120,27 @@ const SHADER = {
     }
 
     void main() {
-      vec2 steep = waves(vPlace.xz) + rain * drops(vPlace.xz);
+      // In light rain the rings are nearly as strong as in heavy rain, or one wouldn't see them.
+      vec2 rings = min(1.0, rain * 2.0) * drops(vPlace.xz * mix(1.0, 2.1, dish));
+      vec2 steep = waves(vPlace.xz * mix(1.0, 1.7, dish)) * mix(1.0, 0.4, dish) + rings;
       vec3 up = normalize(vec3(-steep.x, 1.0, -steep.y)), eye = normalize(cameraPosition - vPlace);
       // Mirrors more than real water does, because one mostly looks down on it.
-      float mirrored = 0.14 + 0.86 * pow(1.0 - max(dot(up, eye), 0.0), 3.0);
+      float mirrored = (0.14 + 0.86 * pow(1.0 - max(dot(up, eye), 0.0), 3.0)) * mix(1.0, 0.75, dish);
       vec3 way = reflect(-eye, up);
       vec3 image = mix(horizon, zenith, pow(max(way.y, 0.0), 0.6));
       if (mirror > 0.5) image = texture2D(tDiffuse, vMirrored.xy / vMirrored.w + steep * 2.4 / vMirrored.w).rgb;
 
-      float deep = smoothstep(0.0, 0.42, vShore);
-      vec3 body = mix(vec3(0.10, 0.27, 0.26), vec3(0.012, 0.075, 0.12), deep) * light;
+      float sunny = sunThrough(vPlace.xz), deep = smoothstep(0.0, mix(0.42, 0.3, dish), vShore);
+      vec3 body = mix(mix(vec3(0.10, 0.27, 0.26), vec3(0.09, 0.33, 0.42), dish), mix(vec3(0.012, 0.075, 0.12), vec3(0.02, 0.15, 0.25), dish), deep) * (light + sunlight * sunny);
       // Finer and steeper ripples, too small to be seen themselves, catch the sun here and there.
       vec2 fine = steep * 2.0 + 0.1 * vec2(sin(vPlace.x * 61.0 + time * 3.1 + sin(vPlace.z * 37.0)), sin(vPlace.z * 71.0 - time * 2.7 + sin(vPlace.x * 43.0)));
       float glitter = pow(max(dot(normalize(vec3(-fine.x, 1.0, -fine.y)), normalize(eye + toSun)), 0.0), 1100.0);
+      glitter *= sunny * mix(1.0, 0.5, dish);
       // In patches that drift, as the wind makes them.
       glitter *= smoothstep(0.35, 0.95, sin(vPlace.x * 2.3 + time * 0.5 + 1.7 * sin(vPlace.z * 1.9 - time * 0.3)) * sin(vPlace.z * 2.9 + time * 0.4));
-      gl_FragColor = vec4(mix(body, image, mirrored) + sun * glitter * 2.5, min(1.0, mix(0.55, 0.93, deep) + mirrored * 0.5 + glitter));
+      // One side of each ring is lit by the sky, the other one is dark.
+      vec3 shine = mix(body, image, mirrored) * (1.0 + clamp(dot(rings, vec2(-0.5, -0.85)) * 3.5, -0.55, 1.2)) + horizon * 0.6 * max(dot(rings, vec2(-0.5, -0.85)), 0.0);
+      gl_FragColor = vec4(shine + sun * glitter * 2.5, min(1.0, mix(0.55, 0.93, deep) + mirrored * 0.5 + glitter));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
@@ -121,7 +150,9 @@ const SHADER = {
 const SCALE = 0.5;
 
 export class Water {
-  readonly mesh: Reflector;
+  readonly group = new Group();
+  private mesh: Reflector;
+  private dishes: Mesh<BufferGeometry, ShaderMaterial>;
   private uniforms: typeof SHADER.uniforms;
   private width = 1;
   private height = 1;
@@ -131,12 +162,22 @@ export class Water {
   constructor() {
     const mesh = this.mesh = new Reflector(new BufferGeometry(), { shader: SHADER, multisample: 0 }), material = mesh.material as ShaderMaterial;
     this.uniforms = material.uniforms as typeof SHADER.uniforms;
+    Object.assign(material.uniforms, cloudUniforms()); // only here: Reflector copies the uniforms, and these are shared
     material.transparent = true;
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.y = WATER;
     // Before all else that is transparent. Three.js goes by the middle of all ponds, and would paint the water over rings and lights behind it.
     mesh.renderOrder = WATER_ORDER;
     mesh.visible = false;
+    // Too small for a mirror image, so they only mirror the sky. All other values are those of the ponds.
+    this.dishes = new Mesh(new BufferGeometry(), new ShaderMaterial({
+      name: 'Dishes', vertexShader: SHADER.vertexShader, fragmentShader: SHADER.fragmentShader, transparent: true,
+      uniforms: { ...material.uniforms, mirror: { value: 0 }, tDiffuse: { value: null }, dish: { value: 1 } },
+    }));
+    this.dishes.rotation.x = -Math.PI / 2;
+    this.dishes.position.y = DISH_WATER.height;
+    this.dishes.renderOrder = WATER_ORDER;
+    this.group.add(mesh, this.dishes);
     const draw = mesh.onBeforeRender, cameraOf = mesh.getReflectionCamera;
     mesh.onBeforeRender = (...all) => { if (this.mirrors) draw.apply(mesh, all); };
     mesh.getReflectionCamera = (camera: Camera): Camera => {
@@ -154,12 +195,13 @@ export class Water {
     this.mesh.getRenderTarget().dispose();
   }
 
-  /** The ponds of this garden, or none if they are frozen. */
+  /** The ponds and dishes of this garden, or none if they are frozen. */
   show(g: Garden, frozen: boolean): void {
-    const surface = frozen ? null : waterSurface(g);
-    this.mesh.geometry.dispose();
-    this.mesh.geometry = surface ?? new BufferGeometry();
-    this.mesh.visible = !!surface;
+    for (const [mesh, surface] of [[this.mesh, frozen ? null : waterSurface(g)], [this.dishes, frozen ? null : dishSurface(g)]] as const) {
+      mesh.geometry.dispose();
+      mesh.geometry = surface ?? new BufferGeometry();
+      mesh.visible = !!surface;
+    }
   }
 
   /** The size of the picture, in its own pixels. */
@@ -176,7 +218,8 @@ export class Water {
     u.time.value = time;
     u.rain.value = rain;
     u.sun.value.copy(sun).multiplyScalar(Math.min(1.2, light.strength) * Math.max(0, 1 - 2.5 * clouds));
-    u.light.value.copy(colour(light.sky)).multiplyScalar(light.glow / Math.PI).add(sun.multiplyScalar(light.strength * 0.7 / Math.PI));
+    u.light.value.copy(colour(light.sky)).multiplyScalar(light.glow / Math.PI);
+    u.sunlight.value.copy(sun).multiplyScalar(light.strength * 0.7 / Math.PI);
     u.horizon.value.copy(colour(light.haze));
     u.zenith.value.copy(colour(light.zenith));
   }

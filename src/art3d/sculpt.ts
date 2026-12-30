@@ -2,6 +2,7 @@
 // many parts it has. Units and directions are those of hedgehog-art.ts: garden pixels, standing on y = 0 and looking along +x.
 import { BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, InstancedMesh, MeshLambertMaterial, BoxGeometry } from 'three';
 import { type Place, colour, matrixOf } from './batch';
+import { addClouds } from './clouds3d';
 import type { Rgb } from '../art/draw';
 
 /** Radius 1, or for the box 1 on each side. Cone and rod stand on the origin and are 1 high. */
@@ -14,11 +15,13 @@ const PARTS = {
 
 /** Its colours are in the shape. */
 export const sculpted = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
+sculpted.onBeforeCompile = addClouds;
 
 /** How much the hedgehogs shine by themselves, so that they are easy to see at night. */
 export const hedgehogGlow = { value: 0 };
 export const hedgehogSkin = sculpted.clone();
 hedgehogSkin.onBeforeCompile = (shader) => {
+  addClouds(shader);
   shader.uniforms.hedgehogGlow = hedgehogGlow;
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float hedgehogGlow;')

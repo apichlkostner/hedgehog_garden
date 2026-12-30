@@ -3,6 +3,7 @@ import { BufferGeometry, CircleGeometry, DoubleSide, Float32BufferAttribute, Gro
 import { BALL, DISC, type Point, RAYS, TUFT, WET_STONE, WOOD_CHIP, ice } from './shapes';
 import { H, PELLET_REACH, W, banks, findTiles, tileAt } from '../model/garden';
 import { type Rgb, rng } from '../art/draw';
+import { addClouds } from './clouds3d';
 import type { Batch } from './batch';
 import type { Garden } from '../model/types';
 import type { SeasonLook } from '../art/season-art';
@@ -112,6 +113,7 @@ function pondEdge(g: Garden, x: number, y: number, lawn: Surface): Line[] {
 
 const bedMaterial = new MeshLambertMaterial({ color: colour([70, 84, 66]) });
 const wallMaterial = new MeshLambertMaterial({ color: colour([92, 78, 54]), side: DoubleSide });
+bedMaterial.onBeforeCompile = wallMaterial.onBeforeCompile = addClouds;
 /** Pale, sickly ground around slug pellets. */
 const poisonMaterial = new MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.7 });
 const poisonShape = new CircleGeometry(PELLET_REACH + 0.5, 32).rotateX(-Math.PI / 2);

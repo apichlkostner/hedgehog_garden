@@ -122,3 +122,10 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
 - 2026-12-30: Surfaces of the 3D view have relief, slight changes of colour and a shine of their own: the grain of wood, bark and the rings of logs, plaster,
   concrete, stone, roof tiles, earth, gravel and a fine lawn, all computed in code. Leaves shine a little, as if waxed. Snow fills the relief. The simple
   quality looks as before.
+- 2026-12-30: Sun, rain and clouds in the 3D view: by day the sun stands high in June and low in November. In the rain, wood, stone, roofs and paths get darker, and
+  at the high quality water shines in patches, most of all as puddles on the street. The water
+  dishes have real water like the ponds, and rings show where drops fall into both. On days without rain the shadows of clouds drift over garden and village.
+  For players whose system asks for less motion, they stand still.
+- 2026-12-30: Shrubs, hedges and trees of the 3D view consist of bunches of small oval leaves, darker inside and softly shaded, instead of a few large, pointed ones.
+- 2026-12-30: Wind in the 3D view: shrubs, hedges and trees lean slowly in gusts that run over garden and village, more in the rain and less at night and in
+  winter. For players whose system asks for less motion, they stand still.

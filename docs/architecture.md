@@ -114,14 +114,16 @@ player first changes to it, so it is a file of its own in the build. On the dev 
 | `ground3d.ts` | The lawn with openings for the pits, the ponds without their water, and `pitDepth()`: how deep a hedgehog falls |
 | `plants3d.ts`, `house3d.ts` | A `Builder` for each type of tile: what grows, and what people have built |
 | `village3d.ts` | `buildVillage()`: the neighbours' gardens, the street and the village around ours, made anew only when the look changes, with month, weather or stage of the winter. Beside the garden and in front of it everything stays low, since the view turns |
-| `shapes.ts` | The shapes that the models consist of, with their materials: matt, shining, or a surface with relief such as `WOOD_BOX`. `snowy()`: materials on which snow can lie, and `shade()`: the dark patch where something touches the ground |
+| `shapes.ts` | The shapes that the models consist of, with their materials: matt, shining, or a surface with relief such as `WOOD_BOX`. `snowy()`: materials on which snow can lie and which get wet in the rain (`soak()`), and `shade()`: the dark patch where something touches the ground |
 | `relief.ts` | `SURFACES`: how wood, bark, plaster, roofs, gravel, the lawn and so on look close up. `reliefPicture()` computes the slopes as a picture that repeats without a seam, and `addRelief()` lays it on a shape in the shader, by the real size and with the grain along the longest side. `prepareRelief()` computes the pictures one by one while the view loads. Tested in Node |
 | `batch.ts` | `Batch`: draws many copies of a shape at once, at the simple quality those of `Shape.simple` |
 | `textures.ts` | Small pictures painted in code |
-| `light3d.ts` | `lightOf()`: sun, moon, sky and haze by the time of the night, the winter and the weather; the shadows; the fireflies |
+| `light3d.ts` | `lightOf()`: sun, moon, sky and haze by the month, the time of the night, the winter and the weather; the shadows; the fireflies |
+| `clouds3d.ts` | `driftClouds()`: where the clouds are and how dark. `addClouds()` lets their shadows fall on a material, in its shader |
+| `wind3d.ts` | `blow()`: the time and how strong the wind is. `addWind()` lets shrubs, hedges and trees lean in gusts, in the shader of their materials |
 | `lamps3d.ts` | `litLamps()`: which lamps and windows are lit when. `Lamps`: the lamp at our house, a real light, and the glow of those in the park |
 | `sky3d.ts` | `SkyDome`: the sky, which only shows in what mirrors it: water, glass, steel, ice and wet stones |
-| `water3d.ts` | `Water`: waves, drops, glitter and the mirror image, for which the garden is drawn a second time from below the water |
+| `water3d.ts` | `Water`: the water of ponds and dishes with waves, drops and glitter. For the mirror image in the ponds, the garden is drawn a second time from below the water |
 | `picture3d.ts` | `Picture`: the way of a frame onto the canvas, with light that spreads around lamps. `Pace` notices when a device is too slow for it |
 | `weather3d.ts`, `rockets3d.ts` | Rain and falling snow; the rockets of New Year's Eve, which light up the snow |
 | `heights.ts` | `topOf()` and `floorAt()`: how high things are, and the ground under those who climb over them. `hoisted()`: how a drone lifts a hedgehog |
