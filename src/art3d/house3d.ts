@@ -12,7 +12,7 @@ import { paintTexture } from './textures';
 /** How high the fence is. Any higher, and the one in front would hide hedgehogs that walk along it. */
 export const FENCE_HEIGHT = 0.7;
 
-const FENCE_WOOD: [Rgb, Rgb] = [[120, 86, 57], [142, 104, 70]];
+export const FENCE_WOOD: [Rgb, Rgb] = [[120, 86, 57], [142, 104, 70]];
 const PLANED: Rgb = [204, 164, 112];
 
 /** Four boards per tile and a rail behind them. Around a hole the boards end above the passage. */
@@ -93,30 +93,52 @@ export const pellets: Builder = (batch, _g, x, y, r) => {
   batch.add(LUMP, { at: [x + 0.38 + Math.sin(turn) * 0.07, 0.16, y + 0.38 + Math.cos(turn) * 0.07], size: [0.07, 0.065, 0.015], turn: [0, turn, 0] }, [138, 79, 44]);
 };
 
-const WALL_HEIGHT = 1.45;
-const GLASS: Rgb = [110, 146, 162], FRAME: Rgb = [244, 239, 226];
+/** The houses of the village are built to the same measure: how high their walls are, and how far they reach back. */
+export const WALL_HEIGHT = 1.45;
+export const HOUSE_DEPTH = 5;
+export const GLASS: Rgb = [110, 146, 162], FRAME: Rgb = [244, 239, 226];
 
-/** The front of the player's house, with the lower edge of its roof. */
+/**
+ * One tile's width of the player's house. Only its front stands in the garden; behind the fence it goes on to its back, with the ridge of
+ * the roof in the middle and a gable at each end.
+ */
 export const wall: Builder = (batch, g, x, y, r) => {
-  const cx = x + 0.5, front = y + 1;
-  batch.add(BOX, { at: [cx, WALL_HEIGHT / 2, y + 0.5], size: [1, WALL_HEIGHT, 1] }, PLASTER, 0.99 + r() * 0.02);
-  batch.add(BOX, { at: [cx, 0.14, y + 0.51], size: [1, 0.28, 1.02] }, PLINTH);
+  const cx = x + 0.5, front = y + 1, back = front - HOUSE_DEPTH, middle = front - HOUSE_DEPTH / 2;
+  batch.add(BOX, { at: [cx, WALL_HEIGHT / 2, middle], size: [1, WALL_HEIGHT, HOUSE_DEPTH] }, PLASTER, 0.99 + r() * 0.02);
+  batch.add(BOX, { at: [cx, 0.14, middle + 0.01], size: [1, 0.28, HOUSE_DEPTH + 0.02] }, PLINTH);
   const pane = (at: Point, w: number, h: number): void => {
     batch.add(CHIP, { at, size: [w + 0.1, h + 0.1, 0.03] }, FRAME);
     for (const side of [-1, 1]) batch.add(CHIP, { at: [at[0] + side * (w / 4 + 0.01), at[1], at[2] + 0.012], size: [w / 2 - 0.03, h, 0.03] }, GLASS);
   };
+  // The path from the back door to the street, half on this tile and half on the one before. Old gardens have no house and so no path.
+  if (x === 15 || x === 16) batch.add(CHIP, { at: [x === 15 ? 15.75 : 16.25, 0.015, back - 2.3], size: [0.5, 0.03, 4.6] }, [176, 172, 162]);
   if (tileAt(g, x, y + 1)?.type === 'lightwell') pane([cx, 0.14, front + 0.03], 0.55, 0.14);
   else if (x % 3 === 0) {
     pane([cx, 0.82, front], 0.52, 0.5);
     batch.add(BOX, { at: [cx, 0.52, front + 0.04], size: [0.7, 0.04, 0.12] }, FRAME, 0.92);
   }
-  // Rows of tiles, from the eaves up and back.
-  const slope = 0.62;
-  for (let row = 0; row < 7; row++) for (let i = 0; i < 4; i++) {
+  // Rows of tiles, from the eaves up to the ridge, in front and at the back.
+  const slope = 0.62, rows = Math.ceil((HOUSE_DEPTH / 2 + 0.14) / Math.cos(slope) / 0.22);
+  for (let row = 0; row < rows; row++) for (let i = 0; i < 4; i++) {
     const up = row * 0.22;
     batch.add(BOX, {
       at: [x + (i + 0.5) / 4, WALL_HEIGHT - 0.02 + Math.sin(slope) * up, front + 0.14 - Math.cos(slope) * up], size: [0.242, 0.045, 0.27], turn: [slope - 0.1, 0, 0],
     }, ROOF, 0.82 + r() * 0.35);
+  }
+  const wide = (rows * 0.22) / 5; // the back is hardly seen, so it has fewer rows
+  for (let row = 0; row < 5; row++) {
+    const up = (row + 0.5) * wide - 0.11;
+    batch.add(BOX, { at: [cx, WALL_HEIGHT - 0.02 + Math.sin(slope) * up, back - 0.14 + Math.cos(slope) * up], size: [1, 0.045, wide * 1.05], turn: [-slope, 0, 0] }, ROOF, 0.82 + r() * 0.35);
+  }
+  for (const side of [-1, 1]) {
+    if (tileAt(g, x + side, y)?.type === 'wall') continue;
+    const out = cx + side * 0.5;
+    batch.add(GABLE, { at: [cx, WALL_HEIGHT, middle], size: [HOUSE_DEPTH, (HOUSE_DEPTH / 2) * Math.tan(slope), 1], turn: [0, Math.PI / 2, 0] }, PLASTER);
+    for (const [v, h] of [[-1.2, 0.82], [1.2, 0.82], [0, WALL_HEIGHT + 0.55]]) {
+      batch.add(CHIP, { at: [out, h, middle + v], size: [0.05, 0.6, 0.62] }, FRAME);
+      batch.add(CHIP, { at: [out + side * 0.012, h, middle + v], size: [0.05, 0.5, 0.52] }, GLASS);
+    }
+    if (side > 0) batch.add(BOX, { at: [cx - 2, WALL_HEIGHT + 1.75, middle - 0.4], size: [0.6, 1, 0.6] }, [150, 96, 76]);
   }
 };
 

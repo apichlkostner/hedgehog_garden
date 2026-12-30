@@ -55,6 +55,15 @@ describe('the camera of the 3D view', () => {
     expect(c.placeAt(free.x, free.y, wall)!.z).toBeCloseTo(12, 4);
   });
 
+  it('does not miss a thin fence, even from the flattest side', () => {
+    const c = new GardenCamera(), fence = (_x: number, z: number): number => (Math.abs(z - 0.5) < 0.1 ? 0.7 : 0);
+    c.orbit(50, -90);
+    for (let x = 1; x < W; x += 0.37) {
+      const p = new Vector3(x, 0.6, 0.55).project(c.camera);
+      expect(c.placeAt(p.x, p.y, fence)!.z).toBeGreaterThan(0.39);
+    }
+  });
+
   it('moves the garden with the finger, and follows only when it is close', () => {
     const c = new GardenCamera(), start = seenAt(c, 0, 0);
     c.follow(4, 4, 10);

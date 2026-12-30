@@ -9,24 +9,24 @@ import { DAWN } from '../sim/night';
 import { colour } from './batch';
 import { spot } from './textures';
 
-/** The light at one moment. `from`: where sun or moon stands, seen from the middle of the garden. */
-export interface Light { sun: Rgb; strength: number; from: [number, number, number]; sky: Rgb; ground: Rgb; glow: number }
+/** The light at one moment. `from`: where sun or moon stands, seen from the middle of the garden. `haze`: the colour of the distance. */
+export interface Light { sun: Rgb; strength: number; from: [number, number, number]; sky: Rgb; ground: Rgb; glow: number; haze: Rgb }
 
 // The light comes from the front left. From behind, as the shadows of the 2D drawing fall, all that faces the viewer would be dark.
-const DAY: Light = { sun: [255, 244, 222], strength: 2.5, from: [-14, 22, 11], sky: [226, 238, 255], ground: [120, 128, 84], glow: 1.7 };
-const SUNSET: Light = { sun: [255, 166, 96], strength: 1.9, from: [-24, 11, 9], sky: [196, 164, 176], ground: [92, 78, 66], glow: 1.15 };
+const DAY: Light = { sun: [255, 244, 222], strength: 2.5, from: [-14, 22, 11], sky: [226, 238, 255], ground: [120, 128, 84], glow: 1.7, haze: [206, 220, 222] };
+const SUNSET: Light = { sun: [255, 166, 96], strength: 1.9, from: [-24, 11, 9], sky: [196, 164, 176], ground: [92, 78, 66], glow: 1.15, haze: [206, 158, 134] };
 // Brighter than a real night: the hedgehogs are what one wants to see.
-const MOON: Light = { sun: [222, 224, 244], strength: 1.6, from: [-9, 22, 12], sky: [146, 154, 190], ground: [84, 84, 88], glow: 1.45 };
+const MOON: Light = { sun: [222, 224, 244], strength: 1.6, from: [-9, 22, 12], sky: [146, 154, 190], ground: [84, 84, 88], glow: 1.45, haze: [66, 80, 104] };
 // Darker, because snow is so much brighter than grass, and because of the rockets.
-const WINTER_MOON: Light = { sun: [190, 204, 250], strength: 0.75, from: [-9, 22, 12], sky: [112, 128, 190], ground: [84, 92, 124], glow: 0.75 };
-const SUNRISE: Light = { sun: [255, 190, 164], strength: 1.4, from: [22, 11, 10], sky: [176, 166, 200], ground: [86, 80, 78], glow: 1.1 };
+const WINTER_MOON: Light = { sun: [190, 204, 250], strength: 0.75, from: [-9, 22, 12], sky: [112, 128, 190], ground: [84, 92, 124], glow: 0.75, haze: [66, 80, 122] };
+const SUNRISE: Light = { sun: [255, 190, 164], strength: 1.4, from: [22, 11, 10], sky: [176, 166, 200], ground: [86, 80, 78], glow: 1.1, haze: [204, 172, 176] };
 
 /** Fades from one light to another. The old one goes out before the new one shines, because they stand in different places. */
 function between(a: Light, b: Light, f: number): Light {
   const near = f < 0.5 ? a : b;
   return {
     sun: near.sun, from: near.from, strength: near.strength * Math.abs(1 - 2 * f),
-    sky: mix(a.sky, b.sky, f), ground: mix(a.ground, b.ground, f), glow: a.glow + (b.glow - a.glow) * f,
+    sky: mix(a.sky, b.sky, f), ground: mix(a.ground, b.ground, f), glow: a.glow + (b.glow - a.glow) * f, haze: mix(a.haze, b.haze, f),
   };
 }
 
@@ -53,9 +53,10 @@ export interface Sky {
 /** Sun or moon, dimmed by snow and by clouds, which take away more of the sun than of the sky. */
 export function lightOf({ phase, dark, white, clouds }: Sky): Light {
   const light = dark === null ? lightAt(phase) : between(DAY, WINTER_MOON, dark), dimmed = 1 - 0.2 * white;
+  const grey = 0.85 * (light.haze[0] + light.haze[1] + light.haze[2]) / 3;
   return {
     ...light, strength: light.strength * dimmed * (1 - 0.6 * clouds), glow: light.glow * dimmed * (1 - 0.06 * clouds),
-    sky: mix(light.sky, mix(light.sky, [150, 160, 176], 0.5), clouds),
+    sky: mix(light.sky, mix(light.sky, [150, 160, 176], 0.5), clouds), haze: mix(light.haze, [grey, grey, grey], 0.7 * clouds),
   };
 }
 

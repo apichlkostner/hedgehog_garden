@@ -10,14 +10,13 @@ Nothing at the moment.
 
 ## Next
 
-**Make the 3D view beautiful** (`?3d`; why both views stay: decision 25 in [design-decisions.md](design-decisions.md)). The plan for the first part,
-surroundings and light, still to be agreed:
+**Make the 3D view beautiful** (`?3d`; why both views stay: decision 25 in [design-decisions.md](design-decisions.md)). The
+village around the garden is there. Next comes the light, still to be agreed:
 
-1. **Behind the fence:** lawns, hedges, trees and roofs of the neighbours, simple and a little hazy, so that the garden stays the main thing.
-   They follow the seasons and the snow.
-2. **Sky:** a gradient from day to dusk, night and dawn, with clouds, stars and a moon. A flatter camera, or it would hardly be seen.
-3. **Night:** cooler and darker, with lit windows in the house and a lamp at its wall. The hedgehogs must stay easy to see.
-4. **Shadows:** softer, with a little shade where things touch the ground.
+1. **Night:** cooler and darker, with lit windows in the houses and a lamp at the wall. The hedgehogs must stay easy to see.
+2. **Shadows:** softer, with a little shade where things touch the ground.
+3. **Sky:** a gradient from day to dusk, night and dawn, with clouds, stars and a moon. The camera looks down so steeply that it can't be seen:
+   perhaps only the shadows of clouds and the moon in the pond, and the rest with the view from a hedgehog's height.
 
 After each step, look at the frame rate on a phone. Later: wind in grass and shrubs, water with reflections and waves, a view from a
 hedgehog's height, and pointing at animals in the air: a hedgehog under the drone, a flying blackbird.
@@ -37,6 +36,13 @@ order; the design of each is still to be agreed.
    free. If they are not found, the drone searches the next night (`searchYoung()` in `night.ts`), also in other gardens, and costs coins if
    there are any.
    Idea: a trained search dog helps, and also finds sick hedgehogs that hide in the garden.
+2. **Through the logs, around the compost.** So far hedgehogs walk over both. On a branch of its own, in this order:
+   - **Log pile:** they creep through the gaps between the logs, as slowly as now, and eat there. Only the drawing changes: in 3D they stay on the
+     ground (`CLIMBED` in `heights.ts`) and the pile gets gaps that show; the flat view draws them under the upper logs.
+   - **Compost heap:** closed and dense, so only burrowing animals get in. It becomes an obstacle, and its worms and beetles come out at its edge, on
+     a free tile beside it, where the hedgehogs look for them. If it has no free tile around it, it gives no insects, and the tooltip says why. It
+     must not block a fence hole, also not in old saves. Then check the balance with `npm run sim`.
+   - Leaf piles stay as they are: hedgehogs nest in them.
 
 ## Ideas
 

@@ -1,7 +1,7 @@
 // The models of the 3D view, as far as they can be checked without a picture.
 import { InstancedMesh, Matrix4, type Mesh, Texture } from 'three';
 import { MONTH_LOOKS, WINTER_LOOK } from '../src/art/season-art';
-import { STAIRS_DEPTH, STAIRS_OPENING, WELL_DEPTH, WELL_OPENING, buildGround, pitDepth } from '../src/art3d/ground3d';
+import { RIM, STAIRS_DEPTH, STAIRS_OPENING, WELL_DEPTH, WELL_OPENING, buildGround, pitDepth } from '../src/art3d/ground3d';
 import { H, W, findTiles, tileAt } from '../src/model/garden';
 import { describe, expect, it, vi } from 'vitest';
 import { Batch } from '../src/art3d/batch';
@@ -28,16 +28,17 @@ function measure(mesh: Mesh): { area: number; up: boolean } {
 }
 
 describe('the ground of the 3D view', () => {
-  it('covers the garden except for its pits, and faces up everywhere', () => {
+  it('covers the garden up to its fence, except for its pits, and faces up everywhere', () => {
     const g = garden(), lawn = buildGround(new Batch(), g, MONTH_LOOKS[2], new Texture()).children[0] as Mesh;
     const { area, up } = measure(lawn);
     const opening = ([l, t, r, b]: readonly number[]): number => (r - l) * (b - t);
     const count = (type: string): number => findTiles(g, (t) => t.type === type).length;
     const pits = count('lightwell') * opening(WELL_OPENING) + count('stairs') * opening(STAIRS_OPENING);
+    const inside = (W - 2 * RIM) * (H - 2 * RIM);
     expect(up).toBe(true);
     // The rest of the ponds' tiles is lawn at their banks, some of it twice in the corners.
-    expect(area).toBeGreaterThan(W * H - pits - count('pond'));
-    expect(area).toBeLessThan(W * H - pits - count('pond') * 0.5);
+    expect(area).toBeGreaterThan(inside - pits - count('pond'));
+    expect(area).toBeLessThan(inside - pits - count('pond') * 0.5);
   });
 
   it('is deep only where a hedgehog can fall in, and the stairs lead down to the left', () => {

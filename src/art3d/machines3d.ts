@@ -76,10 +76,10 @@ class Drone {
     });
     body.castShadow = this.load.castShadow = true;
     this.group.add(body, this.load, ...this.rotors);
-    this.group.scale.setScalar(1.15 / T);
   }
 
-  pose(x: number, z: number, time: number, load: Load): void {
+  pose(x: number, z: number, time: number, load: Load, size: number): void {
+    this.group.scale.setScalar((size * 1.15) / T);
     this.group.position.set(x, FLIGHT + overRoof(z) + sway(time), z);
     this.load.geometry = { empty: SLING, hedgehog: LOADED, basket: BASKET }[load];
     this.rotors.forEach((rotor, i) => { rotor.rotation.y = time * (i % 2 ? 37 : -37) + i; });
@@ -88,8 +88,8 @@ class Drone {
 
 /** All that hangs in the air bobs a little. */
 const sway = (time: number): number => Math.sin(time * 3) * 0.03;
-/** How high a hedgehog hangs in the sling at `z`, and hoglets sit in the basket. */
-export const hangingAt = (z: number, time: number): number => FLIGHT - (ROPE * 1.15) / T + 0.05 + overRoof(z) + sway(time);
+/** How high a hedgehog hangs in the sling at `z`, and hoglets sit in the basket. `size` is that of the drone, see presence(). */
+export const hangingAt = (z: number, time: number, size: number): number => FLIGHT - size * ((ROPE * 1.15) / T - 0.05) + overRoof(z) + sway(time);
 
 /** At most this many lights are lit at once. Their number must not change: that would build every material anew. */
 const LIGHTS = 2;
@@ -108,17 +108,18 @@ export class Drones {
     for (const light of this.lights) light.intensity = 0;
   }
 
-  /** `beam`: where its light falls, or null without light, as in winter by day. */
-  fly(x: number, z: number, time: number, load: Load, beam: { x: number; z: number } | null): void {
+  /** `size`: see presence(). `beam`: where its light falls, or null without light, as in winter by day. */
+  fly(x: number, z: number, time: number, load: Load, size: number, beam: { x: number; z: number } | null): void {
+    if (size <= 0) return;
     const drone = this.drones[this.used] ?? new Drone();
     if (!this.drones[this.used]) { this.drones.push(drone); this.group.add(drone.group); }
     const light = this.lights[this.used++];
     drone.group.visible = true;
-    drone.pose(x, z, time, load);
+    drone.pose(x, z, time, load, size);
     if (!light || !beam) return;
     light.position.set(x, FLIGHT + overRoof(z) + 1.2, z);
     light.target.position.set(beam.x, 0, beam.z);
-    light.intensity = 5;
+    light.intensity = 5 * size;
   }
 
   end(): void { this.drones.forEach((drone, i) => { drone.group.visible = i < this.used; }); }

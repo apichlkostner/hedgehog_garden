@@ -3,17 +3,20 @@
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { H, W } from '../model/garden';
 
-/** Degrees between the ground and the line of sight: at the start, and how far it can be tilted. */
-const TILT = 50;
-const TILT_RANGE = [38, 80] as const;
+/** Degrees between the ground and the line of sight: at the start, when the village is seen too, and how far it can be tilted. */
+const TILT = 27;
+const TILT_RANGE = [25, 80] as const;
 /** How far the garden can be turned to each side, in degrees. Not all around, so that building stays easy. */
 const TURN_MAX = 50;
+/** At the start, seen a little from the side. */
+const TURN = 20;
 const ZOOM_MAX = 5;
 /** Room left around the garden when all of it is seen, as part of the picture. */
 const MARGIN = 0.02;
-/** Nothing in the garden is higher, and the steps in height in which the line of sight is followed, in tiles. */
-const HIGHEST = 2.3;
+/** Nothing in the garden is higher, and the steps in which the line of sight is followed, in height and along the ground, in tiles. */
+const HIGHEST = 3.3;
 const LOOK_STEP = 0.04;
+const LOOK_ALONG = 0.05; // a fence is thin
 const UP = new Vector3(0, 1, 0);
 /** What must be in the picture: the corners of the garden, on the ground and as high as the fence. */
 const CORNERS = [0, W].flatMap((x) => [0, H].flatMap((z) => [0, 0.7].map((y) => new Vector3(x, y, z))));
@@ -26,7 +29,7 @@ export class GardenCamera {
   /** The place on the ground in the middle of the picture. */
   private target = new Vector3(W / 2, 0, H / 2);
   private tilt = TILT;
-  private turn = 0;
+  private turn = TURN;
   private zoom = 1;
 
   constructor() { this.place(); }
@@ -59,6 +62,9 @@ export class GardenCamera {
   /** Whether only a part of the garden is seen. */
   get close(): boolean { return this.zoom > 1.02; }
 
+  /** How deep in the picture the farthest corner of the garden lies. Behind it the haze begins. */
+  get depth(): number { return Math.max(...CORNERS.map((c) => -c.clone().applyMatrix4(this.camera.matrixWorldInverse).z)); }
+
   /** Moves softly towards a place in the garden. Zoomed out, everything is seen anyway. */
   follow(x: number, z: number, seconds: number): void {
     if (!this.close) return;
@@ -73,9 +79,10 @@ export class GardenCamera {
   placeAt(x: number, y: number, heightAt: (x: number, z: number) => number): Vector3 | null {
     const ground = this.groundAt(x, y);
     if (!ground) return null;
-    const { position } = this.camera, step = position.clone().sub(ground).divideScalar(position.y).multiplyScalar(LOOK_STEP);
-    const at = ground.clone().addScaledVector(step, Math.ceil(HIGHEST / LOOK_STEP));
-    for (; at.y > LOOK_STEP / 2; at.sub(step)) if (heightAt(at.x, at.z) >= at.y) return at;
+    const { position } = this.camera, step = position.clone().sub(ground).divideScalar(position.y);
+    step.multiplyScalar(Math.min(LOOK_STEP, LOOK_ALONG / Math.hypot(step.x, step.z)));
+    const at = ground.clone().addScaledVector(step, Math.ceil(HIGHEST / step.y));
+    for (; at.y > step.y / 2; at.sub(step)) if (heightAt(at.x, at.z) >= at.y) return at;
     return ground;
   }
 
