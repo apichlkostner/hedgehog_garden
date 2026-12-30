@@ -1,8 +1,7 @@
 # Architecture
 
 Hedgehog Garden is a single-page browser game written in TypeScript and built with Vite.
-The published game has no runtime dependencies so far (Three.js will come with the 3D view) and no image assets: all graphics are drawn in code,
-the garden on one `<canvas>`.
+It has no asset files: graphics and sounds are computed in code, and the garden is drawn on one `<canvas>`.
 
 This document explains how the code is split into modules, how data flows through a day
 and a night, and which rules keep the parts independent. The *why* behind several of these

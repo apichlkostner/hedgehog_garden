@@ -8,15 +8,14 @@ How the resulting code is organised is in [architecture.md](architecture.md).
 
 ---
 
-## 1. As few runtime dependencies as possible, no image assets
+## 1. No asset files
 
 **Decision.** The game is plain TypeScript built with Vite. Everything on screen (tiles,
 hedgehogs, insects) is drawn in code: the flat view with the Canvas 2D API, the 3D view with
-Three.js. That is the only runtime dependency, and it is loaded only when someone opens the 3D
-view.
+Three.js. Sounds are computed too.
 
-**Why.** The project stays small and self-contained: no asset pipeline, no licences to
-track, hardly any library upgrades. Any graphic can be tweaked by editing a few lines. Each tile
+**Why.** The project stays small and self-contained: no asset pipeline and no licences of
+pictures or sounds to track. Any graphic can be tweaked by editing a few lines. Each tile
 has a saved random `seed`, so drawn items vary from tile to tile but look the same every
 frame and after reloading.
 
