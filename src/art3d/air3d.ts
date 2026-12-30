@@ -69,18 +69,27 @@ export function addWind(shader: Shader): void {
       gl_Position = projectionMatrix * mvPosition;`);
 }
 
+/** For a fragment shader: how much sun gets through the clouds at a place in the garden, 0 to 1. Needs `cloudUniforms()`. */
+export const SUN_THROUGH_CLOUDS = `
+uniform sampler2D clouds;
+uniform vec3 cloudDrift;
+float sunThrough(vec2 place) {
+  return 1.0 - cloudDrift.z * smoothstep(0.5, 0.64, texture2D(clouds, place / ${CLOUDS.size.toFixed(1)} - cloudDrift.xy).r);
+}`;
+export const cloudUniforms = (): Record<'clouds' | 'cloudDrift', { value: unknown }> => ({ cloudDrift, clouds: picture() });
+
 /** The line of Three.js in which the light of the sun reaches a surface. */
 const SUNLIGHT = 'getDirectionalLightInfo( directionalLight, directLight );';
 
 /** Lets the shadows of clouds fall on a surface. They only take light of the sun away, not that of the sky or of lamps. */
 export function addClouds(shader: Shader): void {
-  Object.assign(shader.uniforms, { cloudDrift, clouds: picture() });
+  Object.assign(shader.uniforms, cloudUniforms());
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec2 vBelowClouds;')
     .replace('#include <project_vertex>', `#include <project_vertex>${placeOf('below')}
-      vBelowClouds = below.xz / ${CLOUDS.size.toFixed(1)};`);
+      vBelowClouds = below.xz;`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec2 vBelowClouds;\nuniform sampler2D clouds;\nuniform vec3 cloudDrift;')
-    .replace('#include <lights_fragment_begin>', `float sunny = 1.0 - cloudDrift.z * smoothstep(0.5, 0.64, texture2D(clouds, vBelowClouds - cloudDrift.xy).r);
+    .replace('#include <common>', `#include <common>\nvarying vec2 vBelowClouds;${SUN_THROUGH_CLOUDS}`)
+    .replace('#include <lights_fragment_begin>', `float sunny = sunThrough(vBelowClouds);
       ${ShaderChunk.lights_fragment_begin.replace(SUNLIGHT, `${SUNLIGHT}\n directLight.color *= sunny;`)}`);
 }

@@ -9,7 +9,7 @@ const SNOW = ['vFacesUp = normalize(', 'float covered = smoothstep(', 'mix(diffu
 const RELIEF = ['vReal = position', 'uniform sampler2D relief;', 'vec4 surface;', 'diffuseColor.rgb *= 1.0 + (surface.b', 'normal = normalize(normal - alongU'];
 const RAIN = ['uniform float wetness;', 'float soaked = wetness', 'diffuseColor.rgb *= 1.0 - 0.'], SHINE = ['roughnessFactor = mix(roughnessFactor, 0.35, soaked)', 'outgoingLight += mix(wetHorizon'];
 const WIND = ['uniform float windTime, windForce;', 'vec2 sway = vec2(', 'mvPosition.xyz += mat3(viewMatrix) * vec3(sway.x'];
-const CLOUDS = ['uniform sampler2D clouds;', 'vBelowClouds = below.xz', 'float sunny = 1.0', 'directLight.color *= sunny;'];
+const CLOUDS = ['uniform sampler2D clouds;', 'vBelowClouds = below.xz', 'float sunny = sunThrough(vBelowClouds)', 'directLight.color *= sunny;'];
 const KINDS = Object.keys(SURFACES) as SurfaceKind[];
 
 describe('the relief of surfaces', () => {
@@ -56,6 +56,8 @@ describe('the relief of surfaces', () => {
       expect(at(RAIN[2])).toBeLessThan(at(SNOW[2]));
     }
     // Every uniform that is declared by us has a value.
-    for (const name of ['snowCover', 'relief', 'reliefLook', 'wetness', 'clouds', 'cloudDrift']) if (new RegExp(`uniform \\w+ ${name};`).test(all)) expect(shader.uniforms).toHaveProperty(name);
+    const before = `${vertexShader}\n${fragmentShader}`, declared = [...all.matchAll(/uniform \w+ ([\w, ]+);/g)].filter(([line]) => !before.includes(line));
+    expect(declared.length).toBeGreaterThan(0);
+    for (const name of declared.flatMap(([, names]) => names.split(', '))) expect(shader.uniforms).toHaveProperty(name);
   });
 });

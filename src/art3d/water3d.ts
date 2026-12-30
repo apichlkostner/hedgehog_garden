@@ -2,6 +2,7 @@
 // scene is drawn a second time from below the water, but only while a pond is in the picture.
 import { BufferGeometry, type Camera, Color, Float32BufferAttribute, type ShaderMaterial } from 'three';
 import { type Line, WATER, shoreOf } from './ground3d';
+import { SUN_THROUGH_CLOUDS, cloudUniforms } from './air3d';
 import { GLITTER, SKY_LAYER } from './sky3d';
 import type { Garden } from '../model/types';
 import type { Light } from './light3d';
@@ -48,7 +49,7 @@ const SHADER = {
   name: 'Water',
   uniforms: {
     color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, // these three belong to Reflector
-    mirror: { value: 1 }, time: { value: 0 }, rain: { value: 0 }, light: { value: new Color() }, sun: { value: new Color() },
+    mirror: { value: 1 }, time: { value: 0 }, rain: { value: 0 }, light: { value: new Color() }, sunlight: { value: new Color() }, sun: { value: new Color() },
     horizon: { value: new Color() }, zenith: { value: new Color() }, toSun: { value: GLITTER },
   },
   vertexShader: `
@@ -65,11 +66,12 @@ const SHADER = {
     }`,
   fragmentShader: `
     uniform sampler2D tDiffuse;
-    uniform vec3 light, sun, horizon, zenith, toSun;
+    uniform vec3 light, sunlight, sun, horizon, zenith, toSun;
     uniform float mirror, time, rain;
     varying vec4 vMirrored;
     varying vec3 vPlace;
     varying float vShore;
+    ${SUN_THROUGH_CLOUDS}
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
     // How steep the water is, from waves that run in different directions.
@@ -104,11 +106,12 @@ const SHADER = {
       vec3 image = mix(horizon, zenith, pow(max(way.y, 0.0), 0.6));
       if (mirror > 0.5) image = texture2D(tDiffuse, vMirrored.xy / vMirrored.w + steep * 2.4 / vMirrored.w).rgb;
 
-      float deep = smoothstep(0.0, 0.42, vShore);
-      vec3 body = mix(vec3(0.10, 0.27, 0.26), vec3(0.012, 0.075, 0.12), deep) * light;
+      float sunny = sunThrough(vPlace.xz), deep = smoothstep(0.0, 0.42, vShore);
+      vec3 body = mix(vec3(0.10, 0.27, 0.26), vec3(0.012, 0.075, 0.12), deep) * (light + sunlight * sunny);
       // Finer and steeper ripples, too small to be seen themselves, catch the sun here and there.
       vec2 fine = steep * 2.0 + 0.1 * vec2(sin(vPlace.x * 61.0 + time * 3.1 + sin(vPlace.z * 37.0)), sin(vPlace.z * 71.0 - time * 2.7 + sin(vPlace.x * 43.0)));
       float glitter = pow(max(dot(normalize(vec3(-fine.x, 1.0, -fine.y)), normalize(eye + toSun)), 0.0), 1100.0);
+      glitter *= sunny;
       // In patches that drift, as the wind makes them.
       glitter *= smoothstep(0.35, 0.95, sin(vPlace.x * 2.3 + time * 0.5 + 1.7 * sin(vPlace.z * 1.9 - time * 0.3)) * sin(vPlace.z * 2.9 + time * 0.4));
       gl_FragColor = vec4(mix(body, image, mirrored) + sun * glitter * 2.5, min(1.0, mix(0.55, 0.93, deep) + mirrored * 0.5 + glitter));
@@ -131,6 +134,7 @@ export class Water {
   constructor() {
     const mesh = this.mesh = new Reflector(new BufferGeometry(), { shader: SHADER, multisample: 0 }), material = mesh.material as ShaderMaterial;
     this.uniforms = material.uniforms as typeof SHADER.uniforms;
+    Object.assign(material.uniforms, cloudUniforms()); // only here: Reflector copies the uniforms, and these are shared
     material.transparent = true;
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.y = WATER;
@@ -176,7 +180,8 @@ export class Water {
     u.time.value = time;
     u.rain.value = rain;
     u.sun.value.copy(sun).multiplyScalar(Math.min(1.2, light.strength) * Math.max(0, 1 - 2.5 * clouds));
-    u.light.value.copy(colour(light.sky)).multiplyScalar(light.glow / Math.PI).add(sun.multiplyScalar(light.strength * 0.7 / Math.PI));
+    u.light.value.copy(colour(light.sky)).multiplyScalar(light.glow / Math.PI);
+    u.sunlight.value.copy(sun).multiplyScalar(light.strength * 0.7 / Math.PI);
     u.horizon.value.copy(colour(light.haze));
     u.zenith.value.copy(colour(light.zenith));
   }

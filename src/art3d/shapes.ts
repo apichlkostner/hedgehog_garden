@@ -37,7 +37,7 @@ export function soak(amount: number, horizon: Color, zenith: Color): void {
  */
 interface Dress { upright?: boolean; relief?: SurfaceKind; rain?: 'darkens' | 'shines'; sways?: boolean }
 
-/** How much darker a surface is when it is wet. All kinds of things are matt, also leaves, so there it is less. */
+/** How much darker a surface is when it is wet. The matt material is also that of plants and small things, so there it is less. Leaves and lawn stay as they are. */
 const WET_DARK = { darkens: 0.18, shines: 0.4 } as const;
 
 /**
@@ -55,7 +55,7 @@ function wettable(shader: { fragmentShader: string; uniforms: Record<string, { v
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.35, soaked);')
     .replace('#include <opaque_fragment>', `vec3 toEye = normalize(vViewPosition);
-      float wetUp = inverseTransformDirection(reflect(-toEye, normal), viewMatrix).y;
+      float wetUp = transformDirectionByInverseViewMatrix(reflect(-toEye, normal), viewMatrix).y;
       float mirrored = 0.03 + 0.5 * pow(1.0 - max(dot(normal, toEye), 0.0), 3.0);
       outgoingLight += mix(wetHorizon, wetZenith, pow(max(wetUp, 0.0), 0.6)) * mirrored * soaked * smoothstep(-0.1, 0.2, wetUp);
       #include <opaque_fragment>`);
@@ -135,6 +135,7 @@ const blades = snowy(new MeshLambertMaterial({ side: DoubleSide }), { upright: t
 const loose = snowy(new MeshLambertMaterial(), { rain: 'darkens', sways: true }), petal = snowy(new MeshLambertMaterial({ side: DoubleSide }), { sways: true });
 /** For what lies in a pit, out of the snow. */
 const sheltered = new MeshLambertMaterial();
+sheltered.onBeforeCompile = addClouds;
 
 // What shines, and mirrors the sky.
 const wet = snowy(new MeshStandardMaterial({ roughness: 0.28 })), wetStone = snowy(new MeshStandardMaterial({ roughness: 0.28 }), { relief: 'stone' });

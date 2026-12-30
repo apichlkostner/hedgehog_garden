@@ -15,8 +15,8 @@ export interface Light { sun: Rgb; strength: number; from: [number, number, numb
 
 // The light comes from the front left. From behind, as the shadows of the 2D drawing fall, all that faces the viewer would be dark.
 // The sun is warm, strong and low, and the light of the sky cool and weak: long shadows and their contrast give the picture its depth.
-// This is the sun of April; `sunnyDay()` moves it with the season.
-const DAY: Light = { sun: [255, 216, 160], strength: 7.4, from: [-23, 11.5, 6], sky: [168, 190, 255], ground: [116, 112, 116], glow: 1.4, haze: [198, 216, 228], zenith: [84, 142, 214] };
+// By day it is as strong as here in April, and `sunnyDay()` says where it stands in each month.
+const DAY: Omit<Light, 'from'> = { sun: [255, 216, 160], strength: 7.4, sky: [168, 190, 255], ground: [116, 112, 116], glow: 1.4, haze: [198, 216, 228], zenith: [84, 142, 214] };
 const SUNSET: Light = { sun: [255, 184, 112], strength: 5.2, from: [-24, 10, 8], sky: [176, 156, 196], ground: [104, 88, 80], glow: 1.15, haze: [222, 160, 126], zenith: [92, 98, 156] };
 // Brighter than a real night: the hedgehogs are what one wants to see.
 const MOON: Light = { sun: [200, 208, 246], strength: 1.1, from: [-11, 20, 12], sky: [134, 146, 206], ground: [80, 80, 104], glow: 1, haze: [34, 46, 78], zenith: [14, 24, 56] };
