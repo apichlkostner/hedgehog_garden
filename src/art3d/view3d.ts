@@ -132,7 +132,7 @@ export class View3d implements GardenView {
   /** For slow devices: coarser shadows, only the sky is mirrored in the water, and light doesn't spread. It never goes back, or it would flicker. */
   private simplify(): void {
     this.pace = null;
-    this.water.mirrors = false;
+    this.water.simplify();
     this.lights.soften(false);
     this.gl.shadowMap.needsUpdate = true;
     this.picture.simplify();

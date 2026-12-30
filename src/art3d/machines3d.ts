@@ -1,7 +1,7 @@
 // The robotic mower and the rescue drone with its sling or basket, and the drone's light.
 import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, SpotLight } from 'three';
 import { Sculpt, sculpted } from './sculpt';
-import { SHADE, SHADE_HEIGHT } from './shapes';
+import { SHADE_HEIGHT, shadeMesh } from './shapes';
 import { overRoof } from './heights';
 import { TILE as T } from '../model/garden';
 
@@ -16,7 +16,7 @@ export function mowerModel(): Mesh {
   const mower = new Mesh(MOWER, sculpted);
   mower.scale.setScalar(1 / T);
   mower.castShadow = mower.receiveShadow = true;
-  const shade = new Mesh(SHADE.geometry, SHADE.material);
+  const shade = shadeMesh();
   shade.position.y = SHADE_HEIGHT * T;
   shade.scale.set(17, 1, 13);
   mower.add(shade);

@@ -6,6 +6,7 @@ import { GLITTER, SKY_LAYER } from './sky3d';
 import type { Garden } from '../model/types';
 import type { Light } from './light3d';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { WATER_ORDER } from './shapes';
 import { colour } from './batch';
 import { findTiles } from '../model/garden';
 
@@ -125,7 +126,7 @@ export class Water {
   private width = 1;
   private height = 1;
   /** Whether what stands around the ponds is mirrored, or only the sky. */
-  mirrors = true;
+  private mirrors = true;
 
   constructor() {
     const mesh = this.mesh = new Reflector(new BufferGeometry(), { shader: SHADER, multisample: 0 }), material = mesh.material as ShaderMaterial;
@@ -133,6 +134,8 @@ export class Water {
     material.transparent = true;
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.y = WATER;
+    // Before all else that is transparent. Three.js goes by the middle of all ponds, and would paint the water over rings and lights behind it.
+    mesh.renderOrder = WATER_ORDER;
     mesh.visible = false;
     const draw = mesh.onBeforeRender, cameraOf = mesh.getReflectionCamera;
     mesh.onBeforeRender = (...all) => { if (this.mirrors) draw.apply(mesh, all); };
@@ -142,6 +145,13 @@ export class Water {
       mirrored.layers.enable(SKY_LAYER);
       return mirrored;
     };
+  }
+
+  /** From now on only the sky is mirrored. */
+  simplify(): void {
+    this.mirrors = false;
+    this.uniforms.tDiffuse.value = null;
+    this.mesh.getRenderTarget().dispose();
   }
 
   /** The ponds of this garden, or none if they are frozen. */

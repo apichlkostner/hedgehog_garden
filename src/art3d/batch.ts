@@ -2,8 +2,9 @@
 import { type BufferGeometry, Color, Euler, Group, InstancedBufferAttribute, InstancedMesh, type Material, Matrix4, Quaternion, Vector3 } from 'three';
 import type { Rgb } from '../art/draw';
 
-/** Something to be copied. The shapes live as long as the page, so they are never disposed of. */
-export interface Shape { geometry: BufferGeometry; material: Material; castShadow?: boolean }
+/** Something to be copied. The shapes live as long as the page, so they are never disposed of.
+ * `order`: for transparent ones, when they are drawn; see `renderOrder` of Three.js. */
+export interface Shape { geometry: BufferGeometry; material: Material; castShadow?: boolean; order?: number }
 
 /** Where a copy stands, in tiles, and how it is turned and scaled. */
 export interface Place { at: [number, number, number]; size?: [number, number, number] | number; turn?: [number, number, number] }
@@ -55,6 +56,7 @@ export class Batch {
       mesh.instanceColor = new InstancedBufferAttribute(colours, 3);
       mesh.castShadow = shape.castShadow ?? true;
       mesh.receiveShadow = true;
+      mesh.renderOrder = shape.order ?? 0;
       group.add(mesh);
     }
     return group;

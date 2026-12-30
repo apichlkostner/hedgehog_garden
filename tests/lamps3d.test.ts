@@ -75,6 +75,16 @@ describe('the quality of the picture', () => {
     expect(slow(100, false)).toBe(false);
   });
 
+  it('goes down within half a minute, however slow the device is', () => {
+    for (const took of [100, 599, 601, 800, 2000]) {
+      const pace = new Pace();
+      let now = 1000, slowAt = 0;
+      for (let i = 0; i < 300 && !slowAt; i++) if (pace.tooSlow(now += took, true)) slowAt = now;
+      expect(slowAt, `${took} ms`).toBeGreaterThan(0);
+      expect(slowAt, `${took} ms`).toBeLessThan(30_000);
+    }
+  });
+
   it('is not judged by pauses, such as an open window', () => {
     const pace = new Pace();
     let now = 0;

@@ -9,24 +9,36 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 /** Milliseconds per frame, on average over so many frames, above which the picture becomes simpler. The page draws one every 33 at best. */
 const TOO_SLOW = 52;
 const FRAMES = 90;
-/** Frames at the start, while materials and models are still being made, and the longest one that counts: after that, the page was paused. */
+/** On a very slow device so many frames would take minutes. There fewer are enough, once they have taken this long. */
+const FEW = 8;
+const LONG = 8000;
+/** Frames at the start, while materials and models are still being made, or milliseconds if they are over sooner. */
 const WARM_UP = 20;
+const WARM_UP_TIME = 5000;
+/** A single frame longer than this was a pause of the page, for example an open window. Several in a row are a slow device. */
 const PAUSE = 600;
 
 /** Notices when a device is too slow. Only while the page has the focus: without it fewer frames are drawn on purpose (pace.ts). */
 export class Pace {
   private last = 0;
+  private warmed = 0;
+  private warmedFor = 0;
   private sum = 0;
-  private count = -WARM_UP;
+  private count = 0;
+  /** Whether the frame before was as long as a pause. */
+  private paused = false;
 
   /** `now` in milliseconds. Whether the frames have come too slowly for a while. */
   tooSlow(now: number, focused: boolean): boolean {
-    const took = now - this.last;
+    const before = this.last, took = now - before;
     this.last = now;
-    if (!focused || took > PAUSE) { this.sum = 0; this.count = Math.min(0, this.count); return false; }
-    if (++this.count <= 0) return false;
+    const long = took > PAUSE, pause = long && !this.paused;
+    this.paused = long && focused;
+    if (!focused || pause || !before) { this.sum = this.count = 0; return false; }
+    if (this.warmed < WARM_UP && this.warmedFor < WARM_UP_TIME) { this.warmed++; this.warmedFor += took; return false; }
     this.sum += took;
-    if (this.count < FRAMES) return false;
+    this.count++;
+    if (this.count < FRAMES && (this.count < FEW || this.sum < LONG)) return false;
     const slow = this.sum / this.count > TOO_SLOW;
     this.sum = this.count = 0;
     return slow;
@@ -45,7 +57,11 @@ export class Picture {
   }
 
   /** From now on without the light that spreads. */
-  simplify(): void { this.composer?.dispose(); this.composer = null; }
+  simplify(): void {
+    for (const pass of this.composer?.passes ?? []) pass.dispose(); // the composer frees only its own memory
+    this.composer?.dispose();
+    this.composer = null;
+  }
 
   resize(width: number, height: number, ratio: number): void {
     this.gl.setPixelRatio(ratio);

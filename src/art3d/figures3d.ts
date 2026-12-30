@@ -5,7 +5,7 @@ import type { Effects } from './effects3d';
 import { HedgehogModel } from './hedgehog3d';
 import { TILE as T } from '../model/garden';
 import { type Sign, drawSign } from '../art/signs-art';
-import { NO_MIRROR_LAYER, SHADE, SHADE_HEIGHT } from './shapes';
+import { NO_MIRROR_LAYER, SHADE_HEIGHT, shadeMesh } from './shapes';
 import { paintTexture } from './textures';
 
 /** Garden pixels around a sign, and picture pixels for each of them. */
@@ -53,7 +53,7 @@ class Figure {
   private sign = new Sprite();
   private name = new Sprite(new SpriteMaterial(OVERLAY));
   private ring = new Mesh(RING, ringMaterial);
-  private shade = new Mesh(SHADE.geometry, SHADE.material);
+  private shade = shadeMesh();
   private shownName = '';
 
   constructor() {

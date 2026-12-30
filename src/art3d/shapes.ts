@@ -1,12 +1,19 @@
 // The shapes and materials of the garden's models. They live as long as the page.
 import {
-  BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, LatheGeometry, MeshBasicMaterial,
+  BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, LatheGeometry, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry, type Texture, Vector2,
 } from 'three';
 import type { Batch, Shape } from './batch';
 
 /** What lies in this layer is seen by the camera, but not mirrored in the water: see water3d.ts. */
 export const NO_MIRROR_LAYER = 1;
+
+/**
+ * What is transparent is drawn in this order, and all else after it. A dark patch at the bank reaches over the water: drawn first, it is covered
+ * by it.
+ */
+const SHADE_ORDER = -2;
+export const WATER_ORDER = -1;
 
 export type Point = [number, number, number];
 
@@ -160,7 +167,13 @@ function patch(): BufferGeometry {
   return geometry;
 }
 /** Where something touches the ground, little light gets in. The shadow of the sun alone would let it float. */
-export const SHADE: Shape = { geometry: patch(), material: new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }), castShadow: false };
+export const SHADE: Shape = { geometry: patch(), material: new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }), castShadow: false, order: SHADE_ORDER };
+/** A single patch, for something that moves. */
+export function shadeMesh(): Mesh {
+  const mesh = new Mesh(SHADE.geometry, SHADE.material);
+  mesh.renderOrder = SHADE_ORDER;
+  return mesh;
+}
 /** Low enough to lie on the lawn, high enough not to flicker with it. */
 export const SHADE_HEIGHT = 0.014;
 
