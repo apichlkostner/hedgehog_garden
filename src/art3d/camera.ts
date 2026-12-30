@@ -3,11 +3,13 @@
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { H, W } from '../model/garden';
 
-/** Degrees between the ground and the line of sight: at the start, and how far it can be tilted. The flattest one shows the village. */
-const TILT = 50;
+/** Degrees between the ground and the line of sight: at the start, when the village is seen too, and how far it can be tilted. */
+const TILT = 27;
 const TILT_RANGE = [25, 80] as const;
 /** How far the garden can be turned to each side, in degrees. Not all around, so that building stays easy. */
 const TURN_MAX = 50;
+/** At the start, seen a little from the side. */
+const TURN = 20;
 const ZOOM_MAX = 5;
 /** Room left around the garden when all of it is seen, as part of the picture. */
 const MARGIN = 0.02;
@@ -27,7 +29,7 @@ export class GardenCamera {
   /** The place on the ground in the middle of the picture. */
   private target = new Vector3(W / 2, 0, H / 2);
   private tilt = TILT;
-  private turn = 0;
+  private turn = TURN;
   private zoom = 1;
 
   constructor() { this.place(); }
