@@ -14,7 +14,7 @@ const MARGIN = 0.02;
 /** Nothing in the garden is higher, and the steps in height in which the line of sight is followed, in tiles. */
 const HIGHEST = 2.3;
 const LOOK_STEP = 0.04;
-const GROUND = new Plane(new Vector3(0, 1, 0), 0);
+const UP = new Vector3(0, 1, 0);
 /** What must be in the picture: the corners of the garden, on the ground and as high as the fence. */
 const CORNERS = [0, W].flatMap((x) => [0, H].flatMap((z) => [0, 0.7].map((y) => new Vector3(x, y, z))));
 
@@ -79,11 +79,11 @@ export class GardenCamera {
     return ground;
   }
 
-  /** The place on the ground under a point of the picture (from -1 to 1, y up), or null if there is only sky. */
-  groundAt(x: number, y: number): Vector3 | null {
+  /** The place on the ground, or at another height, under a point of the picture (from -1 to 1, y up). Null if there is only sky. */
+  groundAt(x: number, y: number, height = 0): Vector3 | null {
     const ray = new Raycaster();
     ray.setFromCamera(new Vector2(x, y), this.camera);
-    return ray.ray.intersectPlane(GROUND, new Vector3());
+    return ray.ray.intersectPlane(new Plane(UP, -height), new Vector3());
   }
 
   private place(): void {

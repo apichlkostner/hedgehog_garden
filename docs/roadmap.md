@@ -20,7 +20,7 @@ surroundings and light, still to be agreed:
 4. **Shadows:** softer, with a little shade where things touch the ground.
 
 After each step, look at the frame rate on a phone. Later: wind in grass and shrubs, water with reflections and waves, a view from a
-hedgehog's height.
+hedgehog's height, and pointing at animals in the air: a hedgehog under the drone, a flying blackbird.
 
 Before it is published:
 

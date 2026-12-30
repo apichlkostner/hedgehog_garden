@@ -526,7 +526,7 @@ const mowersOut = (): readonly Mower[] => (winter ? [] : night?.mowers ?? dayMow
 function updateHover(): void {
   if (!pointer) { hover = null; tooltip.hidden = true; return; }
   const view = $('view').getBoundingClientRect();
-  Object.assign(pointer, renderer.toTile(pointer.vx + view.left, pointer.vy + view.top)); // the camera may have moved
+  Object.assign(pointer, renderer.toTile(pointer.vx + view.left, pointer.vy + view.top, gesture?.building)); // the camera may have moved
   const tx = Math.floor(pointer.x), ty = Math.floor(pointer.y);
   const tile = tileAt(game.garden, tx, ty);
   if (!tile) { hover = null; tooltip.hidden = true; return; }
@@ -604,7 +604,7 @@ const winterHogAt = ({ hogs }: Winter, x: number, y: number): WinterHog | undefi
 function setPointer(e: PointerEvent): void {
   const view = $('view').getBoundingClientRect();
   pointer = {
-    ...renderer.toTile(e.clientX, e.clientY),
+    ...renderer.toTile(e.clientX, e.clientY, gesture?.building),
     vx: e.clientX - view.left, vy: e.clientY - view.top, touch: e.pointerType === 'touch',
   };
 }
@@ -635,6 +635,7 @@ canvas.addEventListener('pointerdown', (e) => {
     // Two fingers on the garden zoom.
     if (fingers.size > 1) { clearPointer(); return; }
   }
+  gesture = null;
   setPointer(e); // a finger sends no move before it touches
   gesture = {
     id: e.pointerId, building: isDay() && tool !== 'inspect', tile: pointerTile(pointer!), from: pointer!, waiting: true, built: false,

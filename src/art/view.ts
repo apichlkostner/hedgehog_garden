@@ -22,8 +22,11 @@ export interface GardenView {
     game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], sick: readonly SickHog[], hover: Hover | null,
     selected: ReadonlySet<number>, time: number,
   ): void;
-  /** Converts a screen position (mouse or finger) to tile coordinates (floats), which may lie outside the garden. */
-  toTile(clientX: number, clientY: number): { x: number; y: number };
+  /**
+   * Converts a screen position (mouse or finger) to tile coordinates (floats), which may lie outside the garden. `dragging`: a tool is
+   * being dragged since the last call without it. What it has built or taken away on the way must then not change what is pointed at.
+   */
+  toTile(clientX: number, clientY: number, dragging?: boolean): { x: number; y: number };
   /** Shows that the danger on this tile is dealt with. `reach` is how far around it that matters, in tiles. */
   sparkle(x: number, y: number, reach: number): void;
   /** For another garden. */

@@ -89,6 +89,18 @@ describe('the models of the garden', () => {
       return a.length === b.length && a.every((list, i) => list.length === b[i].length && !Array.prototype.some.call(list, (v, k) => v !== b[i][k]));
     };
     expect(same()).toBe(true);
+    // Plants join in the corner of four tiles, so a tile also depends on a diagonal neighbour, and on the seeds of all.
+    for (const type of ['shrub', 'flowers'] as const) {
+      const block = [[4, 13], [5, 13], [4, 14], [5, 14]].map(([x, y]) => tileAt(g, x, y)!);
+      for (const t of block) t.type = type;
+      expect(same(), `${type} planted`).toBe(true);
+      block[0].seed = (block[0].seed + 0.4) % 1;
+      expect(same(), `another ${type}`).toBe(true);
+      block[0].type = 'grass';
+      expect(same(), `${type} in the corner taken away`).toBe(true);
+      block[0].type = type;
+      expect(same(), `${type} in the corner planted`).toBe(true);
+    }
     const types = [...new Set(findTiles(g, () => true).map(({ t }) => t.type))].filter((type) => type !== 'fence' && type !== 'wall');
     for (const type of types) { // the last one: that of a group also changes the look of the others
       const { t } = findTiles(g, (tile) => tile.type === type).at(-1)!;

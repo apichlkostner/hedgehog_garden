@@ -8,6 +8,7 @@ import { Batch, disposeBatch } from './batch';
 import type { SeasonLook } from '../art/season-art';
 import { findTiles, isSafe, key, tileAt } from '../model/garden';
 import { rng } from '../art/draw';
+import { signature } from '../art/joins';
 
 /** Null: it has no model beyond what ground3d.ts makes of it. */
 const BUILDERS: Record<TileType, Builder | null> = {
@@ -17,7 +18,7 @@ const BUILDERS: Record<TileType, Builder | null> = {
 /** Everything that the model of a tile depends on, besides the look. */
 function dependsOn(g: Garden, x: number, y: number): string {
   const { before, tiles } = flight(g, x, y);
-  return JSON.stringify([tileAt(g, x, y), [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => tileAt(g, x + dx, y + dy)?.type), isSafe(g, x, y), before, tiles]);
+  return JSON.stringify([tileAt(g, x, y), signature(g, x, y), [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => tileAt(g, x + dx, y + dy)?.type), isSafe(g, x, y), before, tiles]);
 }
 
 /** Keeps the model of each tile until something changes that it depends on. So building one thing doesn't make the whole garden anew. */

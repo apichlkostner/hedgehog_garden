@@ -68,6 +68,8 @@ export class View3d implements GardenView {
   private followed: number | null = null;
   private leftAlone: number | null = null;
   private lastTime = 0;
+  /** How high the thing is that was pointed at last, in tiles. */
+  private grabbed = 0;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.gl = new WebGLRenderer({ canvas, antialias: true });
@@ -125,7 +127,7 @@ export class View3d implements GardenView {
     if (!move) { this.view.orbit((fromX - toX) * DRAG, (toY - fromY) * DRAG); return; }
     const from = this.inPicture(fromX, fromY), to = this.inPicture(toX, toY);
     this.view.pan(from.x, from.y, to.x, to.y);
-    this.leftAlone = this.followed; // who looks elsewhere doesn't want to be pulled back
+    if (this.view.close) this.leftAlone = this.followed; // who looks elsewhere doesn't want to be pulled back
   }
 
   /** Two fingers zoom, turn and move the garden; if all of it is seen, moving them tilts it. One finger belongs to main.ts. */
@@ -162,8 +164,11 @@ export class View3d implements GardenView {
     return { x: ((clientX - r.left) / r.width) * 2 - 1, y: 1 - ((clientY - r.top) / r.height) * 2 };
   }
 
-  toTile(clientX: number, clientY: number): { x: number; y: number } {
-    const { x, y } = this.inPicture(clientX, clientY), at = this.view.placeAt(x, y, (tx, tz) => (this.shown ? standingAt(this.shown, tx, tz) : 0));
+  toTile(clientX: number, clientY: number, dragging = false): { x: number; y: number } {
+    const { x, y } = this.inPicture(clientX, clientY);
+    // A tool stays at the height where it began: once a shrub is gone, the same point would show the tile behind it.
+    const at = dragging ? this.view.groundAt(x, y, this.grabbed) : this.view.placeAt(x, y, (tx, tz) => (this.shown ? standingAt(this.shown, tx, tz) : 0));
+    if (!dragging) this.grabbed = at?.y ?? 0;
     return at ? { x: at.x, y: at.z } : { x: -1, y: -1 };
   }
 
@@ -218,21 +223,24 @@ export class View3d implements GardenView {
   }
 }
 
+interface Lawned { look: SeasonLook; picture: HTMLCanvasElement }
+
 /** The picture of the lawn, which fades from one look into the next. */
 class Lawn {
   private canvas = document.createElement('canvas');
   readonly texture = new CanvasTexture(this.canvas);
   /** That of the ground outside. */
   readonly colour = new Color();
-  private before: SeasonLook | null = null;
-  private now: SeasonLook | null = null;
+  /** The looks with their pictures. `before` is only there while one fades into the other. */
+  private before: Lawned | null = null;
+  private now: Lawned | null = null;
   private shown = -1;
 
   constructor() { this.texture.colorSpace = SRGBColorSpace; }
 
   show(look: SeasonLook): void {
     this.before = this.now;
-    this.now = look;
+    this.now = { look, picture: lawnTexture(look) };
     this.shown = -1;
   }
 
@@ -241,17 +249,20 @@ class Lawn {
     const { before, now, canvas } = this, share = before ? Math.min(1, f) : 1;
     if (!now) return 0;
     if (share !== this.shown) {
-      const picture = lawnTexture(now), ctx = canvas.getContext('2d')!;
+      const { picture } = now, ctx = canvas.getContext('2d')!;
       if (canvas.width !== picture.width || canvas.height !== picture.height) { canvas.width = picture.width; canvas.height = picture.height; }
       ctx.globalAlpha = 1;
-      if (before && share < 1) ctx.drawImage(lawnTexture(before), 0, 0);
+      if (before && share < 1) ctx.drawImage(before.picture, 0, 0);
       ctx.globalAlpha = share;
       ctx.drawImage(picture, 0, 0);
       this.texture.needsUpdate = true;
       this.shown = share;
-      this.colour.copy(outside(before ?? now)).lerp(outside(now), share);
+      this.colour.copy(outside((before ?? now).look)).lerp(outside(now.look), share);
     }
-    return (before ?? now).white + (now.white - (before ?? now).white) * share;
+    // Forgotten when it is over, or the next winter would begin with it.
+    if (share === 1) this.before = null;
+    const from = (before ?? now).look.white;
+    return from + (now.look.white - from) * share;
   }
 }
 const outside = (look: SeasonLook): Color => colour(mix(...look.lawn, 0.35));
