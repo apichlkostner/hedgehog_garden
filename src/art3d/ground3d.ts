@@ -20,6 +20,9 @@ export const STAIRS_OPENING = [0, 0, 1, 19 / 24] as const;
 export const WELL_DEPTH = 0.95;
 export const STAIRS_DEPTH = 0.9;
 
+/** The lawn ends under the fence, in the middle of the outermost tiles. */
+export const RIM = 0.5;
+
 /** How many tiles of stairs lie to the left of (x, y), and how many the flight has. */
 export function flight(g: Garden, x: number, y: number): { before: number; tiles: number } {
   const isStairs = (tx: number): boolean => tileAt(g, tx, y)?.type === 'stairs';
@@ -126,7 +129,7 @@ export function buildGround(batch: Batch, g: Garden, look: SeasonLook, lawnTextu
   for (const { x, y, t } of findTiles(g, () => true)) {
     if (t.type === 'lightwell') around(x, y, WELL_OPENING);
     else if (t.type === 'stairs') around(x, y, STAIRS_OPENING);
-    else if (t.type !== 'pond') lawn.flat(x, y, x + 1, y + 1, 0);
+    else if (t.type !== 'pond') lawn.flat(Math.max(x, RIM), Math.max(y, RIM), Math.min(x + 1, W - RIM), Math.min(y + 1, H - RIM), 0);
     else {
       water.flat(x, y, x + 1, y + 1, look.ice ? WATER + 0.03 : WATER);
       bed.flat(x, y, x + 1, y + 1, BED);

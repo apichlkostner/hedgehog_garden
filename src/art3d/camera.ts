@@ -3,9 +3,9 @@
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { H, W } from '../model/garden';
 
-/** Degrees between the ground and the line of sight: at the start, and how far it can be tilted. */
+/** Degrees between the ground and the line of sight: at the start, and how far it can be tilted. The flattest one shows the village. */
 const TILT = 50;
-const TILT_RANGE = [38, 80] as const;
+const TILT_RANGE = [25, 80] as const;
 /** How far the garden can be turned to each side, in degrees. Not all around, so that building stays easy. */
 const TURN_MAX = 50;
 const ZOOM_MAX = 5;
@@ -58,6 +58,9 @@ export class GardenCamera {
 
   /** Whether only a part of the garden is seen. */
   get close(): boolean { return this.zoom > 1.02; }
+
+  /** How deep in the picture the farthest corner of the garden lies. Behind it the haze begins. */
+  get depth(): number { return Math.max(...CORNERS.map((c) => -c.clone().applyMatrix4(this.camera.matrixWorldInverse).z)); }
 
   /** Moves softly towards a place in the garden. Zoomed out, everything is seen anyway. */
   follow(x: number, z: number, seconds: number): void {

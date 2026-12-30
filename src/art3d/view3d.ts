@@ -1,7 +1,7 @@
 // The garden in three dimensions, opened with ?3d on the dev server. It takes the place of Renderer (render.ts) and, like it, only looks
 // at the simulation. This file holds the stage together: garden, light, camera all that moves, and the weather.
 import {
-  BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
+  BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Fog, type Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
   WebGLRenderer,
 } from 'three';
 import { DAY_RAIN, FIREFLY_HOMES, type Flier, LOOK_FADE, WINTER_LOOKS, fliersNear, monthLook } from '../art/looks';
@@ -22,12 +22,15 @@ import { Rockets } from './rockets3d';
 import type { SickHog } from '../sim/illness';
 import type { Winter } from '../sim/winter';
 import { colour } from './batch';
-import { dimPoison } from './ground3d';
+import { RIM, dimPoison } from './ground3d';
+import { buildVillage, disposeVillage } from './village3d';
 import { mix } from '../art/draw';
 import { prepareCoats } from './hedgehog3d';
 import { snowCover } from './shapes';
 import { standingAt } from './heights';
 
+/** How far behind the garden everything is lost in the haze, in tiles. */
+const HAZE = 60;
 /** Degrees that the view turns per pixel of dragging. */
 const DRAG = 0.25;
 
@@ -51,6 +54,8 @@ export class View3d implements GardenView {
   private flies: Flier[] = [];
   private butterflies: Flier[] = [];
   private garden: GardenModel | null = null;
+  private village: Group | null = null;
+  private haze = new Fog(0xffffff);
   private tiles = new TileModels();
   private look: SeasonLook | null = null;
   private rain = new Rain();
@@ -78,6 +83,7 @@ export class View3d implements GardenView {
     this.gl.shadowMap.autoUpdate = false; // see draw()
     this.around.receiveShadow = true;
     this.marker.renderOrder = 2;
+    this.scene.fog = this.haze;
     this.scene.add(this.around, this.marker, this.lights.group, this.fireflies.points, this.life.group, this.rain.group, this.snowfall.points, this.rockets.group);
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -189,13 +195,14 @@ export class View3d implements GardenView {
     this.around.material.color.copy(this.lawn.colour);
     const phase = night?.phase ?? null, raining = !winter && !this.snowed && game.weather === 'rain', snowing = winter?.snowing ?? 0;
     const dark = winter ? winter.dark : night ? 1 : 0;
-    this.lights.update(lightOf({ phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.45) : snowing * 0.6 }));
+    const light = lightOf({ phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.45) : snowing * 0.6 });
+    this.lights.update(light);
     this.rain.update(time, !raining ? 0 : night ? 1 : DAY_RAIN);
     this.snowfall.update(time, snowing);
     this.rockets.update(winter?.rockets ?? null);
     this.fireflies.update(raining ? [] : this.flies, time, phase);
     dimPoison(1 - 0.7 * dark);
-    this.scene.background = colour(look.lawn[0], 0.72 - 0.6 * dark);
+    this.scene.background = this.haze.color.copy(colour(light.haze));
     const moved = this.life.update({ game, night, winter, guests, mowers, sick, selected, time, flies: raining ? [] : this.butterflies });
 
     this.marker.visible = !!hover && hover.ok !== null;
@@ -206,12 +213,18 @@ export class View3d implements GardenView {
     this.follow(night, selected, time);
     // The shadows are half of the work. If nothing has moved, those of the last frame are still right.
     if (rebuilt || moved || night || winter) this.gl.shadowMap.needsUpdate = true;
+    this.haze.near = this.view.depth;
+    this.haze.far = this.haze.near + HAZE;
     this.gl.render(this.scene, this.view.camera);
     this.meter.count(start, this.gl);
   }
 
   private build(game: GameState, look: SeasonLook): void {
-    if (look !== this.look) this.lawn.show(look);
+    if (look !== this.look) {
+      this.lawn.show(look);
+      if (this.village) { this.scene.remove(this.village); disposeVillage(this.village); }
+      this.scene.add(this.village = buildVillage(look));
+    }
     if (this.garden) { this.scene.remove(this.garden.group); this.garden.dispose(); }
     this.garden = new GardenModel(game.garden, look, this.lawn.texture, this.tiles);
     this.scene.add(this.garden.group);
@@ -270,7 +283,9 @@ const outside = (look: SeasonLook): Color => colour(mix(...look.lawn, 0.35));
 /** The ground outside the garden: a frame, because the garden has pits. */
 function surroundings(): BufferGeometry {
   const far = 100, points: number[] = [];
-  for (const [x0, z0, x1, z1] of [[-far, -far, W + far, 0], [-far, H, W + far, H + far], [-far, 0, 0, H], [W, 0, W + far, H]]) {
+  for (const [x0, z0, x1, z1] of [
+    [-far, -far, W + far, RIM], [-far, H - RIM, W + far, H + far], [-far, RIM, RIM, H - RIM], [W - RIM, RIM, W + far, H - RIM],
+  ]) {
     points.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0);
   }
   const geometry = new BufferGeometry();

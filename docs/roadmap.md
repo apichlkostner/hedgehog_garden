@@ -6,18 +6,23 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-Nothing at the moment.
+**The edge of a village around the garden of the 3D view** (`?3d`), the first part of making it beautiful. It is the same for every garden, follows
+the months and the snow, and casts no real shadows. At most 12 more draw calls and 25,000 more triangles.
+
+1. The ground: the lawn ends at the fence; verge, farm track, meadow and fields; haze behind the garden; a camera that tilts down to 25°.
+2. Hedges and fruit trees through the seasons: tall ones only behind the garden, because the view turns.
+3. Houses of the neighbours. Their windows are a shape of their own, so that the night can light them.
+4. Tests, pictures of all seasons, documents. Then a look at the frame rate on a phone.
 
 ## Next
 
-**Make the 3D view beautiful** (`?3d`; why both views stay: decision 25 in [design-decisions.md](design-decisions.md)). The plan for the first part,
-surroundings and light, still to be agreed:
+**Make the 3D view beautiful** (`?3d`; why both views stay: decision 25 in [design-decisions.md](design-decisions.md)). After the
+village (see *Now*), the light, still to be agreed:
 
-1. **Behind the fence:** lawns, hedges, trees and roofs of the neighbours, simple and a little hazy, so that the garden stays the main thing.
-   They follow the seasons and the snow.
-2. **Sky:** a gradient from day to dusk, night and dawn, with clouds, stars and a moon. A flatter camera, or it would hardly be seen.
-3. **Night:** cooler and darker, with lit windows in the house and a lamp at its wall. The hedgehogs must stay easy to see.
-4. **Shadows:** softer, with a little shade where things touch the ground.
+1. **Night:** cooler and darker, with lit windows in the houses and a lamp at the wall. The hedgehogs must stay easy to see.
+2. **Shadows:** softer, with a little shade where things touch the ground.
+3. **Sky:** a gradient from day to dusk, night and dawn, with clouds, stars and a moon. The camera looks down so steeply that it can't be seen:
+   perhaps only the shadows of clouds and the moon in the pond, and the rest with the view from a hedgehog's height.
 
 After each step, look at the frame rate on a phone. Later: wind in grass and shrubs, water with reflections and waves, a view from a
 hedgehog's height, and pointing at animals in the air: a hedgehog under the drone, a flying blackbird.
