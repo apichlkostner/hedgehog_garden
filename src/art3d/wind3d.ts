@@ -4,6 +4,9 @@
 /** The parts of a Three.js material's shader that are changed here. */
 interface Shader { vertexShader: string; uniforms: Record<string, { value: unknown }> }
 
+/** Where the wind blows to, along x and z. The clouds follow it. */
+export const WIND_WAY = [0.93, 0.36] as const;
+
 const windTime = { value: 0 }, windForce = { value: 0 };
 /** `time` in seconds. `force`: 1 on a usual day, 0 for none. */
 export function blow(time: number, force: number): void {
@@ -25,10 +28,10 @@ export function addWind(shader: Shader): void {
         stand = modelMatrix * instanceMatrix;
       #endif
       vec3 windAt = (stand * vec4(transformed, 1.0)).xyz;
-      float along = dot(windAt.xz, vec2(0.93, 0.36));
+      float along = dot(windAt.xz, vec2(${WIND_WAY.join(', ')}));
       float gust = smoothstep(0.35, 1.0, 0.5 + 0.3 * sin(windTime * 0.55 - along * 0.22) + 0.2 * sin(windTime * 0.31 - along * 0.13 + windAt.z * 0.1));
       float high = max(windAt.y, 0.0), reach = high * high / (high + 0.5); // slowly at first, as a stem bends
-      vec3 blown = vec3(0.93, 0.0, 0.36) * gust * reach * 0.18;
+      vec3 blown = vec3(${WIND_WAY[0]}, 0.0, ${WIND_WAY[1]}) * gust * reach * 0.18;
       mvPosition.xyz += mat3(viewMatrix) * blown * windForce;
       gl_Position = projectionMatrix * mvPosition;`);
 }

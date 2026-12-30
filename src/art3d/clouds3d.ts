@@ -1,10 +1,9 @@
 // The shadows of clouds that drift over the garden. They are a part of the shaders, so nothing is built anew, and the shadows of the sun, which
 // are only drawn anew when something moves, don't have to follow.
 import { DataTexture, LinearFilter, RedFormat, RepeatWrapping, ShaderChunk, Vector3 } from 'three';
+import { WIND_WAY } from './wind3d';
 import { layers } from './relief';
 
-/** Where the clouds drift to. */
-const WAY = [0.93, 0.36] as const;
 /** The picture of the clouds: how many tiles it covers before it repeats, its pixels, and how many tiles per second it drifts. */
 const CLOUDS = { size: 72, pixels: 128, speed: 0.7 } as const;
 
@@ -15,7 +14,7 @@ let cloudPicture: { value: DataTexture } | null = null;
 /** `time` in seconds. `dark`: how much of the sun a cloud takes away, 0 to 1. 0 if the sun doesn't shine or the whole sky is grey. */
 export function driftClouds(time: number, dark: number): void {
   const drift = (time * CLOUDS.speed) / CLOUDS.size;
-  cloudDrift.value.set((drift * WAY[0]) % 1, (drift * WAY[1]) % 1, dark); // a small number, or it would get inexact after hours
+  cloudDrift.value.set((drift * WIND_WAY[0]) % 1, (drift * WIND_WAY[1]) % 1, dark); // a small number, or it would get inexact after hours
 }
 
 function picture(): { value: DataTexture } {

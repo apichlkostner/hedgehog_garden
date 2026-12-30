@@ -1,6 +1,6 @@
 // The relief of surfaces in the 3D view, as far as it can be checked without a picture.
 import { hedgehogSkin, sculpted } from '../src/art3d/sculpt';
-import { BOX, BUNCH, LEAFY_CORE, CONCRETE_PIT, LEAF, STEEL_BOX, TUFT, WOOD_BOX, lawnMaterial } from '../src/art3d/shapes';
+import { BOX, BUNCH, CONCRETE_PIT, FAR_BUNCH, LEAF, LEAFY_CORE, STEEL_BOX, TRUNK, TUFT, WOOD_BOX, lawnMaterial } from '../src/art3d/shapes';
 import { type Material, MeshStandardMaterial, ShaderLib, Texture } from 'three';
 import { PIXELS, SURFACES, type SurfaceKind, reliefPicture } from '../src/art3d/relief';
 import { describe, expect, it } from 'vitest';
@@ -38,6 +38,8 @@ describe('the relief of surfaces', () => {
     ['the simple lawn', () => lawnMaterial(new Texture(), false), []],
     ['leaves', () => LEAF.material, [...SNOW]],
     ['bunches of leaves', () => BUNCH.material, [...SNOW, ...WIND, 'float faceDirection = 1.0;']],
+    ['bunches of leaves far away', () => FAR_BUNCH.material, [...SNOW, ...WIND, 'float faceDirection = 1.0;']],
+    ['trunks', () => TRUNK.material, [...SNOW, ...WIND, ...RELIEF, ...RAIN, ...SHINE]],
     ['the core of a shrub', () => LEAFY_CORE.material, [...SNOW, ...WIND, ...RAIN]],
     ['animals', () => sculpted, []],
     ['hedgehogs', () => hedgehogSkin, ['uniform float hedgehogGlow;', 'diffuseColor.rgb * hedgehogGlow;']],
@@ -47,6 +49,8 @@ describe('the relief of surfaces', () => {
     m.onBeforeCompile(shader as never, null as never);
     const all = `${shader.vertexShader}\n${shader.fragmentShader}`;
     for (const part of [...parts, ...CLOUDS]) expect(all.split(part).length - 1, part).toBe(1);
+    // Walls and fences must not lean.
+    if (!parts.includes(WIND[0])) expect(all).not.toContain('windForce');
     // `covered` must be known before it is used, and the relief must colour the surface before the snow lies on it.
     const at = (text: string): number => shader.fragmentShader.indexOf(text), first = shader.fragmentShader.search(/\bcovered\b/);
     expect(first).toBe(Math.max(-1, at('covered = smoothstep'), at('covered 0.0'), at('covered snowCover')));

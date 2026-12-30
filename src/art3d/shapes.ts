@@ -97,7 +97,7 @@ function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M
 }
 
 /** A surface with relief and a shine of its own, for the high quality. */
-const surface = (relief: SurfaceKind): MeshStandardMaterial => snowy(new MeshStandardMaterial({ roughness: SURFACES[relief].rough }), { relief, rain: 'shines' });
+const surface = (relief: SurfaceKind, wind = false): MeshStandardMaterial => snowy(new MeshStandardMaterial({ roughness: SURFACES[relief].rough }), { relief, rain: 'shines', wind });
 
 /** A relief on what doesn't turn white by itself. `covered`: how much of it the snow fills, as a term of the shader. */
 function carved<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M, relief: SurfaceKind, covered: 'snowCover' | '0.0'): M {
@@ -168,7 +168,7 @@ export function freeSurfaces(): void {
   freeRelief();
 }
 const [wood, shingle, bark, rings, plaster, concrete, stone, roof, clay, earth, gravel] =
-  (['wood', 'shingle', 'bark', 'rings', 'plaster', 'concrete', 'stone', 'roof', 'clay', 'earth', 'gravel'] as const).map(surface);
+  (['wood', 'shingle', 'bark', 'rings', 'plaster', 'concrete', 'stone', 'roof', 'clay', 'earth', 'gravel'] as const).map((kind) => surface(kind));
 shingle.color.setScalar(2.2); // bleached by the weather: in the shade, their grain would be lost in the dark
 /** The skin of a fresh leaf: a slight shine, as of wax. */
 const waxy = snowy(new MeshStandardMaterial({ side: DoubleSide, roughness: 0.55 }));
@@ -200,7 +200,7 @@ export const FLAT_PANE = panes(new PlaneGeometry(1, 1));
 /** Radius 1. */
 export const LUMP: Shape = { geometry: new IcosahedronGeometry(1, 2), material: plain };
 export const EARTH_LUMP = made(LUMP, earth);
-/** Under leaves, so it can be coarse: a full garden has hundreds. */
+/** Coarse, for small things, and under the leaves of shrubs, of which a full garden has hundreds. */
 export const CORE: Shape = { geometry: new IcosahedronGeometry(1, 1), material: plain };
 /** A stone at the water. */
 export const WET_STONE = made({ geometry: CORE.geometry, material: wet }, wetStone);
@@ -211,7 +211,6 @@ export const BARK_LOG = made(LOG, bark);
 /** Shows the rings of the tree at its ends. */
 export const CUT_LOG = made(LOG, rings);
 export const STEM: Shape = { geometry: new CylinderGeometry(1, 1, 1, 4).translate(0, 0.5, 0), material: plain, castShadow: false };
-export const TRUNK = made(STEM, bark);
 /** Lies on the ground, radius 1. */
 export const DISC: Shape = { geometry: new CircleGeometry(1, 24).rotateX(-Math.PI / 2), material: plain, castShadow: false };
 export const EARTH_DISC = made(DISC, earth);
@@ -271,10 +270,11 @@ function bunch(round: boolean): BufferGeometry {
   geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
   return geometry;
 }
-/** What else moves with the leaves of a shrub: its core, its blossom and berries. */
+/** What else moves with the leaves: the core of a shrub, its blossom and berries, and the trunks and branches of trees. */
 const twigs = snowy(new MeshLambertMaterial(), { rain: 'darkens', wind: true });
 export const LEAFY_CORE: Shape = { geometry: CORE.geometry, material: twigs };
 export const BERRY: Shape = { geometry: BALL.geometry, material: twigs, castShadow: false };
+export const TRUNK = made({ ...STEM, material: twigs }, surface('bark', true));
 /** For the village, and at the simple quality everywhere. */
 export const FAR_BUNCH: Shape = {
   geometry: bunch(false), castShadow: false, material: snowy(new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), { upright: true, wind: true }),
