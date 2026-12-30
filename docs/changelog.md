@@ -119,3 +119,6 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
 - 2026-12-30: The 3D view is part of the published game: a button in the header changes between it and the flat view at any time, also during a night. Flat
   is the default, and the choice is remembered in the browser. Three.js is loaded on the first change only, and its licence is linked in *Contact & privacy*.
   Without WebGL the flat view stays, with a message.
+- 2026-12-30: Surfaces of the 3D view have relief, slight changes of colour and a shine of their own: the grain of wood, bark and the rings of logs, plaster,
+  concrete, stone, roof tiles, earth, gravel and a fine lawn, all computed in code. Leaves shine a little, as if waxed. Snow fills the relief. The simple
+  quality looks as before.

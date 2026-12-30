@@ -114,8 +114,9 @@ player first changes to it, so it is a file of its own in the build. On the dev 
 | `ground3d.ts` | The lawn with openings for the pits, the ponds without their water, and `pitDepth()`: how deep a hedgehog falls |
 | `plants3d.ts`, `house3d.ts` | A `Builder` for each type of tile: what grows, and what people have built |
 | `village3d.ts` | `buildVillage()`: the neighbours' gardens, the street and the village around ours, made anew only when the look changes, with month, weather or stage of the winter. Beside the garden and in front of it everything stays low, since the view turns |
-| `shapes.ts` | The shapes that the models consist of, matt or shining, `snowy()`: materials on which snow can lie, and `shade()`: the dark patch where something touches the ground |
-| `batch.ts` | `Batch`: draws many copies of a shape at once |
+| `shapes.ts` | The shapes that the models consist of, with their materials: matt, shining, or a surface with relief such as `WOOD_BOX`. `snowy()`: materials on which snow can lie, and `shade()`: the dark patch where something touches the ground |
+| `relief.ts` | `SURFACES`: how wood, bark, plaster, roofs, gravel, the lawn and so on look close up. `reliefPicture()` computes the slopes as a picture that repeats without a seam, and `addRelief()` lays it on a shape in the shader, by the real size and with the grain along the longest side. `prepareRelief()` computes the pictures one by one while the view loads. Tested in Node |
+| `batch.ts` | `Batch`: draws many copies of a shape at once, at the simple quality those of `Shape.simple` |
 | `textures.ts` | Small pictures painted in code |
 | `light3d.ts` | `lightOf()`: sun, moon, sky and haze by the time of the night, the winter and the weather; the shadows; the fireflies |
 | `lamps3d.ts` | `litLamps()`: which lamps and windows are lit when. `Lamps`: the lamp at our house, a real light, and the glow of those in the park |
@@ -125,8 +126,9 @@ player first changes to it, so it is a file of its own in the build. On the dev 
 | `weather3d.ts`, `rockets3d.ts` | Rain and falling snow; the rockets of New Year's Eve, which light up the snow |
 | `heights.ts` | `topOf()` and `floorAt()`: how high things are, and the ground under those who climb over them. `hoisted()`: how a drone lifts a hedgehog |
 
-There are two qualities. The high one has fine soft shadows, the garden mirrored in the ponds, and light that spreads (bloom). If the frames come
-too slowly for a while, `View3d.simplify()` goes over to the low one until the page is loaded again; nothing is saved. Things in the layer
+There are two qualities. The high one has surfaces with relief and shine, fine soft shadows, the garden mirrored in the ponds, and light that spreads (bloom). If the frames come
+too slowly for a while, `View3d.simplify()` goes over to the low one until the page is loaded again; nothing is saved. All models are then made anew from matt shapes, and those
+that differ only in their surface are drawn together again. Things in the layer
 `NO_MIRROR_LAYER` are left out of the mirror image: the village, signs and names.
 
 What moves:

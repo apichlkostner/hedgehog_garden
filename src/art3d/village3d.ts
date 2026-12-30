@@ -2,15 +2,19 @@
 // scenery: it is the same for every garden, nothing in it can be clicked, and the simulation knows nothing about it. Our own house is a
 // part of the garden: see `wall` in house3d.ts. What lies beside the garden and in front of it stays low, because the view turns, and it
 // would hide the hedgehogs.
-import { BOX, DISC, FLAT_PANE, GABLE, LEAF, NO_MIRROR_LAYER, STEM, TUFT, shade as patch } from './shapes';
+import {
+  BOX, CLAY_BOX, CONCRETE_BOX, CONCRETE_FLAT, DRY_LEAF, EARTH_DISC, EARTH_FLAT, FLAT, FLAT_PANE, GRAVEL_DISC, GRAVEL_FLAT, LEAF, NO_MIRROR_LAYER, PLASTER_BOX, PLASTER_GABLE,
+  ROOF_FLAT, TRUNK, TUFT, WOOD_BOX, shade as patch,
+} from './shapes';
 import { Batch, type Shape, disposeBatch } from './batch';
 import { FENCE_HEIGHT, FENCE_WOOD, FRAME, GLASS, HOUSE_DEPTH, WALL_HEIGHT, windowOf } from './house3d';
-import { BoxGeometry, type Group, PlaneGeometry, SphereGeometry } from 'three';
+import { BoxGeometry, type Group, SphereGeometry } from 'three';
 import { H, W } from '../model/garden';
 import { PLASTER, PLINTH, ROOF } from '../art/house-art';
 import { type Range, type SeasonLook, WINTER_LOOK } from '../art/season-art';
 import { type Rgb, mix, rng } from '../art/draw';
 import { RIM } from './ground3d';
+import { ROOF_ROW } from './relief';
 import { leafyLump } from './plants3d';
 
 type Area = readonly [x0: number, z0: number, x1: number, z1: number];
@@ -35,8 +39,6 @@ const GRAVEL: Rgb = [158, 146, 122];
 const ASPHALT: Rgb = [122, 122, 124];
 const PAVEMENT: Rgb = [176, 172, 162];
 
-/** One tile of flat ground. */
-const FLAT: Shape = { geometry: new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material: BOX.material };
 /** A piece of hedge: half a ball of radius 1 that stands on the ground. */
 const MOUND: Shape = { geometry: new SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), material: BOX.material };
 /** A board of a fence: a box of which only front, back and top are drawn, for there are hundreds. */
@@ -45,6 +47,7 @@ const BOARD: Shape = { geometry: new BoxGeometry(1, 1, 1), material: BOX.materia
   const faces = [...BOARD.geometry.index!.array]; // six numbers for each side: right, left, top, bottom, front, back
   BOARD.geometry.setIndex([...faces.slice(12, 18), ...faces.slice(24)]);
 }
+const WOOD_BOARD: Shape = { ...BOARD, material: WOOD_BOX.material, simple: BOARD };
 /** What grows on a field. Its colours follow the reeds, which turn from green to straw. The lawn's would not do: they become white at once. */
 type Crop = 'corn' | 'grass' | 'ploughed';
 const FIELDS: readonly { area: Area; crop: Crop }[] = [
@@ -61,14 +64,14 @@ function cropColour(crop: Crop, look: SeasonLook): Rgb {
 }
 
 /** A flat piece of ground. Its height `h` keeps pieces that lie on each other apart. */
-function plot(batch: Batch, [x0, z0, x1, z1]: Area, rgb: Rgb, h: number, light = 1): void {
-  batch.add(FLAT, { at: [(x0 + x1) / 2, h, (z0 + z1) / 2], size: [x1 - x0, 1, z1 - z0] }, rgb, light);
+function plot(batch: Batch, shape: Shape, [x0, z0, x1, z1]: Area, rgb: Rgb, h: number, light = 1): void {
+  batch.add(shape, { at: [(x0 + x1) / 2, h, (z0 + z1) / 2], size: [x1 - x0, 1, z1 - z0] }, rgb, light);
 }
 
 function roads(batch: Batch): void {
-  plot(batch, [-FAR, STREET.back - 0.6, W + FAR, STREET.front + 0.6], PAVEMENT, 0.02);
-  plot(batch, [-FAR, STREET.back, W + FAR, STREET.front], ASPHALT, 0.04);
-  for (const side of [-1, 1]) plot(batch, [-FAR, TRACK + side * RUT - 0.24, W + FAR, TRACK + side * RUT + 0.24], GRAVEL, 0.03);
+  plot(batch, CONCRETE_FLAT, [-FAR, STREET.back - 0.6, W + FAR, STREET.front + 0.6], PAVEMENT, 0.02);
+  plot(batch, CONCRETE_FLAT, [-FAR, STREET.back, W + FAR, STREET.front], ASPHALT, 0.04);
+  for (const side of [-1, 1]) plot(batch, GRAVEL_FLAT, [-FAR, TRACK + side * RUT - 0.24, W + FAR, TRACK + side * RUT + 0.24], GRAVEL, 0.03);
 }
 
 function tuft(batch: Batch, x: number, z: number, height: number, rgb: Rgb, r: () => number): void {
@@ -83,7 +86,7 @@ function wildGrass(batch: Batch, look: SeasonLook): void {
   for (let i = 0; i < 320; i++) {
     const x = -10 + r() * (W + 20), z = TRACK + 1 + r() * 7;
     tuft(batch, x, z, 0.1 + 0.2 * look.growth, blade, r);
-    if (r() < look.daisies * 2) batch.add(LEAF, { at: [x, 0.12 + 0.16 * look.growth, z], size: 0.16, turn: [1.3, r() * 6, 0] }, r() < 0.5 ? [250, 250, 240] : [240, 208, 84]);
+    if (r() < look.daisies * 2) batch.add(DRY_LEAF, { at: [x, 0.12 + 0.16 * look.growth, z], size: 0.16, turn: [1.3, r() * 6, 0] }, r() < 0.5 ? [250, 250, 240] : [240, 208, 84]);
   }
 }
 
@@ -142,10 +145,10 @@ function fence(batch: Batch, { from, to, gates = [], boards }: Fence, r: () => n
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) * step, top = FENCE_HEIGHT - 0.05 + r() * 0.05;
     if (open(u)) continue;
-    batch.add(BOARD, { at: at(u, top / 2), size: [step * 0.94, top, 0.05], turn: [0, angle, 0] }, mix(...FENCE_WOOD, r()), 0.9 + r() * 0.25);
+    batch.add(WOOD_BOARD, { at: at(u, top / 2), size: [step * 0.94, top, 0.05], turn: [0, angle, 0] }, mix(...FENCE_WOOD, r()), 0.9 + r() * 0.25);
   }
   for (const u of [0, long, ...gates.flatMap((x) => [x - from[0] - 0.85, x - from[0] + 0.85])]) {
-    batch.add(BOX, { at: at(u, 0.41), size: [0.2, 0.82, 0.2] }, FENCE_WOOD[0]);
+    batch.add(WOOD_BOX, { at: at(u, 0.41), size: [0.2, 0.82, 0.2] }, FENCE_WOOD[0]);
   }
 }
 
@@ -186,10 +189,10 @@ const PATHS: readonly Area[] = [[-7.6, 3.4, -6.8, 17], [36.4, 3.2, 37.2, 17]];
 
 function beds(batch: Batch, look: SeasonLook): void {
   const r = rng(0.53);
-  for (const area of PATIOS) plot(batch, area, PAVEMENT, 0.02);
-  for (const area of PATHS) plot(batch, area, GRAVEL, 0.02);
+  for (const area of PATIOS) plot(batch, CONCRETE_FLAT, area, PAVEMENT, 0.02);
+  for (const area of PATHS) plot(batch, GRAVEL_FLAT, area, GRAVEL, 0.02);
   for (const [x0, z0, x1, z1] of BEDS) {
-    plot(batch, [x0, z0, x1, z1], EARTH, 0.03, 0.85);
+    plot(batch, EARTH_FLAT, [x0, z0, x1, z1], EARTH, 0.03, 0.85);
     for (let x = x0 + 0.35; x < x1; x += 0.5) for (const z of [z0 + 0.4, z1 - 0.4]) for (let k = 0; k < 5; k++) {
       batch.add(LEAF, { at: [x, 0.03, z], size: (0.3 + r() * 0.12) * look.growth, turn: [0.75 + r() * 0.3, k * 1.26 + r() * 0.4, 0] }, mix(...look.foliage, 0.3 + r() * 0.7));
     }
@@ -225,7 +228,7 @@ function hedge(batch: Batch, { from, to, height, kind }: Hedge, r: () => number,
 /** Branches that reach out from the top of the trunk, each with a few twigs. */
 function branches(batch: Batch, x: number, z: number, size: number, r: () => number): void {
   const limb = (at: readonly [number, number, number], long: number, thick: number, lean: number, yaw: number): [number, number, number] => {
-    batch.add(STEM, { at: [...at], size: [thick, long, thick], turn: [lean, yaw, 0] }, BARK, 0.85 + r() * 0.3);
+    batch.add(TRUNK, { at: [...at], size: [thick, long, thick], turn: [lean, yaw, 0] }, BARK, 0.85 + r() * 0.3);
     return [at[0] + Math.sin(lean) * Math.sin(yaw) * long, at[1] + Math.cos(lean) * long, at[2] + Math.sin(lean) * Math.cos(yaw) * long];
   };
   for (let i = 0; i < 9; i++) {
@@ -237,7 +240,7 @@ function branches(batch: Batch, x: number, z: number, size: number, r: () => num
 
 function tree(batch: Batch, { at: [x, z], size, kind, fruit }: Tree, r: () => number, look: SeasonLook): void {
   shade(batch, x + 0.3, z, size * 1.05, size * 0.9);
-  batch.add(STEM, { at: [x, 0, z], size: [size * 0.04, size * 0.45, size * 0.04] }, BARK);
+  batch.add(TRUNK, { at: [x, 0, z], size: [size * 0.04, size * 0.45, size * 0.04] }, BARK);
   // All winter long, shrubs have the same colours: those of twigs.
   if (look.shrubs === WINTER_LOOK.shrubs) { branches(batch, x, z, size, r); return; }
   const leaves = (): Range => {
@@ -260,10 +263,10 @@ const FLOOR = 1.15;
 function house(batch: Batch, { at: [x, z], wide, walls, roof, floors }: House, r: () => number): void {
   const deep = HOUSE_DEPTH, high = WALL_HEIGHT + (floors - 1) * FLOOR, across = z < STREET.back;
   shade(batch, x + 0.4, z - 0.2, wide * 1.35, deep * 1.6);
-  batch.add(BOX, { at: [x, high / 2, z], size: [wide, high, deep] }, walls);
-  batch.add(BOX, { at: [x, 0.14, z], size: [wide + 0.06, 0.28, deep + 0.06] }, PLINTH);
+  batch.add(PLASTER_BOX, { at: [x, high / 2, z], size: [wide, high, deep] }, walls);
+  batch.add(CONCRETE_BOX, { at: [x, 0.14, z], size: [wide + 0.06, 0.28, deep + 0.06] }, PLINTH);
   roofed(batch, x, z, wide, deep, high, walls, roof, r);
-  batch.add(BOX, { at: [x + wide * 0.26, high + deep * 0.36, z - 0.4], size: [0.6, 1, 0.6] }, [150, 96, 76]);
+  batch.add(CLAY_BOX, { at: [x + wide * 0.26, high + deep * 0.36, z - 0.4], size: [0.6, 1, 0.6] }, [150, 96, 76]);
   const window = (u: number, h: number): void => {
     const glass = FLAT_PANE[windowOf(x + u * 3.7 + h)];
     batch.add(BOX, { at: [x + u, h, z + deep / 2], size: [0.86, 0.74, 0.06] }, FRAME);
@@ -275,18 +278,18 @@ function house(batch: Batch, { at: [x, z], wide, walls, roof, floors }: House, r
     batch.add(FLAT_PANE[windowOf(x + side + v)], { at: [x + side * (wide / 2 + 0.04), 0.86, z + v], size: [0.7, 0.6, 1], turn: [0, (side * Math.PI) / 2, 0] }, GLASS);
   }
   // A door on the side that we see. The path to the street begins there, or at the back.
-  batch.add(BOX, { at: [x, 0.62, z + deep / 2], size: [0.7, 1.2, 0.08] }, DOOR);
-  plot(batch, across ? [x - 0.5, z + deep / 2, x + 0.5, STREET.back - 0.6] : [x - 0.5, STREET.front + 0.6, x + 0.5, z - deep / 2], PAVEMENT, 0.03);
+  batch.add(WOOD_BOX, { at: [x, 0.62, z + deep / 2], size: [0.7, 1.2, 0.08] }, DOOR);
+  plot(batch, CONCRETE_FLAT, across ? [x - 0.5, z + deep / 2, x + 0.5, STREET.back - 0.6] : [x - 0.5, STREET.front + 0.6, x + 0.5, z - deep / 2], PAVEMENT, 0.03);
 }
 
-/** Gables on the left and right, and tiles in strips from the ridge down to the eaves, a little beyond the walls. */
+/** Gables on the left and right, and tiles in strips from the ridge down to the eaves, a little beyond the walls. Each strip has two rows of tiles. */
 function roofed(batch: Batch, x: number, z: number, wide: number, deep: number, high: number, walls: Rgb, roof: Rgb, r: () => number): void {
-  const rise = deep * 0.357, slope = Math.atan2(rise, deep / 2), long = Math.hypot(rise, deep / 2) + 0.3, rows = 8, columns = 3;
-  batch.add(GABLE, { at: [x, high, z], size: [deep, rise, wide], turn: [0, Math.PI / 2, 0] }, walls);
+  const rise = deep * 0.357, slope = Math.atan2(rise, deep / 2), long = Math.hypot(rise, deep / 2) + 0.3, strip = 2 * ROOF_ROW, rows = Math.ceil(long / strip), columns = 3;
+  batch.add(PLASTER_GABLE, { at: [x, high, z], size: [deep, rise, wide], turn: [0, Math.PI / 2, 0] }, walls);
   for (const side of [-1, 1]) for (let i = 0; i < rows; i++) for (let k = 0; k < columns; k++) {
-    const down = ((i + 0.5) / rows) * long, w = (wide + 0.4) / columns;
-    batch.add(FLAT, {
-      at: [x + (k - (columns - 1) / 2) * w, high + rise + 0.05 - Math.sin(slope) * down, z + side * Math.cos(slope) * down], size: [w, 1, (long / rows) * 1.03], turn: [side * slope, 0, 0],
+    const down = (i + 0.5) * strip, w = (wide + 0.4) / columns;
+    batch.add(ROOF_FLAT, {
+      at: [x + (k - (columns - 1) / 2) * w, high + rise + 0.05 - Math.sin(slope) * down, z + side * Math.cos(slope) * down], size: [w, 1, strip * 1.03], turn: [slope, side < 0 ? Math.PI : 0, 0],
     }, roof, 0.86 + r() * 0.24);
   }
 }
@@ -297,14 +300,14 @@ const IRON: Rgb = [62, 66, 68];
 /** A round place with a flower bed, benches that look at it, and two lamps beside the path from the street to the fields. */
 function park(batch: Batch, look: SeasonLook, r: () => number): void {
   const [x, z] = PARK;
-  plot(batch, [x - 0.6, z, x + 0.6, STREET.back - 0.6], GRAVEL, 0.02);
-  plot(batch, [x - 0.4, EDGE[1], x + 0.4, z], GRAVEL, 0.02);
-  batch.add(DISC, { at: [x, 0.04, z], size: PLACE }, GRAVEL);
-  batch.add(DISC, { at: [x, 0.06, z], size: 1.05 }, EARTH, 0.85);
+  plot(batch, GRAVEL_FLAT, [x - 0.6, z, x + 0.6, STREET.back - 0.6], GRAVEL, 0.02);
+  plot(batch, GRAVEL_FLAT, [x - 0.4, EDGE[1], x + 0.4, z], GRAVEL, 0.02);
+  batch.add(GRAVEL_DISC, { at: [x, 0.04, z], size: PLACE }, GRAVEL);
+  batch.add(EARTH_DISC, { at: [x, 0.06, z], size: 1.05 }, EARTH, 0.85);
   for (let i = 0; i < 60; i++) {
     const a = i * 2.4, out = Math.sqrt(i / 60), flower = i % 3 === 0 && look.daisies > 0.01;
     const rgb: Rgb = flower ? PETALS[i % PETALS.length] : mix(...look.foliage, 0.3 + r() * 0.7);
-    batch.add(LEAF, { at: [x + Math.cos(a) * out, flower ? 0.34 : 0.06, z + Math.sin(a) * out], size: flower ? 0.24 : 0.42 * look.growth, turn: [flower ? 1.2 : 0.5 + r() * 0.4, r() * 6, 0] }, rgb);
+    batch.add(flower ? DRY_LEAF : LEAF, { at: [x + Math.cos(a) * out, flower ? 0.34 : 0.06, z + Math.sin(a) * out], size: flower ? 0.24 : 0.42 * look.growth, turn: [flower ? 1.2 : 0.5 + r() * 0.4, r() * 6, 0] }, rgb);
   }
   for (const angle of [0.9, 2.24, 4.04, 5.38]) bench(batch, x + Math.sin(angle) * (PLACE - 0.4), z + Math.cos(angle) * (PLACE - 0.4), angle + Math.PI);
   for (const [lx, h, lz] of PARK_LAMPS) {
@@ -317,7 +320,7 @@ const PETALS: readonly Rgb[] = [[222, 92, 142], [250, 244, 232], [240, 190, 60],
 
 /** Whoever sits on it looks along `turn`: 0 is to the front. */
 function bench(batch: Batch, x: number, z: number, turn: number): void {
-  const part = (u: number, h: number, v: number, size: [number, number, number], rgb: Rgb, lean = 0): void => batch.add(BOX, {
+  const part = (u: number, h: number, v: number, size: [number, number, number], rgb: Rgb, lean = 0): void => batch.add(rgb === BENCH ? WOOD_BOX : BOX, {
     at: [x + u * Math.cos(turn) + v * Math.sin(turn), h, z - u * Math.sin(turn) + v * Math.cos(turn)], size, turn: [lean, turn, 0],
   }, rgb);
   for (const v of [-0.1, 0.12]) part(0, 0.4, v, [1.5, 0.06, 0.19], BENCH);
@@ -325,10 +328,10 @@ function bench(batch: Batch, x: number, z: number, turn: number): void {
   for (const u of [-0.6, 0.6]) part(u, 0.2, 0, [0.07, 0.4, 0.4], IRON);
 }
 
-/** The models of the surroundings. They depend only on the look. */
-export function buildVillage(look: SeasonLook): Group {
+/** The models of the surroundings. They depend only on the look. `fine`: see Batch.build(). */
+export function buildVillage(look: SeasonLook, fine: boolean): Group {
   const batch = new Batch();
-  for (const { area, crop } of FIELDS) plot(batch, area, cropColour(crop, look), 0.02);
+  for (const { area, crop } of FIELDS) plot(batch, crop === 'ploughed' ? EARTH_FLAT : FLAT, area, cropColour(crop, look), 0.02);
   roads(batch);
   wildGrass(batch, look);
   beds(batch, look);
@@ -337,7 +340,7 @@ export function buildVillage(look: SeasonLook): Group {
   TREES.forEach((t, i) => tree(batch, t, rng(0.13 + i * 0.07), look));
   HOUSES.forEach((h, i) => house(batch, h, rng(0.17 + i * 0.07)));
   park(batch, look, rng(0.71));
-  const group = batch.build();
+  const group = batch.build(fine);
   // Shadows are half of the work of a frame, and most of the village lies outside the light that casts them.
   for (const mesh of group.children) { mesh.castShadow = false; mesh.layers.set(NO_MIRROR_LAYER); }
   return group;

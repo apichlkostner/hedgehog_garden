@@ -1,5 +1,5 @@
 // The models of the 3D view, as far as they can be checked without a picture.
-import { InstancedMesh, Matrix4, type Mesh, Texture } from 'three';
+import { InstancedMesh, Matrix4, type Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { MONTH_LOOKS, WINTER_LOOK } from '../src/art/season-art';
 import { RIM, STAIRS_DEPTH, STAIRS_OPENING, WELL_DEPTH, WELL_OPENING, buildGround, pitDepth } from '../src/art3d/ground3d';
 import { H, W, findTiles, tileAt } from '../src/model/garden';
@@ -12,6 +12,7 @@ import { demoGame } from '../src/dev/demo';
 const anything: unknown = new Proxy(() => {}, { get: () => anything, apply: () => anything, set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => anything }) });
 
+const LAWN = new MeshBasicMaterial();
 const garden = (options = {}) => demoGame({ seed: 1, steep: false, dangers: true, family: false, ...options }).garden;
 
 /** The area of the flat ground, and whether all of it faces up. */
@@ -29,7 +30,7 @@ function measure(mesh: Mesh): { area: number; up: boolean } {
 
 describe('the ground of the 3D view', () => {
   it('covers the garden up to its fence, except for its pits, and faces up everywhere', () => {
-    const g = garden(), lawn = buildGround(new Batch(), g, MONTH_LOOKS[2], new Texture()).children[0] as Mesh;
+    const g = garden(), lawn = buildGround(new Batch(), g, MONTH_LOOKS[2], LAWN).children[0] as Mesh;
     const { area, up } = measure(lawn);
     const opening = ([l, t, r, b]: readonly number[]): number => (r - l) * (b - t);
     const count = (type: string): number => findTiles(g, (t) => t.type === type).length;
@@ -56,7 +57,7 @@ describe('the models of the garden', () => {
     const g = garden({ full: true });
     tileAt(g, 16, 10)!.dirt = 0.8;
     for (const look of [...MONTH_LOOKS, WINTER_LOOK]) {
-      const model = new GardenModel(g, look, new Texture());
+      const model = new GardenModel(g, look, LAWN, true);
       let copies = 0;
       model.group.traverse((o) => {
         if (!(o instanceof InstancedMesh)) return;
@@ -69,10 +70,27 @@ describe('the models of the garden', () => {
     }
   });
 
+  it('are as many at the simple quality, but matt and in fewer steps', () => {
+    const count = (fine: boolean): { steps: number; copies: number; shining: number } => {
+      const out = { steps: 0, copies: 0, shining: 0 };
+      new GardenModel(garden({ full: true }), MONTH_LOOKS[2], LAWN, fine).group.traverse((o) => {
+        if (!(o instanceof InstancedMesh)) return;
+        out.steps++;
+        out.copies += o.count;
+        if (o.material instanceof MeshStandardMaterial) out.shining++;
+      });
+      return out;
+    };
+    const fine = count(true), simple = count(false);
+    expect(simple.copies).toBe(fine.copies);
+    expect(simple.steps).toBeLessThan(fine.steps);
+    expect(simple.shining).toBeLessThanOrEqual(6); // steel, wet stones, water in a bowl and the three kinds of windows
+  });
+
   it('are the same for the same garden', () => {
     const matrices = (): number[] => {
       const out: number[] = [];
-      new GardenModel(garden(), MONTH_LOOKS[6], new Texture()).group.traverse((o) => { if (o instanceof InstancedMesh) out.push(...o.instanceMatrix.array.slice(0, 160)); });
+      new GardenModel(garden(), MONTH_LOOKS[6], LAWN, true).group.traverse((o) => { if (o instanceof InstancedMesh) out.push(...o.instanceMatrix.array.slice(0, 160)); });
       return out;
     };
     expect(matrices()).toEqual(matrices());
@@ -82,7 +100,7 @@ describe('the models of the garden', () => {
     const g = garden(), kept = new TileModels(), look = MONTH_LOOKS[2];
     const numbers = (tiles?: TileModels): ArrayLike<number>[] => {
       const out: ArrayLike<number>[] = [];
-      new GardenModel(g, look, new Texture(), tiles).group.traverse((o) => { if (o instanceof InstancedMesh) out.push(o.instanceMatrix.array, o.instanceColor!.array); });
+      new GardenModel(g, look, LAWN, true, tiles).group.traverse((o) => { if (o instanceof InstancedMesh) out.push(o.instanceMatrix.array, o.instanceColor!.array); });
       return out;
     };
     const same = (): boolean => {

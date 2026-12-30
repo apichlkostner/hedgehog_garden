@@ -29,7 +29,7 @@ function* boxes(group: Group): Generator<Box3> {
 describe('the village around the garden', () => {
   it('stays low beside the garden and in front of it, and out of the garden, in every month', () => {
     for (const look of LOOKS) {
-      const group = buildVillage(look);
+      const group = buildVillage(look, true);
       let highest = 0, inside = 0, wrong = 0;
       for (const { min, max } of boxes(group)) {
         if (![...min.toArray(), ...max.toArray()].every(Number.isFinite)) wrong++;
@@ -44,17 +44,18 @@ describe('the village around the garden', () => {
   });
 
   it('is cheap to draw and casts no shadows', () => {
-    for (const look of LOOKS) {
-      const all = meshes(buildVillage(look));
+    for (const look of LOOKS) for (const fine of [true, false]) {
+      const all = meshes(buildVillage(look, fine));
       const triangles = all.reduce((sum, m) => sum + (m.count * (m.geometry.index ?? m.geometry.getAttribute('position')).count) / 3, 0);
-      expect(all.length).toBeLessThanOrEqual(14); // three of them are windows: dark, and lit early or late
+      // One for each shape and surface; three of them are windows: dark, and lit early or late.
+      expect(all.length).toBeLessThanOrEqual(fine ? 24 : 14);
       expect(triangles).toBeLessThanOrEqual(25_000);
       expect(all.some((m) => m.castShadow)).toBe(false);
     }
   });
 
   it('looks the same every time', () => {
-    const numbers = (): number[][] => meshes(buildVillage(MONTH_LOOKS[0])).map((m) => [...m.instanceMatrix.array, ...m.instanceColor!.array]);
+    const numbers = (): number[][] => meshes(buildVillage(MONTH_LOOKS[0], true)).map((m) => [...m.instanceMatrix.array, ...m.instanceColor!.array]);
     expect(numbers()).toEqual(numbers());
   });
 });

@@ -1,6 +1,6 @@
 // The ground: the lawn with openings for the pits, the ponds, and how deep it goes down where a hedgehog can fall in.
-import { BufferGeometry, CircleGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Texture } from 'three';
-import { BALL, CHIP, DISC, type Point, RAYS, TUFT, WET_STONE, ice } from './shapes';
+import { BufferGeometry, CircleGeometry, DoubleSide, Float32BufferAttribute, Group, type Material, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three';
+import { BALL, DISC, type Point, RAYS, TUFT, WET_STONE, WOOD_CHIP, ice } from './shapes';
 import { H, PELLET_REACH, W, banks, findTiles, tileAt } from '../model/garden';
 import { type Rgb, rng } from '../art/draw';
 import type { Batch } from './batch';
@@ -110,7 +110,6 @@ function pondEdge(g: Garden, x: number, y: number, lawn: Surface): Line[] {
   return lines;
 }
 
-const lawnMaterial = new MeshLambertMaterial({ side: DoubleSide });
 const bedMaterial = new MeshLambertMaterial({ color: colour([70, 84, 66]) });
 const wallMaterial = new MeshLambertMaterial({ color: colour([92, 78, 54]), side: DoubleSide });
 /** Pale, sickly ground around slug pellets. */
@@ -120,7 +119,7 @@ const poisonShape = new CircleGeometry(PELLET_REACH + 0.5, 32).rotateX(-Math.PI 
 const STONES: Rgb[] = [[168, 154, 130], [150, 150, 142], [150, 150, 142]];
 
 /** Lawn, the ponds without their water (see water3d.ts) but with their ice, and poisoned ground. Its geometries are its own: see disposeGround(). */
-export function buildGround(batch: Batch, g: Garden, look: SeasonLook, lawnTexture: Texture): Group {
+export function buildGround(batch: Batch, g: Garden, look: SeasonLook, lawnMaterial: Material): Group {
   const lawn = new Surface(), frozen = new Surface(), bed = new Surface(), walls = new Surface();
   const around = (x: number, y: number, [l, t, r, b]: readonly [number, number, number, number]): void => {
     lawn.flat(x, y, x + l, y + 1, 0);
@@ -146,7 +145,6 @@ export function buildGround(batch: Batch, g: Garden, look: SeasonLook, lawnTextu
     }
   }
 
-  lawnMaterial.map = lawnTexture;
   ice.color.copy(colour([206, 226, 236]));
   const group = new Group();
   for (const [surface, material] of [[lawn, lawnMaterial], [bed, bedMaterial], [walls, wallMaterial], [frozen, ice]] as const) {
@@ -206,6 +204,6 @@ function ramp(batch: Batch, g: Garden, x: number, y: number): void {
     const u = from + along * Math.cos(slope);
     return [x + 0.5 + dx * u, (bank ? 0.09 : WATER + 0.02) - along * Math.sin(slope) + lift, y + 0.5 + dz * u];
   };
-  batch.add(CHIP, { at: place(long / 2, 0), size: [long, 0.035, 0.34], turn: [0, turn, -slope] }, [176, 134, 86]);
-  for (let s = 0.08; s < long; s += 0.125) batch.add(CHIP, { at: place(s, 0.025), size: [0.045, 0.03, 0.32], turn: [0, turn, -slope] }, [122, 84, 48]);
+  batch.add(WOOD_CHIP, { at: place(long / 2, 0), size: [long, 0.035, 0.34], turn: [0, turn, -slope] }, [176, 134, 86]);
+  for (let s = 0.08; s < long; s += 0.125) batch.add(WOOD_CHIP, { at: place(s, 0.025), size: [0.045, 0.03, 0.32], turn: [0, turn, -slope] }, [122, 84, 48]);
 }
