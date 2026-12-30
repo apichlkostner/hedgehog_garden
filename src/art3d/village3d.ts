@@ -5,7 +5,7 @@
 import { BOX, DISC, GABLE, LEAF, STEM, TUFT } from './shapes';
 import { Batch, type Shape, disposeBatch } from './batch';
 import { FENCE_HEIGHT, FENCE_WOOD, FRAME, GLASS, HOUSE_DEPTH, WALL_HEIGHT } from './house3d';
-import { BoxGeometry, ConeGeometry, type Group, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SphereGeometry } from 'three';
+import { BoxGeometry, type Group, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, SphereGeometry } from 'three';
 import { H, W } from '../model/garden';
 import { PLASTER, PLINTH, ROOF } from '../art/house-art';
 import { type Range, type SeasonLook, WINTER_LOOK } from '../art/season-art';
@@ -46,9 +46,6 @@ const BOARD: Shape = { geometry: new BoxGeometry(1, 1, 1), material: BOX.materia
   const faces = [...BOARD.geometry.index!.array]; // six numbers for each side: right, left, top, bottom, front, back
   BOARD.geometry.setIndex([...faces.slice(12, 18), ...faces.slice(24)]);
 }
-/** The spire of the church: 1 wide and 1 high, standing on the origin. */
-const SPIRE: Shape = { geometry: new ConeGeometry(Math.SQRT1_2, 1, 4).toNonIndexed().rotateY(Math.PI / 4).translate(0, 0.5, 0), material: BOX.material };
-SPIRE.geometry.computeVertexNormals();
 /** Its own material, so that the windows can be lit at night. It faces forwards. */
 const PANE: Shape = { geometry: new PlaneGeometry(1, 1), material: new MeshLambertMaterial() };
 
@@ -85,8 +82,8 @@ function tuft(batch: Batch, x: number, z: number, height: number, rgb: Rgb, r: (
 /** Longer grass where no mower goes: along the fence in front, between the ruts, and on the meadow behind the track. */
 function wildGrass(batch: Batch, look: SeasonLook): void {
   const r = rng(0.37), blade = mix(...look.lawn, 0.6);
-  for (let i = 0; i < 170; i++) tuft(batch, -PLOT + r() * (W + 2 * PLOT), H - 0.4 + r() * 0.9, 0.18, blade, r);
-  for (let i = 0; i < 120; i++) tuft(batch, -8 + r() * (W + 16), TRACK + (r() - 0.5) * 0.3, 0.1, blade, r);
+  for (let i = 0; i < 130; i++) tuft(batch, -PLOT + r() * (W + 2 * PLOT), H - 0.4 + r() * 0.9, 0.18, blade, r);
+  for (let i = 0; i < 90; i++) tuft(batch, -8 + r() * (W + 16), TRACK + (r() - 0.5) * 0.3, 0.1, blade, r);
   for (let i = 0; i < 320; i++) {
     const x = -10 + r() * (W + 20), z = TRACK + 1 + r() * 7;
     tuft(batch, x, z, 0.1 + 0.2 * look.growth, blade, r);
@@ -117,9 +114,11 @@ export const HOUSES: readonly House[] = [
   { at: [30, ACROSS - 0.4], wide: 8.4, walls: PLASTER, roof: SLATE, floors: 1 },
   { at: [43, ACROSS], wide: 8.4, walls: [206, 200, 186], roof: ROOF, floors: 2 },
 ];
-/** Where the middle of our own house is, and that of the church, which stands alone between the houses. */
+/** Where the middle of our own house is. */
 const HOME = 16;
-const CHURCH: Spot = [17.6, -21.5];
+/** The round place in the middle of a small park between the houses, open to the street and to the fields. */
+const PARK: Spot = [17.8, -19.6];
+const PLACE = 2.7;
 
 const gatesOf = (row: number): number[] => HOUSES.filter(({ at }) => Math.abs(at[1] - row) < 1).map(({ at }) => at[0]);
 const [LEFT, RIGHT] = [RIM - PLOT, W - RIM + PLOT];
@@ -132,7 +131,8 @@ const WOOD: readonly Fence[] = [
   { from: [W - RIM, FRONT], to: [RIGHT, FRONT], boards: 4 },
   { from: [LEFT - PLOT, FRONT], to: [LEFT, FRONT], boards: 1 },
   { from: [RIGHT, FRONT], to: [RIGHT + PLOT, FRONT], boards: 1 },
-  { from: [-26, FENCES.back], to: [49, FENCES.back], gates: [...gatesOf(ACROSS), CHURCH[0]], boards: 1 },
+  { from: [-26, FENCES.back], to: [12.2, FENCES.back], gates: gatesOf(ACROSS).filter((x) => x < PARK[0]), boards: 1 },
+  { from: [23.4, FENCES.back], to: [49, FENCES.back], gates: gatesOf(ACROSS).filter((x) => x > PARK[0]), boards: 1 },
   ...[-13.4, -0.4, 35.8].map((x): Fence => ({ from: [x, -28], to: [x, FENCES.back], boards: 1 })),
 ];
 
@@ -174,9 +174,9 @@ export const TREES: readonly Tree[] = [
   { at: [27, -4.4], size: 3.2, kind: 2, fruit: true },
   { at: [-13, -5.4], size: 3.2, kind: 1 },
   { at: [33.4, -5.6], size: 2.8, kind: 1, fruit: true },
-  { at: [13.4, -16.4], size: 3.8, kind: 1 },
-  { at: [22, -16.6], size: 4, kind: 2 },
-  { at: [-1.8, -24.6], size: 3.6, kind: 2, fruit: true },
+  { at: [13.8, -23.6], size: 3.8, kind: 1 },
+  { at: [22, -16.2], size: 3.4, kind: 2 },
+  { at: [21.6, -24.4], size: 3.8, kind: 0 },
   { at: [36.8, -24.4], size: 3.8, kind: 0 },
 ];
 
@@ -299,17 +299,38 @@ function roofed(batch: Batch, x: number, z: number, wide: number, deep: number, 
   }
 }
 
-function church(batch: Batch, r: () => number): void {
-  const [x, z] = CHURCH, tower = z + 3;
-  shade(batch, x + 0.4, z + 0.4, 8, 11);
-  batch.add(BOX, { at: [x + 0.6, 1.4, z - 0.6], size: [7, 2.8, 5] }, WHITE);
-  roofed(batch, x + 0.6, z - 0.6, 7, 5, 2.8, WHITE, RUST, r);
-  batch.add(BOX, { at: [x, 2.9, tower], size: [2.6, 5.8, 2.6] }, WHITE, 0.98);
-  batch.add(BOX, { at: [x, 5.8, tower], size: [2.9, 0.16, 2.9] }, PLINTH);
-  batch.add(SPIRE, { at: [x, 5.86, tower], size: [2.8, 3.4, 2.8] }, SLATE);
-  for (const h of [2.6, 4.7]) batch.add(PANE, { at: [x, h, tower + 1.32], size: [0.6, 1, 1] }, GLASS, 0.7);
-  batch.add(BOX, { at: [x, 0.75, tower + 1.3], size: [0.95, 1.5, 0.08] }, DOOR);
-  plot(batch, [x - 0.6, tower + 1.3, x + 0.6, STREET.back - 0.6], PAVEMENT, 0.03);
+const BENCH: Rgb = [150, 104, 62];
+const IRON: Rgb = [62, 66, 68];
+
+/** A round place with a flower bed, benches that look at it, and two lamps beside the path from the street to the fields. */
+function park(batch: Batch, look: SeasonLook, r: () => number): void {
+  const [x, z] = PARK;
+  plot(batch, [x - 0.6, z, x + 0.6, STREET.back - 0.6], GRAVEL, 0.02);
+  plot(batch, [x - 0.4, EDGE[1], x + 0.4, z], GRAVEL, 0.02);
+  batch.add(DISC, { at: [x, 0.04, z], size: PLACE }, GRAVEL);
+  batch.add(DISC, { at: [x, 0.06, z], size: 1.05 }, EARTH, 0.85);
+  for (let i = 0; i < 60; i++) {
+    const a = i * 2.4, out = Math.sqrt(i / 60), flower = i % 3 === 0 && look.daisies > 0.01;
+    const rgb: Rgb = flower ? PETALS[i % PETALS.length] : mix(...look.foliage, 0.3 + r() * 0.7);
+    batch.add(LEAF, { at: [x + Math.cos(a) * out, flower ? 0.34 : 0.06, z + Math.sin(a) * out], size: flower ? 0.24 : 0.42 * look.growth, turn: [flower ? 1.2 : 0.5 + r() * 0.4, r() * 6, 0] }, rgb);
+  }
+  for (const angle of [0.9, 2.24, 4.04, 5.38]) bench(batch, x + Math.sin(angle) * (PLACE - 0.4), z + Math.cos(angle) * (PLACE - 0.4), angle + Math.PI);
+  for (const side of [-1, 1]) {
+    batch.add(BOX, { at: [x + side, 1, z + 4.2], size: [0.08, 2, 0.08] }, IRON);
+    batch.add(BOX, { at: [x + side, 2.1, z + 4.2], size: [0.26, 0.32, 0.26] }, [236, 226, 196]);
+    batch.add(BOX, { at: [x + side, 2.29, z + 4.2], size: [0.36, 0.06, 0.36] }, IRON);
+  }
+}
+const PETALS: readonly Rgb[] = [[222, 92, 142], [250, 244, 232], [240, 190, 60], [160, 124, 218]];
+
+/** Whoever sits on it looks along `turn`: 0 is to the front. */
+function bench(batch: Batch, x: number, z: number, turn: number): void {
+  const part = (u: number, h: number, v: number, size: [number, number, number], rgb: Rgb, lean = 0): void => batch.add(BOX, {
+    at: [x + u * Math.cos(turn) + v * Math.sin(turn), h, z - u * Math.sin(turn) + v * Math.cos(turn)], size, turn: [lean, turn, 0],
+  }, rgb);
+  for (const v of [-0.1, 0.12]) part(0, 0.4, v, [1.5, 0.06, 0.19], BENCH);
+  for (const h of [0.56, 0.76]) part(0, h, -0.27 - (h - 0.56) * 0.25, [1.5, 0.15, 0.05], BENCH, -0.25);
+  for (const u of [-0.6, 0.6]) part(u, 0.2, 0, [0.07, 0.4, 0.4], IRON);
 }
 
 /** The models of the surroundings. They depend only on the look. */
@@ -324,7 +345,7 @@ export function buildVillage(look: SeasonLook): Group {
   HEDGES.forEach((h, i) => hedge(batch, h, rng(0.11 + i * 0.07), look));
   TREES.forEach((t, i) => tree(batch, t, rng(0.13 + i * 0.07), look));
   HOUSES.forEach((h, i) => house(batch, h, rng(0.17 + i * 0.07)));
-  church(batch, rng(0.71));
+  park(batch, look, rng(0.71));
   const group = batch.build();
   // Shadows are half of the work of a frame, and most of the village lies outside the light that casts them.
   for (const mesh of group.children) mesh.castShadow = false;
