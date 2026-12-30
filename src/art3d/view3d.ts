@@ -108,18 +108,13 @@ export class View3d implements GardenView {
   /**
    * The wheel zooms and the right mouse button turns. The middle one moves the garden, and so does the right one with the Ctrl key, for
    * those who have no middle one. Not with the shift key: Firefox then always opens its menu. main.ts uses the left button only.
-   * On a touchpad it is hard to drag with the right button. So the wheel, that is two fingers, turns and tilts with the shift key, and so do
-   * the arrow keys.
+   * On a touchpad it is hard to drag with the right button. So moving the pointer with the shift key, without any button, turns too, and so
+   * do the arrow keys. Not two fingers: which way they scroll is a setting of the system that a page can't find out.
    */
   private listen(): void {
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      if (e.shiftKey) {
-        const pixels = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
-        this.view.orbit(e.deltaX * pixels * DRAG, -e.deltaY * pixels * DRAG);
-        return;
-      }
       const { x, y } = this.inPicture(e.clientX, e.clientY);
       this.view.zoomAt(Math.exp(-e.deltaY * 0.0015), x, y);
     }, { passive: false });
@@ -132,6 +127,7 @@ export class View3d implements GardenView {
     });
     this.canvas.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); }); // or the page would scroll by itself
     let last = { x: 0, y: 0 }; // not movementX, whose unit differs between browsers
+    this.canvas.addEventListener('pointerenter', (e) => { last = { x: e.clientX, y: e.clientY }; });
     this.canvas.addEventListener('pointerdown', (e) => {
       last = { x: e.clientX, y: e.clientY };
       if (e.button) this.canvas.setPointerCapture(e.pointerId);
@@ -139,7 +135,8 @@ export class View3d implements GardenView {
     this.canvas.addEventListener('pointermove', (e) => {
       const { x, y } = last, middle = !!(e.buttons & 4);
       last = { x: e.clientX, y: e.clientY };
-      if (middle || e.buttons & 2) this.drag(x, y, e.clientX, e.clientY, middle || e.ctrlKey);
+      const turning = e.shiftKey && !e.buttons && e.pointerType === 'mouse'; // a touchpad is a mouse too
+      if (middle || e.buttons & 2 || turning) this.drag(x, y, e.clientX, e.clientY, middle || e.ctrlKey);
     });
     this.canvas.classList.add('view3d'); // see style.css
     this.canvas.addEventListener('touchstart', (e) => this.twoFingers(e), { passive: false });
