@@ -33,13 +33,15 @@ header h1 { font-size: 1.25rem; margin: 0; }
 
 main { flex: 1; display: flex; gap: 0.75rem; padding: 0.75rem; min-height: 0; }
 #view { flex: 1; position: relative; display: flex; justify-content: center; align-items: flex-start; min-width: 0; }
-#canvas { display: block; border-radius: 8px; box-shadow: 0 6px 24px #0008; cursor: crosshair; }
+#view canvas { display: block; border-radius: 8px; box-shadow: 0 6px 24px #0008; cursor: crosshair; }
 /* With a tool, one finger builds and two zoom. Otherwise the finger scrolls the page. */
-#canvas { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#canvas.building { touch-action: pinch-zoom; }
+#view canvas { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#view.building canvas { touch-action: pinch-zoom; }
 /* In three dimensions two fingers move the camera instead (view3d.ts). */
-#canvas.view3d { touch-action: pan-x pan-y; }
-#canvas.view3d.building { touch-action: none; }
+#view canvas.view3d { touch-action: pan-x pan-y; }
+#view.building canvas.view3d { touch-action: none; }
+
+canvas[hidden] + .meter { display: none; } /* the frame rate in view3d.ts */
 
 #tooltip {
   position: absolute; pointer-events: none; max-width: 240px;
@@ -142,11 +144,14 @@ footer { padding: 0 0.75rem 0.75rem; }
   background: var(--panel); border-radius: 12px; padding: 1.2rem 1.4rem; width: min(460px, 92vw);
   max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 40px #000a;
 }
-/* Lies over the garden, so that no layout has to make room for it. */
-#saveWarning {
-  position: fixed; top: 0.75rem; left: 50%; transform: translateX(-50%); z-index: 5; max-width: 92vw;
-  background: var(--bad); color: #2a0d08; font-weight: 700; border: none; border-radius: 8px;
-  padding: 0.5rem 0.9rem; cursor: pointer; box-shadow: 0 4px 16px #000a;
+/* Lie over the garden, so that no layout has to make room for them. One below the other. */
+#warnings {
+  position: fixed; top: 0.75rem; left: 4vw; right: 4vw; z-index: 5; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+}
+#warnings button {
+  background: var(--bad); color: #2a0d08; font-weight: 700; border: none; border-radius: 8px; max-width: 34rem;
+  padding: 0.5rem 0.9rem; cursor: pointer; box-shadow: 0 4px 16px #000a; pointer-events: auto;
 }
 #gardensBtn.unsaved { border-color: var(--bad); }
 #gardensBtn.unsaved::before {
@@ -196,6 +201,7 @@ dialog .note:empty { display: none; }
 
 /* The speaker shows waves while the sound is on, and a cross while it is off. */
 #soundBtn { line-height: 0; }
+#viewBtn[aria-busy] { opacity: 0.5; cursor: progress; } /* Three.js is loading */
 #soundBtn[aria-pressed='true'] .off, #soundBtn[aria-pressed='false'] .on { display: none; }
 
 /* Full screen is for touch screens; upright phones gain nothing from it. */
@@ -225,6 +231,12 @@ dialog .note:empty { display: none; }
   header select.ghost { font-size: 1rem; padding: 0.3rem 0.1rem; }
 }
 
+/* The narrowest phones: the title needs the room more than the name of the language. */
+@media (max-width: 385px) {
+  header { gap: 0.4rem 0.3rem; }
+  header select.ghost { width: 2.7rem; }
+}
+
 /* Phones, both ways round: tools are small tiles with icon and price; the name is in the help text. */
 @media (max-width: 559px), (max-height: 500px) {
   #side { padding: 0.5rem; }
@@ -252,8 +264,8 @@ dialog .note:empty { display: none; }
     grid-template: var(--head) calc(100svh - 18px - var(--head)) auto / auto minmax(0, 1fr);
   }
   main { display: contents; }
-  /* The garden is 32 by 20 tiles, plus the 8 px that resize() leaves free. The panel needs 200 px. */
-  #view { grid-area: 1 / 1 / 3 / 2; width: min((100svh - var(--reserved)) * 1.6 + 8px, 100vw - 218px); }
+  /* The garden is 32 by 20 tiles, plus the 8 px that resize() leaves free. The panel needs 214 px, for the controls in the header. */
+  #view { grid-area: 1 / 1 / 3 / 2; width: min((100svh - var(--reserved)) * 1.6 + 8px, 100vw - 232px); }
   header {
     grid-area: 1 / 2; flex-wrap: wrap; align-content: space-between; gap: 0 4px; padding: 4px 6px;
     border: none; border-radius: 8px;
@@ -263,8 +275,9 @@ dialog .note:empty { display: none; }
   #date { flex: 1 0 calc(100% - 72px); font-size: 0.72rem; line-height: 1.2; }
   #coins { white-space: nowrap; font-size: 0.9rem; }
   header .ghost { min-height: 36px; padding: 0.1rem 0.3rem; font-size: 0.8rem; white-space: nowrap; }
-  header select.ghost { flex: 1; min-width: 54px; padding: 0.1rem 0; }
-  #soundBtn, #fullBtn { padding: 0.1rem 0.2rem; }
+  /* All five controls must fit into one row of 201 px, also in English. */
+  header select.ghost { flex: 1; min-width: 44px; padding: 0.1rem 0; }
+  #gardensBtn, #viewBtn, #soundBtn, #fullBtn { padding: 0.1rem 0.2rem; }
   /* On the button's corner, since the row has no room for it. */
   #gardensBtn.unsaved { position: relative; }
   #gardensBtn.unsaved::before { position: absolute; top: -6px; right: -4px; margin: 0; }

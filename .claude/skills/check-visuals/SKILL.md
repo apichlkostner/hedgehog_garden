@@ -25,7 +25,7 @@ It needs WebGL. On the Raspberry Pi 4 (no screen, X11 or Wayland needed), replac
 --use-gl=angle --use-angle=gles-egl --ignore-gpu-blocklist
 ```
 
-- In a Playwright script they go into `args`, with `executablePath: '/usr/bin/chromium'`. Wait until the frame rate is shown in the corner
+- In a Playwright script they go into `args`, with `executablePath: '/usr/bin/chromium'`. Add `&debug` and wait until the frame rate is shown in the corner
   (`/fps/` in the page's text): the first picture takes some seconds.
 - Without them the processor draws, several times slower, and a full garden runs into timeouts. `--use-angle=gles` and `vulkan` give no WebGL.
 - Take the pictures before and after a change with the same flags: they change the flat view a little too.

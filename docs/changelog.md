@@ -116,3 +116,6 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
   that go out one after the other, park lamps and a lamp at the house, which burns only in the early evening. Glass, steel, ice and wet stones shine. The
   ponds have waves, mirror the garden and the sky, glitter, and show rings in the rain. Light spreads around what is bright. Slow devices get a
   simpler picture by themselves.
+- 2026-12-30: The 3D view is part of the published game: a button in the header changes between it and the flat view at any time, also during a night. Flat
+  is the default, and the choice is remembered in the browser. Three.js is loaded on the first change only, and its licence is linked in *Contact & privacy*.
+  Without WebGL the flat view stays, with a message.

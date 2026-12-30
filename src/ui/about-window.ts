@@ -16,12 +16,16 @@ export function setupAbout(): void {
 function fill(): void {
   const m = tr().about;
   const github = link(GITHUB_PRIVACY_URL, m.githubPrivacy);
+  const licence = link('three-licence.txt', m.licence); // in public/
   // In a new tab, so that a running night is not lost.
-  github.target = '_blank';
-  github.rel = 'noopener noreferrer';
+  for (const a of [github, licence]) {
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  }
   document.getElementById('aboutBody')!.replaceChildren(
     ...section(m.maker, `${m.contact} `, link(`mailto:${CONTACT.email}`, CONTACT.email)),
     ...section(m.ai),
+    ...section(m.software, licence),
     ...section(m.storage),
     ...section(m.hosting, github),
     ...section(m.mail),
