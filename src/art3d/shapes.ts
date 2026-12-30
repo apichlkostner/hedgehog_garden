@@ -4,6 +4,7 @@ import {
   MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry, type Texture, Vector2,
 } from 'three';
 import { addClouds } from './clouds3d';
+import { addWind } from './wind3d';
 import type { Batch, Shape } from './batch';
 import { SURFACES, type SurfaceKind, addRelief, freeRelief } from './relief';
 
@@ -34,7 +35,7 @@ export function soak(amount: number, horizon: Color, zenith: Color): void {
  * `upright`: the light falls on both sides as the normals say, while three.js turns them round for the back of a surface.
  * `rain`: what it does to the surface. A matt one only gets darker, one that can shine also gets smooth and mirrors the sky.
  */
-interface Dress { upright?: boolean; relief?: SurfaceKind; rain?: 'darkens' | 'shines' }
+interface Dress { upright?: boolean; relief?: SurfaceKind; rain?: 'darkens' | 'shines'; wind?: boolean }
 
 /** How much darker a surface is when it is wet. The matt material is also that of plants and small things, so there it is less. Leaves and lawn stay as they are. */
 const WET_DARK = { darkens: 0.18, shines: 0.4 } as const;
@@ -61,7 +62,7 @@ function wettable(shader: { fragmentShader: string; uniforms: Record<string, { v
 }
 
 /** A material on which snow can lie, with or without a relief. So no model needs a winter version. */
-function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M, { upright = false, relief, rain }: Dress = {}): M {
+function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M, { upright = false, relief, rain, wind = false }: Dress = {}): M {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.snowCover = snowCover;
     shader.vertexShader = shader.vertexShader
@@ -89,8 +90,9 @@ function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M
     if (rain) wettable(shader, rain);
     if (relief) addRelief(shader, relief);
     addClouds(shader);
+    if (wind) addWind(shader);
   };
-  material.customProgramCacheKey = () => `snowy ${upright} ${!!relief} ${rain}`;
+  material.customProgramCacheKey = () => `snowy ${upright} ${!!relief} ${rain} ${wind}`;
   return material;
 }
 
@@ -269,12 +271,16 @@ function bunch(round: boolean): BufferGeometry {
   geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
   return geometry;
 }
+/** What else moves with the leaves of a shrub: its core, its blossom and berries. */
+const twigs = snowy(new MeshLambertMaterial(), { rain: 'darkens', wind: true });
+export const LEAFY_CORE: Shape = { geometry: CORE.geometry, material: twigs };
+export const BERRY: Shape = { geometry: BALL.geometry, material: twigs, castShadow: false };
 /** For the village, and at the simple quality everywhere. */
 export const FAR_BUNCH: Shape = {
-  geometry: bunch(false), castShadow: false, material: snowy(new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), { upright: true }),
+  geometry: bunch(false), castShadow: false, material: snowy(new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), { upright: true, wind: true }),
 };
 export const BUNCH: Shape = {
-  geometry: bunch(true), castShadow: false, material: snowy(new MeshStandardMaterial({ side: DoubleSide, roughness: 0.6, vertexColors: true }), { upright: true }),
+  geometry: bunch(true), castShadow: false, material: snowy(new MeshStandardMaterial({ side: DoubleSide, roughness: 0.6, vertexColors: true }), { upright: true, wind: true }),
   simple: FAR_BUNCH,
 };
 fineOnly.add(BUNCH.material as MeshStandardMaterial);

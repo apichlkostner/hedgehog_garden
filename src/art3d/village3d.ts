@@ -3,7 +3,7 @@
 // part of the garden: see `wall` in house3d.ts. What lies beside the garden and in front of it stays low, because the view turns, and it
 // would hide the hedgehogs.
 import {
-  BOX, CLAY_BOX, CONCRETE_BOX, CONCRETE_FLAT, DRY_LEAF, EARTH_DISC, EARTH_FLAT, FAR_BUNCH, FLAT, FLAT_PANE, GRAVEL_DISC, GRAVEL_FLAT, LEAF, NO_MIRROR_LAYER, PLASTER_BOX, PLASTER_GABLE,
+  BOX, CLAY_BOX, CONCRETE_BOX, CONCRETE_FLAT, DRY_LEAF, EARTH_DISC, EARTH_FLAT, FAR_BUNCH, FLAT, FLAT_PANE, GRAVEL_DISC, GRAVEL_FLAT, LEAF, LEAFY_CORE, NO_MIRROR_LAYER, PLASTER_BOX, PLASTER_GABLE,
   ROOF_FLAT, TRUNK, TUFT, WOOD_BOX, shade as patch,
 } from './shapes';
 import { Batch, type Shape, disposeBatch } from './batch';
@@ -40,7 +40,7 @@ const ASPHALT: Rgb = [122, 122, 124];
 const PAVEMENT: Rgb = [176, 172, 162];
 
 /** A piece of hedge: half a ball of radius 1 that stands on the ground. */
-const MOUND: Shape = { geometry: new SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), material: BOX.material };
+const MOUND: Shape = { geometry: new SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), material: LEAFY_CORE.material };
 /** A board of a fence: a box of which only front, back and top are drawn, for there are hundreds. */
 const BOARD: Shape = { geometry: new BoxGeometry(1, 1, 1), material: BOX.material };
 {

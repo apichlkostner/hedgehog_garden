@@ -1,6 +1,6 @@
 // The relief of surfaces in the 3D view, as far as it can be checked without a picture.
 import { hedgehogSkin, sculpted } from '../src/art3d/sculpt';
-import { BOX, CONCRETE_PIT, LEAF, STEEL_BOX, TUFT, WOOD_BOX, lawnMaterial } from '../src/art3d/shapes';
+import { BOX, BUNCH, LEAFY_CORE, CONCRETE_PIT, LEAF, STEEL_BOX, TUFT, WOOD_BOX, lawnMaterial } from '../src/art3d/shapes';
 import { type Material, MeshStandardMaterial, ShaderLib, Texture } from 'three';
 import { PIXELS, SURFACES, type SurfaceKind, reliefPicture } from '../src/art3d/relief';
 import { describe, expect, it } from 'vitest';
@@ -9,6 +9,7 @@ const SNOW = ['vFacesUp = normalize(', 'float covered = smoothstep(', 'mix(diffu
 const RELIEF = ['vReal = position', 'uniform sampler2D relief;', 'vec4 surface;', 'diffuseColor.rgb *= 1.0 + (surface.b', 'normal = normalize(normal - alongU'];
 const RAIN = ['uniform float wetness;', 'float soaked = wetness', 'diffuseColor.rgb *= 1.0 - 0.'], SHINE = ['roughnessFactor = mix(roughnessFactor, 0.35, soaked)', 'outgoingLight += mix(wetHorizon'];
 const CLOUDS = ['uniform sampler2D clouds;', 'vBelowClouds = (modelMatrix * below).xz', 'float sunny = sunThrough(vBelowClouds)', 'directLight.color *= sunny;'];
+const WIND = ['uniform float windTime, windForce;', 'vec3 blown = ', 'mvPosition.xyz += mat3(viewMatrix) * blown'];
 const KINDS = Object.keys(SURFACES) as SurfaceKind[];
 
 describe('the relief of surfaces', () => {
@@ -36,6 +37,8 @@ describe('the relief of surfaces', () => {
     ['the lawn', () => lawnMaterial(new Texture(), true), ['#define covered snowCover', ...RELIEF]],
     ['the simple lawn', () => lawnMaterial(new Texture(), false), []],
     ['leaves', () => LEAF.material, [...SNOW]],
+    ['bunches of leaves', () => BUNCH.material, [...SNOW, ...WIND, 'float faceDirection = 1.0;']],
+    ['the core of a shrub', () => LEAFY_CORE.material, [...SNOW, ...WIND, ...RAIN]],
     ['animals', () => sculpted, []],
     ['hedgehogs', () => hedgehogSkin, ['uniform float hedgehogGlow;', 'diffuseColor.rgb * hedgehogGlow;']],
   ])('all parts of the shader are in their places: %s', (_, material, parts) => {

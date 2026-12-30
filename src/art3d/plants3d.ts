@@ -1,6 +1,8 @@
 // Models of what grows and lies in the garden: grass, shrubs, flower beds, logs, leaves and compost.
 import { AUTUMN, leavesOf } from '../art/items-art';
-import { BALL, BARK_LOG, BUNCH, CHIP, CORE, CUP, CUT_LOG, DISC, DRY_LEAF, EARTH_BOX, EARTH_LUMP, FAR_BUNCH, LEAF, LUMP, RAYS, STEM, TUFT, WOOD_BOX, shade } from './shapes';
+import {
+  BALL, BARK_LOG, BERRY, BUNCH, CHIP, CORE, CUP, CUT_LOG, DISC, DRY_LEAF, EARTH_BOX, EARTH_LUMP, FAR_BUNCH, LEAF, LEAFY_CORE, LUMP, RAYS, STEM, TUFT, WOOD_BOX, shade,
+} from './shapes';
 import type { Batch, Shape } from './batch';
 import type { Plant, Range, SeasonLook } from '../art/season-art';
 import { type Rgb, mix, rng } from '../art/draw';
@@ -43,7 +45,7 @@ interface Lump { x: number; y: number; z: number; s: number; far?: boolean }
 
 /** A ball of leaves: bunches all over it that point outwards, around a dark core. */
 export function leafyLump(batch: Batch, l: Lump, leaves: () => Range, r: () => number, dress?: (at: [number, number, number], i: number) => void): void {
-  batch.add(CORE, { at: [l.x, l.y, l.z], size: l.s * 0.8 }, mix(...leaves(), 0), 0.6);
+  batch.add(LEAFY_CORE, { at: [l.x, l.y, l.z], size: l.s * 0.8 }, mix(...leaves(), 0), 0.6);
   const n = l.far ? BUNCHES.far : BUNCHES.near, wide = l.far ? 1.2 : 1, own = r() * 0.16; // no lump is quite like the next
   for (let i = 0; i < n; i++) {
     // Evenly over the upper part of the lump.
@@ -64,7 +66,7 @@ export const shrub: Builder = (batch, g, x, y, r, look) => {
     const top = i >= 4, a = begin + (top ? i * Math.PI + 0.8 : (i / 4) * Math.PI * 2 + r() * 0.5), d = top ? 0.1 : 0.21 + r() * 0.06;
     const l = { x: x + 0.5 + Math.cos(a) * d, y: top ? 0.4 + (i - 4) * 0.08 : 0.2 + r() * 0.12, z: y + 0.5 + Math.sin(a) * d, s: top ? 0.27 : 0.23 + r() * 0.06 };
     leafyLump(batch, l, () => leaves, r, (at, n) => {
-      if (n < 14 && r() < 0.35 && bears && (look.blossom || look.berries)) batch.add(BALL, { at, size: 0.027 }, look.blossom ? [248, 238, 240] : [184, 48, 58]);
+      if (n < 14 && r() < 0.35 && bears && (look.blossom || look.berries)) batch.add(BERRY, { at, size: 0.027 }, look.blossom ? [248, 238, 240] : [184, 48, 58]);
     });
   }
   // Where shrubs meet they grow into a hedge, with leaves of both.
