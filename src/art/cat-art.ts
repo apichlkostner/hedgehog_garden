@@ -13,10 +13,10 @@ const POSES = 5;
 const TAIL_POSES = 13;
 /** Where the head of a sitting cat turns. */
 const NECK = 7.5;
-const LOOKING: Looking = { angle: 0.85, every: 1.9, turn: 0.45 };
+export const LOOKING: Looking = { angle: 0.85, every: 1.9, turn: 0.45 };
 const BLINK_EVERY = 3.7;
 
-interface Coat {
+export interface Coat {
   fur: Rgb;
   /** Stripes, and the shaded edge of the body. */
   dark: Rgb;
@@ -27,7 +27,7 @@ interface Coat {
 }
 
 /** As many as `coats` of the cat in guests.ts. */
-const COATS: Coat[] = [
+export const COATS: Coat[] = [
   { fur: [140, 130, 114], dark: [62, 56, 50], light: [188, 178, 158], stripes: true, white: false },  // grey tabby
   { fur: [208, 138, 72], dark: [150, 82, 34], light: [240, 188, 126], stripes: true, white: false },  // ginger
   { fur: [52, 49, 52], dark: [24, 22, 26], light: [98, 94, 100], stripes: false, white: false },      // black

@@ -24,7 +24,9 @@ import { isDirty } from './model/health';
 import { DayMowers, type Mower } from './sim/mower';
 import { type Actor, Night, STEP, isOut, isVisible } from './sim/night';
 import { frameDue } from './ui/pace';
-import { type Hover, Renderer, describeGuest, describeMower, describeSick, describeTile, describeWinterHog, describeWinterTile } from './art/render';
+import { type GardenView, type Hover } from './art/view';
+import { Renderer } from './art/render';
+import { describeGuest, describeMower, describeSick, describeTile, describeWinterHog, describeWinterTile } from './ui/tooltips';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './sim/saves';
 import { Sound } from './sound/sound';
 import { type Tool, toolIcon } from './art/tool-icons';
@@ -98,7 +100,9 @@ let openSpring: readonly Sleeper[] | null = null;
 /** The same for the window about the plaque: the coins that came with it. */
 let openPlaque: number | null = null;
 
-const renderer = new Renderer(canvas);
+/** `?3d` shows the prototype in three dimensions. The production build drops it, and Three.js with it. */
+const renderer: GardenView = import.meta.env.DEV && new URLSearchParams(location.search).has('3d')
+  ? new (await import('./art3d/view3d')).View3d(canvas) : new Renderer(canvas);
 renderer.snowed = demo?.month === 12;
 const sound = new Sound();
 
@@ -521,6 +525,8 @@ const mowersOut = (): readonly Mower[] => (winter ? [] : night?.mowers ?? dayMow
 
 function updateHover(): void {
   if (!pointer) { hover = null; tooltip.hidden = true; return; }
+  const view = $('view').getBoundingClientRect();
+  Object.assign(pointer, renderer.toTile(pointer.vx + view.left, pointer.vy + view.top, gesture?.building)); // the camera may have moved
   const tx = Math.floor(pointer.x), ty = Math.floor(pointer.y);
   const tile = tileAt(game.garden, tx, ty);
   if (!tile) { hover = null; tooltip.hidden = true; return; }
@@ -598,7 +604,7 @@ const winterHogAt = ({ hogs }: Winter, x: number, y: number): WinterHog | undefi
 function setPointer(e: PointerEvent): void {
   const view = $('view').getBoundingClientRect();
   pointer = {
-    ...renderer.toTile(e.clientX, e.clientY),
+    ...renderer.toTile(e.clientX, e.clientY, gesture?.building),
     vx: e.clientX - view.left, vy: e.clientY - view.top, touch: e.pointerType === 'touch',
   };
 }
@@ -629,6 +635,7 @@ canvas.addEventListener('pointerdown', (e) => {
     // Two fingers on the garden zoom.
     if (fingers.size > 1) { clearPointer(); return; }
   }
+  gesture = null;
   setPointer(e); // a finger sends no move before it touches
   gesture = {
     id: e.pointerId, building: isDay() && tool !== 'inspect', tile: pointerTile(pointer!), from: pointer!, waiting: true, built: false,

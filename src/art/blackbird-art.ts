@@ -8,15 +8,15 @@ import type { Guest } from '../sim/guests';
 const SIZE = 44;
 const WING_POSES = 7;
 const NECK = 4.6;
-const LOOKING: Looking = { angle: 0.9, every: 0.8, turn: 0.12 };
+export const LOOKING: Looking = { angle: 0.9, every: 0.8, turn: 0.12 };
 /** It pecks twice at the end of every period, in seconds. */
-const PECK_EVERY = 3.3;
-const PECK_TIME = 0.7;
+export const PECK_EVERY = 3.3;
+export const PECK_TIME = 0.7;
 
-interface Plumage { fur: Rgb; dark: Rgb; light: Rgb; bill: string; ring: string }
+export interface Plumage { fur: Rgb; dark: Rgb; light: Rgb; bill: string; ring: string }
 
 /** As many as `coats` of the blackbird in guests.ts: male and female. */
-const PLUMAGES: Plumage[] = [
+export const PLUMAGES: Plumage[] = [
   { fur: [44, 42, 47], dark: [18, 17, 21], light: [98, 96, 110], bill: '#f0a01e', ring: '#f2b632' },
   { fur: [104, 78, 56], dark: [58, 42, 31], light: [156, 124, 92], bill: '#a87c3c', ring: '#7c6040' },
 ];

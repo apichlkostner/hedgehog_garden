@@ -4,13 +4,13 @@ import { type Ctx, type Rgb, circle, mix, rng } from './draw';
 import { ROCKET_GLOW, ROCKET_RISE, type Rocket } from '../sim/winter';
 
 const COLORS: Rgb[] = [[255, 206, 120], [240, 134, 120], [150, 200, 255], [170, 226, 150], [214, 160, 240]];
-const SPARKS = 26;
+export const SPARKS = 26;
 /** How far the sparks fly, in garden pixels. */
-const REACH = 46;
+export const REACH = 46;
 
-const color = (r: Rocket): Rgb => COLORS[r.id % COLORS.length];
+export const color = (r: Rocket): Rgb => COLORS[r.id % COLORS.length];
 /** From 0 to 1 while the sparks glow; negative before. */
-const burst = (r: Rocket): number => (r.age - ROCKET_RISE) / ROCKET_GLOW;
+export const burst = (r: Rocket): number => (r.age - ROCKET_RISE) / ROCKET_GLOW;
 
 /** The faint light they throw on the ground. Drawn below the hedgehogs. */
 export function drawRocketGlow(ctx: Ctx, rockets: readonly Rocket[]): void {

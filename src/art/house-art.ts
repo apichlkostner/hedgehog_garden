@@ -5,10 +5,10 @@ import { whiten } from './season-art';
 import type { Garden } from '../model/types';
 import { type Ctx, type Rgb, blob, hair, mix, rng, shade } from './draw';
 
-const PLASTER: Rgb = [226, 212, 184];
-const PLINTH: Rgb = [138, 134, 126];
-const ROOF: Rgb = [164, 84, 58];
-const CONCRETE: Rgb = [172, 170, 160];
+export const PLASTER: Rgb = [226, 212, 184];
+export const PLINTH: Rgb = [138, 134, 126];
+export const ROOF: Rgb = [164, 84, 58];
+export const CONCRETE: Rgb = [172, 170, 160];
 
 /** One tile of the wall, seen from the front like the hedgehog house: eaves, plaster, and a stone plinth. */
 export function drawWall(ctx: Ctx, g: Garden, x: number, y: number, r: () => number): void {

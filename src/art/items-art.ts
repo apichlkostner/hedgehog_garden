@@ -78,7 +78,8 @@ function drawFallenLeaves(ctx: Ctx, g: Garden, x: number, y: number, look: Seaso
   for (let i = 0; i < n; i++) fallenLeaf(ctx, x * T + r() * T, y * T + r() * T, 3 + r() * 1.2, 0.95, r);
 }
 
-const leavesOf = (shrub: Tile, look: SeasonLook): Range => look.shrubs[Math.floor(shrub.seed * 997) % 3];
+/** The colours of a shrub's leaves: the same shrub keeps its place in the list all year. */
+export const leavesOf = (shrub: Tile, look: SeasonLook): Range => look.shrubs[Math.floor(shrub.seed * 997) % 3];
 
 /** Clumps where shrubs meet, below those of the shrub itself. Their leaves are of all these shrubs, so in autumn the colours blend. */
 function drawHedge(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
@@ -200,7 +201,7 @@ function drawLogs(ctx: Ctx, px: number, py: number, r: () => number): void {
   }
 }
 
-const AUTUMN: Rgb[] = [[176, 104, 52], [200, 140, 66], [134, 80, 46], [190, 158, 82], [152, 74, 46], [112, 78, 52]];
+export const AUTUMN: Rgb[] = [[176, 104, 52], [200, 140, 66], [134, 80, 46], [190, 158, 82], [152, 74, 46], [112, 78, 52]];
 
 /** An autumn leaf lying with its middle at (x, y). */
 function fallenLeaf(ctx: Ctx, x: number, y: number, len: number, light: number, r: () => number): void {

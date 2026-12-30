@@ -1,13 +1,11 @@
 // Canvas rendering: a kept picture of everything that stands still, with the night over it, and on top of it
 // what moves: insects, hedgehogs, guests, weather and the cursor.
-import { DAWN, DRONE_SPEED, SEARCH_TIME, type Actor, type Night, type SearchDrone, hadAccident } from '../sim/night';
-import { FOOD_PORTIONS, H, TILE as T, W, def, findTiles, insectCapacity, insectsLeft, isDanger, isHedgehogFriendly, isSafe, key, parseKey, plaquePlace, poisonedTiles, tileAt } from '../model/garden';
+import { DAWN, DRONE_SPEED, SEARCH_TIME, type Night, type SearchDrone, hadAccident } from '../sim/night';
+import { FOOD_PORTIONS, H, TILE as T, W, findTiles, isHedgehogFriendly, isSafe, key, parseKey, plaquePlace, tileAt } from '../model/garden';
 import { type Guest, type GuestKind, PHRASE_TIME, isResting } from '../sim/guests';
-import { monthIndex } from '../sim/game';
-import { DRY_LOOKS, MONTH_LOOKS, type SeasonLook, THAW_LOOK, WINTER_LOOK, drawWhite } from './season-art';
-import type { DangerType, GameState, Garden, HedgehogRecord, Tile, TileRef, TileType } from '../model/types';
-import type { Winter, WinterHog, WinterStage } from '../sim/winter';
-import { MAX_WEIGHT } from '../model/hedgehog';
+import { MONTH_LOOKS, type SeasonLook, WINTER_LOOK, drawWhite } from './season-art';
+import type { GameState, Garden, Tile, TileRef, TileType } from '../model/types';
+import type { Winter } from '../sim/winter';
 import { drawBlackbird } from './blackbird-art';
 import { drawCat } from './cat-art';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
@@ -20,13 +18,17 @@ import { drawInsect, paintButterfly } from './insects-art';
 import { drawUndergrowth, hasUndergrowth } from './flowers-art';
 import { joins, signature } from './joins';
 import { drawDirt, drawGround, drawObject, drawPellets, drawPonds } from './items-art';
-import { health, illnessOf, isDirty } from '../model/health';
 import type { SickHog } from '../sim/illness';
 import type { Mower } from '../sim/mower';
 import { drawMower, drawMowerLamp, drawStation } from './mower-art';
-import { icon } from './icons';
-import { type Sign, drawSign } from './signs-art';
-import { tr } from '../lang/i18n';
+import { drawSign } from './signs-art';
+import { type GardenView, type Hover, fitScale } from './view';
+import { lawnTexture } from './lawn-art';
+import {
+  BUTTERFLY_COLORS, DAY_RAIN, DUSK, FIREFLY_HOMES, type Flier, LOOK_FADE, NOTES, NOTE_EVERY, NOTE_LIFE,
+  SHAFT_OFFSET, STATE_SIGN, WINTER_LOOKS, type Walker, butterflyAt, coughing, fireflyAlpha, fliersNear,
+  hogSize, monthLook, sinking,
+} from './looks';
 
 type TilePainter = typeof drawObject;
 
@@ -38,22 +40,7 @@ const TILE_MARGIN = 10;
 /** Ground that is worth keeping. Grass is quick to draw, and a pond depends on all its neighbours. */
 const KEPT_GROUND: TileType[] = ['fence', 'hole', 'pellets'];
 
-/** Seconds in which snow comes or goes. */
-const LOOK_FADE = 1.2;
-const WINTER_LOOKS: Record<WinterStage, SeasonLook> = {
-  frost: MONTH_LOOKS[MONTH_LOOKS.length - 1], snow: WINTER_LOOK, thaw: THAW_LOOK,
-};
-
-/** A hedgehog as far as it is drawn: one of the night, or one of the winter. */
-interface Walker extends Pick<Actor, 'x' | 'y' | 'facing' | 'moving' | 'path' | 'timer'>, Partial<Pick<Actor, 'curl'>> {
-  rec: Pick<HedgehogRecord, 'id' | 'name' | 'weight' | 'hoglet'> & Partial<Pick<HedgehogRecord, 'worms' | 'germs'>>;
-  state: Actor['state'] | WinterHog['state'];
-  rescued: Actor['rescued'] | WinterHog['rescued'];
-}
-
-export interface Hover { x: number; y: number; ok: boolean | null }
-
-export class Renderer {
+export class Renderer implements GardenView {
   private ctx: Ctx;
   /** The garden by day, without food and mowers. */
   private layer = document.createElement('canvas');
@@ -65,7 +52,6 @@ export class Renderer {
   private food: TileRef[] = [];
   private stations: TileRef[] = [];
   private pxScale = 1;
-  /** Draws over everything else at night. Only set on the dev server; see debug.ts. */
   debug: ((ctx: Ctx, night: Night) => void) | null = null;
   /** Where the decorative fireflies live; follows the garden, so set with the static layer. */
   private fireflies: Flier[] = [];
@@ -76,7 +62,6 @@ export class Renderer {
   dirty = true;
   /** Dangers that were dealt with a moment ago. `since` as in performance.now(), because the demo's animation time stands still. */
   private sparkles: { x: number; y: number; reach: number; since: number }[] = [];
-  /** Shows the garden in the snow, whatever the month. Only for the demo. */
   snowed = false;
   /** The garden before the winter changed its look, while one fades into the other. */
   private before: HTMLCanvasElement | null = null;
@@ -90,13 +75,7 @@ export class Renderer {
   }
 
   resize(): void {
-    const parent = this.canvas.parentElement!;
-    const maxW = parent.clientWidth - 8;
-    // Depends on the layout, so style.css knows it.
-    const reserved = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--reserved'));
-    // Unlike innerHeight, this stays the same while a phone's address bar slides in and out.
-    const maxH = document.documentElement.clientHeight - reserved;
-    const s = Math.max(0.1, Math.min(maxW / (W * T), maxH / (H * T)));
+    const s = fitScale(this.canvas);
     const dpr = window.devicePixelRatio || 1;
     const width = Math.round(W * T * s * dpr), height = Math.round(H * T * s * dpr);
     if (this.pxScale === s * dpr && this.canvas.width === width && this.canvas.height === height) return;
@@ -112,12 +91,10 @@ export class Renderer {
     this.dirty = true;
   }
 
-  /** Shows that the danger on this tile is dealt with. `reach` is how far around it that matters, in tiles. */
   sparkle(x: number, y: number, reach: number): void {
     this.sparkles.push({ x, y, reach, since: performance.now() });
   }
 
-  /** For another garden. */
   clearSparkles(): void { this.sparkles = []; }
 
   /** Another month: every plant changes its colours, so no picture can be kept. */
@@ -128,7 +105,6 @@ export class Renderer {
     this.dirty = true;
   }
 
-  /** Converts a screen position (mouse or finger) to tile coordinates (floats). */
   toTile(clientX: number, clientY: number): { x: number; y: number } {
     const r = this.canvas.getBoundingClientRect();
     return { x: ((clientX - r.left) / r.width) * W, y: ((clientY - r.top) / r.height) * H };
@@ -258,7 +234,7 @@ export class Renderer {
     const g = game.garden;
     const raining = !winter && !this.snowed && game.weather === 'rain';
     if (winter) this.setWinterLook(winter);
-    else this.setLook(this.snowed ? WINTER_LOOK : (game.weather === 'dry' ? DRY_LOOKS : MONTH_LOOKS)[monthIndex(game)]);
+    else this.setLook(this.snowed ? WINTER_LOOK : monthLook(game));
     if (this.dirty) this.drawStatic(g);
     const colour = winter ? winterNight(winter.dark) : night && overlay(night.phase);
     this.drawStill(night, winter, mowers, colour);
@@ -343,61 +319,6 @@ export class Renderer {
 
 // ---------------------------------------------------------------- lawn
 
-/** Smooth 2D value noise in [0, 1): random values on an integer lattice, blended with smoothstep. */
-function valueNoise(seed: number): (x: number, y: number) => number {
-  const hash = (ix: number, iy: number): number => {
-    let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + seed) | 0;
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
-  const smooth = (t: number): number => t * t * (3 - 2 * t);
-  return (x, y) => {
-    const ix = Math.floor(x), iy = Math.floor(y);
-    const fx = smooth(x - ix), fy = smooth(y - iy);
-    const top = hash(ix, iy) + (hash(ix + 1, iy) - hash(ix, iy)) * fx;
-    const bottom = hash(ix, iy + 1) + (hash(ix + 1, iy + 1) - hash(ix, iy + 1)) * fx;
-    return top + (bottom - top) * fy;
-  };
-}
-
-const LAWN_CELL = 2;                     // texture pixel size in garden pixels
-/** The last one built, and its look. */
-let lawn: { look: SeasonLook; canvas: HTMLCanvasElement } | null = null;
-
-/**
- * The lawn under the whole garden: colour from layered noise in garden coordinates, so
- * light patches and darker clumps run across tile borders. Built once per month and scaled
- * up smoothly.
- */
-function lawnTexture(look: SeasonLook): HTMLCanvasElement {
-  if (lawn?.look === look) return lawn.canvas;
-  const [dark, light] = look.lawn;
-  const w = (W * T) / LAWN_CELL, h = (H * T) / LAWN_CELL;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const lctx = canvas.getContext('2d')!;
-  const img = lctx.createImageData(w, h);
-  // Octaves in tiles: broad patches, clumps, fine grain.
-  const octaves = [{ n: valueNoise(1), size: 7, weight: 0.55 },
-                   { n: valueNoise(2), size: 2, weight: 0.3 },
-                   { n: valueNoise(3), size: 0.6, weight: 0.15 }];
-  for (let py = 0; py < h; py++) {
-    for (let px = 0; px < w; px++) {
-      const tx = (px * LAWN_CELL) / T, ty = (py * LAWN_CELL) / T;
-      let v = 0;
-      for (const o of octaves) v += o.n(tx / o.size, ty / o.size) * o.weight;
-      v = Math.min(1, Math.max(0, (v - 0.5) * 1.6 + 0.5)); // more contrast
-      const i = (py * w + px) * 4;
-      for (let c = 0; c < 3; c++) img.data[i + c] = dark[c] + (light[c] - dark[c]) * v;
-      img.data[i + 3] = 255;
-    }
-  }
-  lctx.putImageData(img, 0, 0);
-  lawn = { look, canvas };
-  return canvas;
-}
-
 // ---------------------------------------------------------------- shadows
 
 const SHADOW_RES = 0.5;     // shadow layer pixels per garden pixel; lower is softer
@@ -456,27 +377,6 @@ function shadowLayer(g: Garden, color: string): HTMLCanvasElement {
 // nothing is saved. Each one is anchored to a tile and its position is a function of
 // the time, so no state is kept between frames.
 
-/** An animal's home tile and its own random seed. */
-interface Flier { x: number; y: number; seed: number }
-
-const FIREFLY_HOMES: TileType[] = ['shrub', 'flowers', 'pond', 'leaves', 'logs'];
-
-/** Anchors on tiles of the given types: on average `perTile` each, at most `max`. */
-function fliersNear(g: Garden, types: TileType[], perTile: number, max: number): Flier[] {
-  const out: Flier[] = [];
-  for (const { x, y, t } of findTiles(g, (t) => types.includes(t.type))) {
-    if (rng((t.seed + 0.75) % 1)() < perTile) out.push({ x, y, seed: (t.seed + 0.6) % 1 });
-  }
-  // Keep a random but stable subset: in row order the first `max` would all sit in the top rows.
-  return out.sort((a, b) => a.seed - b.seed).slice(0, max);
-}
-
-/** Fireflies come out after dusk and are gone before dawn ends. */
-function fireflyAlpha(phase: number): number {
-  const rise = (phase - DUSK) / 0.08, fall = (DAWN + 0.06 - phase) / 0.06;
-  return Math.max(0, Math.min(1, rise, fall));
-}
-
 /** How far the light around a firefly reaches, in garden pixels. */
 const HALO = 7;
 let halo: { pxScale: number; canvas: HTMLCanvasElement } | null = null;
@@ -517,18 +417,15 @@ function drawFireflies(ctx: Ctx, flies: Flier[], time: number, alpha: number, px
 }
 
 const BUTTERFLY_SIZE = 1.3;
-const BUTTERFLY_COLORS: Rgb[] = [[246, 240, 224], [240, 208, 92], [222, 130, 66], [134, 168, 226]];
 
-/** Butterflies flutter around flower beds by day; wing width follows the wing beat. */
+/** Butterflies by day; wing width follows the wing beat. */
 function drawButterflies(ctx: Ctx, flies: Flier[], time: number): void {
   for (const f of flies) {
     const r = rng(f.seed);
-    const speed = 0.25 + r() * 0.2, ph = r() * 100, beat = 9 + r() * 4;
+    r(); // its speed: see butterflyAt()
+    const ph = r() * 100, beat = 9 + r() * 4;
     const color = BUTTERFLY_COLORS[Math.floor(r() * BUTTERFLY_COLORS.length)];
-    const at = (t: number) => ({
-      x: (f.x + 0.5 + Math.sin(t * speed + ph) * 1.6 + Math.sin(t * speed * 3.1 + ph) * 0.3) * T,
-      y: (f.y + 0.5 + Math.cos(t * speed * 0.7 + ph) * 1.2 + Math.sin(t * speed * 2.3) * 0.3) * T,
-    });
+    const at = (t: number) => { const { x, y } = butterflyAt(f, t); return { x: x * T, y: y * T }; };
     const p = at(time), ahead = at(time + 0.1);
     const flap = 0.25 + 0.75 * Math.abs(Math.sin(time * beat + ph));
     // Its shadow on the ground, offset like all shadows, since it flies above the lawn.
@@ -543,7 +440,6 @@ function drawButterflies(ctx: Ctx, flies: Flier[], time: number): void {
   }
 }
 
-const DUSK = 0.08;                                    // fraction of the night that is dusk
 const DUSK_TINT: [number, number, number] = [170, 95, 45];
 const NIGHT_TINT: [number, number, number] = [10, 18, 48];
 const DAWN_TINT: [number, number, number] = [80, 48, 68];
@@ -649,8 +545,6 @@ const RAIN_SLANT = 0.12;
 const RAIN_GLOOM = 0.14;
 const SPLASHES = 110;
 const SPLASH_TIME = 0.55; // seconds
-/** By day it only drizzles, so that it doesn't get in the way of building. */
-const DAY_RAIN = 0.4;
 
 /** How far a mower reaches from its middle, with its shadow, in garden pixels. */
 const MOWER_SIZE = 20;
@@ -715,19 +609,6 @@ function drawSlime(ctx: Ctx, r: () => number): void {
   ctx.fill();
 }
 
-/** Seconds from one fit of coughing to the next, and how long one lasts: two coughs. */
-const COUGH_EVERY = 4.5;
-const COUGH_TIME = 1;
-
-/** How far into a fit of coughing one with too many worms is: 0 to 1, or null between them. */
-function coughing(r: Walker['rec'], time: number): number | null {
-  if (r.worms === undefined || r.germs === undefined) return null;
-  const load = { worms: r.worms, germs: r.germs };
-  if (health(load) === 'fit' || illnessOf(load) !== 'worms') return null;
-  const t = (time + r.id * 1.9) % COUGH_EVERY;
-  return t < COUGH_TIME ? t / COUGH_TIME : null;
-}
-
 /** Two small clouds in front of the nose, one after the other. Painted in the hedgehog's own frame. */
 function drawCough(ctx: Ctx, f: number): void {
   for (const from of [0, 0.4]) {
@@ -737,23 +618,6 @@ function drawCough(ctx: Ctx, f: number): void {
     for (const [dx, dy, r] of [[0, 0, 1.6], [2.4, -1.5, 1.2], [2.2, 1.7, 1]]) circle(ctx, 14 + age * 5 + dx, dy * (1 + age), r * (0.7 + age));
   }
 }
-
-/** What stands above a hedgehog. All that need the drone share a sign: the tooltip says what happened. */
-const STATE_SIGN: Partial<Record<Walker['state'], Sign>> = {
-  eat: 'beetle', feed: 'bowl', drink: 'drop', toNest: 'house',
-  quarrel: 'exclamation', scared: 'exclamation',
-  inPond: 'warning', trapped: 'warning', hurt: 'warning', sick: 'warning', weak: 'warning',
-};
-
-/** How deep a hedgehog is in the water or in a pit: 0 on the edge, 1 once it is in the middle of that tile. */
-function sinking(a: Walker): number {
-  if (a.state !== 'inPond' && a.state !== 'trapped') return 0;
-  const [target] = a.path;
-  return target ? 1 - Math.min(1, Math.hypot(target[0] - a.x, target[1] - a.y)) : 1;
-}
-
-/** How far the middle of a light well's shaft lies above the middle of its tile, in pixels. */
-const SHAFT_OFFSET = 4.6;
 
 /** A hedgehog that had an accident, and the drone: on its way for as long as the timer runs. */
 function drawRescue(ctx: Ctx, a: Walker, time: number, phase: number, selected: boolean, pxScale: number): void {
@@ -811,7 +675,7 @@ function drawRipples(ctx: Ctx, x: number, y: number, time: number, strength: num
 
 function drawHedgehog(ctx: Ctx, a: Walker, time: number, selected: boolean, pxScale: number): void {
   const r = a.rec;
-  const size = r.hoglet ? 0.45 + (r.weight - 150) / 900 : 0.8 + 0.35 * Math.max(0, (r.weight - 300) / (MAX_WEIGHT - 300));
+  const size = hogSize(r);
   const s = size * (1 - 0.3 * sinking(a)); // in the water, only its back shows; in a pit, it is further down
   const x = a.x * T, y = a.y * T;
 
@@ -908,9 +772,6 @@ function drawGuest(ctx: Ctx, a: Guest, time: number, dark: number, pxScale: numb
   if (a.phrase !== null) drawNotes(ctx, a.x * T, a.y * T, PHRASE_TIME - a.timer, a.phrase);
 }
 
-const NOTES = 4;
-const NOTE_EVERY = 0.45;
-const NOTE_LIFE = 0.95; // the last one is gone when the phrase ends
 const NOTES_HEIGHT = 29; // how far they reach above the bird, in garden pixels
 
 /** Small notes rising from a singer. `elapsed` is how long it has been singing this phrase, in seconds. */
@@ -935,67 +796,4 @@ function drawNotes(ctx: Ctx, x: number, y: number, elapsed: number, phrase: numb
     ctx.stroke();
   }
   ctx.restore();
-}
-
-/** The tooltip of a passing animal. */
-export function describeGuest(a: Guest): string {
-  const m = tr().guests[a.kind];
-  return `<b>${m.name}</b><br>${a.state === 'sing' ? tr().singing : m.states[a.state]}`;
-}
-
-/** The tooltip of a hedgehog that lies ill in the garden by day. */
-export function describeSick({ rec }: SickHog): string {
-  return `<b>${rec.name}</b> (${rec.weight} g)<br>${icon('warning')} ${tr().hogs.callCentre}`;
-}
-
-/** The tooltip of a mower on its way. */
-export function describeMower(game: GameState, { station }: Mower): string {
-  return `<b>${tr().tiles.mower.name}</b><br>${dangerText('mower', isSafe(game.garden, station.x, station.y))}`;
-}
-
-const dangerText = (type: DangerType, safe: boolean): string =>
-  safe ? tr().tooltip.safe[type] : `${icon('warning')} ${tr().tooltip.unsafe[type]}`;
-
-/** The tooltip of a hedgehog in winter. Under the drone it is also the one of the drone. */
-export function describeWinterHog({ rec, state }: WinterHog): string {
-  const m = tr().winter;
-  return `<b>${rec.name || m.stranger}</b><br>${m.states[state]}`;
-}
-
-/** The tooltip of a tile in winter: who sleeps there, or what the cold does to it. */
-export function describeWinterTile(game: GameState, x: number, y: number, winter: Winter): string {
-  const { type } = tileAt(game.garden, x, y)!, m = tr();
-  const names = winter.asleepIn(key(x, y)).map((s) => s.name);
-  const text = names.length ? m.winter.asleep({ names: names.join(', ') }) : m.winter.tiles[type];
-  return `<b>${m.tiles[type].name}</b>${text ? `<br>${text}` : ''}`;
-}
-
-/** Short, human readable description of a tile, used in the tooltip. */
-export function describeTile(game: GameState, x: number, y: number, night: Night | null): string {
-  const t: Tile | null = tileAt(game.garden, x, y);
-  if (!t) return '';
-  const m = tr();
-  const text = m.tiles[t.type];
-  let s = `<b>${text.name}</b><br>${text.desc}`;
-  if (def(t.type).nest) {
-    const k = `${x},${y}`;
-    const who = game.hedgehogs.filter((r) => r.nest === k).map((r) => r.name + (r.hoglet ? ` ${m.tooltip.hoglet}` : ''));
-    s += `<br><i>${who.length ? m.tooltip.homeOf({ names: who.join(', ') }) : m.tooltip.emptyNest}</i>`;
-  }
-  if (t.type === 'food') {
-    s += `<br><i>${m.tooltip.portions({ left: night ? t.portions ?? 0 : FOOD_PORTIONS, total: FOOD_PORTIONS })}</i>`;
-    if (isDirty(t)) s += `<br><i>${icon('warning')} ${m.tooltip.dirty}${night ? '' : ` ${m.tooltip.clickToClean}`}</i>`;
-  }
-  if (t.type === 'wall' && isHedgehogFriendly(game.garden)) s += `<br><i>${icon('plaque')} ${m.tooltip.plaque}</i>`;
-  if (isDanger(t.type)) s += `<br><i>${dangerText(t.type, isSafe(game.garden, x, y))}</i>`;
-  const capacity = insectCapacity(t.type);
-  if (capacity) {
-    // The saved population changes only in the morning, so take off what was eaten tonight.
-    const left = insectsLeft(t, night?.eaten.get(key(x, y)));
-    const fill = left / capacity;
-    const level = fill < 0.3 ? 'scarce' : fill < 2 / 3 ? 'some' : 'plenty';
-    s += `<br><i>${m.tooltip.insects({ level, left: Math.round(left), total: Math.round(capacity) })}</i>`;
-    if (poisonedTiles(game.garden).has(key(x, y))) s += `<br><i>${icon('warning')} ${m.tooltip.poisoned}</i>`;
-  }
-  return s;
 }

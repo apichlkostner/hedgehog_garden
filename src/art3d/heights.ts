@@ -1,0 +1,60 @@
+// How high things in the garden are, in tiles: for all that walks over them, sits on them, or is pointed at.
+import type { Garden, TileType } from '../model/types';
+import { FENCE_HEIGHT } from './house3d';
+import { tileAt } from '../model/garden';
+
+/** The top of a thing. What is not listed is flat. */
+const TOPS: Partial<Record<TileType, number>> = {
+  fence: FENCE_HEIGHT, hole: FENCE_HEIGHT, wall: 1.5, house: 0.82, shrub: 0.7, logs: 0.54, compost: 0.44, leaves: 0.27, flowers: 0.3, mower: 0.35,
+};
+export const topOf = (g: Garden, x: number, y: number): number => TOPS[tileAt(g, Math.floor(x), Math.floor(y))?.type ?? 'grass'] ?? 0;
+
+/** How much room a thing leaves at the sides of its tile. */
+const ROOM = 0.06;
+/** Half the thickness of a fence, a little more than it has, so that it is easy to point at. */
+const FENCE = 0.1;
+
+/** How high something stands at exactly this spot, to find out what is pointed at. */
+export function standingAt(g: Garden, x: number, y: number): number {
+  const type = tileAt(g, Math.floor(x), Math.floor(y))?.type, fx = x - Math.floor(x), fy = y - Math.floor(y);
+  if (type === 'wall') return topOf(g, x, y) + (1 - fy) * 0.7; // its roof rises to the back
+  if (type === 'fence' || type === 'hole') {
+    const upright = Math.floor(x) === 0 || Math.floor(x) === g.w - 1, across = Math.floor(y) === 0 || Math.floor(y) === g.h - 1;
+    return (upright && Math.abs(fx - 0.5) < FENCE) || (across && Math.abs(fy - 0.5) < FENCE) ? FENCE_HEIGHT : 0;
+  }
+  return Math.min(fx, fy, 1 - fx, 1 - fy) > ROOM ? topOf(g, x, y) : 0;
+}
+
+/** What one climbs over instead of walking through it. */
+const CLIMBED: Partial<Record<TileType, number>> = { logs: 0.52, compost: 0.42, leaves: 0.24 };
+/** How far from the edge of a tile its top begins. */
+const SLOPE = 0.22;
+
+/** The height of the ground at a spot. It rises softly towards the top of what lies there, also across tiles of the same type. */
+export function floorAt(g: Garden, x: number, y: number): number {
+  const tx = Math.floor(x), ty = Math.floor(y), type = tileAt(g, tx, ty)?.type, top = type && CLIMBED[type];
+  if (!top) return 0;
+  const goesOn = (dx: number, dy: number): boolean => tileAt(g, tx + dx, ty + dy)?.type === type;
+  const edge = Math.min(goesOn(-1, 0) ? 1 : x - tx, goesOn(1, 0) ? 1 : tx + 1 - x, goesOn(0, -1) ? 1 : y - ty, goesOn(0, 1) ? 1 : ty + 1 - y);
+  const f = Math.min(1, edge / SLOPE);
+  return top * f * f * (3 - 2 * f);
+}
+
+/** How much higher than elsewhere drones fly at `z`: they come and go over the roof of the player's house, at the upper edge. */
+export function overRoof(z: number): number {
+  const f = Math.min(1, Math.max(0, (4.5 - z) / 3));
+  return 1.5 * f * f * (3 - 2 * f);
+}
+
+/** Where a drone is out of sight above the garden, and how far it would have flown while it hoists its load, in tiles. */
+const GONE = -3;
+const HOIST = 2;
+
+/**
+ * The simulation carries a hedgehog away at once. Here it is hoisted first, or it would go through the walls of a pit and of the house;
+ * then it catches up. `from` is where it lay, `startY` and `y` where the simulation began and is now. `up` goes from 0 to 1.
+ */
+export function hoisted(from: number, startY: number, y: number): { z: number; up: number } {
+  const flown = startY - y, all = startY - GONE, hoist = Math.min(HOIST, all * 0.45), f = Math.min(1, flown / hoist);
+  return { z: flown <= hoist ? from : from + ((GONE - from) * (flown - hoist)) / (all - hoist), up: f * f * (3 - 2 * f) };
+}

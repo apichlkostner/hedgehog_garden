@@ -17,6 +17,22 @@ description: Look at the game in a browser with screenshots of the demo mode. Us
 
 4. Look at the image, and delete the folder at the end.
 
+## The 3D view (`&3d`)
+
+It needs WebGL. On the Raspberry Pi 4 (no screen, X11 or Wayland needed), replace `--disable-gpu` by these flags, so that the GPU draws:
+
+```bash
+--use-gl=angle --use-angle=gles-egl --ignore-gpu-blocklist
+```
+
+- In a Playwright script they go into `args`, with `executablePath: '/usr/bin/chromium'`. Wait until the frame rate is shown in the corner
+  (`/fps/` in the page's text): the first picture takes some seconds.
+- Without them the processor draws, several times slower, and a full garden runs into timeouts. `--use-angle=gles` and `vulkan` give no WebGL.
+- Take the pictures before and after a change with the same flags: they change the flat view a little too.
+- The frame rate on the Pi says little about phones and PCs.
+
+## Good to know
+
 - On the PC, Chromium is a snap and can't write to `/tmp`; hence the folder in the home directory.
 - To find a seed for a certain event, play `demoGame()` in a script with `npx tsx`, like `showDemoNight()` in `main.ts`. Call `setNamePool(en.hogNames)`
   first: names are drawn at random too, so without them the same seed plays another night than in the browser.

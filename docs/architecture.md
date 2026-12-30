@@ -1,8 +1,7 @@
 # Architecture
 
 Hedgehog Garden is a single-page browser game written in TypeScript and built with Vite.
-It has no runtime dependencies and no image assets: all graphics are drawn in code,
-the garden on one `<canvas>`.
+It has no asset files: graphics and sounds are computed in code, and the garden is drawn on one `<canvas>`.
 
 This document explains how the code is split into modules, how data flows through a day
 and a night, and which rules keep the parts independent. The *why* behind several of these
@@ -17,7 +16,7 @@ The code falls into three layers. Lower layers never import from higher ones. Th
 | --- | --- | --- |
 | **Model** | `model/` | Plain data and pure functions on it |
 | **Simulation and rules** | `sim/` | The model; no DOM, no canvas, no language |
-| **UI** | `art/` (all drawing), `sound/`, `ui/` (windows and lists of the page), `lang/` (texts), and `main.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
+| **UI** | `art/` (all drawing), `art3d/` (the prototype in three dimensions), `sound/`, `ui/` (windows and lists of the page), `lang/` (texts), and `main.ts` | Everything below; the only code that touches the DOM, the canvas, the audio and translated text |
 
 `dev/` stands beside the layers: development tools. Of these, `demo.ts` and `family.ts` also run in Node.
 
@@ -77,7 +76,10 @@ comes from and easily lead to circular imports.
 
 | Module | Responsibility |
 | --- | --- |
-| `render.ts` | `Renderer`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
+| `view.ts` | `GardenView`: what `main.ts` needs from a view of the garden. `fitScale()`: how large the garden is on the page |
+| `render.ts` | `Renderer`, the flat `GardenView`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
+| `looks.ts` | What both views agree on: the looks of months and weather, sizes and signs of the hedgehogs, places of fireflies and butterflies. Draws nothing |
+| `lawn-art.ts` | `lawnTexture()`: the lawn under the whole garden, for both views |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
 | `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
@@ -98,6 +100,37 @@ comes from and easily lead to circular imports.
 | `tool-icons.ts` | `toolIcon()`: the pictures on the tool buttons. Items use the drawings of `items-art.ts` |
 | `tools-art.ts` | The magnifying glass, the trowel and the hammer for the other buttons |
 
+### `src/art3d/`
+
+A prototype, opened with `?3d` on the dev server. `main.ts` then loads `View3d` instead of `Renderer`; both are a `GardenView`. The production build
+drops the folder, and Three.js with it. It takes colours, signs and the lawn from `art/`. One tile is one unit; the garden's `y` is the depth `z`.
+
+| Module | Responsibility |
+| --- | --- |
+| `view3d.ts` | `View3d`: the stage, the mouse for the camera, and the frame rate in the corner |
+| `life3d.ts` | `Life`: decides in each frame what moves where, from the state of the simulation. It uses the modules of the second table |
+| `camera.ts` | `GardenCamera`: tilt, turn and zoom, the hedgehog that it follows, and the place under the mouse. Tested in Node |
+| `garden3d.ts` | `GardenModel`: everything that stands still. It is put together anew when the garden or the month changes; `TileModels` keeps the tiles that are still the same |
+| `ground3d.ts` | The lawn with openings for the pits, the ponds, and `pitDepth()`: how deep a hedgehog falls |
+| `plants3d.ts`, `house3d.ts` | A `Builder` for each type of tile: what grows, and what people have built |
+| `shapes.ts` | The shapes that the models consist of, and `snowy()`: materials on which snow can lie |
+| `batch.ts` | `Batch`: draws many copies of a shape at once |
+| `textures.ts` | Small pictures painted in code |
+| `light3d.ts` | `lightOf()`: sun, moon and sky by the time of the night, the winter and the weather; the fireflies |
+| `weather3d.ts`, `rockets3d.ts` | Rain and falling snow; the rockets of New Year's Eve, which light up the snow |
+| `heights.ts` | `topOf()` and `floorAt()`: how high things are, and the ground under those who climb over them. `hoisted()`: how a drone lifts a hedgehog |
+
+What moves:
+
+| Module | Responsibility |
+| --- | --- |
+| `sculpt.ts` | `Sculpt`: melts simple parts into one coloured shape. `Swarm`: many copies of a shape, placed anew in every frame |
+| `hedgehog3d.ts` | `HedgehogModel`: the hedgehog, posed anew in every frame. Its spines are one shape per step of rolling up, shared by all |
+| `figures3d.ts` | `Figures`: the hedgehogs in the garden, with sign, ring and name |
+| `insects3d.ts`, `guests3d.ts` | Insects and butterflies; cat and blackbird |
+| `machines3d.ts` | The robotic mower, and `Drones` with their light and load |
+| `effects3d.ts` | `Effects`: small signs in the air, such as notes, Zzz and clouds, and rings on the ground |
+
 ### `src/sound/`
 
 | Module | Responsibility |
@@ -113,6 +146,7 @@ comes from and easily lead to circular imports.
 | `hog-list.ts` | `HogList`: the hedgehogs in the side panel, whose buttons mark them in the garden |
 | `gardens-window.ts` | The window that lists the gardens. It knows the running game only through `GardensHost` |
 | `about-window.ts` | The window *Contact & privacy*. Its text is `about` in the dictionaries; like the gardens' window, it pauses a running night |
+| `tooltips.ts` | `describeTile()` and the others: the text of the tooltip in the garden, for both views |
 | `message-html.ts` | `messageHtml()`: a message of the log or the report with its icon |
 | `contact.ts` | Name and email of the person responsible, and the link to GitHub's privacy statement |
 | `pace.ts` | `frameDue()`: how often the game is drawn |
@@ -359,7 +393,7 @@ leaves, butterflies and fireflies, frost and ice. When the month changes, `Rende
 layer is drawn anew. `drawWhite()` puts hoarfrost (November) or snow on a tile's finished picture, only where something is
 painted, so items need no winter drawing of their own; only fence holes, flowers and the undergrowth draw their snow themselves. The table `BED` gives
 each place in a flower bed its plants from March to November, so that they fade where they flowered. The stages of the winter have looks
-of their own (`WINTER_LOOKS` in `render.ts`), and `draw()` fades from one to the next.
+of their own (`WINTER_LOOKS` in `looks.ts`), and `draw()` fades from one to the next.
 
 **Weather.** `GameState.weather` is the coming night's, so its look is there on the day before. In a dry spell `setLook()` takes the
 month from `DRY_LOOKS`, with a lawn like straw. Rain is drawn by `drawRain()` as a function of time: at night below the insects and
@@ -446,7 +480,7 @@ beside an icon has an element of its own there, since `translatePage()` replaces
 says, it gets a label for screen readers. Texts in the dictionaries contain no icons except the coin before an amount, so only those are HTML.
 
 `LOG_ICONS` in `message-html.ts` names an icon for every key of a message; a new key without one is a compile error. The log saves only
-keys, so old logs get the icons too. The signs above the hedgehogs follow from their state (`STATE_SIGN` in `render.ts`).
+keys, so old logs get the icons too. The signs above the hedgehogs follow from their state (`STATE_SIGN` in `looks.ts`).
 `signs-art.ts` paints each thing once per screen scale, a little brighter than in the garden and with a dark edge, and then copies the picture.
 
 ## Coordinates

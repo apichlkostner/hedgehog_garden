@@ -103,3 +103,9 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
   instead of 14. Nothing changes where feeders are kept clean.
 - 2026-12-29: Plants grow together, so that a full garden no longer shows the grid of its tiles: shrubs become a hedge, flower beds a meadow, and
   undergrowth fills the gaps between them and beside logs, leaves, compost and houses. `?demo&full` shows a dense garden.
+- 2026-12-29: Prototype in three dimensions, development only: `?3d` shows fence, shrubs, hedgehog houses and the hedgehogs as models under sun and moon,
+  with a camera that turns and zooms. Both views share the interface `GardenView`, and the
+  tooltips moved from `render.ts` to `ui/tooltips.ts`. Three.js is a dev dependency and not in the published game.
+- 2026-12-29: The view in three dimensions (`?3d`, still development only) shows everything that the flat one does: models for all tiles with real pits,
+  insects, guests, mowers and drones, rain, snow and the winter with its rockets. Two fingers move the camera, and zoomed in it follows the marked
+  hedgehog. Building makes only the models of changed tiles anew.
