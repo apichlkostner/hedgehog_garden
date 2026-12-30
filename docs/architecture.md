@@ -119,6 +119,7 @@ player first changes to it, so it is a file of its own in the build. On the dev 
 | `batch.ts` | `Batch`: draws many copies of a shape at once, at the simple quality those of `Shape.simple` |
 | `textures.ts` | Small pictures painted in code |
 | `light3d.ts` | `lightOf()`: sun, moon, sky and haze by the month, the time of the night, the winter and the weather; the shadows; the fireflies |
+| `air3d.ts` | `blow()`: how the wind and the clouds are now. `addWind()` lets a shape sway in its shader, and `addClouds()` lets the shadows of clouds drift over it. Nothing is built or cast anew for them |
 | `lamps3d.ts` | `litLamps()`: which lamps and windows are lit when. `Lamps`: the lamp at our house, a real light, and the glow of those in the park |
 | `sky3d.ts` | `SkyDome`: the sky, which only shows in what mirrors it: water, glass, steel, ice and wet stones |
 | `water3d.ts` | `Water`: waves, drops, glitter and the mirror image, for which the garden is drawn a second time from below the water |

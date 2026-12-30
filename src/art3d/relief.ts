@@ -40,7 +40,7 @@ function noise(nu: number, nv: number, seed: number): Height {
 }
 
 /** Several kinds of spots on top of each other: how many there are of each, and how high. */
-function layers(seed: number, ...list: [nu: number, nv: number, high: number][]): Height {
+export function layers(seed: number, ...list: [nu: number, nv: number, high: number][]): Height {
   const all = list.map(([nu, nv, high], i) => ({ at: noise(nu, nv, part(seed + i * 0.137)), high }));
   return (u, v) => all.reduce((sum, { at, high }) => sum + at(u, v) * high, 0);
 }

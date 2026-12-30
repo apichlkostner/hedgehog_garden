@@ -3,6 +3,7 @@ import {
   BoxGeometry, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, LatheGeometry, Mesh, MeshBasicMaterial,
   MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry, type Texture, Vector2,
 } from 'three';
+import { addClouds, addWind } from './air3d';
 import type { Batch, Shape } from './batch';
 import { SURFACES, type SurfaceKind, addRelief, freeRelief } from './relief';
 
@@ -31,9 +32,10 @@ export function soak(amount: number, horizon: Color, zenith: Color): void {
 
 /**
  * `upright`: the light falls on both sides as the normals say, while three.js turns them round for the back of a surface.
+ * `sways`: the wind moves it.
  * `rain`: what it does to the surface. A matt one only gets darker, one that can shine also gets smooth and mirrors the sky.
  */
-interface Dress { upright?: boolean; relief?: SurfaceKind; rain?: 'darkens' | 'shines' }
+interface Dress { upright?: boolean; relief?: SurfaceKind; rain?: 'darkens' | 'shines'; sways?: boolean }
 
 /** How much darker a surface is when it is wet. All kinds of things are matt, also leaves, so there it is less. */
 const WET_DARK = { darkens: 0.18, shines: 0.4 } as const;
@@ -60,7 +62,7 @@ function wettable(shader: { fragmentShader: string; uniforms: Record<string, { v
 }
 
 /** A material on which snow can lie, with or without a relief. So no model needs a winter version. */
-function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M, { upright = false, relief, rain }: Dress = {}): M {
+function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M, { upright = false, relief, rain, sways = false }: Dress = {}): M {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.snowCover = snowCover;
     shader.vertexShader = shader.vertexShader
@@ -87,8 +89,10 @@ function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M
     // At last, so that their colours come before the snow, and the relief before the rain.
     if (rain) wettable(shader, rain);
     if (relief) addRelief(shader, relief);
+    if (sways) addWind(shader);
+    addClouds(shader);
   };
-  material.customProgramCacheKey = () => `snowy ${upright} ${!!relief} ${rain}`;
+  material.customProgramCacheKey = () => `snowy ${upright} ${!!relief} ${rain} ${sways}`;
   return material;
 }
 
@@ -99,6 +103,7 @@ const surface = (relief: SurfaceKind): MeshStandardMaterial => snowy(new MeshSta
 function carved<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M, relief: SurfaceKind, covered: 'snowCover' | '0.0'): M {
   material.onBeforeCompile = (shader) => {
     addRelief(shader, relief);
+    addClouds(shader);
     shader.uniforms.snowCover = snowCover;
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform float snowCover;\n#define covered ${covered}`);
   };
@@ -109,7 +114,9 @@ function carved<M extends MeshLambertMaterial | MeshStandardMaterial>(material: 
 /** The lawn. Its picture turns white in winter. It is the largest surface, so it stays matt, which is cheap. */
 export function lawnMaterial(map: Texture, fine: boolean, color = 0xffffff): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ map, color, side: DoubleSide });
-  return fine ? carved(material, 'lawn', 'snowCover') : material;
+  if (fine) return carved(material, 'lawn', 'snowCover');
+  material.onBeforeCompile = addClouds;
+  return material;
 }
 
 /** Triangles, three points each, with a normal for each triangle. */
@@ -123,7 +130,9 @@ export function triangles(...points: Point[]): BufferGeometry {
 // Matt: all of the simple quality, and at the high one what is too small or too far away for a relief. A material that can shine takes the
 // graphics card much longer.
 const plain = snowy(new MeshLambertMaterial(), { rain: 'darkens' }), twoSided = snowy(new MeshLambertMaterial({ side: DoubleSide }));
-const blades = snowy(new MeshLambertMaterial({ side: DoubleSide }), { upright: true });
+const blades = snowy(new MeshLambertMaterial({ side: DoubleSide }), { upright: true, sways: true });
+/** Parts of living plants, which move in the wind. */
+const loose = snowy(new MeshLambertMaterial(), { rain: 'darkens', sways: true }), petal = snowy(new MeshLambertMaterial({ side: DoubleSide }), { sways: true });
 /** For what lies in a pit, out of the snow. */
 const sheltered = new MeshLambertMaterial();
 
@@ -163,7 +172,7 @@ const [wood, shingle, bark, rings, plaster, concrete, stone, roof, clay, earth, 
   (['wood', 'shingle', 'bark', 'rings', 'plaster', 'concrete', 'stone', 'roof', 'clay', 'earth', 'gravel'] as const).map(surface);
 shingle.color.setScalar(2.2); // bleached by the weather: in the shade, their grain would be lost in the dark
 /** The skin of a fresh leaf: a slight shine, as of wax. */
-const waxy = snowy(new MeshStandardMaterial({ side: DoubleSide, roughness: 0.55 }));
+const waxy = snowy(new MeshStandardMaterial({ side: DoubleSide, roughness: 0.55 }), { sways: true });
 
 /** One tile wide, with its middle at the origin. */
 export const BOX: Shape = { geometry: new BoxGeometry(1, 1, 1), material: plain };
@@ -204,6 +213,10 @@ export const BARK_LOG = made(LOG, bark);
 export const CUT_LOG = made(LOG, rings);
 export const STEM: Shape = { geometry: new CylinderGeometry(1, 1, 1, 4).translate(0, 0.5, 0), material: plain, castShadow: false };
 export const TRUNK = made(STEM, bark);
+/** The stem of a flower, its buds and berries, and a round head. */
+export const STALK: Shape = { geometry: STEM.geometry, material: loose, castShadow: false };
+export const BUD: Shape = { geometry: BALL.geometry, material: loose, castShadow: false };
+export const ROUND_HEAD: Shape = { geometry: LUMP.geometry, material: loose, castShadow: false };
 /** Lies on the ground, radius 1. */
 export const DISC: Shape = { geometry: new CircleGeometry(1, 24).rotateX(-Math.PI / 2), material: plain, castShadow: false };
 export const EARTH_DISC = made(DISC, earth);
@@ -231,8 +244,10 @@ export const WOOD_GABLE = made(GABLE, wood);
 export const PLASTER_GABLE = made(GABLE, plaster);
 /** A leaf with its stem end at the origin and a fold along the middle, pointing up. This one is dry, or the petal of a flower. */
 export const DRY_LEAF: Shape = {
-  geometry: triangles([0, 0, 0], [0.32, 0.5, 0.12], [0, 1, 0], [0, 0, 0], [0, 1, 0], [-0.32, 0.5, 0.12]), material: twoSided, castShadow: false,
+  geometry: triangles([0, 0, 0], [0.32, 0.5, 0.12], [0, 1, 0], [0, 0, 0], [0, 1, 0], [-0.32, 0.5, 0.12]), material: petal, castShadow: false,
 };
+/** One that lies on the ground or in a pile. */
+export const FALLEN_LEAF: Shape = { ...DRY_LEAF, material: twoSided };
 export const LEAF = made(DRY_LEAF, waxy);
 /** Three blades. Their normals point up, so that a tuft is as bright as the lawn around it. */
 export const TUFT: Shape = {
@@ -252,8 +267,8 @@ function petals(n: number, width: number, cup: number): BufferGeometry {
   }
   return triangles(...points);
 }
-export const RAYS: Shape = { geometry: petals(9, 0.3, 0.12), material: twoSided, castShadow: false };
-export const CUP: Shape = { geometry: petals(5, 0.6, 0.75), material: twoSided, castShadow: false };
+export const RAYS: Shape = { geometry: petals(9, 0.3, 0.12), material: petal, castShadow: false };
+export const CUP: Shape = { geometry: petals(5, 0.6, 0.75), material: petal, castShadow: false };
 
 /** A soft dark patch, radius 1: `[radius, opacity]` from the middle to the rim. */
 const SOFT = [[0, 0.5], [0.42, 0.34], [0.74, 0.1], [1, 0]] as const;
