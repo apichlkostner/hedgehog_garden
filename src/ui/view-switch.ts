@@ -15,7 +15,6 @@ export class ViewSwitch implements GardenView {
   private active: Stage;
   /** The other view has just appeared, and its last picture is old. */
   private stale = false;
-  private loading = false;
 
   /** `listen` gets every canvas once, to add the page's input. `remember`: whether the choice is saved. */
   constructor(canvas: HTMLCanvasElement, private listen: (canvas: HTMLCanvasElement) => void, private remember: boolean) {
@@ -32,20 +31,18 @@ export class ViewSwitch implements GardenView {
     try { return this.remember && localStorage.getItem(VIEW_KEY) === '3d'; } catch { return false; }
   }
 
-  /** Shows the other view. The game goes on in the old one while the new one loads. False if it can't be shown: then the flat one stays. */
+  /**
+   * Shows the other view. The game goes on in the old one while the new one loads; until then it must not be called again. False if it can't be
+   * shown: then the flat one stays.
+   */
   async change(): Promise<boolean> {
-    if (this.loading) return true;
     let next = this.flat;
     if (!this.is3d) {
-      this.loading = true;
       try {
         next = this.solid ??= await this.load();
       } catch (error) {
         console.warn(error);
-        this.save(false); // or it would fail again on every visit
         return false;
-      } finally {
-        this.loading = false;
       }
     }
     this.active.view.clearSparkles();
@@ -64,10 +61,12 @@ export class ViewSwitch implements GardenView {
     try {
       const view = new View3d(canvas); // fails without WebGL
       view.snowed = this.snowed;
+      view.debug = this.debug;
       this.listen(canvas);
       return { canvas, view };
     } catch (error) {
       canvas.remove();
+      this.save(false); // or it would fail again on every visit. Not if only the connection failed, above
       throw error;
     }
   }
@@ -92,9 +91,11 @@ export class ViewSwitch implements GardenView {
     this.flat.view.snowed = value;
     if (this.solid) this.solid.view.snowed = value;
   }
-  /** Only the flat view can show it. */
   get debug(): GardenView['debug'] { return this.flat.view.debug; }
-  set debug(value: GardenView['debug']) { this.flat.view.debug = value; }
+  set debug(value: GardenView['debug']) {
+    this.flat.view.debug = value;
+    if (this.solid) this.solid.view.debug = value;
+  }
 
   draw(...what: Parameters<GardenView['draw']>): void {
     this.stale = false;

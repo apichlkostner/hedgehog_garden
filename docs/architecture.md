@@ -107,7 +107,7 @@ player first changes to it, so it is a file of its own in the build. On the dev 
 
 | Module | Responsibility |
 | --- | --- |
-| `view3d.ts` | `View3d`: the stage, the mouse for the camera, and the frame rate in the corner |
+| `view3d.ts` | `View3d`: the stage, the mouse for the camera, and the frame rate in the corner while the debug view is on |
 | `life3d.ts` | `Life`: decides in each frame what moves where, from the state of the simulation. It uses the modules of the second table |
 | `camera.ts` | `GardenCamera`: tilt, turn and zoom, the hedgehog that it follows, and the place under the mouse. Tested in Node |
 | `garden3d.ts` | `GardenModel`: everything that stands still. It is put together anew when the garden or the month changes; `TileModels` keeps the tiles that are still the same |

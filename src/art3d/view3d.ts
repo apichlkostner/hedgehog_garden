@@ -53,7 +53,7 @@ export class View3d implements GardenView {
   get dirty(): boolean { return this.changed || this.resized; }
   set dirty(value: boolean) { this.changed = value; }
   snowed = false;
-  /** Not shown in this view. */
+  /** Only shows the frame rate in this view. */
   debug: GardenView['debug'] = null;
   private size = '';
   private gl: WebGLRenderer;
@@ -271,6 +271,7 @@ export class View3d implements GardenView {
     this.haze.near = this.view.depth;
     this.haze.far = this.haze.near + HAZE;
     this.picture.draw(this.scene, this.view.camera);
+    if (this.meter) this.meter.element.hidden = !this.debug;
     this.meter?.count(start, this.gl);
   }
 
@@ -362,6 +363,7 @@ class Meter {
   private since = performance.now();
 
   constructor() {
+    this.element.hidden = true;
     this.element.className = 'meter'; // hidden with the canvas: see style.css
     this.element.style.cssText = 'position:absolute;left:24px;top:8px;padding:2px 8px;border-radius:6px;background:#0008;color:#fff;font:12px monospace;pointer-events:none';
   }

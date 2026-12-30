@@ -722,9 +722,12 @@ function refreshViewButton(): void {
 /** Works at any time, also during a night: the views only look at the game. */
 async function changeView(): Promise<void> {
   const btn = $('viewBtn');
+  if (btn.hasAttribute('aria-busy')) return; // still loading
   btn.setAttribute('aria-busy', 'true');
-  $('viewWarning').hidden = await renderer.change();
+  const changed = await renderer.change();
   btn.removeAttribute('aria-busy');
+  $('viewWarning').hidden = changed;
+  if (!changed) return;
   clearPointer(); // it belongs to the canvas that is gone
   refreshViewButton();
 }

@@ -112,7 +112,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 
 | Key | Does |
 | --- | --- |
-| `D` | Shows or hides the debug view (not with `3d`) |
+| `D` | Shows or hides the debug view; in 3D only the frame rate |
 | `T` | Opens or closes a window with a table of all hedgehogs (also by day). The keys work there too. Leave a part of the game visible: browsers stop pages that are covered or in another tab |
 | `P` | Pauses the night and plays on |
 | `N` | Pauses, then runs a single step (1/20 s) each time. Hold it for slow motion |

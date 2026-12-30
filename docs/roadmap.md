@@ -6,10 +6,6 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-Nothing at the moment.
-
-## Next
-
 **Surfaces with relief and shine in the 3D view.** Nearly everything only scatters the light so far (`MeshLambertMaterial`). The design is agreed:
 
 1. Height pictures computed in code, without files: grain of wood, bark, plaster, concrete and stone, roof tiles, earth.
@@ -18,6 +14,8 @@ Nothing at the moment.
 3. Give them to the models: fence, hedgehog houses, log pile, our house, stones, paths and the village.
 4. A fine relief for the lawn, and a slight waxy shine for leaves.
 5. The simple quality keeps the matt materials of today. Compare pictures by day, at night, in rain and in snow.
+
+## Next
 
 **More for the 3D view** (why both views stay: decision 25 in [design-decisions.md](design-decisions.md)). First look at the frame rate and at both
 qualities on a phone. Later:

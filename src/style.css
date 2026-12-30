@@ -144,11 +144,14 @@ footer { padding: 0 0.75rem 0.75rem; }
   background: var(--panel); border-radius: 12px; padding: 1.2rem 1.4rem; width: min(460px, 92vw);
   max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 40px #000a;
 }
-/* Lies over the garden, so that no layout has to make room for it. */
-#saveWarning, #viewWarning {
-  position: fixed; top: 0.75rem; left: 50%; transform: translateX(-50%); z-index: 5; max-width: 92vw;
-  background: var(--bad); color: #2a0d08; font-weight: 700; border: none; border-radius: 8px;
-  padding: 0.5rem 0.9rem; cursor: pointer; box-shadow: 0 4px 16px #000a;
+/* Lie over the garden, so that no layout has to make room for them. One below the other. */
+#warnings {
+  position: fixed; top: 0.75rem; left: 4vw; right: 4vw; z-index: 5; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+}
+#warnings button {
+  background: var(--bad); color: #2a0d08; font-weight: 700; border: none; border-radius: 8px; max-width: 34rem;
+  padding: 0.5rem 0.9rem; cursor: pointer; box-shadow: 0 4px 16px #000a; pointer-events: auto;
 }
 #gardensBtn.unsaved { border-color: var(--bad); }
 #gardensBtn.unsaved::before {
@@ -226,6 +229,12 @@ dialog .note:empty { display: none; }
   header .ghost { padding: 0.3rem 0.45rem; font-size: 0.85rem; }
   /* iOS zooms into the page when a field with smaller text gets the focus. */
   header select.ghost { font-size: 1rem; padding: 0.3rem 0.1rem; }
+}
+
+/* The narrowest phones: the title needs the room more than the name of the language. */
+@media (max-width: 385px) {
+  header { gap: 0.4rem 0.3rem; }
+  header select.ghost { width: 2.7rem; }
 }
 
 /* Phones, both ways round: tools are small tiles with icon and price; the name is in the help text. */
