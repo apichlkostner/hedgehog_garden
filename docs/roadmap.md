@@ -6,18 +6,12 @@ detailed design of a feature goes into [concept.md](concept.md) or
 
 ## Now
 
-**The edge of a village around the garden of the 3D view** (`?3d`), the first part of making it beautiful. It is the same for every garden, follows
-the months and the snow, and casts no real shadows. At most 12 more draw calls and 25,000 more triangles.
-
-1. The ground: the lawn ends at the fence; verge, farm track, meadow and fields; haze behind the garden; a camera that tilts down to 25°.
-2. Hedges and fruit trees through the seasons: tall ones only behind the garden, because the view turns.
-3. Houses of the neighbours. Their windows are a shape of their own, so that the night can light them.
-4. Tests, pictures of all seasons, documents. Then a look at the frame rate on a phone.
+Nothing at the moment.
 
 ## Next
 
-**Make the 3D view beautiful** (`?3d`; why both views stay: decision 25 in [design-decisions.md](design-decisions.md)). After the
-village (see *Now*), the light, still to be agreed:
+**Make the 3D view beautiful** (`?3d`; why both views stay: decision 25 in [design-decisions.md](design-decisions.md)). The
+village around the garden is there. Next comes the light, still to be agreed:
 
 1. **Night:** cooler and darker, with lit windows in the houses and a lamp at the wall. The hedgehogs must stay easy to see.
 2. **Shadows:** softer, with a little shade where things touch the ground.

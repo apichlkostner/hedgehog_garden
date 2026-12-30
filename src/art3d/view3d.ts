@@ -1,7 +1,7 @@
 // The garden in three dimensions, opened with ?3d on the dev server. It takes the place of Renderer (render.ts) and, like it, only looks
 // at the simulation. This file holds the stage together: garden, light, camera all that moves, and the weather.
 import {
-  BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Fog, type Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
+  BufferGeometry, CanvasTexture, Float32BufferAttribute, Fog, type Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, MirroredRepeatWrapping, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
   WebGLRenderer,
 } from 'three';
 import { DAY_RAIN, FIREFLY_HOMES, type Flier, LOOK_FADE, WINTER_LOOKS, fliersNear, monthLook } from '../art/looks';
@@ -24,7 +24,6 @@ import type { Winter } from '../sim/winter';
 import { colour } from './batch';
 import { RIM, dimPoison } from './ground3d';
 import { buildVillage, disposeVillage } from './village3d';
-import { mix } from '../art/draw';
 import { prepareCoats } from './hedgehog3d';
 import { snowCover } from './shapes';
 import { standingAt } from './heights';
@@ -62,7 +61,7 @@ export class View3d implements GardenView {
   private snowfall = new Snowfall();
   private rockets = new Rockets();
   private lawn = new Lawn();
-  private around = new Mesh(surroundings(), new MeshLambertMaterial());
+  private around = new Mesh(surroundings(), new MeshLambertMaterial({ map: this.lawn.texture, color: 0xeaeaea }));
   private marker = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 0.35 }));
   private meter = new Meter();
   /** The garden that is shown. */
@@ -192,7 +191,6 @@ export class View3d implements GardenView {
     // Snow comes and goes softly between two stages of the winter.
     const white = this.lawn.fade(winter ? winter.stageAge / LOOK_FADE : 1);
     snowCover.value = white;
-    this.around.material.color.copy(this.lawn.colour);
     const phase = night?.phase ?? null, raining = !winter && !this.snowed && game.weather === 'rain', snowing = winter?.snowing ?? 0;
     const dark = winter ? winter.dark : night ? 1 : 0;
     const light = lightOf({ phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.45) : snowing * 0.6 });
@@ -242,14 +240,15 @@ interface Lawned { look: SeasonLook; picture: HTMLCanvasElement }
 class Lawn {
   private canvas = document.createElement('canvas');
   readonly texture = new CanvasTexture(this.canvas);
-  /** That of the ground outside. */
-  readonly colour = new Color();
   /** The looks with their pictures. `before` is only there while one fades into the other. */
   private before: Lawned | null = null;
   private now: Lawned | null = null;
   private shown = -1;
 
-  constructor() { this.texture.colorSpace = SRGBColorSpace; }
+  constructor() {
+    this.texture.colorSpace = SRGBColorSpace;
+    this.texture.wrapS = this.texture.wrapT = MirroredRepeatWrapping; // the lawn goes on outside the garden
+  }
 
   show(look: SeasonLook): void {
     this.before = this.now;
@@ -270,7 +269,6 @@ class Lawn {
       ctx.drawImage(picture, 0, 0);
       this.texture.needsUpdate = true;
       this.shown = share;
-      this.colour.copy(outside((before ?? now).look)).lerp(outside(now.look), share);
     }
     // Forgotten when it is over, or the next winter would begin with it.
     if (share === 1) this.before = null;
@@ -278,7 +276,6 @@ class Lawn {
     return from + (now.look.white - from) * share;
   }
 }
-const outside = (look: SeasonLook): Color => colour(mix(...look.lawn, 0.35));
 
 /** The ground outside the garden: a frame, because the garden has pits. */
 function surroundings(): BufferGeometry {
@@ -290,6 +287,7 @@ function surroundings(): BufferGeometry {
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
+  geometry.setAttribute('uv', new Float32BufferAttribute(points.flatMap((v, i) => (i % 3 === 0 ? [v / W] : i % 3 === 2 ? [1 - v / H] : [])), 2));
   geometry.computeVertexNormals();
   return geometry;
 }

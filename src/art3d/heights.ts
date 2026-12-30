@@ -42,8 +42,8 @@ export function floorAt(g: Garden, x: number, y: number): number {
 
 /** How much higher than elsewhere drones fly at `z`: they come and go over the roof of the player's house, at the upper edge. */
 export function overRoof(z: number): number {
-  const f = Math.min(1, Math.max(0, (4.5 - z) / 3));
-  return 1.5 * f * f * (3 - 2 * f);
+  const f = Math.min(1, Math.max(0, (4.5 - z) / 5));
+  return 2.4 * f * f * (3 - 2 * f);
 }
 
 /** Where a drone is out of sight above the garden, and how far it would have flown while it hoists its load, in tiles. */

@@ -109,3 +109,6 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
 - 2026-12-29: The view in three dimensions (`?3d`, still development only) shows everything that the flat one does: models for all tiles with real pits,
   insects, guests, mowers and drones, rain, snow and the winter with its rockets. Two fingers move the camera, and zoomed in it follows the marked
   hedgehog. Building makes only the models of changed tiles anew.
+- 2026-12-30: The garden of the 3D view (`?3d`) lies in a village: neighbours with gardens and fences like ours on both sides, a street behind the house with
+  more houses and a church, fruit trees that blossom and stand bare in winter, a farm track with a meadow in front, and fields that end in haze. The
+  player's house is a whole one with a ridge and a back. The camera tilts down further to show it all.
