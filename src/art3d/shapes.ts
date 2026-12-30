@@ -240,6 +240,44 @@ export const DRY_LEAF: Shape = {
   geometry: triangles([0, 0, 0], [0.32, 0.5, 0.12], [0, 1, 0], [0, 0, 0], [0, 1, 0], [-0.32, 0.5, 0.12]), material: twoSided, castShadow: false,
 };
 export const LEAF = made(DRY_LEAF, waxy);
+/**
+ * A bunch of oval leaves around the end of a twig, which points up: radius about 1. Darker inside than at the tips, and with normals that mostly
+ * follow the twig, so that a shrub is shaded softly as a whole and not each leaf on its own. `round`: with four triangles per leaf instead of two.
+ */
+function bunch(round: boolean): BufferGeometry {
+  const points: Point[] = [], normals: number[] = [], colours: number[] = [];
+  const leaf = (yaw: number, lean: number, long: number, wide: number): void => {
+    const [dx, dz] = [Math.cos(yaw), Math.sin(yaw)], [out, up] = [Math.sin(lean), Math.cos(lean)];
+    // `f`: how far along the leaf, `side`: how far beside its middle, which is a little lower, as a fold.
+    const at = (f: number, side: number): void => {
+      const bent = Math.abs(side) * 0.35 - f * f * 0.22; // the tip hangs
+      points.push([dx * out * long * f - dz * side, up * long * f + bent * long, dz * out * long * f + dx * side]);
+      const n = [dx * f * 0.55 - dz * side * 0.5, 1, dz * f * 0.55 + dx * side * 0.5], length = Math.hypot(...n);
+      normals.push(...n.map((v) => v / length));
+      const light = 0.5 + 0.75 * f;
+      colours.push(light, light, light);
+    };
+    for (const side of [-wide, wide]) {
+      if (round) { at(0, 0); at(0.35, side); at(0.72, side * 0.85); at(0, 0); at(0.72, side * 0.85); at(1, 0); }
+      else { at(0, 0); at(0.5, side); at(1, 0); }
+    }
+  };
+  for (let i = 0; i < 5; i++) leaf(i * 1.2566 + (i % 2) * 0.25, 1.15 + (i % 3) * 0.14, 0.92 + (i % 2) * 0.16, 0.27);
+  leaf(0.7, 0.45, 0.7, 0.24);
+  const geometry = triangles(...points);
+  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
+  return geometry;
+}
+/** For the village, and at the simple quality everywhere. */
+export const FAR_BUNCH: Shape = {
+  geometry: bunch(false), castShadow: false, material: snowy(new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), { upright: true }),
+};
+export const BUNCH: Shape = {
+  geometry: bunch(true), castShadow: false, material: snowy(new MeshStandardMaterial({ side: DoubleSide, roughness: 0.6, vertexColors: true }), { upright: true }),
+  simple: FAR_BUNCH,
+};
+fineOnly.add(BUNCH.material as MeshStandardMaterial);
 /** Three blades. Their normals point up, so that a tuft is as bright as the lawn around it. */
 export const TUFT: Shape = {
   geometry: triangles(

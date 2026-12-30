@@ -3,7 +3,7 @@
 // part of the garden: see `wall` in house3d.ts. What lies beside the garden and in front of it stays low, because the view turns, and it
 // would hide the hedgehogs.
 import {
-  BOX, CLAY_BOX, CONCRETE_BOX, CONCRETE_FLAT, DRY_LEAF, EARTH_DISC, EARTH_FLAT, FLAT, FLAT_PANE, GRAVEL_DISC, GRAVEL_FLAT, LEAF, NO_MIRROR_LAYER, PLASTER_BOX, PLASTER_GABLE,
+  BOX, CLAY_BOX, CONCRETE_BOX, CONCRETE_FLAT, DRY_LEAF, EARTH_DISC, EARTH_FLAT, FAR_BUNCH, FLAT, FLAT_PANE, GRAVEL_DISC, GRAVEL_FLAT, LEAF, NO_MIRROR_LAYER, PLASTER_BOX, PLASTER_GABLE,
   ROOF_FLAT, TRUNK, TUFT, WOOD_BOX, shade as patch,
 } from './shapes';
 import { Batch, type Shape, disposeBatch } from './batch';
@@ -207,7 +207,7 @@ const APPLE: Range = [[150, 40, 34], [214, 74, 52]];
 const shade = (batch: Batch, x: number, z: number, width: number, depth: number): void => patch(batch, x, z, width, depth, 0.06);
 
 /** On each piece of a hedge. */
-const HEDGE_LEAVES = 9;
+const HEDGE_LEAVES = 10;
 
 function hedge(batch: Batch, { from, to, height, kind }: Hedge, r: () => number, look: SeasonLook): void {
   const long = Math.hypot(to[0] - from[0], to[1] - from[1]), n = Math.round(long / 0.9);
@@ -218,9 +218,9 @@ function hedge(batch: Batch, { from, to, height, kind }: Hedge, r: () => number,
     batch.add(MOUND, { at: [x, 0, z], size: [wide, tall, wide], turn: [0, r() * 3, 0] }, mix(...look.shrubs[kind], 0.2 + r() * 0.15));
     for (let k = 0; k < HEDGE_LEAVES; k++) {
       const up = 0.95 - 0.8 * (k / HEDGE_LEAVES), a = k * 2.4 + r(), out = Math.sqrt(1 - up * up) * wide * 0.95;
-      batch.add(LEAF, {
-        at: [x + Math.cos(a) * out, up * tall * 0.97, z + Math.sin(a) * out], size: 0.3 + r() * 0.12, turn: [Math.acos(up) + 0.7 + r() * 0.5, Math.PI / 2 - a, 0],
-      }, mix(...look.shrubs[kind], Math.min(1, 0.25 + up * 0.35 + r() * 0.4)));
+      batch.add(FAR_BUNCH, {
+        at: [x + Math.cos(a) * out * 0.94, up * tall * 0.92, z + Math.sin(a) * out * 0.94], size: 0.28 + r() * 0.08, turn: [Math.acos(up) + (r() - 0.5) * 0.5, Math.PI / 2 - a, 0],
+      }, mix(...look.shrubs[kind], 0.2 + up * 0.3 + r() * 0.3));
     }
   }
 }
@@ -252,7 +252,7 @@ function tree(batch: Batch, { at: [x, z], size, kind, fruit }: Tree, r: () => nu
   for (let i = 0; i <= around; i++) {
     const top = i === around, a = (i / around) * Math.PI * 2 + r() * 0.6, out = top ? 0 : size * 0.2;
     leafyLump(batch, {
-      x: x + Math.cos(a) * out, y: size * (top ? 0.76 : 0.52 + r() * 0.08), z: z + Math.sin(a) * out, s: size * (top ? 0.24 : 0.2 + r() * 0.03), leaf: size * 0.65,
+      x: x + Math.cos(a) * out, y: size * (top ? 0.76 : 0.52 + r() * 0.08), z: z + Math.sin(a) * out, s: size * (top ? 0.24 : 0.2 + r() * 0.03), far: true,
     }, leaves, r);
   }
 }

@@ -48,8 +48,8 @@ describe('the village around the garden', () => {
       const all = meshes(buildVillage(look, fine));
       const triangles = all.reduce((sum, m) => sum + (m.count * (m.geometry.index ?? m.geometry.getAttribute('position')).count) / 3, 0);
       // One for each shape and surface; three of them are windows: dark, and lit early or late.
-      expect(all.length).toBeLessThanOrEqual(fine ? 24 : 14);
-      expect(triangles).toBeLessThanOrEqual(25_000);
+      expect(all.length).toBeLessThanOrEqual(fine ? 25 : 15);
+      expect(triangles).toBeLessThanOrEqual(45_000);
       expect(all.some((m) => m.castShadow)).toBe(false);
     }
   });

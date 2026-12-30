@@ -125,3 +125,4 @@ What was built, newest at the end. What is planned is in [roadmap.md](roadmap.md
 - 2026-12-30: Sun, rain and clouds in the 3D view: by day the sun stands high in June and low in November. In the rain, wood, stone, roofs and paths get darker, and
   at the high quality they mirror the sky. On days without rain the shadows of clouds drift over garden and village.
   For players whose system asks for less motion, they stand still.
+- 2026-12-30: Shrubs, hedges and trees of the 3D view consist of bunches of small oval leaves, darker inside and softly shaded, instead of a few large, pointed ones.
