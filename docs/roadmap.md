@@ -20,8 +20,13 @@ surroundings and light, still to be agreed:
 4. **Shadows:** softer, with a little shade where things touch the ground.
 
 After each step, look at the frame rate on a phone. Later: wind in grass and shrubs, water with reflections and waves, a view from a
-hedgehog's height. Before it is published: a switch in the game, Three.js as a runtime dependency that is loaded only then, and the
-privacy text if the choice is remembered.
+hedgehog's height.
+
+Before it is published:
+
+- A switch in the game, which loads Three.js only when it is used. The privacy text changes if the choice is remembered.
+- The licence of Three.js (MIT) must come with the game: the build strips the notice from the code. For example as a file, linked in
+  *Contact & privacy*.
 
 Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested
 order; the design of each is still to be agreed.
