@@ -1,6 +1,6 @@
 // How high things in the 3D view are.
 import { describe, expect, it } from 'vitest';
-import { floorAt, hoisted, topOf } from '../src/art3d/heights';
+import { GONE, SEARCH_GONE, floorAt, hoisted, presence, topOf } from '../src/art3d/heights';
 import { demoGame } from '../src/dev/demo';
 import { findTiles } from '../src/model/garden';
 
@@ -40,6 +40,17 @@ describe('a hedgehog that is lifted', () => {
         last = z;
       }
       expect(hoisted(from, startY, -3).z).toBeCloseTo(-3);
+    }
+  });
+});
+
+describe('a drone that flies away', () => {
+  it('has its full size over the garden, and none when the simulation takes it out', () => {
+    for (const gone of [GONE, SEARCH_GONE]) {
+      expect(presence(1.5, gone)).toBe(1);
+      expect(presence(gone, gone)).toBe(0);
+      expect(presence(-20, gone)).toBe(0);
+      expect(presence(gone + 1, gone)).toBeLessThan(presence(gone + 2, gone));
     }
   });
 });

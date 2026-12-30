@@ -81,7 +81,7 @@ function tuft(batch: Batch, x: number, z: number, height: number, rgb: Rgb, r: (
 
 /** Longer grass where no mower goes: along the fence in front, between the ruts, and on the meadow behind the track. */
 function wildGrass(batch: Batch, look: SeasonLook): void {
-  const r = rng(0.37), blade = mix(...look.lawn, 0.6);
+  const r = rng(0.37), blade = mix(look.reeds, [150, 196, 84], 0.35); // see Crop
   for (let i = 0; i < 130; i++) tuft(batch, -PLOT + r() * (W + 2 * PLOT), H - 0.4 + r() * 0.9, 0.18, blade, r);
   for (let i = 0; i < 90; i++) tuft(batch, -8 + r() * (W + 16), TRACK + (r() - 0.5) * 0.3, 0.1, blade, r);
   for (let i = 0; i < 320; i++) {
@@ -103,7 +103,7 @@ const WHITE: Rgb = [228, 224, 214];
 const OCHRE: Rgb = [218, 188, 140];
 const SLATE: Rgb = [112, 106, 108];
 const RUST: Rgb = [146, 78, 58];
-export const HOUSES: readonly House[] = [
+const HOUSES: readonly House[] = [
   { at: [-7.2, LINE], wide: 8.6, walls: WHITE, roof: SLATE, floors: 1 },
   { at: [39.4, LINE], wide: 9, walls: OCHRE, roof: RUST, floors: 1 },
   { at: [-23, LINE], wide: 9, walls: PLASTER, roof: ROOF, floors: 1 },
@@ -169,7 +169,7 @@ const HEDGES: readonly Hedge[] = [
 
 /** `size` is about its height in tiles. */
 interface Tree { at: Spot; size: number; kind: 0 | 1 | 2; fruit?: boolean }
-export const TREES: readonly Tree[] = [
+const TREES: readonly Tree[] = [
   { at: [4.6, -4.6], size: 3, kind: 0, fruit: true },
   { at: [27, -4.4], size: 3.2, kind: 2, fruit: true },
   { at: [-13, -5.4], size: 3.2, kind: 1 },
@@ -213,7 +213,7 @@ function shade(batch: Batch, x: number, z: number, width: number, depth: number)
 }
 
 /** On each piece of a hedge. */
-const HEDGE_LEAVES = 11;
+const HEDGE_LEAVES = 9;
 
 function hedge(batch: Batch, { from, to, height, kind }: Hedge, r: () => number, look: SeasonLook): void {
   const long = Math.hypot(to[0] - from[0], to[1] - from[1]), n = Math.round(long / 0.9);
@@ -273,11 +273,11 @@ function house(batch: Batch, { at: [x, z], wide, walls, roof, floors }: House, r
   batch.add(BOX, { at: [x, 0.14, z], size: [wide + 0.06, 0.28, deep + 0.06] }, PLINTH);
   roofed(batch, x, z, wide, deep, high, walls, roof, r);
   batch.add(BOX, { at: [x + wide * 0.26, high + deep * 0.36, z - 0.4], size: [0.6, 1, 0.6] }, [150, 96, 76]);
-  const window = (u: number, h: number, side: number): void => {
-    batch.add(BOX, { at: [x + u, h, z + (side * deep) / 2], size: [0.86, 0.74, 0.06] }, FRAME);
-    for (const s of [-1, 1]) batch.add(PANE, { at: [x + u + s * 0.19, h, z + side * (deep / 2 + 0.04)], size: [0.33, 0.6, 1], turn: [0, side > 0 ? 0 : Math.PI, 0] }, GLASS);
+  const window = (u: number, h: number): void => {
+    batch.add(BOX, { at: [x + u, h, z + deep / 2], size: [0.86, 0.74, 0.06] }, FRAME);
+    for (const s of [-1, 1]) batch.add(PANE, { at: [x + u + s * 0.19, h, z + deep / 2 + 0.04], size: [0.33, 0.6, 1] }, GLASS);
   };
-  for (let floor = 0; floor < floors; floor++) for (const u of [-0.36, -0.14, 0.14, 0.36]) window(u * wide, 0.86 + floor * FLOOR, 1);
+  for (let floor = 0; floor < floors; floor++) for (const u of [-0.36, -0.14, 0.14, 0.36]) window(u * wide, 0.86 + floor * FLOOR);
   for (const side of [-1, 1]) for (const v of [-1.2, 1.2]) {
     batch.add(BOX, { at: [x + (side * wide) / 2, 0.86, z + v], size: [0.06, 0.74, 0.86] }, FRAME);
     batch.add(PANE, { at: [x + side * (wide / 2 + 0.04), 0.86, z + v], size: [0.7, 0.6, 1], turn: [0, (side * Math.PI) / 2, 0] }, GLASS);

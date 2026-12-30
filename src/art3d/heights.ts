@@ -40,14 +40,24 @@ export function floorAt(g: Garden, x: number, y: number): number {
   return top * f * f * (3 - 2 * f);
 }
 
-/** How much higher than elsewhere drones fly at `z`: they come and go over the roof of the player's house, at the upper edge. */
+/** How much higher than elsewhere drones fly at `z`: they come and go over the roof and the chimney of the player's house. */
 export function overRoof(z: number): number {
   const f = Math.min(1, Math.max(0, (4.5 - z) / 5));
-  return 2.4 * f * f * (3 - 2 * f);
+  return 3 * f * f * (3 - 2 * f);
 }
 
-/** Where a drone is out of sight above the garden, and how far it would have flown while it hoists its load, in tiles. */
-const GONE = -3;
+/** Where a drone that carries a hedgehog away is gone, and one that searches for hoglets, which the simulation takes out earlier. */
+export const GONE = -3;
+export const SEARCH_GONE = -1;
+/** How many tiles before that a drone begins to fade into the distance. */
+const DISTANCE = 2.5;
+/** How large a drone and its load are drawn at `z`, 0 to 1. The street is in the picture, so they must not vanish all at once. */
+export function presence(z: number, gone: number): number {
+  const f = Math.min(1, Math.max(0, (z - gone) / DISTANCE));
+  return f * f * (3 - 2 * f);
+}
+
+/** How far a drone would have flown while it hoists its load, in tiles. */
 const HOIST = 2;
 
 /**

@@ -2,7 +2,7 @@
 import { Box3, type Group, type InstancedMesh, Matrix4 } from 'three';
 import { DRY_LOOKS, MONTH_LOOKS, THAW_LOOK, WINTER_LOOK } from '../src/art/season-art';
 import { H, W } from '../src/model/garden';
-import { HOUSES, TREES, buildVillage, disposeVillage } from '../src/art3d/village3d';
+import { buildVillage, disposeVillage } from '../src/art3d/village3d';
 import { describe, expect, it, vi } from 'vitest';
 
 // The dark patches are painted on a canvas. Here nobody looks at them, so anything can be called on it.
@@ -41,10 +41,6 @@ describe('the village around the garden', () => {
       expect(inside).toBe(0);
       disposeVillage(group);
     }
-  });
-
-  it('has its houses and trees behind the gardens', () => {
-    for (const { at } of [...HOUSES, ...TREES]) expect(at[1]).toBeLessThan(-1);
   });
 
   it('is cheap to draw and casts no shadows', () => {

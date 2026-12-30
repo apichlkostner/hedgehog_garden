@@ -11,9 +11,10 @@ const TURN_MAX = 50;
 const ZOOM_MAX = 5;
 /** Room left around the garden when all of it is seen, as part of the picture. */
 const MARGIN = 0.02;
-/** Nothing in the garden is higher, and the steps in height in which the line of sight is followed, in tiles. */
+/** Nothing in the garden is higher, and the steps in which the line of sight is followed, in height and along the ground, in tiles. */
 const HIGHEST = 2.3;
 const LOOK_STEP = 0.04;
+const LOOK_ALONG = 0.05; // a fence is thin
 const UP = new Vector3(0, 1, 0);
 /** What must be in the picture: the corners of the garden, on the ground and as high as the fence. */
 const CORNERS = [0, W].flatMap((x) => [0, H].flatMap((z) => [0, 0.7].map((y) => new Vector3(x, y, z))));
@@ -76,9 +77,10 @@ export class GardenCamera {
   placeAt(x: number, y: number, heightAt: (x: number, z: number) => number): Vector3 | null {
     const ground = this.groundAt(x, y);
     if (!ground) return null;
-    const { position } = this.camera, step = position.clone().sub(ground).divideScalar(position.y).multiplyScalar(LOOK_STEP);
-    const at = ground.clone().addScaledVector(step, Math.ceil(HIGHEST / LOOK_STEP));
-    for (; at.y > LOOK_STEP / 2; at.sub(step)) if (heightAt(at.x, at.z) >= at.y) return at;
+    const { position } = this.camera, step = position.clone().sub(ground).divideScalar(position.y);
+    step.multiplyScalar(Math.min(LOOK_STEP, LOOK_ALONG / Math.hypot(step.x, step.z)));
+    const at = ground.clone().addScaledVector(step, Math.ceil(HIGHEST / step.y));
+    for (; at.y > step.y / 2; at.sub(step)) if (heightAt(at.x, at.z) >= at.y) return at;
     return ground;
   }
 
