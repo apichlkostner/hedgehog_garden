@@ -275,7 +275,7 @@ export class View3d implements GardenView {
     const dark = winter ? winter.dark : night ? 1 : 0;
     // The new year is already counted in winter: until the thaw, which begins in the dark, the sun is as low as in November.
     const month = winter && winter.stage !== 'thaw' ? SEASON_MONTHS - 1 : monthIndex(game);
-    const sky = { month, phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.45) : snowing * 0.6 }, light = lightOf(sky);
+    const sky = { month, phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.75) : snowing * 0.6 }, light = lightOf(sky);
     this.lights.update(light);
     hedgehogGlow.value = HEDGEHOG_GLOW * this.lamps.update(sky);
     this.sky.update(light, sky.clouds, time);

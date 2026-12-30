@@ -33,31 +33,34 @@ export function soak(amount: number, horizon: Color, zenith: Color): void {
 
 /**
  * `upright`: the light falls on both sides as the normals say, while three.js turns them round for the back of a surface.
- * `rain`: what it does to the surface. A matt one only gets darker, one that can shine also gets smooth and mirrors the sky.
+ * `rain`: what it does to the surface. A matt one only gets darker, one with relief also shines where water stays.
  */
 interface Dress { upright?: boolean; relief?: SurfaceKind; rain?: 'darkens' | 'shines'; wind?: boolean }
 
-/** How much darker a surface is when it is wet. The matt material is also that of plants and small things, so there it is less. Leaves and lawn stay as they are. */
-const WET_DARK = { darkens: 0.18, shines: 0.4 } as const;
-
 /**
- * Rain on a surface: most of it on what faces up. The sky is computed instead of taken from its picture, as in water3d.ts: that costs little, and
- * the material stays the same in all weathers. It goes into the shader before the snow, which covers it.
+ * Rain on a surface: most of it on what faces up. It goes into the shader before the snow, which covers it.
+ * - All get darker. A surface with relief gets deeper colours too, the darker the more, as wood and stone do.
+ * - Only there water also stays as a film that shines: in patches and in the hollows of the relief, never all over, or it would look like plastic.
+ *   The film mirrors the sky, which is computed instead of taken from its picture, as in water3d.ts: that costs little, and the material stays the
+ *   same in all weathers. The patches are those of the picture of the clouds, only much smaller: see `addClouds()`, which every material here has.
  */
-function wettable(shader: { fragmentShader: string; uniforms: Record<string, { value: unknown }> }, rain: 'darkens' | 'shines'): void {
-  Object.assign(shader.uniforms, { wetness, wetHorizon, wetZenith });
+function wettable(shader: { fragmentShader: string; uniforms: Record<string, { value: unknown }> }, rain: 'darkens' | 'shines', relief?: SurfaceKind): void {
+  Object.assign(shader.uniforms, { wetness, wetHorizon, wetZenith, wetFilm: { value: relief ? SURFACES[relief].wet : 0 } });
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float wetness;\nuniform vec3 wetHorizon, wetZenith;')
+    .replace('#include <common>', '#include <common>\nuniform float wetness;\nuniform float wetFilm;\nuniform vec3 wetHorizon, wetZenith;')
     .replace('#include <color_fragment>', `float soaked = wetness * mix(0.35, 1.0, smoothstep(0.0, 0.6, vFacesUp)) * (1.0 - covered);
       #include <color_fragment>
-      diffuseColor.rgb *= 1.0 - ${WET_DARK[rain]} * soaked;`);
+      ${rain === 'darkens' ? 'diffuseColor.rgb *= 1.0 - 0.18 * soaked;' : 'diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 + 0.32 * soaked)) * (1.0 - 0.1 * soaked);'}`);
   if (rain === 'darkens') return;
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.35, soaked);')
-    .replace('#include <opaque_fragment>', `vec3 toEye = normalize(vViewPosition);
-      float wetUp = transformDirectionByInverseViewMatrix(reflect(-toEye, normal), viewMatrix).y;
-      float mirrored = 0.03 + 0.5 * pow(1.0 - max(dot(normal, toEye), 0.0), 3.0);
-      outgoingLight += mix(wetHorizon, wetZenith, pow(max(wetUp, 0.0), 0.6)) * mirrored * soaked * smoothstep(-0.1, 0.2, wetUp);
+    .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      float patches = texture2D(clouds, vBelowClouds * 0.13).r * 0.6 + texture2D(clouds, vBelowClouds.yx * 0.031).r * 0.4;
+      float film = soaked * wetFilm * smoothstep(0.44, 0.6, patches + (0.5 - surface.b) * 0.25);
+      roughnessFactor = mix(roughnessFactor, 0.25, film);`)
+    .replace('#include <opaque_fragment>', `vec3 toEye = normalize(vViewPosition), level = normalize(mix(normal, nonPerturbedNormal, 0.8)); // water lies level on the relief
+      float wetUp = transformDirectionByInverseViewMatrix(reflect(-toEye, level), viewMatrix).y;
+      float mirrored = 0.03 + 0.8 * pow(1.0 - max(dot(level, toEye), 0.0), 4.0);
+      outgoingLight = mix(outgoingLight, mix(wetHorizon, wetZenith, pow(max(wetUp, 0.0), 0.6)), mirrored * film * smoothstep(-0.1, 0.2, wetUp));
       #include <opaque_fragment>`);
 }
 
@@ -87,7 +90,7 @@ function snowy<M extends MeshLambertMaterial | MeshStandardMaterial>(material: M
         vec3 normal = normalize(vNormal);
         vec3 nonPerturbedNormal = normal;`);
     // At last, so that their colours come before the snow, and the relief before the rain.
-    if (rain) wettable(shader, rain);
+    if (rain) wettable(shader, rain, relief);
     if (relief) addRelief(shader, relief);
     addClouds(shader);
     if (wind) addWind(shader);

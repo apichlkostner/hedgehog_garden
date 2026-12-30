@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 const SNOW = ['vFacesUp = normalize(', 'float covered = smoothstep(', 'mix(diffuseColor.rgb, vec3(0.88, 0.92, 0.98), covered)'];
 const RELIEF = ['vReal = position', 'uniform sampler2D relief;', 'vec4 surface;', 'diffuseColor.rgb *= 1.0 + (surface.b', 'normal = normalize(normal - alongU'];
-const RAIN = ['uniform float wetness;', 'float soaked = wetness', 'diffuseColor.rgb *= 1.0 - 0.'], SHINE = ['roughnessFactor = mix(roughnessFactor, 0.35, soaked)', 'outgoingLight += mix(wetHorizon'];
+const RAIN = ['uniform float wetness;', 'float soaked = wetness', 'uniform float wetFilm;'], SHINE = ['diffuseColor.rgb = pow(', 'float film = soaked * wetFilm', 'outgoingLight = mix(outgoingLight, mix(wetHorizon'];
 const CLOUDS = ['uniform sampler2D clouds;', 'vBelowClouds = (modelMatrix * below).xz', 'float sunny = sunThrough(vBelowClouds)', 'directLight.color *= sunny;'];
 const WIND = ['uniform float windTime, windForce;', 'vec3 blown = ', 'mvPosition.xyz += mat3(viewMatrix) * blown'];
 const KINDS = Object.keys(SURFACES) as SurfaceKind[];
@@ -55,9 +55,9 @@ describe('the relief of surfaces', () => {
     const at = (text: string): number => shader.fragmentShader.indexOf(text), first = shader.fragmentShader.search(/\bcovered\b/);
     expect(first).toBe(Math.max(-1, at('covered = smoothstep'), at('covered 0.0'), at('covered snowCover')));
     if (parts.includes(SNOW[2]) && parts.includes(RELIEF[3])) expect(at(RELIEF[3])).toBeLessThan(at(SNOW[2]));
-    if (parts.includes(RELIEF[3]) && parts.includes(RAIN[2])) {
-      expect(at(RELIEF[3])).toBeLessThan(at(RAIN[2]));
-      expect(at(RAIN[2])).toBeLessThan(at(SNOW[2]));
+    if (parts.includes(RELIEF[3]) && parts.includes(SHINE[0])) {
+      expect(at(RELIEF[3])).toBeLessThan(at(SHINE[0]));
+      expect(at(SHINE[0])).toBeLessThan(at(SNOW[2]));
     }
     // Every uniform that is declared by us has a value.
     const before = `${vertexShader}\n${fragmentShader}`, declared = [...all.matchAll(/uniform \w+ ([\w, ]+);/g)].filter(([line]) => !before.includes(line));

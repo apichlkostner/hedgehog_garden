@@ -18,6 +18,8 @@ interface Surface {
   tint: number;
   /** 0 is a mirror, 1 is matt. */
   rough: number;
+  /** How much of the rain stays on it as a film that shines, 0 to 1. What soaks it up mostly gets darker. */
+  wet: number;
   start: number;
   /** The picture's `u` runs along the longest side of the shape, as grain does. Otherwise `v` is the depth on flat ground. */
   along?: boolean;
@@ -66,7 +68,7 @@ export const ROOF_ROW = 0.211;
 
 export const SURFACES = {
   wood: {
-    size: 1, steep: 0.14, tint: 0.15, rough: 0.72, start: ANYWHERE, along: true,
+    size: 1, steep: 0.14, tint: 0.15, rough: 0.72, wet: 0.4, start: ANYWHERE, along: true,
     height: () => {
       const grain = layers(0.11, [2, 18, 1], [3, 44, 0.6], [5, 96, 0.3]), bend = noise(3, 3, 0.31);
       return (u, v) => grain(u, v + bend(u, v) * 0.06);
@@ -74,7 +76,7 @@ export const SURFACES = {
   },
   /** Weathered shingles. They are small, dark and often in the shade, where only the tint shows, so both grain and tint are coarse. */
   shingle: {
-    size: 0.6, steep: 0.35, tint: 0.6, rough: 0.85, start: ANYWHERE, along: true,
+    size: 0.6, steep: 0.35, tint: 0.6, rough: 0.85, wet: 0.25, start: ANYWHERE, along: true,
     height: () => {
       const grain = layers(0.21, [2, 13, 1], [3, 30, 0.7], [6, 64, 0.3]), cracks = noise(3, 16, 0.39);
       return (u, v) => grain(u, v) + step(0, 0.12, Math.abs(cracks(u, v) - 0.5)) * 0.5;
@@ -82,7 +84,7 @@ export const SURFACES = {
   },
   /** The sawn end of a log, with its middle in the corners of the picture. */
   rings: {
-    size: 0.5, steep: 0.25, tint: 0.24, rough: 0.8, start: CENTRED,
+    size: 0.5, steep: 0.25, tint: 0.24, rough: 0.8, wet: 0.2, start: CENTRED,
     height: () => {
       const bend = noise(4, 4, 0.23), fine = noise(60, 60, 0.47);
       return (u, v) => {
@@ -92,7 +94,7 @@ export const SURFACES = {
     },
   },
   bark: {
-    size: 0.8, steep: 0.5, tint: 0.38, rough: 0.95, start: ANYWHERE, along: true,
+    size: 0.8, steep: 0.5, tint: 0.38, rough: 0.95, wet: 0.2, start: ANYWHERE, along: true,
     height: () => {
       const furrows = noise(5, 18, 0.17), cracks = noise(12, 9, 0.29), rough = noise(30, 60, 0.41), bend = noise(4, 4, 0.53);
       return (u, v) => {
@@ -101,16 +103,16 @@ export const SURFACES = {
       };
     },
   },
-  plaster: { size: 1.5, steep: 0.08, tint: 0.05, rough: 0.92, start: JOINED, height: () => layers(0.13, [5, 5, 1], [28, 28, 0.6], [64, 64, 0.5]) },
+  plaster: { size: 1.5, steep: 0.08, tint: 0.05, rough: 0.92, wet: 0.05, start: JOINED, height: () => layers(0.13, [5, 5, 1], [28, 28, 0.6], [64, 64, 0.5]) },
   concrete: {
-    size: 1.2, steep: 0.1, tint: 0.12, rough: 0.88, start: JOINED,
+    size: 1.2, steep: 0.1, tint: 0.12, rough: 0.88, wet: 1, start: JOINED,
     height: () => {
       const ground = layers(0.19, [5, 5, 1], [16, 16, 0.4], [80, 80, 0.35]), pores = noise(48, 48, 0.61);
       return (u, v) => ground(u, v) - step(0.82, 0.95, pores(u, v)) * 0.6;
     },
   },
   stone: {
-    size: 0.7, steep: 0.2, tint: 0.17, rough: 0.85, start: ANYWHERE,
+    size: 0.7, steep: 0.2, tint: 0.17, rough: 0.85, wet: 0.7, start: ANYWHERE,
     height: () => {
       const ground = layers(0.37, [5, 5, 1], [13, 13, 0.5], [40, 40, 0.25]), veins = noise(6, 6, 0.71);
       return (u, v) => ground(u, v) + step(0, 0.08, Math.abs(veins(u, v) - 0.5)) * 0.4;
@@ -118,7 +120,7 @@ export const SURFACES = {
   },
   /** Seen from the front, `v` leads down the roof. A strip of roof must lie with its middle between two rows. */
   roof: {
-    size: ROOF_ROW * ROOF_TILES, steep: 0.55, tint: 0.24, rough: 0.8, start: CENTRED,
+    size: ROOF_ROW * ROOF_TILES, steep: 0.55, tint: 0.24, rough: 0.8, wet: 0.4, start: CENTRED,
     height: () => {
       const each = noise(ROOF_TILES * 4, ROOF_TILES * 4, 0.43), rough = noise(70, 70, 0.59);
       return (u, v) => {
@@ -127,16 +129,16 @@ export const SURFACES = {
       };
     },
   },
-  clay: { size: 0.6, steep: 0.1, tint: 0.12, rough: 0.75, start: ANYWHERE, height: () => layers(0.67, [4, 4, 1], [15, 15, 0.5], [50, 50, 0.3]) },
-  earth: { size: 1, steep: 0.4, tint: 0.3, rough: 1, start: JOINED, height: () => layers(0.73, [6, 6, 1], [17, 17, 0.8], [42, 42, 0.5]) },
+  clay: { size: 0.6, steep: 0.1, tint: 0.12, rough: 0.75, wet: 0.3, start: ANYWHERE, height: () => layers(0.67, [4, 4, 1], [15, 15, 0.5], [50, 50, 0.3]) },
+  earth: { size: 1, steep: 0.4, tint: 0.3, rough: 1, wet: 0.25, start: JOINED, height: () => layers(0.73, [6, 6, 1], [17, 17, 0.8], [42, 42, 0.5]) },
   gravel: {
-    size: 1, steep: 0.4, tint: 0.25, rough: 0.9, start: JOINED,
+    size: 1, steep: 0.4, tint: 0.25, rough: 0.9, wet: 0.3, start: JOINED,
     height: () => {
       const stones = pebbles(15, 0.83), ground = noise(4, 4, 0.89);
       return (u, v) => stones(u, v) + ground(u, v) * 0.4;
     },
   },
-  lawn: { size: 2.5, steep: 0.13, tint: 0.07, rough: 1, start: JOINED, height: () => layers(0.97, [9, 9, 0.4], [56, 40, 0.7], [120, 84, 0.8]) },
+  lawn: { size: 2.5, steep: 0.13, tint: 0.07, rough: 1, wet: 0, start: JOINED, height: () => layers(0.97, [9, 9, 0.4], [56, 40, 0.7], [120, 84, 0.8]) },
 } as const satisfies Record<string, Surface>;
 export type SurfaceKind = keyof typeof SURFACES;
 
