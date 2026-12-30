@@ -32,6 +32,18 @@ It needs WebGL. On the Raspberry Pi 4 (no screen, X11 or Wayland needed), replac
 - Add `&quality=high`, and look at `&quality=low` too. Without it the Pi is found too slow after some seconds, and the picture changes.
 - The frame rate on the Pi says little about phones and PCs.
 
+## Playwright scripts
+
+For what a single screenshot can't show, such as zooming in or pressing keys. Playwright is installed globally, not in the project. Never install it,
+also not in a temporary folder: if it is missing, ask the user. A plain `import 'playwright'` doesn't find global packages, so load it like this:
+
+```js
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+const { chromium } = createRequire(`${execSync('npm root -g').toString().trim()}/`)('playwright');
+const browser = await chromium.launch({ executablePath: '/usr/bin/chromium' }); // no need for browsers of its own
+```
+
 ## Good to know
 
 - On the PC, Chromium is a snap and can't write to `/tmp`; hence the folder in the home directory.
