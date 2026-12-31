@@ -72,8 +72,9 @@ export class MainLoop {
   /** Lets the game go on by so many seconds. */
   private playOn(seconds: number): void {
     const { night, winter } = this.session;
+    if (windowOpen() && !winter) return; // playWinter() looks for itself
+    this.untilRefresh -= seconds;
     if (winter) this.playWinter(winter, seconds);
-    else if (windowOpen()) return;
     else if (night) this.playNight(night, seconds);
     else this.playDay(seconds);
   }
@@ -89,7 +90,7 @@ export class MainLoop {
       this.host.finishNight();
       return;
     }
-    if (!this.refreshDue(seconds)) return;
+    if (!this.refreshDue()) return;
     this.panel.refreshNight();
     this.pointing.update();
   }
@@ -110,7 +111,7 @@ export class MainLoop {
       this.host.finishWinter();
       return;
     }
-    if (!this.refreshDue(seconds)) return;
+    if (!this.refreshDue()) return;
     this.panel.refreshWinter();
     this.pointing.update();
   }
@@ -122,13 +123,12 @@ export class MainLoop {
     const sick = sickByDay(game).map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 }));
     dayMowers.update(game.garden, seconds, sick);
     guests.update(game.garden, seconds, null, dayMowers.list);
-    if (!this.refreshDue(seconds)) return;
+    if (!this.refreshDue()) return;
     if (this.pointing.pointer) this.pointing.update(); // one of them may move under a mouse that stands still
   }
 
   /** Whether the panels and the tooltip are to be brought up to date: a few times per second is enough. */
-  private refreshDue(seconds: number): boolean {
-    this.untilRefresh -= seconds;
+  private refreshDue(): boolean {
     if (this.untilRefresh > 0) return false;
     this.untilRefresh = REFRESH_EVERY;
     return true;
