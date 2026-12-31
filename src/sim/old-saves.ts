@@ -35,7 +35,7 @@ function updateOldGarden(garden: Garden): void {
   }
   // Saves from before ramps: ponds were always safe, so each gets one. The first tile with a
   // bank takes it; the pond's other tiles are then safe and get none.
-  for (const { x, y, t: pond } of findTiles(garden, (tile) => tile.type === 'pond')) {
+  for (const { x, y, tile: pond } of findTiles(garden, (tile) => tile.type === 'pond')) {
     pond.fixed ??= canFix(garden, x, y).ok;
   }
 }

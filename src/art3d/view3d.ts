@@ -23,7 +23,7 @@ import { H, TILE as T, W } from '../model/garden';
 import { GardenCamera } from './camera';
 import { GardenModel, TileModels } from './garden3d';
 import type { GameState, Garden } from '../model/types';
-import type { Guest } from '../sim/guests';
+import type { Guest } from '../sim/guest';
 import { Lamps } from './lamps3d';
 import { Life } from './life3d';
 import type { Mower } from '../sim/mower';

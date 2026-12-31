@@ -2,7 +2,7 @@
 import { H, TILE as T, W } from '../model/garden';
 import type { Ctx } from './draw';
 import type { GameState } from '../model/types';
-import type { Guest } from '../sim/guests';
+import type { Guest } from '../sim/guest';
 import type { Mower } from '../sim/mower';
 import type { Night } from '../sim/night';
 import type { SickHog } from '../sim/illness';

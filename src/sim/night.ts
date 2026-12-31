@@ -179,7 +179,7 @@ export class Night {
     this.g = game.garden;
     // The garden does not change during the night, so cache lookups.
     this.foodTiles = findTiles(this.g, ({ type }) => type === 'food');
-    for (const feeder of this.foodTiles) feeder.t.portions = FOOD_PORTIONS;
+    for (const feeder of this.foodTiles) feeder.tile.portions = FOOD_PORTIONS;
     this.water = waterSpots(this.g);
     this.pits = pitEdges(this.g);
     this.safePits = pitEdges(this.g, true);
@@ -467,7 +467,8 @@ export class Night {
   private seekFeeder(hedgehog: Actor): boolean {
     const inReach = reach(hedgehog);
     const feeders = this.foodTiles.filter(
-      (tile) => (tile.t.portions ?? 0) > 0 && inReach(tile.x + 0.5, tile.y + 0.5) && !this.shuns(hedgehog, tile),
+      (feeder) =>
+        (feeder.tile.portions ?? 0) > 0 && inReach(feeder.x + 0.5, feeder.y + 0.5) && !this.shuns(hedgehog, feeder),
     );
     const feeder = nearestOf(hedgehog, feeders);
     if (!feeder || !this.goTo(hedgehog, feeder.x, feeder.y)) return false;
@@ -866,11 +867,11 @@ export class Night {
       hedgehog.mealLeft = 0;
       return;
     }
-    if (!feeder.t.portions) {
+    if (!feeder.tile.portions) {
       hedgehog.state = 'idle';
       return;
     }
-    feeder.t.portions--;
+    feeder.tile.portions--;
     hedgehog.bowls++;
     this.meals.push({ rec: hedgehog.rec, feeder: key(feeder.x, feeder.y) });
     hedgehog.hunger = Math.max(0, hedgehog.hunger - MEAL_FILLS / hedgehog.rec.frame);
@@ -911,12 +912,12 @@ export class Night {
   }
 
   /** One of the two was interrupted before it was decided. The other one is free again. */
-  private breakOff({ a, b }: Quarrel): void {
-    for (const one of [a, b]) {
-      if (one.state !== 'quarrel') continue;
-      one.state = 'idle';
-      one.timer = 0;
-      one.mealLeft = 0;
+  private breakOff({ one, other }: Quarrel): void {
+    for (const hedgehog of [one, other]) {
+      if (hedgehog.state !== 'quarrel') continue;
+      hedgehog.state = 'idle';
+      hedgehog.timer = 0;
+      hedgehog.mealLeft = 0;
     }
   }
 

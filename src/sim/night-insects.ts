@@ -77,12 +77,12 @@ export class NightInsects {
     this.habitatTotal = this.sumSurfacing();
   }
 
-  private habitatOf(tile: TileRef): HabitatTile {
-    const { type, insects = 0 } = tile.t;
+  private habitatOf(place: TileRef): HabitatTile {
+    const { type, insects = 0 } = place.tile;
     const kinds = PREY[type] ?? ['beetle'];
     const meanActivity = this.sumActivity(kinds) / kinds.length;
     return {
-      ...tile,
+      ...place,
       capacity: insectCapacity(type),
       insects,
       kinds,

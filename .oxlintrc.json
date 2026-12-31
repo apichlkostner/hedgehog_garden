@@ -45,18 +45,26 @@
       // Files that are already readable, see docs/readability-plan.md. The limit for all others lets most of the older, dense code pass.
       "files": [
         "scripts/compare.ts",
-        "src/model/numbers.ts",
+        "src/model/**",
         "src/sim/actor.ts",
         "src/sim/calendar.ts",
         "src/sim/family.ts",
         "src/sim/game.ts",
+        "src/sim/guest-places.ts",
+        "src/sim/guest.ts",
+        "src/sim/guests.ts",
+        "src/sim/illness.ts",
         "src/sim/insect-population.ts",
+        "src/sim/mower.ts",
         "src/sim/night-insects.ts",
         "src/sim/night-setup.ts",
         "src/sim/night.ts",
         "src/sim/old-saves.ts",
+        "src/sim/quarrel.ts",
+        "src/sim/saves.ts",
         "src/sim/search-drone.ts",
-        "src/sim/season-end.ts"
+        "src/sim/season-end.ts",
+        "src/sim/winter.ts"
       ],
       "rules": {
         "complexity": ["error", { "max": 12 }],

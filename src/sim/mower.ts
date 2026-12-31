@@ -7,10 +7,13 @@ import type { Garden, TilePos } from '../model/types';
 const SPEED = 1; // tiles per second, a little slower than a hedgehog
 const TURN_SPEED = 3; // radians per second
 const RADIUS = 0.42; // half its size, in tiles
-const TRIES = 12;
+const LOOK_AHEAD = 0.1; // tiles
+const CORNERS = [-0.7, 0, 0.7]; // radians: the points of its front that must stay on the lawn
+const TRIES = 12; // directions it looks at before it goes back the way it came
 const KEEP_OFF = 1.1; // tiles between it and what it avoids
 
-const SIDES = [
+/** The sides of its station on which it may leave, the first with lawn wins. */
+const EXITS = [
   [0, 1],
   [1, 0],
   [-1, 0],
@@ -19,10 +22,14 @@ const SIDES = [
 const FULL_TURN = Math.PI * 2;
 
 /** What it drives on. Everything else stops it, so wild corners are safe from it. */
-const isLawn = (g: Garden, x: number, y: number): boolean => {
-  const type = tileAt(g, Math.floor(x), Math.floor(y))?.type;
+function isLawn(garden: Garden, x: number, y: number): boolean {
+  const type = tileAt(garden, Math.floor(x), Math.floor(y))?.type;
   return type === 'grass' || type === 'pellets';
-};
+}
+
+/** How far one has to turn from a direction to another, 0 to π. */
+const angleBetween = (from: number, to: number): number =>
+  Math.abs(Math.atan2(Math.sin(to - from), Math.cos(to - from)));
 
 export class Mower {
   facing: number;
@@ -35,7 +42,7 @@ export class Mower {
 
   /** `heading` is where it wants to go. It turns on the spot until it faces that way. */
   private constructor(
-    private g: Garden,
+    private garden: Garden,
     readonly station: TilePos,
     private heading: number,
   ) {
@@ -45,17 +52,18 @@ export class Mower {
   }
 
   /** Sets out from its station, where it stands with its back to the lawn. Null if there is no lawn next to it. */
-  static from(g: Garden, station: TilePos): Mower | null {
-    const side = SIDES.find(([dx, dy]) => isLawn(g, station.x + dx, station.y + dy));
-    if (!side) return null;
-    return new Mower(g, station, Math.atan2(side[1], side[0]));
+  static from(garden: Garden, station: TilePos): Mower | null {
+    const exit = EXITS.find(([dx, dy]) => isLawn(garden, station.x + dx, station.y + dy));
+    if (!exit) return null;
+    const [dx, dy] = exit;
+    return new Mower(garden, station, Math.atan2(dy, dx));
   }
 
   /** Straight on until something is in the way, then in a random direction. */
   update(dt: number): void {
-    const off = Math.abs(Math.atan2(Math.sin(this.heading - this.facing), Math.cos(this.heading - this.facing)));
-    if (off > 0.001) {
-      this.facing = turnToward(this.facing, this.heading, Math.min(1, (TURN_SPEED * dt) / off));
+    const left = angleBetween(this.facing, this.heading);
+    if (left > 0.001) {
+      this.facing = turnToward(this.facing, this.heading, Math.min(1, (TURN_SPEED * dt) / left));
       return;
     }
     if (this.leaving > 0) this.leaving -= SPEED * dt;
@@ -76,7 +84,7 @@ export class Mower {
 
   /** Something was built where it is. This can only happen by day. */
   get isBuiltOver(): boolean {
-    return this.leaving <= 0 && !isLawn(this.g, this.x, this.y);
+    return this.leaving <= 0 && !isLawn(this.garden, this.x, this.y);
   }
 
   private pickHeading(draw: () => number): number {
@@ -87,19 +95,24 @@ export class Mower {
     return this.heading + Math.PI; // hemmed in: back the way it came
   }
 
-  /** Whether there is lawn in front of it, across its whole width. */
+  /** Whether there is lawn in front of it, across its whole width, and nothing it avoids. */
   private isFree(heading: number): boolean {
-    const nx = this.x + Math.cos(heading) * 0.1;
-    const ny = this.y + Math.sin(heading) * 0.1;
-    if (
-      this.avoid.some(
-        (p) => Math.hypot(p.x - nx, p.y - ny) < Math.min(KEEP_OFF, Math.hypot(p.x - this.x, p.y - this.y)),
-      )
-    )
-      return false;
-    return [-0.7, 0, 0.7].every((a) =>
-      isLawn(this.g, this.x + Math.cos(heading + a) * RADIUS, this.y + Math.sin(heading + a) * RADIUS),
-    );
+    if (this.isAvoided(heading)) return false;
+    return CORNERS.every((angle) => {
+      const x = this.x + Math.cos(heading + angle) * RADIUS;
+      const y = this.y + Math.sin(heading + angle) * RADIUS;
+      return isLawn(this.garden, x, y);
+    });
+  }
+
+  /** Whether it would get too close to a spot it avoids. If it is too close already, it may only move away. */
+  private isAvoided(heading: number): boolean {
+    const x = this.x + Math.cos(heading) * LOOK_AHEAD;
+    const y = this.y + Math.sin(heading) * LOOK_AHEAD;
+    return this.avoid.some((spot) => {
+      const now = Math.hypot(spot.x - this.x, spot.y - this.y);
+      return Math.hypot(spot.x - x, spot.y - y) < Math.min(KEEP_OFF, now);
+    });
   }
 }
 
@@ -112,18 +125,18 @@ export class DayMowers {
   }
 
   /** The garden may change around them: one that was built over starts again from its station. `avoid` as in Mower. */
-  update(g: Garden, dt: number, avoid: Mower['avoid'] = []): void {
-    for (const { x, y } of findTiles(g, (t) => t.type === 'mower')) {
-      const k = key(x, y);
-      let mower = this.byStation.get(k) ?? null;
-      if (!mower || mower.isBuiltOver) mower = Mower.from(g, { x, y });
+  update(garden: Garden, dt: number, avoid: Mower['avoid'] = []): void {
+    for (const { x, y } of findTiles(garden, ({ type }) => type === 'mower')) {
+      const station = key(x, y);
+      const running = this.byStation.get(station);
+      const mower = running && !running.isBuiltOver ? running : Mower.from(garden, { x, y });
       if (!mower) {
-        this.byStation.delete(k);
+        this.byStation.delete(station);
         continue;
       }
       mower.avoid = avoid;
       mower.update(dt);
-      this.byStation.set(k, mower);
+      this.byStation.set(station, mower);
     }
   }
 }

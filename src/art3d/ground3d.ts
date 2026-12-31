@@ -181,7 +181,7 @@ export function buildGround(batch: Batch, g: Garden, look: SeasonLook, lawnMater
     lawn.flat(x + l, y, x + r, y + t, 0);
     lawn.flat(x + l, y + b, x + r, y + 1, 0);
   };
-  for (const { x, y, t } of findTiles(g, () => true)) {
+  for (const { x, y, tile: t } of findTiles(g, () => true)) {
     if (t.type === 'lightwell') around(x, y, WELL_OPENING);
     else if (t.type === 'stairs') around(x, y, STAIRS_OPENING);
     else if (t.type !== 'pond')

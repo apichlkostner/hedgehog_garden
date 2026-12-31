@@ -3,7 +3,7 @@ import { hadAccident, isVisible } from '../sim/actor';
 import type { Night } from '../sim/night';
 import { DRONE_SPEED, SEARCH_TIME } from '../sim/search-drone';
 import { type Flier, NOTES, NOTE_EVERY, NOTE_LIFE, SHAFT_OFFSET, type Walker, sinking } from '../art/looks';
-import { type Guest, PHRASE_TIME, isResting } from '../sim/guests';
+import { type Guest, PHRASE_TIME, isResting } from '../sim/guest';
 import { Batch, disposeBatch } from './batch';
 import { Butterflies, Insects } from './insects3d';
 import { Color, Group, type Mesh } from 'three';
@@ -314,11 +314,11 @@ export class Life {
 
   /** The food in the bowls: it gets less in the course of the night. */
   private updateFood({ game: { garden: g }, night, winter }: Moment): boolean {
-    const bowls = findTiles(g, (t) => t.type === 'food').map(({ x, y, t }) => ({
+    const bowls = findTiles(g, (t) => t.type === 'food').map(({ x, y, tile }) => ({
       x,
       y,
-      seed: t.seed,
-      n: winter ? 0 : night ? (t.portions ?? 0) : FOOD_PORTIONS,
+      seed: tile.seed,
+      n: winter ? 0 : night ? (tile.portions ?? 0) : FOOD_PORTIONS,
     }));
     return this.pellets.show(JSON.stringify(bowls), (batch) => {
       for (const { x, y, seed, n } of bowls) {

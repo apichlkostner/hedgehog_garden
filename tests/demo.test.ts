@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { demoGame, demoGuests, demoSleepers, openDemo, readDemo, withSeed } from '../src/dev/demo';
 import { SEASON_NIGHTS, preyActivity, monthIndex } from '../src/sim/calendar';
 import { ITEMS, def, findTiles, isSafe, parseKey, tileAt } from '../src/model/garden';
-import { GUESTS } from '../src/sim/guests';
+import { GUESTS } from '../src/sim/guest';
 import { Night, STEP } from '../src/sim/night';
 
 describe('readDemo', () => {

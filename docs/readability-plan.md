@@ -83,9 +83,9 @@ By far the largest file of the simulation, with the whole behaviour of the hedge
 
 ## 6. The rest of the simulation and the model
 
-- [ ] `guests.ts`, `winter.ts`. `winter.ts` has a `shuffle()` of its own that calls `Math.random()` in another order than the one in `numbers.ts`
-- [ ] `illness.ts`, `quarrel.ts`, `mower.ts`, `saves.ts`
-- [ ] `model/`
+- [x] `guests.ts`, `winter.ts`. What is typical of a guest is in `guest.ts` now, and where it goes in `guest-places.ts`
+- [x] `illness.ts`, `quarrel.ts`, `mower.ts`, `saves.ts`
+- [x] `model/`. `TileRef.t` is called `tile` now, everywhere
 
 ## 7. The page and the drawing
 

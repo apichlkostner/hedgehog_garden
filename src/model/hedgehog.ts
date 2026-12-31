@@ -48,17 +48,20 @@ const LOSS_EXPONENT = 0.75;
 const GROWTH_COST_FROM = 500;
 
 /** Its first winter is still ahead. */
-export const isYoung = (r: Pick<HedgehogRecord, 'winters'>): boolean => r.winters === 0;
+export const isYoung = ({ winters }: Pick<HedgehogRecord, 'winters'>): boolean => winters === 0;
 
 /** What this hedgehog should weigh when winter begins. */
-export const hibernationWeight = (r: HedgehogRecord): number =>
-  isYoung(r)
-    ? HIBERNATION_WEIGHT[0]
-    : Math.round(HIBERNATION_WEIGHT[Math.min(r.winters, HIBERNATION_WEIGHT.length - 1)] * r.frame);
+export function hibernationWeight(hedgehog: HedgehogRecord): number {
+  if (isYoung(hedgehog)) return HIBERNATION_WEIGHT[0];
+  const age = Math.min(hedgehog.winters, HIBERNATION_WEIGHT.length - 1);
+  return Math.round(HIBERNATION_WEIGHT[age] * hedgehog.frame);
+}
 
 export type Build = 'small' | 'medium' | 'large';
-export const buildOf = (r: HedgehogRecord): Build =>
-  r.frame < 1 - NOTICEABLE ? 'small' : r.frame > 1 + NOTICEABLE ? 'large' : 'medium';
+export function buildOf({ frame }: HedgehogRecord): Build {
+  if (frame < 1 - NOTICEABLE) return 'small';
+  return frame > 1 + NOTICEABLE ? 'large' : 'medium';
+}
 
 // Hunger and thirst run from 0 (content) to 1. What a hedgehog does changes at these levels, and so does the word the player reads.
 /** Hunts insects. */
@@ -74,18 +77,23 @@ const VERY_THIRSTY = 0.85;
 
 /** 0: content, 1: in need, 2: in great need. */
 export type Need = 0 | 1 | 2;
-export const foodNeed = (hunger: number): Need => (hunger > VERY_HUNGRY ? 2 : hunger > HUNGRY ? 1 : 0);
-export const waterNeed = (thirst: number): Need => (thirst > VERY_THIRSTY ? 2 : thirst > THIRSTY ? 1 : 0);
+export const foodNeed = (hunger: number): Need => needFrom(hunger, HUNGRY, VERY_HUNGRY);
+export const waterNeed = (thirst: number): Need => needFrom(thirst, THIRSTY, VERY_THIRSTY);
+
+function needFrom(level: number, need: number, greatNeed: number): Need {
+  if (level > greatNeed) return 2;
+  return level > need ? 1 : 0;
+}
 
 /** How badly a hedgehog suffers from the thirst it went to bed with, 0 to 1. */
-export const dehydration = (r: Pick<HedgehogRecord, 'thirst'>): number =>
-  Math.max(0, (r.thirst - THIRSTY) / (1 - THIRSTY));
+export const dehydration = ({ thirst }: Pick<HedgehogRecord, 'thirst'>): number =>
+  Math.max(0, (thirst - THIRSTY) / (1 - THIRSTY));
 
 /** How much hungrier a hedgehog sets out that weighs next to nothing, compared with one that has reached its goal. */
 const HUNGER_WHEN_THIN = 0.4;
 /** What being thin adds to the hunger at dusk. Hoglets are spared: they are far from the goal because they are small. */
-export const hungerFromWeight = (r: HedgehogRecord): number =>
-  r.hoglet ? 0 : HUNGER_WHEN_THIN * Math.max(0, 1 - r.weight / hibernationWeight(r));
+export const hungerFromWeight = (hedgehog: HedgehogRecord): number =>
+  hedgehog.hoglet ? 0 : HUNGER_WHEN_THIN * Math.max(0, 1 - hedgehog.weight / hibernationWeight(hedgehog));
 
 /** Grams burned in a night: more for a heavy hedgehog, and more the colder it is. */
 export function nightlyLoss(weight: number, temperature: number, young = false): number {
@@ -99,19 +107,19 @@ const USUAL_WEIGHT = HIBERNATION_WEIGHT[1];
 /** The weight that the food elsewhere is enough for, as a multiple of the winter goal. */
 const FOOD_FOR = 0.9;
 /** How much more food than such a hedgehog this one finds in the same time: a large body eats more and walks further. */
-export const foraging = (r: HedgehogRecord): number =>
-  isYoung(r) ? 1 : (hibernationWeight(r) / USUAL_WEIGHT) ** LOSS_EXPONENT;
+export const foraging = (hedgehog: HedgehogRecord): number =>
+  isYoung(hedgehog) ? 1 : (hibernationWeight(hedgehog) / USUAL_WEIGHT) ** LOSS_EXPONENT;
 
 /**
  * Grams of food a hedgehog finds in a night outside the garden: what it would burn at 10 °C a little
  * below its winter goal. This year's young find more than their goal needs, because they have to grow. Lighter ones gain there and heavier ones lose. So few reach the goal without a good garden.
  */
-export const foodElsewhere = (r: HedgehogRecord): number =>
-  nightlyLoss(FOOD_FOR * USUAL_WEIGHT, REFERENCE_TEMPERATURE) * foraging(r);
+export const foodElsewhere = (hedgehog: HedgehogRecord): number =>
+  nightlyLoss(FOOD_FOR * USUAL_WEIGHT, REFERENCE_TEMPERATURE) * foraging(hedgehog);
 
 function pickName(game: GameState): string {
-  const used = new Set(game.hedgehogs.map((h) => h.name));
-  const free = namePool.filter((n) => !used.has(n));
+  const used = new Set(game.hedgehogs.map(({ name }) => name));
+  const free = namePool.filter((name) => !used.has(name));
   if (free.length) return free[Math.floor(Math.random() * free.length)];
   if (!namePool.length) return `#${game.nextId}`;
   return `${namePool[Math.floor(Math.random() * namePool.length)]} ${game.nextId}`;
@@ -135,41 +143,41 @@ function randomWinters(): number {
 const NEWCOMER_WEIGHT = [380, 620];
 const OLDER_NEWCOMER = 1.5;
 
+function newcomerWeight(winters: number, frame: number): number {
+  const weight = between(NEWCOMER_WEIGHT);
+  if (winters === 0) return Math.round(weight);
+  return Math.round(weight * ((winters > 1 ? OLDER_NEWCOMER : 1) * frame));
+}
+
 /** The loads of a hedgehog nobody has met before, at most. Worms are common in the wild. */
 const NEWCOMER_WORMS = 0.45;
 const NEWCOMER_GERMS = 0.15;
 
+/** What isn't given is drawn at random. */
 export function newHedgehog(
   game: GameState,
-  opts: {
-    weight?: number;
-    nest?: string | null;
-    hoglet?: boolean;
-    winters?: number;
-    frame?: number;
-    mother?: number | null;
-    worms?: number;
-    germs?: number;
-  } = {},
+  given: Partial<
+    Pick<HedgehogRecord, 'weight' | 'nest' | 'hoglet' | 'winters' | 'frame' | 'mother' | 'worms' | 'germs'>
+  > = {},
 ): HedgehogRecord {
-  const winters = opts.winters ?? (opts.hoglet ? 0 : randomWinters());
-  const frame = opts.frame ?? randomFrame();
-  const usual = (winters > 1 ? OLDER_NEWCOMER : 1) * (winters ? frame : 1);
+  const { hoglet = false, nest = null, mother = null } = given;
+  const winters = given.winters ?? (hoglet ? 0 : randomWinters());
+  const frame = given.frame ?? randomFrame();
   return {
     id: game.nextId++,
     name: pickName(game),
     sex: Math.random() < 0.5 ? 'f' : 'm',
-    weight: opts.weight ?? Math.round(between(NEWCOMER_WEIGHT) * usual),
+    weight: given.weight ?? newcomerWeight(winters, frame),
     visits: 0,
-    nest: opts.nest ?? null,
-    hoglet: !!opts.hoglet,
+    nest,
+    hoglet,
     winters,
     frame,
-    mother: opts.mother ?? null,
+    mother,
     hadLitter: false,
     awayNights: 0,
-    worms: opts.worms ?? Math.random() * NEWCOMER_WORMS,
-    germs: opts.germs ?? Math.random() * NEWCOMER_GERMS,
+    worms: given.worms ?? Math.random() * NEWCOMER_WORMS,
+    germs: given.germs ?? Math.random() * NEWCOMER_GERMS,
     thirst: 0,
     firstSeen: game.night,
     last: null,
@@ -180,12 +188,13 @@ export function newHedgehog(
  * The hedgehogs as the list shows them: residents before visitors, each in the order they first came. Hoglets stand
  * right after their mother, in one group with her; everyone else is a group of one. Grown young are on their own.
  */
-export function hogGroups(hogs: readonly HedgehogRecord[]): HedgehogRecord[][] {
+export function hogGroups(hedgehogs: readonly HedgehogRecord[]): HedgehogRecord[][] {
   // Only grown ones count as mothers: an imported file may name any, and everyone must be listed exactly once.
-  const mothers = new Set(hogs.filter((r) => !r.hoglet).map((r) => r.id));
-  const withMother = (r: HedgehogRecord): boolean => r.hoglet && r.mother !== null && mothers.has(r.mother);
-  const sorted = [...hogs].sort((a, b) => Number(!!b.nest) - Number(!!a.nest) || a.id - b.id);
+  const mothers = new Set(hedgehogs.filter(({ hoglet }) => !hoglet).map(({ id }) => id));
+  const hasMother = ({ hoglet, mother }: HedgehogRecord): boolean => hoglet && mother !== null && mothers.has(mother);
+  const sorted = [...hedgehogs].sort((one, other) => Number(!!other.nest) - Number(!!one.nest) || one.id - other.id);
+  const young = sorted.filter(hasMother);
   return sorted
-    .filter((r) => !withMother(r))
-    .map((r) => [r, ...sorted.filter((y) => withMother(y) && y.mother === r.id)]);
+    .filter((hedgehog) => !hasMother(hedgehog))
+    .map((hedgehog) => [hedgehog, ...young.filter(({ mother }) => mother === hedgehog.id)]);
 }

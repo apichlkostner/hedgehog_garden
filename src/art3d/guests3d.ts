@@ -3,7 +3,7 @@ import { type BufferGeometry, Group, Mesh } from 'three';
 import { COATS, type Coat, LOOKING as CAT_LOOKS } from '../art/cat-art';
 import { LOOKING as BIRD_LOOKS, PECK_EVERY, PECK_TIME, PLUMAGES, type Plumage } from '../art/blackbird-art';
 import { Sculpt, sculpted } from './sculpt';
-import { type Guest, isResting } from '../sim/guests';
+import { type Guest, isResting } from '../sim/guest';
 import { type Rgb, mix } from '../art/draw';
 import { TILE as T } from '../model/garden';
 import { lookAngle } from '../art/guest-art';

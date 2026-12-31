@@ -13,7 +13,7 @@ import {
 } from '../model/garden';
 import type { DangerType, GameState, Tile } from '../model/types';
 import type { Winter, WinterHog } from '../sim/winter';
-import type { Guest } from '../sim/guests';
+import type { Guest } from '../sim/guest';
 import type { Mower } from '../sim/mower';
 import type { Night } from '../sim/night';
 import type { SickHog } from '../sim/illness';

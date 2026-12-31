@@ -15,7 +15,7 @@ import {
   removeItem,
   tileAt,
 } from '../model/garden';
-import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from '../sim/guests';
+import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from '../sim/guest';
 import { newHedgehog } from '../model/hedgehog';
 import { Night, STEP } from '../sim/night';
 import type { GameState, ItemType, Weather } from '../model/types';

@@ -1,7 +1,7 @@
 // What the garden sounds like. Like the drawing code, this only looks at the game and never changes it.
 // soundScene() decides what is to be heard now; Sound plays it with the browser's audio (Web Audio).
 // The sounds themselves are computed in synth.ts.
-import { type Guest, PHRASE_TIME } from '../sim/guests';
+import { type Guest, PHRASE_TIME } from '../sim/guest';
 import { type Night, DAWN } from '../sim/night';
 import { LOOP, type Recipe, blackbirdPhrase, crickets, firework, rain } from './synth';
 import type { GameState } from '../model/types';

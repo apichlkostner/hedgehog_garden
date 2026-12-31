@@ -1,24 +1,31 @@
 // How two hedgehogs shove each other around, at a feeder or elsewhere. They go for each other and push back and forth, head to head. Then
 // the loser gives way or rolls up into a ball, which the winner pushes a bit further. Night decides what follows.
+import { between, clamp } from '../model/numbers';
+import { turnToward } from '../model/pathfinding';
 import type { TileRef } from '../model/types';
 import type { Actor } from './actor';
-import { turnToward } from '../model/pathfinding';
-import { between, clamp } from '../model/numbers';
 
 /** Distance between the two, in tiles: nose to nose, and nose to ball. */
 const GAP = 0.8;
+const GAP_SLACK = 0.1; // tiles more at which the shoving already begins
+const APPROACH_SPEED = 1; // tiles per second at which they close the gap
 const WRESTLE_TIME = [2.5, 4.5]; // seconds, at least and at most
 const BOUT_TIME = [0.4, 0.9]; // seconds in which the same one pushes forward
-const WRESTLE_SPEED = 0.9; // tiles per second
+const WRESTLE_SPEED = 0.9; // tiles per second, at most, if both weigh the same
 const TURN_SPEED = 1.3; // how fast they circle each other at most, radians per second
 /** Chance that the loser rolls up. */
 const ROLL_UP_CHANCE = 0.65;
-const PUSH_TIME = 2.8;
-const PUSH_SPEED = 1.1;
+const PUSH_TIME = 2.8; // seconds
+const PUSH_SPEED = 1.1; // tiles per second, at most
 const PUSHES = 1.4; // per second
+const STEP_BACK = 0.12; // tiles the winner steps back between two shoves
+const BALL_SPIN = 2; // radians the ball turns per tile
 
 /** How fast they turn to each other, as the share of the way per second. */
 const FACE_SPEED = 10;
+
+/** Tells whether a hedgehog can be at a point. */
+type IsFree = (x: number, y: number) => boolean;
 
 export class Quarrel {
   winner: Actor | null = null;
@@ -26,85 +33,96 @@ export class Quarrel {
   /** Everything is over; Night sends the two on their way. */
   done = false;
 
+  /** Seconds since the shoving began, or since the loser rolled up. */
   private time = 0;
   private wrestling = between(WRESTLE_TIME);
+  /** Seconds until the other one pushes forward. */
   private bout = 0;
-  /** Who pushes forward: 1 is `a`, -1 is `b`. */
+  /** Who pushes forward: 1 is `one`, -1 is `other`. */
   private side = Math.random() < 0.5 ? 1 : -1;
   private speed = 0;
   private spin = 0;
-  /** From `a` to `b`. */
+  /** From `one` to `other`. */
   private angle: number;
   private gap: number;
 
   /** `feeder` is the one they quarrel over, or null if they just met. */
   constructor(
-    readonly a: Actor,
-    readonly b: Actor,
+    readonly one: Actor,
+    readonly other: Actor,
     readonly feeder: TileRef | null,
   ) {
-    this.angle = Math.atan2(b.y - a.y, b.x - a.x);
-    this.gap = Math.hypot(b.x - a.x, b.y - a.y);
-    for (const one of [a, b]) {
-      one.state = 'quarrel';
-      one.path = [];
-      one.timer = Infinity; // until this quarrel ends, or something else happens to it
+    this.angle = Math.atan2(other.y - one.y, other.x - one.x);
+    this.gap = Math.hypot(other.x - one.x, other.y - one.y);
+    for (const hedgehog of [one, other]) {
+      hedgehog.state = 'quarrel';
+      hedgehog.path = [];
+      hedgehog.timer = Infinity; // until this quarrel ends, or something else happens to it
     }
   }
 
   /** Whether both are still at it: dawn or a mower may have interrupted one of them. */
   get alive(): boolean {
-    return (
-      this.a.state === (this.loser === this.a ? 'rolledUp' : 'quarrel') &&
-      this.b.state === (this.loser === this.b ? 'rolledUp' : 'quarrel')
+    return [this.one, this.other].every(
+      (hedgehog) => hedgehog.state === (hedgehog === this.loser ? 'rolledUp' : 'quarrel'),
     );
   }
 
-  /** `free` tells whether a hedgehog can be at a point. */
-  update(dt: number, free: (x: number, y: number) => boolean): void {
+  update(dt: number, isFree: IsFree): void {
     // At first they may still be some way apart: only then does the shoving begin.
-    if (this.gap < GAP + 0.1) this.time += dt;
-    this.gap += clamp(GAP - this.gap, -dt, dt);
-    if (this.loser) this.push(dt, free);
-    else this.wrestle(dt, free);
+    if (this.gap < GAP + GAP_SLACK) this.time += dt;
+    this.gap += clamp(GAP - this.gap, -APPROACH_SPEED * dt, APPROACH_SPEED * dt);
+    if (this.winner && this.loser) this.push(this.winner, this.loser, dt, isFree);
+    else this.wrestle(dt, isFree);
   }
 
-  private wrestle(dt: number, free: (x: number, y: number) => boolean): void {
+  private wrestle(dt: number, isFree: IsFree): void {
     if (this.time >= this.wrestling) {
       this.decide();
       return;
     }
-    if (!this.time) this.speed = this.spin = 0;
-    else if ((this.bout -= dt) <= 0) {
-      this.bout = between(BOUT_TIME);
-      this.side = -this.side;
-      // The heavier one gains more ground.
-      const { a, b } = this;
-      const heavier = (a.rec.weight - b.rec.weight) / (a.rec.weight + b.rec.weight);
-      this.speed = WRESTLE_SPEED * (0.5 + Math.random() * 0.5 + this.side * heavier);
-      this.spin = TURN_SPEED * (Math.random() * 2 - 1);
+    if (this.time) {
+      this.bout -= dt;
+      if (this.bout <= 0) this.changeSides();
     }
+    this.shove(dt, isFree);
+  }
+
+  /** Now the other one pushes forward. The heavier one gains more ground. */
+  private changeSides(): void {
+    const mine = this.one.rec.weight;
+    const theirs = this.other.rec.weight;
+    const heavier = (mine - theirs) / (mine + theirs);
+    this.bout = between(BOUT_TIME);
+    this.side = -this.side;
+    this.speed = WRESTLE_SPEED * (0.5 + Math.random() * 0.5 + this.side * heavier);
+    this.spin = TURN_SPEED * (Math.random() * 2 - 1);
+  }
+
+  /** Both move, head to head. If one is against something, the other one pushes back. */
+  private shove(dt: number, isFree: IsFree): void {
+    const { one, other } = this;
     const step = this.side * this.speed * dt;
     const angle = this.angle + this.spin * dt;
-    const x = (this.a.x + this.b.x) / 2 + Math.cos(angle) * step;
-    const y = (this.a.y + this.b.y) / 2 + Math.sin(angle) * step;
+    const middleX = (one.x + other.x) / 2 + Math.cos(angle) * step;
+    const middleY = (one.y + other.y) / 2 + Math.sin(angle) * step;
     const dx = (Math.cos(angle) * this.gap) / 2;
     const dy = (Math.sin(angle) * this.gap) / 2;
-    if (!free(x - dx, y - dy) || !free(x + dx, y + dy)) {
+    if (!isFree(middleX - dx, middleY - dy) || !isFree(middleX + dx, middleY + dy)) {
       this.bout = 0;
       return;
-    } // against something: the other one pushes back
+    }
     this.angle = angle;
-    Object.assign(this.a, { x: x - dx, y: y - dy, moving: true });
-    Object.assign(this.b, { x: x + dx, y: y + dy, moving: true });
+    Object.assign(one, { x: middleX - dx, y: middleY - dy, moving: true });
+    Object.assign(other, { x: middleX + dx, y: middleY + dy, moving: true });
     this.face(dt);
   }
 
   /** The heavier one wins more often, but not always. */
   private decide(): void {
-    const { a, b } = this;
-    const share = a.rec.weight ** 2 / (a.rec.weight ** 2 + b.rec.weight ** 2);
-    const [winner, loser] = Math.random() < share ? [a, b] : [b, a];
+    const { one, other } = this;
+    const share = one.rec.weight ** 2 / (one.rec.weight ** 2 + other.rec.weight ** 2);
+    const [winner, loser] = Math.random() < share ? [one, other] : [other, one];
     this.winner = winner;
     this.loser = loser;
     this.time = 0;
@@ -113,33 +131,30 @@ export class Quarrel {
   }
 
   /** Shove by shove, the ball rolls away from the winner. */
-  private push(dt: number, free: (x: number, y: number) => boolean): void {
-    const winner = this.winner!;
-    const ball = this.loser!;
+  private push(winner: Actor, ball: Actor, dt: number, isFree: IsFree): void {
     if (this.time >= PUSH_TIME) {
       this.done = true;
       return;
     }
     const angle = Math.atan2(ball.y - winner.y, ball.x - winner.x);
-    const shove = Math.max(0, Math.sin(this.time * PUSHES * Math.PI * 2));
-    const step = PUSH_SPEED * shove * dt;
-    const x = ball.x + Math.cos(angle) * step;
-    const y = ball.y + Math.sin(angle) * step;
-    if (!free(x, y)) return; // it lies against something, and the winner keeps trying
-    ball.facing += step * 2;
-    Object.assign(ball, { x, y });
-    // Between two shoves the winner steps back a little.
-    const gap = this.gap + 0.12 * (1 - shove);
-    const wx = x - Math.cos(angle) * gap;
-    const wy = y - Math.sin(angle) * gap;
-    if (free(wx, wy)) Object.assign(winner, { x: wx, y: wy });
+    const strength = Math.max(0, Math.sin(this.time * PUSHES * Math.PI * 2));
+    const step = PUSH_SPEED * strength * dt;
+    const ballX = ball.x + Math.cos(angle) * step;
+    const ballY = ball.y + Math.sin(angle) * step;
+    if (!isFree(ballX, ballY)) return; // it lies against something, and the winner keeps trying
+    ball.facing += step * BALL_SPIN;
+    Object.assign(ball, { x: ballX, y: ballY });
+    const gap = this.gap + STEP_BACK * (1 - strength);
+    const x = ballX - Math.cos(angle) * gap;
+    const y = ballY - Math.sin(angle) * gap;
+    if (isFree(x, y)) Object.assign(winner, { x, y });
     winner.facing = angle;
-    winner.moving = shove > 0;
+    winner.moving = strength > 0;
   }
 
   private face(dt: number): void {
     const turn = Math.min(1, dt * FACE_SPEED);
-    this.a.facing = turnToward(this.a.facing, this.angle, turn);
-    this.b.facing = turnToward(this.b.facing, this.angle + Math.PI, turn);
+    this.one.facing = turnToward(this.one.facing, this.angle, turn);
+    this.other.facing = turnToward(this.other.facing, this.angle + Math.PI, turn);
   }
 }

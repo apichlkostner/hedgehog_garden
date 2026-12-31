@@ -6,7 +6,7 @@ import { icon } from '../art/icons';
 import type { PlaceReason } from '../model/garden';
 import type { Illness } from '../model/health';
 import type { Build } from '../model/hedgehog';
-import type { GuestKind, GuestState } from '../sim/guests';
+import type { GuestKind, GuestState } from '../sim/guest';
 import type { GameDate, LogMessages } from '../model/messages';
 import type { ActorState } from '../sim/actor';
 import type { DangerType, TileType, Weather } from '../model/types';

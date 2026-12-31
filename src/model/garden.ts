@@ -62,51 +62,53 @@ export const insectCapacity = (type: TileType): number =>
   isItem(type) ? (ITEMS[type].insects ?? 0) * INSECTS_PER_UNIT : 0;
 
 /** A tile's insects after `eaten` of them were eaten; the saved value changes only in the morning. */
-export const insectsLeft = (t: Tile, eaten = 0): number => Math.max(0, (t.insects ?? 0) - eaten);
+export const insectsLeft = (tile: Tile, eaten = 0): number => Math.max(0, (tile.insects ?? 0) - eaten);
 
 export const key = (x: number, y: number): string => `${x},${y}`;
-export function parseKey(k: string): [number, number] {
-  const [x, y] = k.split(',').map(Number);
+export function parseKey(text: string): [number, number] {
+  const [x, y] = text.split(',').map(Number);
   return [x, y];
 }
 
 export const isCorner = (x: number, y: number): boolean => (x === 0 || x === W - 1) && (y === 0 || y === H - 1);
 
+/** The shrubs a new garden has in its corners. */
+const FIRST_SHRUBS = [
+  [1, 1],
+  [2, 1],
+  [1, 2],
+  [29, 1],
+  [30, 1],
+  [30, 2],
+  [29, 18],
+  [30, 18],
+  [30, 17],
+];
+
 export function createGarden(): Garden {
   const tiles: Tile[] = [];
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      const edge = x === 0 || y === 0 || x === W - 1 || y === H - 1;
-      tiles.push({ type: edge ? 'fence' : 'grass', seed: Math.random() });
+      const isEdge = x === 0 || y === 0 || x === W - 1 || y === H - 1;
+      tiles.push({ type: isEdge ? 'fence' : 'grass', seed: Math.random() });
     }
   }
-  const g: Garden = { w: W, h: H, tiles };
-  tileAt(g, 0, 10)!.type = 'hole';
-  const shrubs = [
-    [1, 1],
-    [2, 1],
-    [1, 2],
-    [29, 1],
-    [30, 1],
-    [30, 2],
-    [29, 18],
-    [30, 18],
-    [30, 17],
-  ];
-  for (const [x, y] of shrubs) {
-    const t = tileAt(g, x, y)!;
-    t.type = 'shrub';
-    t.insects = insectCapacity('shrub'); // long established, so full
+  const garden: Garden = { w: W, h: H, tiles };
+  tileInside(garden, 0, 10).type = 'hole';
+  for (const [x, y] of FIRST_SHRUBS) {
+    const tile = tileInside(garden, x, y);
+    tile.type = 'shrub';
+    tile.insects = insectCapacity('shrub'); // long established, so full
   }
-  return g;
+  return garden;
 }
 
 /** What an ordinary garden comes with: a house wall in place of some fence, and the dangers around it. */
-export function addDangers(g: Garden): void {
+export function addDangers(garden: Garden): void {
   const put = (x: number, y: number, type: TileType): void => {
-    const t = tileAt(g, x, y)!;
-    t.type = type;
-    if (isDanger(type)) t.fixed = false;
+    const tile = tileInside(garden, x, y);
+    tile.type = type;
+    if (isDanger(type)) tile.fixed = false;
   };
   for (let x = 11; x <= 20; x++) put(x, 0, 'wall');
   put(13, 1, 'lightwell');
@@ -117,10 +119,13 @@ export function addDangers(g: Garden): void {
   put(28, 17, 'pellets'); // next to the shrubs in the corner
 }
 
-export function tileAt(g: Garden, x: number, y: number): Tile | null {
-  if (x < 0 || y < 0 || x >= g.w || y >= g.h) return null;
-  return g.tiles[y * g.w + x];
+export function tileAt(garden: Garden, x: number, y: number): Tile | null {
+  if (x < 0 || y < 0 || x >= garden.w || y >= garden.h) return null;
+  return garden.tiles[y * garden.w + x];
 }
+
+/** The same where the caller knows that the tile lies inside the garden. */
+const tileInside = (garden: Garden, x: number, y: number): Tile => garden.tiles[y * garden.w + x];
 
 /**
  * The tiles on a straight line, without the first and with the last one. A fast drag reports only
@@ -136,14 +141,14 @@ export function tilesBetween(from: TilePos, to: TilePos): TilePos[] {
   }));
 }
 
-export function walkable(g: Garden, x: number, y: number): boolean {
-  const t = tileAt(g, x, y);
-  return !!t && def(t.type).walkable !== false;
+export function walkable(garden: Garden, x: number, y: number): boolean {
+  const tile = tileAt(garden, x, y);
+  return !!tile && def(tile.type).walkable !== false;
 }
 
-export function walkCost(g: Garden, x: number, y: number): number {
-  const t = tileAt(g, x, y);
-  return (t && def(t.type).walkCost) || 1;
+export function walkCost(garden: Garden, x: number, y: number): number {
+  const tile = tileAt(garden, x, y);
+  return (tile && def(tile.type).walkCost) || 1;
 }
 
 /** Why an item cannot be placed. The UI turns the code into text. */
@@ -163,47 +168,52 @@ export interface PlaceCheck {
   reason?: PlaceReason;
 }
 
-export function canPlace(g: Garden, x: number, y: number, type: ItemType): PlaceCheck {
-  const t = tileAt(g, x, y);
-  if (!t) return { ok: false };
-  if (ITEMS[type].onFence) {
-    if (t.type !== 'fence') return { ok: false, reason: 'notOnFence' };
+/** Parts of the house, on which nothing can be built. */
+const HOUSE_PARTS: TileType[] = ['wall', 'lightwell', 'stairs', 'mower'];
+
+export function canPlace(garden: Garden, x: number, y: number, item: ItemType): PlaceCheck {
+  const type = tileAt(garden, x, y)?.type;
+  if (!type) return { ok: false };
+  if (ITEMS[item].onFence) {
+    if (type !== 'fence') return { ok: false, reason: 'notOnFence' };
     if (isCorner(x, y)) return { ok: false, reason: 'cornerPost' };
     return { ok: true };
   }
-  if (t.type === 'fence' || t.type === 'hole') return { ok: false, reason: 'isFence' };
-  if (t.type === 'wall' || t.type === 'lightwell' || t.type === 'stairs' || t.type === 'mower') {
-    return { ok: false, reason: 'isHouse' };
-  }
-  if (t.type !== 'grass') return { ok: false, reason: 'occupied' };
+  if (type === 'fence' || type === 'hole') return { ok: false, reason: 'isFence' };
+  if (HOUSE_PARTS.includes(type)) return { ok: false, reason: 'isHouse' };
+  if (type !== 'grass') return { ok: false, reason: 'occupied' };
   return { ok: true };
 }
 
-export function placeItem(g: Garden, x: number, y: number, type: ItemType): void {
-  const t = tileAt(g, x, y)!;
-  t.type = type;
-  if (type === 'food') t.portions = FOOD_PORTIONS;
-  const capacity = insectCapacity(type);
-  if (capacity) t.insects = capacity * NEW_HABITAT_FILL;
-  if (isDanger(type)) t.fixed = false;
+/** Only where canPlace() allows it. */
+export function placeItem(garden: Garden, x: number, y: number, item: ItemType): void {
+  const tile = tileInside(garden, x, y);
+  tile.type = item;
+  if (item === 'food') tile.portions = FOOD_PORTIONS;
+  const capacity = insectCapacity(item);
+  if (capacity) tile.insects = capacity * NEW_HABITAT_FILL;
+  if (isDanger(item)) tile.fixed = false;
 }
 
-export function removeItem(g: Garden, x: number, y: number): { old: ItemType; refund: number } | null {
-  const t = tileAt(g, x, y);
-  if (!t || !isItem(t.type)) return null;
-  const old = t.type;
-  t.type = old === 'hole' ? 'fence' : 'grass';
-  delete t.portions;
-  delete t.insects;
-  delete t.fixed;
-  return { old, refund: Math.floor(ITEMS[old].cost / 2) };
+/** The coins one gets back for something that is taken away: half of what it cost. */
+const refundFor = (cost: number): number => Math.floor(cost / 2);
+
+export function removeItem(garden: Garden, x: number, y: number): { old: ItemType; refund: number } | null {
+  const tile = tileAt(garden, x, y);
+  if (!tile || !isItem(tile.type)) return null;
+  const old = tile.type;
+  tile.type = old === 'hole' ? 'fence' : 'grass';
+  delete tile.portions;
+  delete tile.insects;
+  delete tile.fixed;
+  return { old, refund: refundFor(ITEMS[old].cost) };
 }
 
 /** Slug pellets are swept up, for free and without a refund. False if there are none here. */
-export function clearPellets(g: Garden, x: number, y: number): boolean {
-  const t = tileAt(g, x, y);
-  if (t?.type !== 'pellets') return false;
-  t.type = 'grass';
+export function clearPellets(garden: Garden, x: number, y: number): boolean {
+  const tile = tileAt(garden, x, y);
+  if (tile?.type !== 'pellets') return false;
+  tile.type = 'grass';
   return true;
 }
 
@@ -211,16 +221,17 @@ export function clearPellets(g: Garden, x: number, y: number): boolean {
 export const PELLET_REACH = 3;
 
 /** The tiles where slug pellets kill the insects, by key. */
-export function poisonedTiles(g: Garden): Set<string> {
-  const out = new Set<string>();
-  for (const p of findTiles(g, (t) => t.type === 'pellets')) {
-    for (let y = p.y - PELLET_REACH; y <= p.y + PELLET_REACH; y++) {
-      for (let x = p.x - PELLET_REACH; x <= p.x + PELLET_REACH; x++) {
-        if (tileAt(g, x, y) && Math.hypot(x - p.x, y - p.y) <= PELLET_REACH) out.add(key(x, y));
+export function poisonedTiles(garden: Garden): Set<string> {
+  const poisoned = new Set<string>();
+  for (const pellets of findTiles(garden, ({ type }) => type === 'pellets')) {
+    for (let y = pellets.y - PELLET_REACH; y <= pellets.y + PELLET_REACH; y++) {
+      for (let x = pellets.x - PELLET_REACH; x <= pellets.x + PELLET_REACH; x++) {
+        const isNear = Math.hypot(x - pellets.x, y - pellets.y) <= PELLET_REACH;
+        if (isNear && tileAt(garden, x, y)) poisoned.add(key(x, y));
       }
     }
   }
-  return out;
+  return poisoned;
 }
 
 const SIDES = [
@@ -231,9 +242,9 @@ const SIDES = [
 ];
 
 /** The tiles beside a pond or pit where a hedgehog can stand, and where a ramp can lead. */
-export function banks(g: Garden, x: number, y: number): TilePos[] {
+export function banks(garden: Garden, x: number, y: number): TilePos[] {
   return SIDES.map(([dx, dy]) => ({ x: x + dx, y: y + dy })).filter(
-    (p) => walkable(g, p.x, p.y) && tileAt(g, p.x, p.y)!.type !== 'hole',
+    (side) => walkable(garden, side.x, side.y) && tileAt(garden, side.x, side.y)?.type !== 'hole',
   );
 }
 
@@ -242,139 +253,161 @@ export function banks(g: Garden, x: number, y: number): TilePos[] {
  * A pond's ramp must also reach a bank. Computed on demand, so that joining and splitting ponds needs no
  * bookkeeping. Tiles that are no danger count as safe.
  */
-export function isSafe(g: Garden, x: number, y: number): boolean {
-  const type = tileAt(g, x, y)?.type;
+export function isSafe(garden: Garden, x: number, y: number): boolean {
+  const type = tileAt(garden, x, y)?.type;
   if (!type || !isDanger(type)) return true;
-  const seen = new Set([key(x, y)]);
-  const open: TilePos[] = [{ x, y }];
-  for (let p = open.pop(); p; p = open.pop()) {
-    if (tileAt(g, p.x, p.y)!.fixed && (type !== 'pond' || banks(g, p.x, p.y).length)) return true;
-    for (const [dx, dy] of SIDES) {
-      const nx = p.x + dx;
-      const ny = p.y + dy;
-      if (seen.has(key(nx, ny)) || tileAt(g, nx, ny)?.type !== type) continue;
-      seen.add(key(nx, ny));
-      open.push({ x: nx, y: ny });
-    }
+  for (const part of connectedTiles(garden, { x, y })) {
+    if (part.tile.fixed && (type !== 'pond' || banks(garden, part.x, part.y).length)) return true;
   }
   return false;
+}
+
+/** This tile and all of the same type that are joined to it, side by side. One by one, so that the caller can stop early. */
+function* connectedTiles(garden: Garden, start: TilePos): Generator<TileRef> {
+  const { type } = tileInside(garden, start.x, start.y);
+  const seen = new Set([key(start.x, start.y)]);
+  const open: TilePos[] = [start];
+  for (let next = open.pop(); next; next = open.pop()) {
+    const { x, y } = next;
+    yield { x, y, tile: tileInside(garden, x, y) };
+    for (const [dx, dy] of SIDES) {
+      const side = { x: x + dx, y: y + dy };
+      if (seen.has(key(side.x, side.y)) || tileAt(garden, side.x, side.y)?.type !== type) continue;
+      seen.add(key(side.x, side.y));
+      open.push(side);
+    }
+  }
 }
 
 /** The dangers that an ordinary house comes with. The player can't buy them, so what is dealt with never comes back. */
 const HOUSE_DANGERS: TileType[] = ['lightwell', 'stairs', 'mower', 'pellets'];
 
 /** How many of the house's dangers are dealt with. Null in a garden without a house, from before there were any. */
-export function houseDangers(g: Garden): { done: number; total: number } | null {
-  if (!g.tiles.some((t) => t.type === 'wall')) return null;
+export function houseDangers(garden: Garden): { done: number; total: number } | null {
+  if (!garden.tiles.some((tile) => tile.type === 'wall')) return null;
   const open = new Set(
-    findTiles(g, (t) => HOUSE_DANGERS.includes(t.type))
-      .filter(({ x, y, t }) => t.type === 'pellets' || !isSafe(g, x, y))
-      .map(({ t }) => t.type),
+    findTiles(garden, (tile) => HOUSE_DANGERS.includes(tile.type))
+      .filter(({ x, y, tile }) => tile.type === 'pellets' || !isSafe(garden, x, y))
+      .map(({ tile }) => tile.type),
   );
   return { done: HOUSE_DANGERS.length - open.size, total: HOUSE_DANGERS.length };
 }
 
 /** The same for the whole garden: once there is a pond, ponds are one more danger, dealt with when each has its ramp. */
-export function allDangers(g: Garden): { done: number; total: number } {
-  const { done, total } = houseDangers(g) ?? { done: 0, total: 0 };
-  const ponds = findTiles(g, (t) => t.type === 'pond');
+export function allDangers(garden: Garden): { done: number; total: number } {
+  const { done, total } = houseDangers(garden) ?? { done: 0, total: 0 };
+  const ponds = findTiles(garden, (tile) => tile.type === 'pond');
   if (!ponds.length) return { done, total };
-  return { done: done + (ponds.every(({ x, y }) => isSafe(g, x, y)) ? 1 : 0), total: total + 1 };
+  return { done: done + (ponds.every(({ x, y }) => isSafe(garden, x, y)) ? 1 : 0), total: total + 1 };
 }
 
 /** Whether the plaque hangs on the house: no danger is left in the garden. */
-export function isHedgehogFriendly(g: Garden): boolean {
-  const { done, total } = allDangers(g);
-  return houseDangers(g) !== null && done === total;
+export function isHedgehogFriendly(garden: Garden): boolean {
+  const { done, total } = allDangers(garden);
+  return houseDangers(garden) !== null && done === total;
 }
 
 /** The wall tile where the plaque hangs: in the middle of the house. */
-export function plaquePlace(g: Garden): TilePos | null {
-  const walls = findTiles(g, (t) => t.type === 'wall');
+export function plaquePlace(garden: Garden): TilePos | null {
+  const walls = findTiles(garden, (tile) => tile.type === 'wall');
   return walls.length ? walls[Math.floor(walls.length / 2)] : null;
 }
 
-export function canFix(g: Garden, x: number, y: number): PlaceCheck {
-  const t = tileAt(g, x, y);
-  if (t?.type === 'pellets') return { ok: false, reason: 'justRemove' };
-  if (!t || !isDanger(t.type)) return { ok: false, reason: 'nothingToFix' };
-  if (isSafe(g, x, y)) return { ok: false, reason: 'alreadySafe' };
-  if (t.type === 'pond' && !banks(g, x, y).length) return { ok: false, reason: 'needsBank' };
+export function canFix(garden: Garden, x: number, y: number): PlaceCheck {
+  const tile = tileAt(garden, x, y);
+  if (tile?.type === 'pellets') return { ok: false, reason: 'justRemove' };
+  if (!tile || !isDanger(tile.type)) return { ok: false, reason: 'nothingToFix' };
+  if (isSafe(garden, x, y)) return { ok: false, reason: 'alreadySafe' };
+  if (tile.type === 'pond' && !banks(garden, x, y).length) return { ok: false, reason: 'needsBank' };
   return { ok: true };
 }
 
-export function fix(g: Garden, x: number, y: number): void {
-  tileAt(g, x, y)!.fixed = true;
+/** Only where canFix() allows it. */
+export function fix(garden: Garden, x: number, y: number): void {
+  tileInside(garden, x, y).fixed = true;
 }
 
 /** Takes the ramp off a pond tile and returns the refund, or null if there is none. Other fixes stay for good. */
-export function removeRamp(g: Garden, x: number, y: number): number | null {
-  const t = tileAt(g, x, y);
-  if (t?.type !== 'pond' || !t.fixed) return null;
-  t.fixed = false;
-  return Math.floor(FIX.cost / 2);
+export function removeRamp(garden: Garden, x: number, y: number): number | null {
+  const tile = tileAt(garden, x, y);
+  if (tile?.type !== 'pond' || !tile.fixed) return null;
+  tile.fixed = false;
+  return refundFor(FIX.cost);
 }
 
-export function findTiles(g: Garden, pred: (t: Tile) => boolean): TileRef[] {
-  const out: TileRef[] = [];
-  for (let y = 0; y < g.h; y++) {
-    for (let x = 0; x < g.w; x++) {
-      const t = g.tiles[y * g.w + x];
-      if (pred(t)) out.push({ x, y, t });
+/** All tiles that fit, row by row. */
+export function findTiles(garden: Garden, fits: (tile: Tile) => boolean): TileRef[] {
+  const found: TileRef[] = [];
+  for (let y = 0; y < garden.h; y++) {
+    for (let x = 0; x < garden.w; x++) {
+      const tile = tileInside(garden, x, y);
+      if (fits(tile)) found.push({ x, y, tile });
     }
   }
-  return out;
+  return found;
 }
 
-export const holes = (g: Garden): TileRef[] => findTiles(g, (t) => t.type === 'hole');
+export const holes = (garden: Garden): TileRef[] => findTiles(garden, ({ type }) => type === 'hole');
 
-export function nestSites(g: Garden): (TileRef & { quality: number })[] {
-  return findTiles(g, (t) => !!def(t.type).nest).map((o) => ({ ...o, quality: def(o.t.type).nest! }));
+/** Where a hedgehog can have its nest, and how good it is there, see TileDef.nest. */
+export function nestSites(garden: Garden): (TileRef & { quality: number })[] {
+  const quality = ({ type }: Tile): number => def(type).nest ?? 0;
+  return findTiles(garden, (tile) => quality(tile) > 0).map((site) => ({ ...site, quality: quality(site.tile) }));
 }
 
 /**
  * Walkable tiles where a hedgehog can drink: water dishes, and tiles next to a pond. A spot that
  * also touches safe water counts as safe.
  */
-export function waterSpots(g: Garden): WaterSpot[] {
+export function waterSpots(garden: Garden): WaterSpot[] {
   const spots = new Map<string, WaterSpot>();
-  for (const { x, y } of findTiles(g, (t) => !!def(t.type).water)) {
-    if (walkable(g, x, y)) {
+  for (const { x, y } of findTiles(garden, ({ type }) => !!def(type).water)) {
+    if (walkable(garden, x, y)) {
       spots.set(key(x, y), { x, y });
       continue;
     }
-    const safe = isSafe(g, x, y);
-    for (const b of banks(g, x, y)) {
-      const k = key(b.x, b.y);
-      if (safe) spots.set(k, b);
-      else if (!spots.has(k)) spots.set(k, { ...b, pond: { x, y } });
+    const safe = isSafe(garden, x, y);
+    for (const bank of banks(garden, x, y)) {
+      const spot = key(bank.x, bank.y);
+      if (safe) spots.set(spot, bank);
+      else if (!spots.has(spot)) spots.set(spot, { ...bank, pond: { x, y } });
     }
   }
   return [...spots.values()];
 }
 
 /** The tiles beside a light well or stairs, by key, each with the tile a hedgehog can fall into from there, or could if it weren't `safe`. */
-export function pitEdges(g: Garden, safe = false): Map<string, TilePos> {
+export function pitEdges(garden: Garden, safe = false): Map<string, TilePos> {
   const edges = new Map<string, TilePos>();
-  for (const { x, y } of findTiles(g, (t) => PITS.includes(t.type))) {
-    if (isSafe(g, x, y) === safe) for (const b of banks(g, x, y)) edges.set(key(b.x, b.y), { x, y });
+  for (const { x, y } of findTiles(garden, ({ type }) => PITS.includes(type))) {
+    if (isSafe(garden, x, y) !== safe) continue;
+    for (const bank of banks(garden, x, y)) edges.set(key(bank.x, bank.y), { x, y });
   }
   return edges;
 }
 
+// What each item adds to the attractiveness, next to its cover
+const INSECTS_ATTRACT = 2; // per unit of its `insects`
+const NEST_ATTRACTS = 2;
+const WATER_ATTRACTS = 1.5;
+const FOOD_ATTRACTS = 3;
+/** The most that all water together adds, and all feeders. */
+const MOST_FROM_WATER = 4;
+const MOST_FROM_FOOD = 9;
+
 /** How appealing the garden looks to passing hedgehogs: drives visitor numbers. */
-export function attractiveness(g: Garden): number {
-  let s = 0;
+export function attractiveness(garden: Garden): number {
+  let habitat = 0;
   let water = 0;
   let food = 0;
-  for (const t of g.tiles) {
-    if (!isItem(t.type)) continue;
-    const d = def(t.type);
-    s += (d.insects || 0) * 2 + (d.cover || 0) + (d.nest ? 2 : 0);
-    if (d.water) water++;
-    if (d.food) food++;
+  for (const { type } of garden.tiles) {
+    if (!isItem(type)) continue;
+    const item = def(type);
+    habitat += (item.insects ?? 0) * INSECTS_ATTRACT + (item.cover ?? 0) + (item.nest ? NEST_ATTRACTS : 0);
+    if (item.water) water++;
+    if (item.food) food++;
   }
-  return s + Math.min(4, water * 1.5) + Math.min(9, food * 3);
+  return habitat + Math.min(MOST_FROM_WATER, water * WATER_ATTRACTS) + Math.min(MOST_FROM_FOOD, food * FOOD_ATTRACTS);
 }
 
 /** The tile whose middle is closest to a point. Null if there are none. */

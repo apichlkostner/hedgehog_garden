@@ -57,7 +57,7 @@ export class TileModels {
   addAll(to: Batch, g: Garden, look: SeasonLook): void {
     if (look !== this.look) this.kept.clear();
     this.look = look;
-    for (const { x, y, t } of findTiles(g, () => true)) {
+    for (const { x, y, tile: t } of findTiles(g, () => true)) {
       const k = key(x, y);
       const shows = dependsOn(g, x, y);
       let model = this.kept.get(k);

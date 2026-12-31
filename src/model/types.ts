@@ -61,7 +61,7 @@ export interface TilePos {
   y: number;
 }
 export interface TileRef extends TilePos {
-  t: Tile;
+  tile: Tile;
 }
 /** Where a hedgehog stands to drink. `pond` is the tile it can fall into; missing if it is safe. */
 export interface WaterSpot extends TilePos {

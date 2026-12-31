@@ -83,7 +83,7 @@ describe('a new garden', () => {
   it('has a house wall and open dangers, which can all be dealt with', () => {
     const { garden } = newGame();
     const unsafe = () => findTiles(garden, () => true).filter(({ x, y }) => !isSafe(garden, x, y));
-    expect(new Set(unsafe().map(({ t }) => t.type))).toEqual(new Set(['lightwell', 'stairs', 'mower']));
+    expect(new Set(unsafe().map(({ tile }) => tile.type))).toEqual(new Set(['lightwell', 'stairs', 'mower']));
     for (const { x, y } of unsafe()) if (canFix(garden, x, y).ok) fix(garden, x, y);
     expect(unsafe()).toEqual([]);
     const pellets = findTiles(garden, (t) => t.type === 'pellets');

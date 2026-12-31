@@ -521,7 +521,7 @@ measured; see [Compared with nature](design-decisions.md#compared-with-nature).
 | In other gardens, for a whole night | `WORMS_ELSEWHERE` | `GERMS_ELSEWHERE` |
 | Defence | `WORM_DEFENCE`, slow | `GERM_DEFENCE`, fast |
 
-**A night** changes a load `L` like this (`next()`):
+**A night** changes a load `L` like this (`nextLoad()`):
 
 ```
 L += caught − defence × fitness × L × (1 − L)

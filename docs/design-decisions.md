@@ -260,7 +260,7 @@ their mother for fewer nights.
 
 ## 18. Passing animals stay outside the simulation
 
-**Decision.** Animals such as the cat and the blackbird live in their own module, `guests.ts`. They also run by day, are not
+**Decision.** Animals such as the cat and the blackbird live in modules of their own, `guests.ts` and `guest.ts`. They also run by day, are not
 saved, and hedgehogs don't notice them. Cats do notice hedgehogs, and many avoid them, as in real gardens.
 
 **Why.** `Night` exists only at night and relies on a garden that doesn't change; a cat also comes while the player
