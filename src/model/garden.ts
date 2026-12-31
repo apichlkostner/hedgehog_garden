@@ -268,8 +268,8 @@ export function houseDangers(g: Garden): { done: number; total: number } | null 
   if (!g.tiles.some((t) => t.type === 'wall')) return null;
   const open = new Set(
     findTiles(g, (t) => HOUSE_DANGERS.includes(t.type))
-      .filter(({ x, y, t }) => t.type === 'pellets' || !isSafe(g, x, y))
-      .map(({ t }) => t.type),
+      .filter(({ x, y, tile }) => tile.type === 'pellets' || !isSafe(g, x, y))
+      .map(({ tile }) => tile.type),
   );
   return { done: HOUSE_DANGERS.length - open.size, total: HOUSE_DANGERS.length };
 }
@@ -320,7 +320,7 @@ export function findTiles(g: Garden, pred: (t: Tile) => boolean): TileRef[] {
   for (let y = 0; y < g.h; y++) {
     for (let x = 0; x < g.w; x++) {
       const t = g.tiles[y * g.w + x];
-      if (pred(t)) out.push({ x, y, t });
+      if (pred(t)) out.push({ x, y, tile: t });
     }
   }
   return out;
@@ -329,7 +329,7 @@ export function findTiles(g: Garden, pred: (t: Tile) => boolean): TileRef[] {
 export const holes = (g: Garden): TileRef[] => findTiles(g, (t) => t.type === 'hole');
 
 export function nestSites(g: Garden): (TileRef & { quality: number })[] {
-  return findTiles(g, (t) => !!def(t.type).nest).map((o) => ({ ...o, quality: def(o.t.type).nest! }));
+  return findTiles(g, (t) => !!def(t.type).nest).map((o) => ({ ...o, quality: def(o.tile.type).nest! }));
 }
 
 /**

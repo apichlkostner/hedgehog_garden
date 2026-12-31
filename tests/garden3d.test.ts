@@ -149,12 +149,12 @@ describe('the models of the garden', () => {
       block[0].type = type;
       expect(same(), `${type} in the corner planted`).toBe(true);
     }
-    const types = [...new Set(findTiles(g, () => true).map(({ t }) => t.type))].filter(
+    const types = [...new Set(findTiles(g, () => true).map(({ tile }) => tile.type))].filter(
       (type) => type !== 'fence' && type !== 'wall',
     );
     for (const type of types) {
       // the last one: that of a group also changes the look of the others
-      const { t } = findTiles(g, (tile) => tile.type === type).at(-1)!;
+      const { tile: t } = findTiles(g, (tile) => tile.type === type).at(-1)!;
       t.fixed = !t.fixed;
       expect(same(), `${type} made safe`).toBe(true);
       if (type === 'hole') continue;

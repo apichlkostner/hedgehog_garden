@@ -71,7 +71,7 @@ describe('surfacing', () => {
   it('leaves only lawn worms when all habitat is empty', () => {
     const surfaced = surfacedAt(0);
     expect(surfaced.length).toBeGreaterThan(0);
-    expect(surfaced.every((i) => i.home.t.type === 'grass')).toBe(true);
+    expect(surfaced.every((i) => i.home.tile.type === 'grass')).toBe(true);
   });
 });
 
@@ -87,7 +87,7 @@ describe('eating', () => {
 
   it('counts every insect eaten, by the tile it came from, except lawn worms', () => {
     const { game, night, surfaced } = stockedNight();
-    const worms = surfaced.filter((i) => i.dead && i.home.t.type === 'grass').length;
+    const worms = surfaced.filter((i) => i.dead && i.home.tile.type === 'grass').length;
     const ate = night.actors.reduce((n, a) => n + a.ate, 0);
     const eaten = [...night.eaten.values()].reduce((a, b) => a + b, 0);
     expect(eaten).toBeGreaterThan(0);
@@ -507,7 +507,7 @@ describe('a family walk', () => {
     night.insects.length = 0;
     Object.assign(mother, { x: 20.5, y: 12.5, hunger: 0, timer: 5, state: 'sniff', path: [] });
     Object.assign(y, { x: 14.5, y: 12.5, path: [[15.5, 12.5]] }); // behind, and following
-    const home = { x: 0, y: 0, t: tileAt(night.g, 5, 5)!, capacity: 0, insects: 0, kinds: [], strength: 0 };
+    const home = { x: 0, y: 0, tile: tileAt(night.g, 5, 5)!, capacity: 0, insects: 0, kinds: [], strength: 0 };
     expect(away(y, mother)).toBeGreaterThan(leash(300)); // too far to smell what lies at her feet
     night.insects.push({
       x: (mother.x + y.x) / 2,
@@ -550,7 +550,7 @@ describe('a family walk', () => {
     const insect: Insect = {
       x: 16.5,
       y: 12.5,
-      home: { x: 16, y: 12, t: tileAt(night.g, 16, 12)!, capacity: 0, insects: 0, kinds: [], strength: 0 },
+      home: { x: 16, y: 12, tile: tileAt(night.g, 16, 12)!, capacity: 0, insects: 0, kinds: [], strength: 0 },
       kind: 'worm',
       age: 0,
       life: 99,
@@ -586,7 +586,7 @@ describe('a family walk', () => {
     const insect: Insect = {
       x: 12.5,
       y: 12.5,
-      home: { x: 12, y: 12, t: tileAt(night.g, 12, 12)!, capacity: 0, insects: 0, kinds: [], strength: 0 },
+      home: { x: 12, y: 12, tile: tileAt(night.g, 12, 12)!, capacity: 0, insects: 0, kinds: [], strength: 0 },
       kind: 'worm',
       age: 0,
       life: 99,

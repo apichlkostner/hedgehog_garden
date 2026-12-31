@@ -63,7 +63,7 @@ export function drawPits(ctx: Ctx, g: Garden, white: number): void {
   for (const { x, y } of findTiles(g, (t) => t.type === 'lightwell'))
     drawLightwell(ctx, x * T, y * T, isSafe(g, x, y), rim);
   // Stairs side by side are one flight, drawn from its left end.
-  for (const { x, y, t } of findTiles(g, (t) => t.type === 'stairs')) {
+  for (const { x, y, tile: t } of findTiles(g, (t) => t.type === 'stairs')) {
     if (tileAt(g, x - 1, y)?.type === 'stairs') continue;
     let n = 1;
     while (tileAt(g, x + n, y)?.type === 'stairs') n++;
@@ -210,7 +210,7 @@ function brick(ctx: Ctx, x: number, y: number, w: number, h: number, light: numb
 /** Pale, sickly ground as far as slug pellets reach. Drawn on the lawn, below the grass and everything else. Snow hides it. */
 export function drawPoisonedGround(ctx: Ctx, g: Garden, white: number): void {
   if (white > 0.5) return;
-  for (const { x, y, t } of findTiles(g, (t) => t.type === 'pellets')) {
+  for (const { x, y, tile: t } of findTiles(g, (t) => t.type === 'pellets')) {
     const r = rng(t.seed);
     const px = (x + 0.5) * T;
     const py = (y + 0.5) * T;

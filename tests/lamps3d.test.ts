@@ -34,7 +34,7 @@ describe('the lamps', () => {
     const place = lampPlace(g)!;
     expect(tileAt(g, place.x, place.y)!.type).toBe('wall');
     expect(['lightwell', 'stairs']).not.toContain(tileAt(g, place.x, place.y + 1)!.type);
-    for (const { t } of findTiles(g, (tile) => tile.type === 'wall')) t.type = 'fence';
+    for (const { tile } of findTiles(g, ({ type }) => type === 'wall')) tile.type = 'fence';
     expect(lampPlace(g)).toBeNull();
   });
 });
@@ -88,13 +88,13 @@ describe('the water', () => {
         ),
       ).toBe(true);
     }
-    for (const { t } of dishes) t.type = 'grass';
+    for (const { tile } of dishes) tile.type = 'grass';
     expect(dishSurface(g)).toBeNull();
   });
 
   it('is not there without a pond', () => {
     const g = garden();
-    for (const { t } of findTiles(g, (tile) => tile.type === 'pond')) t.type = 'grass';
+    for (const { tile } of findTiles(g, ({ type }) => type === 'pond')) tile.type = 'grass';
     expect(waterSurface(g)).toBeNull();
   });
 });

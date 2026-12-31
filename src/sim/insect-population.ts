@@ -22,7 +22,7 @@ const isHabitat = (tile: Tile): boolean => insectCapacity(tile.type) > 0;
 export function regrowInsects(garden: Garden, eaten: Night['eaten']): TileType[] {
   const poisoned = poisonedTiles(garden);
   const dying: TileType[] = [];
-  for (const { x, y, t: tile } of findTiles(garden, isHabitat)) {
+  for (const { x, y, tile } of findTiles(garden, isHabitat)) {
     const capacity = insectCapacity(tile.type);
     const left = insectsLeft(tile, eaten.get(key(x, y)));
     if (poisoned.has(key(x, y))) {
@@ -42,7 +42,7 @@ export function regrowInsects(garden: Garden, eaten: Night['eaten']): TileType[]
 /** Fill every habitat item: nothing hunts the insects over the winter. Near slug pellets they stay as they are. */
 export function refillInsects(garden: Garden): void {
   const poisoned = poisonedTiles(garden);
-  for (const { x, y, t: tile } of findTiles(garden, isHabitat)) {
+  for (const { x, y, tile } of findTiles(garden, isHabitat)) {
     if (!poisoned.has(key(x, y))) tile.insects = insectCapacity(tile.type);
   }
 }

@@ -150,7 +150,7 @@ function soil(garden: Garden, meals: Night['meals']): boolean {
     added.set(feeder, (added.get(feeder) ?? 0) + DIRT_PER_MEAL * (1 + rec.germs));
   }
   let isNewlyDirty = false;
-  for (const { x, y, t: tile } of findTiles(garden, ({ type, dirt }) => type === 'food' || dirt !== undefined)) {
+  for (const { x, y, tile } of findTiles(garden, ({ type, dirt }) => type === 'food' || dirt !== undefined)) {
     const before = tile.dirt ?? 0;
     const dirt = Math.min(1, before * (1 - DIRT_FADES) + (added.get(key(x, y)) ?? 0));
     if (dirt < CLEAN) delete tile.dirt;

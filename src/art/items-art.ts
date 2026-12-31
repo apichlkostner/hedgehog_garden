@@ -418,17 +418,17 @@ export function drawPonds(ctx: Ctx, g: Garden, look: SeasonLook): void {
   ctx.clip(surface);
   ctx.fillStyle = '#3f7186';
   ctx.fillRect(0, 0, g.w * T, g.h * T);
-  for (const { x, y, t } of ponds) drawWater(ctx, x, y, rng((t.seed + 0.25) % 1));
+  for (const { x, y, tile: t } of ponds) drawWater(ctx, x, y, rng((t.seed + 0.25) % 1));
   drawPondEdges(ctx, g, ponds);
   if (look.ice) {
     ctx.fillStyle = 'rgba(206,226,236,0.72)'; // all at once, or seams would show between the tiles
     ctx.fillRect(0, 0, g.w * T, g.h * T);
-    for (const { x, y, t } of ponds) drawIceMarks(ctx, x, y, rng((t.seed + 0.85) % 1));
+    for (const { x, y, tile: t } of ponds) drawIceMarks(ctx, x, y, rng((t.seed + 0.85) % 1));
   }
   ctx.restore();
-  for (const { x, y, t } of ponds) drawPondStones(ctx, g, x, y, rng((t.seed + 0.35) % 1), look.white);
-  for (const { x, y, t } of ponds) drawPondPlants(ctx, g, x, y, rng((t.seed + 0.45) % 1), look);
-  for (const { x, y } of ponds.filter((p) => p.t.fixed)) drawRamp(ctx, g, x, y, look);
+  for (const { x, y, tile: t } of ponds) drawPondStones(ctx, g, x, y, rng((t.seed + 0.35) % 1), look.white);
+  for (const { x, y, tile: t } of ponds) drawPondPlants(ctx, g, x, y, rng((t.seed + 0.45) % 1), look);
+  for (const { x, y } of ponds.filter((p) => p.tile.fixed)) drawRamp(ctx, g, x, y, look);
 }
 
 const RAMP_WOOD: Rgb = [176, 134, 86];

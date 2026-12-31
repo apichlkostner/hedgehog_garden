@@ -203,7 +203,7 @@ describe('at the feeder', () => {
   function arrive(roll: number, over?: Partial<HedgehogRecord>[]) {
     const events: Msg[] = [];
     const { night, a, b } = pair(over, events);
-    const feeder = { x: 20, y: 8, t: night.g.tiles[8 * night.g.w + 20] };
+    const feeder = { x: 20, y: 8, tile: night.g.tiles[8 * night.g.w + 20] };
     // The night's own reference to the feeder, as decide() would set it.
     const own = (night as unknown as { foodTiles: (typeof feeder)[] }).foodTiles[0];
     Object.assign(b, { x: 21.12, y: 8.5, facing: Math.PI, state: 'feed', timer: 9, feeder: own, seat: 0, bowls: 1 });
@@ -292,14 +292,14 @@ describe('at the feeder', () => {
 
   it('the one that was eating finishes its meal if it wins, without another portion', () => {
     const { night, b, own } = arrive(0);
-    const portions = own.t.portions;
+    const portions = own.tile.portions;
     expect(b.mealLeft).toBeGreaterThan(0);
     decide(night, 0.99); // B wins
     seedRandom(1);
     while (b.state !== 'feed') night.update(STEP);
     expect(b.timer).toBeLessThan(9);
     expect(b.bowls).toBe(1);
-    expect(own.t.portions).toBe(portions);
+    expect(own.tile.portions).toBe(portions);
   });
 
   it('the loser finds no food at the feeder it shuns, however hungry it is', () => {

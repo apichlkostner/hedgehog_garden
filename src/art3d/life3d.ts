@@ -314,11 +314,11 @@ export class Life {
 
   /** The food in the bowls: it gets less in the course of the night. */
   private updateFood({ game: { garden: g }, night, winter }: Moment): boolean {
-    const bowls = findTiles(g, (t) => t.type === 'food').map(({ x, y, t }) => ({
+    const bowls = findTiles(g, (t) => t.type === 'food').map(({ x, y, tile }) => ({
       x,
       y,
-      seed: t.seed,
-      n: winter ? 0 : night ? (t.portions ?? 0) : FOOD_PORTIONS,
+      seed: tile.seed,
+      n: winter ? 0 : night ? (tile.portions ?? 0) : FOOD_PORTIONS,
     }));
     return this.pellets.show(JSON.stringify(bowls), (batch) => {
       for (const { x, y, seed, n } of bowls) {

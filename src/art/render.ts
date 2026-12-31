@@ -237,7 +237,7 @@ export class Renderer implements GardenView {
       this.stamp(ctx, this.objectPictures, drawObject, g, x, y);
     }
     drawCovers(ctx, g);
-    for (const { x, y, t } of findTiles(g, (t) => !!t.dirt && (t.type === 'food' || t.type === 'grass')))
+    for (const { x, y, tile: t } of findTiles(g, (t) => !!t.dirt && (t.type === 'food' || t.type === 'grass')))
       drawDirt(ctx, x, y, t.dirt!, t.seed);
     const plaque = isHedgehogFriendly(g) && plaquePlace(g);
     if (plaque) drawPlaque(ctx, (plaque.x + 0.5) * T, (plaque.y + 0.5) * T + 1.5, 1.3);
@@ -257,7 +257,7 @@ export class Renderer implements GardenView {
     out: readonly Mower[],
     colour: NightColour | null,
   ): void {
-    const portions = this.food.map(({ t }) => (winter ? 0 : night ? (t.portions ?? 0) : FOOD_PORTIONS));
+    const portions = this.food.map(({ tile }) => (winter ? 0 : night ? (tile.portions ?? 0) : FOOD_PORTIONS));
     const parked = this.stations.filter(({ x, y }) => !out.some(({ station }) => station.x === x && station.y === y));
     const now = JSON.stringify([portions, parked.map(({ x, y }) => key(x, y)), colour]);
     if (now === this.stillKey && !this.before) return;
@@ -274,7 +274,7 @@ export class Renderer implements GardenView {
       } else this.before = null;
     }
     ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
-    this.food.forEach(({ x, y, t }, i) => drawPellets(ctx, x, y, portions[i], t.seed));
+    this.food.forEach(({ x, y, tile: t }, i) => drawPellets(ctx, x, y, portions[i], t.seed));
     for (const { x, y } of parked) drawMower(ctx, (x + 0.5) * T, (y + 0.5) * T, -Math.PI / 2);
     if (colour) drawNightOverlay(ctx, colour);
   }
@@ -439,7 +439,7 @@ function shadowLayer(g: Garden, color: string): HTMLCanvasElement {
   const sctx = shadows.getContext('2d')!;
   sctx.setTransform(SHADOW_RES, 0, 0, SHADOW_RES, 0, 0);
   sctx.fillStyle = color;
-  for (const { x, y, t } of findTiles(g, (t) => t.type in SHADOWS)) {
+  for (const { x, y, tile: t } of findTiles(g, (t) => t.type in SHADOWS)) {
     const f = SHADOWS[t.type]!;
     const sx = x * T + f.x + f.height * LIGHT[0];
     const sy = y * T + f.y + f.height * LIGHT[1];
