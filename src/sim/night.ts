@@ -18,7 +18,7 @@ import {
 } from '../model/garden';
 import { WORMY_PREY } from './illness';
 import { health, illnessOf } from '../model/health';
-import { HOGLET_WEIGHT, HUNGRY, INDEPENDENT_WEIGHT, PARCHED, THIRSTY, VERY_HUNGRY } from '../model/hedgehog';
+import { HUNGRY, PARCHED, THIRSTY, VERY_HUNGRY } from '../model/hedgehog';
 import {
   type Actor,
   type ActorState,
@@ -34,6 +34,7 @@ import {
   pairKey,
   sameNest,
 } from './actor';
+import { companionsOf, followFrom, leaderOf, leash, makeRoom, mustWait, placeInTile, reach } from './family';
 import { Mower } from './mower';
 import { NightInsects } from './night-insects';
 import { setupActors } from './night-setup';
@@ -75,25 +76,9 @@ const HOGLET_SPEED = 1.1;
 const DROPPINGS_EVERY = 5; // seconds of walking between two droppings of one with an upset stomach
 const UNWELL_SPEED = 0.75; // how fast one with signs of an illness is, compared with the others
 const HURRY = 1.3; // how much faster they are on the way home, or behind their mother
-/** How far from its mother a hoglet strays, in tiles: on its first night out, and one that will soon go alone. */
-const LEASH_NEWBORN = 3;
-const LEASH_GROWN = 5.5;
-const SET_OFF = 0.6; // share of the leash at which hoglets set off while their mother walks
 /** How strongly wandering hoglets prefer spots near their mother and siblings, per tile of distance. */
 const FAMILY_PULL = 1.5;
-/** Where in a tile each hoglet of a family walks, from its centre, so that they don't end up on one spot. */
-const PLACES = [
-  [-0.27, -0.27],
-  [0.27, 0.27],
-  [0.27, -0.27],
-  [-0.27, 0.27],
-];
-/** How far apart, in tiles, hoglets keep from each other and from their mother, and how fast they make room. */
-const HOGLET_GAP = 0.6;
-const MOTHER_GAP = 0.9;
-const NUDGE_SPEED = 0.5;
 const LEASH_SLACK = 1; // tiles beyond the leash before it gives up what it is doing
-const WAIT_SLACK = 2; // tiles beyond the leash before the mother waits
 /** Grown hedgehogs notice each other at this distance, in tiles, and one goes another way. */
 const NOTICE = 2.5;
 const NOTICE_AGAIN = 4; // tiles after which the next time counts as a new meeting
@@ -116,12 +101,6 @@ const CHOOSE_SEAT = 1.4; // tiles from the bowl at which it looks for a free pla
 const SEAT_GAP = 1.9; // radians around the bowl at which two eat without touching
 const SHUN_FEEDER = 30; // seconds for which the loser keeps away from that feeder
 
-/** How far a hoglet of this weight strays from its mother, in tiles. */
-export function leash(weight: number): number {
-  const grown = clamp((weight - HOGLET_WEIGHT) / (INDEPENDENT_WEIGHT - HOGLET_WEIGHT), 0, 1);
-  return LEASH_NEWBORN + (LEASH_GROWN - LEASH_NEWBORN) * grown;
-}
-
 const USUAL_ACTIVITY: PreyActivity = { worm: 1, beetle: 1, caterpillar: 1, slug: 1, woodlouse: 1, earwig: 1 };
 
 /** What a hedgehog does while it waits for the drone. */
@@ -131,9 +110,6 @@ const ACCIDENT_STATE: Record<DangerType, ActorState> = {
   stairs: 'trapped',
   mower: 'hurt',
 };
-
-/** The distance at which a hoglet starts to follow. It is shorter while its mother walks, so the young set off with her. */
-export const followFrom = (a: Actor, mother: Actor): number => leash(a.rec.weight) * (mother.path.length ? SET_OFF : 1);
 
 export class Night {
   readonly g: Garden;
@@ -214,7 +190,7 @@ export class Night {
     for (const q of this.fights) this.updateQuarrel(q, dt);
     for (const a of this.actors) this.updateCurl(a, dt);
     this.keepDistance();
-    for (const a of this.actors) this.makeRoom(a, dt);
+    for (const a of this.actors) makeRoom(this.g, a, dt);
     for (const m of this.mowers) this.updateMower(m, dt);
     this.updateSearches(dt);
     this.prey.age(dt);
@@ -394,14 +370,14 @@ export class Night {
     }
 
     // Her young stay where they are while the drone fetches her; then searchYoung() sends them home.
-    if (this.mustWait(a) || (a.mother?.rescued && a.mother.state !== 'gone')) {
+    if (mustWait(a) || (a.mother?.rescued && a.mother.state !== 'gone')) {
       this.pause(a);
       return;
     }
-    const mother = this.leaderOf(a);
+    const mother = leaderOf(a);
     if (mother && distance(a, mother) > followFrom(a, mother) && this.followMother(a, mother)) return;
 
-    const inReach = this.reach(a);
+    const inReach = reach(a);
     if (a.thirst > THIRSTY) {
       // Small hoglets only drink where they can't fall in, with their mother or alone.
       const w = nearestOf(
@@ -544,27 +520,6 @@ export class Night {
     a.timer = 1;
   }
 
-  /** The mother this hoglet follows now; null for everyone else, and if she isn't about. */
-  private leaderOf(a: Actor): Actor | null {
-    return a.mother && isOut(a.mother) ? a.mother : null;
-  }
-
-  /** A mother waits for hoglets still in the nest or far behind. Those from her nest can always reach her. */
-  private mustWait(a: Actor): boolean {
-    return a.young.some(
-      (y) =>
-        sameNest(y, a) && (y.state === 'waiting' || (isOut(y) && distance(y, a) > leash(y.rec.weight) + WAIT_SLACK)),
-    );
-  }
-
-  /** Which points a hedgehog may head for: a hoglet only those near its mother. Every goal it chooses must pass this. */
-  private reach(a: Actor): (x: number, y: number) => boolean {
-    const mother = this.leaderOf(a);
-    if (!mother) return () => true;
-    const max = leash(a.rec.weight);
-    return (x, y) => Math.hypot(x - mother.x, y - mother.y) <= max;
-  }
-
   /** Walk to a tile next to her, or to hers. False if there is no way: then it is on its own tonight. */
   private followMother(a: Actor, mother: Actor): boolean {
     const x = Math.floor(mother.x);
@@ -587,7 +542,7 @@ export class Night {
   private huntInsect(a: Actor): boolean {
     let best: Insect | null = null;
     let bd = SNIFF * SNIFF;
-    const inReach = this.reach(a);
+    const inReach = reach(a);
     const others = this.othersFor(a);
     for (const ins of this.insects) {
       if (
@@ -618,11 +573,11 @@ export class Night {
     let bestScore = -Infinity;
     const cx = Math.floor(a.x);
     const cy = Math.floor(a.y);
-    const mother = this.leaderOf(a);
+    const mother = leaderOf(a);
     const { x: mx, y: my } = mother ?? a;
     const width = mother ? 2 * leash(a.rec.weight) : 14;
-    const inReach = this.reach(a);
-    const family = mother ? [mother, ...mother.young.filter((y) => y !== a && isOut(y))] : [];
+    const inReach = reach(a);
+    const family = companionsOf(a);
     const others = this.othersFor(a);
     for (let i = 0; i < 10; i++) {
       const x = Math.floor(mx) + Math.round((Math.random() - 0.5) * width);
@@ -652,7 +607,7 @@ export class Night {
     a.timer = 0;
     const r = a.rec;
     // Small hoglets trail behind their mother until she is in the house. Then they go in too.
-    const mother = this.leaderOf(a);
+    const mother = leaderOf(a);
     if (mother && sameNest(a, mother) && this.followMother(a, mother)) return;
     if (r.nest && !a.leavesGarden) {
       const [x, y] = parseKey(r.nest);
@@ -903,7 +858,7 @@ export class Night {
       this.goHome(a); // to where she is now, or into the house if she is in
       return true;
     }
-    const mother = this.leaderOf(a);
+    const mother = leaderOf(a);
     const max = leash(a.rec.weight);
     if (a.state === 'follow') {
       if (mother && a.hunger > HUNGRY && this.huntInsect(a)) return true; // it eats what it finds on the way
@@ -922,34 +877,10 @@ export class Night {
     return this.followMother(a, mother);
   }
 
-  /** Members of a family that stand too close step apart. Slower than they walk, so it never stops anyone. */
-  private makeRoom(mother: Actor, dt: number): void {
-    const young = mother.young.filter(isOut);
-    young.forEach((a, i) => {
-      if (isOut(mother)) this.nudge(a, mother, MOTHER_GAP, dt);
-      for (const b of young.slice(0, i)) this.nudge(a, b, HOGLET_GAP, dt);
-    });
-  }
-
-  /** Move a hoglet away from another hedgehog, unless it is far enough or something is in the way. */
-  private nudge(a: Actor, from: Actor, gap: number, dt: number): void {
-    const d = distance(a, from);
-    if (d >= gap) return;
-    // On the very same spot there is no direction between them: step to the side.
-    const angle = d > 0.001 ? Math.atan2(a.y - from.y, a.x - from.x) : a.facing + Math.PI / 2;
-    const step = Math.min(gap - d, NUDGE_SPEED * dt);
-    const x = a.x + Math.cos(angle) * step;
-    const y = a.y + Math.sin(angle) * step;
-    if (!walkable(this.g, Math.floor(x), Math.floor(y))) return;
-    a.x = x;
-    a.y = y;
-    a.moving = true;
-  }
-
   private goTo(a: Actor, tx: number, ty: number, finalPoint?: [number, number]): boolean {
     const p = findPath(this.g, Math.floor(a.x), Math.floor(a.y), tx, ty);
     if (!p) return false;
-    const [ox, oy] = a.mother ? PLACES[a.mother.young.indexOf(a) % PLACES.length] : [0, 0];
+    const [ox, oy] = placeInTile(a);
     const pts = p.map(([x, y]): [number, number] => [x + 0.5 + ox, y + 0.5 + oy]);
     if (!pts.length) pts.push([tx + 0.5 + ox, ty + 0.5 + oy]);
     if (finalPoint) pts[pts.length - 1] = finalPoint;

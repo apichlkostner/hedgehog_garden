@@ -48,6 +48,7 @@
         "src/model/numbers.ts",
         "src/sim/actor.ts",
         "src/sim/calendar.ts",
+        "src/sim/family.ts",
         "src/sim/game.ts",
         "src/sim/insect-population.ts",
         "src/sim/night-insects.ts",

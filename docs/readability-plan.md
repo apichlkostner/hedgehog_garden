@@ -73,7 +73,8 @@ By far the largest file of the simulation, with the whole behaviour of the hedge
       feeder that a loser avoids stands above `seat`, but belongs to `shunned`.
 - [x] Move parts with a state of their own to classes, as `Mower` and `Quarrel` are already: the insects of the night, the search drone.
 - [x] Move the setup of a night (`setupActors()`, `takeTurns()`, `linkFamilies()`) out of the class.
-- [ ] Look whether the family (`followMother()`, `keepUp()`, `makeRoom()`) can be separated. Leave it if the parts then only pass each other everything.
+- [x] Look whether the family can be separated: `family.ts` has what only needs the hedgehogs and the garden, such as `leash()` and `makeRoom()`.
+      `followMother()` and `keepUp()` stay in `night.ts`, since they choose what a hedgehog does.
 - [ ] `decide()`: a function for each wish, such as water, food and wandering, which says whether it found something to do.
 - [ ] `arrive()`: a function for each state. `follow()`: walking apart from what happens on the new tile.
 - [ ] Speaking names, and names for the bare numbers in the conditions.
@@ -82,7 +83,7 @@ By far the largest file of the simulation, with the whole behaviour of the hedge
 
 ## 6. The rest of the simulation and the model
 
-- [ ] `guests.ts`, `winter.ts`
+- [ ] `guests.ts`, `winter.ts`. `winter.ts` has a `shuffle()` of its own that calls `Math.random()` in another order than the one in `numbers.ts`
 - [ ] `illness.ts`, `quarrel.ts`, `mower.ts`, `saves.ts`
 - [ ] `model/`
 

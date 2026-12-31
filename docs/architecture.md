@@ -67,6 +67,7 @@ comes from and easily lead to circular imports.
 | --- | --- |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
 | `actor.ts` | `Actor`: a hedgehog tonight, `Insect`, and small questions about them, such as `isOut()` |
+| `family.ts` | How far hoglets stray from their mother (`leash()`), when she waits for them, and how they make room for each other |
 | `night-setup.ts` | `setupActors()`: who comes tonight, when, and which hoglets follow their mother |
 | `night-insects.ts` | `NightInsects`: the insects of a night, which surface from their habitat and get eaten or leave |
 | `search-drone.ts` | `SearchDrone`: how the drone looks for the hoglets of a rescued mother, and how fast it flies |

@@ -5,7 +5,8 @@ import { runSeason } from '../scripts/season';
 import { stockGarden } from '../src/dev/demo';
 import { familiesOut, measureFamily } from '../src/dev/family';
 import type { Actor } from '../src/sim/actor';
-import { type Night, STEP, leash } from '../src/sim/night';
+import { leash } from '../src/sim/family';
+import { type Night, STEP } from '../src/sim/night';
 import { hog } from './helpers';
 
 /** Only what the measurement reads from an actor. */
