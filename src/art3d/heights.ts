@@ -2,6 +2,7 @@
 import type { Garden, TileType } from '../model/types';
 import { FENCE_HEIGHT, HOUSE_DEPTH } from './house3d';
 import { tileAt } from '../model/garden';
+import { ABOVE_GARDEN } from '../sim/search-drone';
 
 /** The top of a thing. What is not listed is flat. */
 const TOPS: Partial<Record<TileType, number>> = {
@@ -71,8 +72,8 @@ export function overRoof(z: number): number {
   return 3 * f * f * (3 - 2 * f);
 }
 
-/** Where the simulation takes out a drone that flies away: at night (`night.ts`), and in winter (`ABOVE` in `winter.ts`). */
-export const GONE = { night: -1, winter: -3 } as const;
+/** Where the simulation takes out a drone that flies away: at night, and in winter (`ABOVE` in `winter.ts`). */
+export const GONE = { night: ABOVE_GARDEN, winter: -3 } as const;
 /** How many tiles before that a drone begins to fade into the distance. */
 const DISTANCE = 2.5;
 /** How large a drone and its load are drawn at `z`, 0 to 1. The street is in the picture, so they must not vanish all at once. */

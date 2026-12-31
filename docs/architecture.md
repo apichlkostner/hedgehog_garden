@@ -54,11 +54,11 @@ comes from and easily lead to circular imports.
 | Module | Responsibility |
 | --- | --- |
 | `types.ts` | Shared data types: `Tile`, `Garden`, `TileDef`, `HedgehogRecord`, `LogEntry`, `GameState` |
-| `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items, the dangers and their fixes, and spatial queries (`findTiles`, `waterSpots`, `isSafe`, `pitEdges`, `poisonedTiles`, `nestSites`, `attractiveness`, `insectCapacity`) |
+| `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items, the dangers and their fixes, and spatial queries (`findTiles`, `nearestOf`, `waterSpots`, `isSafe`, `pitEdges`, `poisonedTiles`, `nestSites`, `attractiveness`, `insectCapacity`) |
 | `pathfinding.ts` | `findPath()`: A* on the tile grid; `turnToward()` |
 | `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs, the order and the families of the list (`hogGroups()`) |
 | `health.ts` | How ill a hedgehog is (`health()`, `illnessOf()`) and which feeders are dirty, read from the saved loads |
-| `numbers.ts` | `clamp()` and `between()` |
+| `numbers.ts` | `clamp()`, `between()` and `shuffle()` |
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 
 ### `src/sim/`
@@ -66,6 +66,11 @@ comes from and easily lead to circular imports.
 | Module | Responsibility |
 | --- | --- |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
+| `actor.ts` | `Actor`: a hedgehog tonight, `Insect`, and small questions about them, such as `isOut()` |
+| `family.ts` | How far hoglets stray from their mother (`leash()`), when she waits for them, and how they make room for each other |
+| `night-setup.ts` | `setupActors()`: who comes tonight, when, and which hoglets follow their mother |
+| `night-insects.ts` | `NightInsects`: the insects of a night, which surface from their habitat and get eaten or leave |
+| `search-drone.ts` | `SearchDrone`: how the drone looks for the hoglets of a rescued mother, and how fast it flies |
 | `illness.ts` | How worms and germs spread, what they cost, dirty feeders, the sick hedgehogs that lie in the garden by day (`sickByDay()`), and the rescue centre |
 | `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `main.ts` as a mere sight |
 | `quarrel.ts` | `Quarrel`: how two hedgehogs shove each other around, and who wins. `Night` decides what follows |
@@ -316,7 +321,7 @@ sequenceDiagram
 ```
 
 1. **Setup.** The `Night` constructor caches the food tiles, water spots, fence holes and
-   habitat tiles, since the garden cannot change until morning. It creates an actor for
+   habitat tiles, since the garden cannot change until morning. `setupActors()` creates an actor for
    every resident (starting in its nest) and picks visitors: known hedgehogs without a nest,
    plus new ones. Visitors enter through fence holes.
 2. **Simulation.** Each `update(dt)` advances time, spawns insects, runs every actor's AI

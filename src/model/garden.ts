@@ -7,7 +7,7 @@ export const TILE = 24;
 
 /**
  * The mechanics of what can be bought. Two gaps in a new item fail silently: one that stands on the ground is only
- * drawn with an entry in SHADOWS (render.ts), and one with `insects` brings only beetles without one in PREY (night.ts).
+ * drawn with an entry in SHADOWS (render.ts), and one with `insects` brings only beetles without one in PREY (night-insects.ts).
  */
 export const ITEMS: Record<ItemType, TileDef & { cost: number }> = {
   flowers: { cost: 5, insects: 0.5, cover: 0.2, walkCost: 1.1 },
@@ -375,4 +375,18 @@ export function attractiveness(g: Garden): number {
     if (d.food) food++;
   }
   return s + Math.min(4, water * 1.5) + Math.min(9, food * 3);
+}
+
+/** The tile whose middle is closest to a point. Null if there are none. */
+export function nearestOf<T extends TilePos>(from: { x: number; y: number }, tiles: T[]): T | null {
+  let nearest: T | null = null;
+  let least = Infinity;
+  for (const tile of tiles) {
+    const squared = (tile.x + 0.5 - from.x) ** 2 + (tile.y + 0.5 - from.y) ** 2;
+    if (squared < least) {
+      least = squared;
+      nearest = tile;
+    }
+  }
+  return nearest;
 }

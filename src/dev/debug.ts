@@ -6,7 +6,8 @@ import { TILE as T, W } from '../model/garden';
 import { dehydration, hibernationWeight, hogGroups } from '../model/hedgehog';
 import { health } from '../model/health';
 import { fitness } from '../sim/illness';
-import { type Actor, type Night, isOut } from '../sim/night';
+import { type Actor, isOut } from '../sim/actor';
+import type { Night } from '../sim/night';
 import type { GameState, HedgehogRecord } from '../model/types';
 
 /** One colour per hoglet of a family; the mother and all others are white. */

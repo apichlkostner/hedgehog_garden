@@ -11,7 +11,8 @@ import type { Msg } from '../src/model/messages';
 import type { GameState, TilePos } from '../src/model/types';
 import { SEASON_NIGHTS, preyActivity } from '../src/sim/calendar';
 import { endNight, newGame } from '../src/sim/game';
-import { type Actor, type Insect, Night, STEP } from '../src/sim/night';
+import type { Actor, Insect } from '../src/sim/actor';
+import { Night, STEP } from '../src/sim/night';
 import { neglect, tend } from './season';
 
 declare const process: { argv: string[] };
@@ -103,7 +104,7 @@ function actorValues(actor: Actor): unknown[] {
     [actor.hunger, actor.thirst, actor.ate, actor.wormy, actor.bowls, actor.drank],
     // As text, since JSON turns Infinity into null
     [actor.spawnAt, actor.leaveAt, actor.leftAt, actor.timer].map(String),
-    [actor.thinkT, actor.gut, actor.mealLeft, actor.seat, actor.settling, actor.claimNest],
+    [actor.untilRethink, actor.gut, actor.mealLeft, actor.seat, actor.settling, actor.claimNest],
     [place(actor.insect), place(actor.feeder), place(actor.drinkAt)],
     [place(actor.shunned?.feeder), actor.shunned?.until, actor.mother?.rec.id, idsOf(actor.young)],
     [actor.appeared, actor.goingHome, actor.leavesGarden, actor.leftThirsty, actor.newResident, actor.elsewhere],

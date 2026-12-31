@@ -1,5 +1,7 @@
 // Measures how a family moves: the figures shown by the debug view and by npm run sim.
-import { type Actor, type Night, distance, followFrom, isOut, leash } from '../sim/night';
+import { type Actor, distance, isOut } from '../sim/actor';
+import { followFrom, leash } from '../sim/family';
+import type { Night } from '../sim/night';
 
 /** Two hoglets closer than this look like one, in tiles. */
 export const OVERLAP = 0.4;

@@ -1,7 +1,7 @@
 // How two hedgehogs shove each other around, at a feeder or elsewhere. They go for each other and push back and forth, head to head. Then
 // the loser gives way or rolls up into a ball, which the winner pushes a bit further. Night decides what follows.
 import type { TileRef } from '../model/types';
-import type { Actor } from './night';
+import type { Actor } from './actor';
 import { turnToward } from '../model/pathfinding';
 import { between, clamp } from '../model/numbers';
 

@@ -3,7 +3,8 @@ import { vi } from 'vitest';
 import { mulberry32 } from '../src/dev/demo';
 import { newGame } from '../src/sim/game';
 import { createGarden } from '../src/model/garden';
-import type { Actor, Night } from '../src/sim/night';
+import type { Actor } from '../src/sim/actor';
+import type { Night } from '../src/sim/night';
 import type { GameState, HedgehogRecord } from '../src/model/types';
 
 let nextId = 100;

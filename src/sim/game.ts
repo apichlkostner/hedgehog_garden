@@ -40,7 +40,8 @@ import {
   monthIndex,
 } from './calendar';
 import { regrowInsects } from './insect-population';
-import type { Actor, Night } from './night';
+import type { Actor } from './actor';
+import type { Night } from './night';
 import { type SeasonSummary, endSeason } from './season-end';
 
 /** What a player has at the start: enough for the first few items. */

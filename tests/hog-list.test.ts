@@ -4,7 +4,7 @@ import { RESCUE_NIGHTS } from '../src/sim/game';
 import { hogGroups } from '../src/model/hedgehog';
 import { needsHtml, outInOrder, statusTonight } from '../src/ui/hog-list';
 import { en } from '../src/lang/en';
-import type { Actor } from '../src/sim/night';
+import type { Actor } from '../src/sim/actor';
 import { hog } from './helpers';
 
 vi.mock('../src/lang/i18n', async () => {

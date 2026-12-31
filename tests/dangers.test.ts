@@ -25,7 +25,8 @@ import { de } from '../src/lang/de';
 import { en } from '../src/lang/en';
 import type { Msg } from '../src/model/messages';
 import { DayMowers, Mower } from '../src/sim/mower';
-import { type Actor, DAWN, Night, STEP, hadAccident } from '../src/sim/night';
+import { type Actor, hadAccident } from '../src/sim/actor';
+import { DAWN, Night, STEP } from '../src/sim/night';
 import { exportText, parseImport } from '../src/sim/saves';
 import type { DangerType, GameState, TileType } from '../src/model/types';
 import { fakeNight, fixRandom, hog, plainGame, seedRandom } from './helpers';
@@ -63,7 +64,7 @@ function walkPast(a: Actor): void {
     y: 10.5,
     state: 'wander',
     timer: 0,
-    thinkT: 99,
+    untilRethink: 99,
     path: [
       [10.5, 10.5],
       [11.5, 10.5],

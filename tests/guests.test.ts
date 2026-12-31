@@ -4,7 +4,9 @@ import { newGame } from '../src/sim/game';
 import { placeItem, removeItem, tileAt, walkable } from '../src/model/garden';
 import { type Guest, Guests, type NightView, type Spot, PERCH, makeGuest } from '../src/sim/guests';
 import { demoGame, mulberry32, stockGarden, withSeed } from '../src/dev/demo';
-import { NIGHT_LENGTH, Night, STEP, isOut } from '../src/sim/night';
+import { isOut } from '../src/sim/actor';
+import { NIGHT_LENGTH } from '../src/sim/calendar';
+import { Night, STEP } from '../src/sim/night';
 import type { Garden } from '../src/model/types';
 import { plainGame, seedRandom } from './helpers';
 

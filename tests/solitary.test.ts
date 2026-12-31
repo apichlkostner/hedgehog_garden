@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stockGarden } from '../src/dev/demo';
 import { endNight } from '../src/sim/game';
 import { placeItem, removeItem } from '../src/model/garden';
-import { type Actor, DAWN, Night, STEP, distance } from '../src/sim/night';
+import { type Actor, distance } from '../src/sim/actor';
+import { DAWN, Night, STEP } from '../src/sim/night';
 import type { Msg } from '../src/model/messages';
 import type { GameState, HedgehogRecord } from '../src/model/types';
 import { fakeNight, fixRandom, hog, plainGame, seedRandom } from './helpers';
@@ -307,13 +308,13 @@ describe('at the feeder', () => {
     seedRandom(1);
     for (let t = 0; t < 20; t += STEP) {
       b.hunger = 0.9;
-      night.insects = [];
+      night.insects.length = 0;
       night.update(STEP);
       expect(b.state).not.toBe('toFood');
     }
     while (b.state !== 'toFood') {
       b.hunger = 0.9;
-      night.insects = [];
+      night.insects.length = 0;
       night.update(STEP);
     }
     expect(night.t).toBeGreaterThan(b.shunned!.until - 1);

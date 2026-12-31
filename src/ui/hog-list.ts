@@ -5,7 +5,8 @@ import { health, illnessOf } from '../model/health';
 import { type Need, buildOf, foodNeed, hibernationWeight, hogGroups, waterNeed } from '../model/hedgehog';
 import { tr } from '../lang/i18n';
 import { icon } from '../art/icons';
-import { type Actor, type Night, isVisible } from '../sim/night';
+import { type Actor, isVisible } from '../sim/actor';
+import type { Night } from '../sim/night';
 import type { GameState, HedgehogRecord } from '../model/types';
 
 /** What a hedgehog does tonight. Without an actor it isn't expected here. */

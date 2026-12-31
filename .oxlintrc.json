@@ -46,10 +46,16 @@
       "files": [
         "scripts/compare.ts",
         "src/model/numbers.ts",
+        "src/sim/actor.ts",
         "src/sim/calendar.ts",
+        "src/sim/family.ts",
         "src/sim/game.ts",
         "src/sim/insect-population.ts",
+        "src/sim/night-insects.ts",
+        "src/sim/night-setup.ts",
+        "src/sim/night.ts",
         "src/sim/old-saves.ts",
+        "src/sim/search-drone.ts",
         "src/sim/season-end.ts"
       ],
       "rules": {
