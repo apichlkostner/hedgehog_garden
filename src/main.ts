@@ -23,17 +23,9 @@ import {
   tileAt,
   tilesBetween,
 } from './model/garden';
-import {
-  type HogWeight,
-  type NightReport,
-  RESCUE_NIGHTS,
-  endNight,
-  evictResidents,
-  gameDate,
-  monthIndex,
-  preyActivity,
-  rewardSafeHouse,
-} from './sim/game';
+import { gameDate, monthIndex, preyActivity } from './sim/calendar';
+import { type NightReport, RESCUE_NIGHTS, endNight, evictResidents, rewardSafeHouse } from './sim/game';
+import type { HogWeight } from './sim/season-end';
 import { drawPlaque } from './art/house-art';
 import { gardensOpen, setupGardens } from './ui/gardens-window';
 import { Guests } from './sim/guests';
@@ -545,7 +537,7 @@ function showReport(rep: NightReport): void {
     html += `<h2>${icon('snowflake')} ${m.winter}</h2>`;
     html += `<p>${s.ready.length ? m.ready({ names: weights(s.ready), bonus: s.bonus }) : m.noneReady}</p>`;
     if (s.wintering.length) html += `<p>${m.wintering({ names: weights(s.wintering) })}</p>`;
-    if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;
+    if (s.leaving.length) html += `<p>${m.leaving({ names: weights(s.leaving) })}</p>`;
     if (s.asleep.length) html += `<p>${m.asleep({ names: s.asleep.map((h) => h.name).join(', ') })}</p>`;
   }
   openReport = rep;

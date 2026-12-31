@@ -97,6 +97,11 @@ export interface HedgehogRecord {
 /** What the coming night is like. `mild` is neither wet nor dry. */
 export type Weather = 'mild' | 'rain' | 'dry';
 
+export type PreyKind = 'worm' | 'beetle' | 'caterpillar' | 'slug' | 'woodlouse' | 'earwig';
+
+/** How active each kind of prey is tonight; 1 is usual. See preyActivity() in calendar.ts. */
+export type PreyActivity = Record<PreyKind, number>;
+
 export interface LogEntry {
   night: number;
   year: number;

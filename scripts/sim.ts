@@ -3,7 +3,8 @@
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
 import { makeSafe, stockGarden } from '../src/dev/demo';
 import type { Illness } from '../src/model/health';
-import { type HogWeight, NIGHTS_PER_MONTH, SEASON_NIGHTS } from '../src/sim/game';
+import { NIGHTS_PER_MONTH, SEASON_NIGHTS } from '../src/sim/calendar';
+import type { HogWeight } from '../src/sim/season-end';
 import type { Msg } from '../src/model/messages';
 import type { GameState } from '../src/model/types';
 import { type CrowdFigures, crowdRecorder } from './crowd';
@@ -41,7 +42,7 @@ function play(seed: number, setup?: (game: GameState) => void, byDay?: (game: Ga
 const young = (r: SeasonResult, hogs: HogWeight[]) => hogs.filter((h) => r.born.some((b) => b.name === h.name));
 /** November weights of this season's young; empty in a season without a litter. */
 const youngWeights = (r: SeasonResult) =>
-  young(r, [...r.season.ready, ...r.season.wintering, ...r.season.rescued]).map((h) => h.weight);
+  young(r, [...r.season.ready, ...r.season.wintering, ...r.season.leaving]).map((h) => h.weight);
 /** How many hedgehogs showed signs of an illness, or were too ill to leave the garden. */
 const ailing = (r: SeasonResult, key: 'signs' | 'fellIll', illness: Illness) =>
   r.messages.filter((m) => m.key === key && m.params.illness === illness).length;
@@ -56,7 +57,7 @@ const metrics: [string, (r: Result) => number][] = [
   ['  quarrels elsewhere', (r) => r.messages.filter((m) => m.key === 'quarrelMet').length / SEASON_NIGHTS],
   ['ready to hibernate', (r) => r.season.ready.length],
   ['wintering at centre', (r) => r.season.wintering.length],
-  ['sent to rescue', (r) => r.season.rescued.length],
+  ['sent to rescue', (r) => r.season.leaving.length],
   ['hoglets born', (r) => r.born.length],
   ['  from August on', (r) => r.born.filter((b) => b.night >= AUGUST).length],
   ['  ready to hibernate', (r) => young(r, r.season.ready).length],

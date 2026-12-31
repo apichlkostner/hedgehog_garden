@@ -5,3 +5,10 @@ declare module 'node:fs' {
   export function mkdirSync(path: string, options: { recursive: boolean }): void;
   export function writeFileSync(path: string, data: string): void;
 }
+declare module 'node:crypto' {
+  interface Hash {
+    update(data: string): Hash;
+    digest(encoding: 'hex'): string;
+  }
+  export function createHash(algorithm: 'sha1'): Hash;
+}

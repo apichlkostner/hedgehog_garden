@@ -2,7 +2,7 @@
 import { type Sky, lightOf } from '../src/art3d/light3d';
 import { describe, expect, it, vi } from 'vitest';
 import { DAWN } from '../src/sim/night';
-import { SEASON_MONTHS } from '../src/sim/game';
+import { SEASON_MONTHS } from '../src/sim/calendar';
 import { DUSK } from '../src/art/looks';
 
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });

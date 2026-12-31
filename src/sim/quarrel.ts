@@ -3,6 +3,7 @@
 import type { TileRef } from '../model/types';
 import type { Actor } from './night';
 import { turnToward } from '../model/pathfinding';
+import { between, clamp } from '../model/numbers';
 
 /** Distance between the two, in tiles: nose to nose, and nose to ball. */
 const GAP = 0.8;
@@ -18,8 +19,6 @@ const PUSHES = 1.4; // per second
 
 /** How fast they turn to each other, as the share of the way per second. */
 const FACE_SPEED = 10;
-
-const between = ([least, most]: number[]): number => least + Math.random() * (most - least);
 
 export class Quarrel {
   winner: Actor | null = null;
@@ -65,7 +64,7 @@ export class Quarrel {
   update(dt: number, free: (x: number, y: number) => boolean): void {
     // At first they may still be some way apart: only then does the shoving begin.
     if (this.gap < GAP + 0.1) this.time += dt;
-    this.gap += Math.max(-dt, Math.min(dt, GAP - this.gap));
+    this.gap += clamp(GAP - this.gap, -dt, dt);
     if (this.loser) this.push(dt, free);
     else this.wrestle(dt, free);
   }

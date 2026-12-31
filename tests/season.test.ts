@@ -80,14 +80,14 @@ describe('the log of each night', () => {
   });
 
   it('ends with the weights in November, before the winter', () => {
-    const { ready, wintering, rescued } = result.season;
+    const { ready, wintering, leaving } = result.season;
     const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
     expect(
       logs
         .at(-1)!
         .hogs.map(({ name, weight, goal }) => ({ name, weight, goal }))
         .sort(byName),
-    ).toEqual([...ready, ...wintering, ...rescued].sort(byName));
+    ).toEqual([...ready, ...wintering, ...leaving].sort(byName));
   });
 });
 

@@ -1,5 +1,5 @@
 // The window with the player's gardens: open, start, rename, copy, export, import and delete them.
-import { gameDate } from '../sim/game';
+import { gameDate } from '../sim/calendar';
 import { tr } from '../lang/i18n';
 import { icon } from '../art/icons';
 import {

@@ -1,11 +1,12 @@
 // Illness: how hedgehogs catch worms and germs, get rid of them or fall ill, how feeding places get dirty, and what the
 // rescue centre does. Called by endNight() in the morning, and by the player's clicks by day.
-import { DIRTY, health, illnessOf, isDirty } from '../model/health';
+import { DIRTY, type Illness, health, illnessOf, isDirty } from '../model/health';
 import { WEANED_WEIGHT, dehydration, hibernationWeight } from '../model/hedgehog';
 import { findTiles, key, parseKey, tileAt } from '../model/garden';
 import { type Msg, msg } from '../model/messages';
-import type { Night, PreyKind } from './night';
-import type { GameState, Garden, HedgehogRecord, TilePos } from '../model/types';
+import { clamp } from '../model/numbers';
+import type { Night } from './night';
+import type { GameState, Garden, HedgehogRecord, PreyKind, TilePos } from '../model/types';
 
 /** Prey that carries worms. The same share everywhere: a hedgehog's own droppings don't make the garden's slugs worse. */
 export const WORMY_PREY: PreyKind[] = ['worm', 'slug'];
@@ -47,8 +48,6 @@ const FROM_MOTHER = 0.5;
 /** The share of the loads that is left after the winter. */
 const AFTER_WINTER = 0.5;
 
-const clamp = (v: number, least: number, most: number): number => Math.max(least, Math.min(most, v));
-
 /** Between 1 - CONSTITUTION and 1 + CONSTITUTION, and the same for all its life: it follows from the id. */
 const constitution = (r: HedgehogRecord): number => 1 + CONSTITUTION * (((r.id * 0.618034) % 1) * 2 - 1);
 
@@ -87,13 +86,21 @@ function infect(garden: Garden, r: HedgehogRecord, { wormy, elsewhere, feeders }
 const next = (load: number, defence: number, caught: number): number =>
   clamp(load - defence * load * (1 - load) + caught, 0, 1);
 
+/** What the player can notice in the morning. */
+export interface IllnessNews {
+  /** Those that show signs since tonight, and all that are sick. */
+  ailing: { name: string; health: 'signs' | 'sick'; illness: Illness }[];
+  /** A feeder has just become very dirty. */
+  feederDirty: boolean;
+}
+
 /**
  * The morning after: new loads for everyone who is around, then the dirt that last night's meals left. Returns what the
  * player can notice. Those who weren't in the garden show their signs elsewhere. One that is sick is always reported: it may have
  * fallen ill elsewhere, and it lies here now.
  */
-export function spreadIllness(game: GameState, night: Pick<Night, 'actors' | 'meals'>): Msg[] {
-  const lines: Msg[] = [];
+export function spreadIllness(game: GameState, night: Pick<Night, 'actors' | 'meals'>): IllnessNews {
+  const ailing: IllnessNews['ailing'] = [];
   const { garden } = game;
   const actors = new Map(night.actors.filter((a) => a.appeared).map((a) => [a.rec.id, a]));
   const eaters = new Map<number, string[]>();
@@ -112,11 +119,11 @@ export function spreadIllness(game: GameState, night: Pick<Night, 'actors' | 'me
     );
     const now = health(r);
     if (!a) continue;
-    if (now === 'sick') lines.push(msg('fellIll', { name: r.name, illness: illnessOf(r) }));
-    else if (now === 'signs' && before === 'fit') lines.push(msg('signs', { name: r.name, illness: illnessOf(r) }));
+    if (now === 'sick' || (now === 'signs' && before === 'fit')) {
+      ailing.push({ name: r.name, health: now, illness: illnessOf(r) });
+    }
   }
-  if (soil(garden, night.meals)) lines.push(msg('feederDirty', {}));
-  return lines;
+  return { ailing, feederDirty: soil(garden, night.meals) };
 }
 
 /** Fades the old dirt and adds the new. True if a feeder has just become very dirty. */

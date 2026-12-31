@@ -12,6 +12,7 @@ Delete this file when everything is done.
 - Move first, rename and simplify afterwards, in separate commits. Otherwise nobody can see what has changed.
 - The order of the calls of `Math.random()` stays the same. Otherwise a comparison with the version before says nothing.
 - After each step: `npm run format`, `lint`, `typecheck`, `test`. After a step in `sim/` or `model/` also the comparison of step 1.
+- Add each finished file to the list with the stricter rules in `.oxlintrc.json`, also a new one.
 - If files or functions move, update [architecture.md](architecture.md), [algorithms.md](algorithms.md) and the skill `balance`.
 
 ## Done
@@ -22,37 +23,47 @@ Delete this file when everything is done.
 
 ## 1. A comparison with the version before
 
-- [ ] A script in `scripts/` that plays seeded years in several gardens (stocked, with dangers, without ramp, without water, bare) and
-      writes a hash of the game and the morning report for each night, and of the night's actors, insects and random calls in between.
-      Run it on the old and the new version, and compare the two files. The first line that differs shows where it went wrong.
-      `npm run sim` is not enough: it prints averages.
+- [x] `scripts/compare.ts` plays seeded years in several gardens and writes a hash of the game and the morning report for each night,
+      and of the night's actors, insects and random calls every five seconds in between. `npm run sim` is not enough: it prints averages.
+
+Run it on the old and the new version with the same seed, and compare the two files. The first line that differs shows where it went wrong:
+
+```bash
+npm run compare -- /tmp/before.txt     # before the change, or in a git worktree of the old version, after npm ci
+npm run compare -- /tmp/after.txt      # after it
+diff /tmp/before.txt /tmp/after.txt | head
+```
+
+It takes about half a minute. A second seed (`-- file 2`) can run at the same time, and reaches a family that goes home thirsty, which seed 1 doesn't. Both versions need the same script: if it has changed, copy
+it to the old one. It doesn't cover guests, the winter to watch, old saves
+and what the player clicks: these have only their tests.
 
 ## 2. Split `game.ts` by topic
 
 Only move. Each file takes its constants along.
 
-- [ ] `calendar.ts`: months, temperature, weather, `preyActivity()`, `gameDate()`
-- [ ] `old-saves.ts`: `parseGame()` and its helpers
-- [ ] `insect-population.ts`: `regrowInsects()`, `refillInsects()`
-- [ ] `season-end.ts`: `endSeason()`, `startNewYear()`
-- [ ] What stays in `game.ts`: `newGame()`, `endNight()` and its steps
+- [x] `calendar.ts`: months, temperature, weather, `preyActivity()`, `gameDate()`
+- [x] `old-saves.ts`: `parseGame()` and its helpers
+- [x] `insect-population.ts`: `regrowInsects()`, `refillInsects()`
+- [x] `season-end.ts`: `endSeason()`, `startNewYear()`
+- [x] What stays in `game.ts`: `newGame()`, `endNight()` and its steps
 
-`night.ts` then no longer needs `game.ts`, which imports types from it.
+`night.ts` no longer needs `game.ts`, which imports types from it. For the same reason `PreyKind` and `PreyActivity` are in `model/types.ts` now.
 
 ## 3. Make the rest of `game.ts` clear
 
-- [ ] `endSeason()`: `rescued` means "too light, leaves the game" here, but "fetched by the drone" in `endNight()`. Rename it. Say in one
+- [x] `endSeason()`: `rescued` means "too light, leaves the game" here, but "fetched by the drone" in `endNight()`. Rename it. Say in one
       place who is ready, who winters at the centre and who leaves, instead of with `isReady` and `inCare`, which overlap.
-- [ ] `endNight()`: comments where the order matters. The night's coins come before `payRescues()`, since they may pay for the drone, and
+- [x] `endNight()`: comments where the order matters. The night's coins come before `payRescues()`, since they may pay for the drone, and
       `admitToCentre()` before `spendNightElsewhere()`. Say in `NightReport` that `coins` leaves out the drone and the bonus.
-- [ ] The steps of `endNight()` return what happened, and only `endNight()` writes the lines of the report. Now some do one, some the other.
-- [ ] One `clamp()` and one `between()` in `model/` instead of several copies in `sim/`. Name the coins at the start in `newGame()`.
+- [x] The steps of `endNight()` return what happened, and only `endNight()` writes the lines of the report. Now some do one, some the other.
+- [x] One `clamp()` and one `between()` in `model/` instead of several copies in `sim/`. Name the coins at the start in `newGame()`.
 
 ## 4. Stricter rules for finished files
 
-- [ ] In `.oxlintrc.json`, a list of the files that are done, with `complexity` at 12 and `no-nested-ternary`. Every later step adds its
-      files. The limit of 25 for all others lets most of the dense code pass.
-- [ ] CLAUDE.md: say that the reason next to an exception isn't needed for the old `complexity` comments, or add it there.
+- [x] In `.oxlintrc.json`, a list of the files that are done, with `complexity` at 12 and `no-nested-ternary`. The limit of 25 for all others
+      lets most of the dense code pass.
+- [x] CLAUDE.md says that the old `complexity` comments need no reason next to them.
 
 ## 5. `night.ts`
 

@@ -58,6 +58,7 @@ comes from and easily lead to circular imports.
 | `pathfinding.ts` | `findPath()`: A* on the tile grid; `turnToward()` |
 | `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs, the order and the families of the list (`hogGroups()`) |
 | `health.ts` | How ill a hedgehog is (`health()`, `illnessOf()`) and which feeders are dirty, read from the saved loads |
+| `numbers.ts` | `clamp()` and `between()` |
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 
 ### `src/sim/`
@@ -70,7 +71,11 @@ comes from and easily lead to circular imports.
 | `quarrel.ts` | `Quarrel`: how two hedgehogs shove each other around, and who wins. `Night` decides what follows |
 | `guests.ts` | `Guests`: animals that come over the fence or fly in, look around and leave. Not saved, no effect on hedgehogs, food or insects |
 | `winter.ts` | `Winter`: the minute between two seasons, only to watch. Not saved, no effect on the game |
-| `game.ts` | `newGame()`, the season calendar, `endNight()` (applies a night's results to the records and insect populations), season end, `parseGame()` (reads a save and brings an old one up to date) |
+| `game.ts` | `newGame()`, and `endNight()`, which applies a night's results to the records. By day `rewardSafeHouse()` and `evictResidents()` |
+| `calendar.ts` | The season calendar: months, temperature, weather, and how active the prey is (`preyActivity()`) |
+| `insect-population.ts` | How the garden's insects grow back after a night, and over the winter |
+| `season-end.ts` | `endSeason()`: who is fit for the winter, and the start of a new year |
+| `old-saves.ts` | `parseGame()`: reads a save and brings an old one up to date |
 | `saves.ts` | The list of gardens and each garden in `localStorage`; `exportText()` and `parseImport()` for files |
 
 ### `src/art/`
@@ -185,8 +190,9 @@ What moves:
 
 | Module | Responsibility |
 | --- | --- |
-| `scripts/season.ts` | `runSeason()`: plays a seeded season in Node, for the tests and the two scripts below. By day a player cleans the feeders and helps the sick (`tend()`), or never looks (`neglect()`) |
+| `scripts/season.ts` | `runSeason()`: plays a seeded season in Node, for the tests, the balance report and the CSV files; `compare.ts` uses its players. By day a player cleans the feeders and helps the sick (`tend()`), or never looks (`neglect()`) |
 | `scripts/sim.ts`, `scripts/export.ts` | The balance report (`npm run sim`) and the CSV files (`npm run sim:csv`) |
+| `scripts/compare.ts` | Hashes of everything that happens in seeded years (`npm run compare`). Files from the old and the new version are equal if a change leaves the game as it was |
 | `scripts/family.ts` | Averages the figures of `family.ts` over a season |
 | `scripts/crowd.ts` | How many hedgehogs are out at once, and how often they meet |
 | `tests/helpers.ts` | Builders for hedgehogs and finished nights, and fixed or seeded randomness |

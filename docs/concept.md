@@ -16,7 +16,7 @@ them in separate layers.
 
 | Goal | What it needs | Layer |
 | --- | --- | --- |
-| **Teach** adults how to help hedgehogs | Cause and effect that holds in real gardens | The **model**: the simulation rules in `night.ts` and `game.ts` |
+| **Teach** adults how to help hedgehogs | Cause and effect that holds in real gardens | The **model**: the simulation rules in `sim/` |
 | **Entertain** for a while, also children | Variety and surprises, no long runs of bad luck | A gentle **game director** on top of the model (not built yet) |
 | **Explore** the simulation and its parameters | Seeing why the numbers behave as they do | **Tools**: `npm run sim` and the season scripts |
 

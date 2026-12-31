@@ -41,6 +41,22 @@
       "files": ["tests/**"],
       "rules": { "typescript/no-explicit-any": "off" } // to spoil saves on purpose
     },
+    {
+      // Files that are already readable, see docs/readability-plan.md. The limit for all others lets most of the older, dense code pass.
+      "files": [
+        "scripts/compare.ts",
+        "src/model/numbers.ts",
+        "src/sim/calendar.ts",
+        "src/sim/game.ts",
+        "src/sim/insect-population.ts",
+        "src/sim/old-saves.ts",
+        "src/sim/season-end.ts"
+      ],
+      "rules": {
+        "complexity": ["error", { "max": 12 }],
+        "no-nested-ternary": "error"
+      }
+    },
     // The layers of docs/architecture.md: nothing imports from a higher one.
     {
       "files": ["src/model/**"],

@@ -1,6 +1,7 @@
 // The dangers of a new garden: light well, cellar stairs, mower and slug pellets, open and made safe.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { endNight, newGame, parseGame, rewardSafeHouse } from '../src/sim/game';
+import { endNight, newGame, rewardSafeHouse } from '../src/sim/game';
+import { parseGame } from '../src/sim/old-saves';
 import {
   allDangers,
   canFix,

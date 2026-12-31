@@ -7,7 +7,7 @@ happens to the records in the morning. For where these parts sit in the code, se
 
 Most balance values are named here by their constant or function rather than given as numbers,
 so this document stays correct when the balance changes. The constants are at the top of
-`night.ts`, `game.ts` (also the coins), `illness.ts` and `hedgehog.ts`, those of the items in `garden.ts` (`ITEMS` and below it).
+`night.ts`, `game.ts` (also the coins), `calendar.ts`, `insect-population.ts`, `season-end.ts` (also the bonus), `illness.ts` and `hedgehog.ts`, those of the items in `garden.ts` (`ITEMS` and below it).
 
 ## Pathfinding
 
@@ -62,7 +62,7 @@ only in the morning (see [Insects grow back](#morning-endnight)).
 accumulator (`habitatTotal` is the sum of the weights, updated whenever an insect is eaten); every whole unit spawns one insect. The accumulator lets the rate be a
 fraction of an insect per step.
 
-**Activity.** `preyActivity()` in `game.ts` gives a factor for each kind of prey, and `Night` gets the result:
+**Activity.** `preyActivity()` in `calendar.ts` gives a factor for each kind of prey, and `Night` gets the result:
 
 ```
 activity = INSECT_SEASON[month] × weather factor × (1 − cold × °C below the month's average)

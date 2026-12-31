@@ -42,7 +42,7 @@ import { colour } from './batch';
 import { RIM, dimPoison } from './ground3d';
 import { buildVillage, disposeVillage } from './village3d';
 import { hedgehogGlow } from './sculpt';
-import { SEASON_MONTHS, monthIndex } from '../sim/game';
+import { SEASON_MONTHS, monthIndex } from '../sim/calendar';
 import { prepareCoats } from './hedgehog3d';
 import { NO_MIRROR_LAYER, freeSurfaces, lawnMaterial, snowCover, soak } from './shapes';
 import { prepareRelief } from './relief';

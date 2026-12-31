@@ -1,6 +1,7 @@
 // The weather: how it is drawn, what it does to the prey, and what hedgehogs do without water.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MAX_DRY_NIGHTS, SEASON_NIGHTS, WEATHERS, averageTemperature, endNight, preyActivity } from '../src/sim/game';
+import { MAX_DRY_NIGHTS, SEASON_NIGHTS, WEATHERS, averageTemperature, preyActivity } from '../src/sim/calendar';
+import { endNight } from '../src/sim/game';
 import { placeItem, removeItem } from '../src/model/garden';
 import type { Msg } from '../src/model/messages';
 import { type Actor, DAWN, Night, STEP } from '../src/sim/night';
