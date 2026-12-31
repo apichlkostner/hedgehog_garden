@@ -96,11 +96,6 @@ Check these with the skill `check-visuals`, by comparing screenshots from before
 - [x] `render.ts`, `view3d.ts`, `life3d.ts`, `guests3d.ts`: the functions with a `complexity` comment
 - [ ] The other files in `art/` and `art3d/` only when they are changed anyway. Coordinates are easier to read there than words
 
-## Apart from this
-
-- A Content-Security-Policy in `index.html` would let the browser itself block requests to other servers. Lint only sees the usual ways.
-  Try it with the dev server and the published build.
-
 ## Found on the way
 
 Nothing yet.
