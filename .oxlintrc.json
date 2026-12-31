@@ -59,7 +59,8 @@
         "src/sim/night.ts",
         "src/sim/old-saves.ts",
         "src/sim/search-drone.ts",
-        "src/sim/season-end.ts"
+        "src/sim/season-end.ts",
+        "src/sim/winter.ts"
       ],
       "rules": {
         "complexity": ["error", { "max": 12 }],
