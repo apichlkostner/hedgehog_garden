@@ -11,8 +11,23 @@ let nextId = 100;
 /** A hedgehog record with sensible defaults; override what the test is about. */
 export function hog(over: Partial<HedgehogRecord> = {}): HedgehogRecord {
   return {
-    id: nextId++, name: 'Test', sex: 'm', weight: 500, visits: 0, nest: null,
-    hoglet: false, winters: 1, frame: 1, thirst: 0, mother: null, hadLitter: false, awayNights: 0, worms: 0, germs: 0, firstSeen: 0, last: null,
+    id: nextId++,
+    name: 'Test',
+    sex: 'm',
+    weight: 500,
+    visits: 0,
+    nest: null,
+    hoglet: false,
+    winters: 1,
+    frame: 1,
+    thirst: 0,
+    mother: null,
+    hadLitter: false,
+    awayNights: 0,
+    worms: 0,
+    germs: 0,
+    firstSeen: 0,
+    last: null,
     ...over,
   };
 }
@@ -21,17 +36,42 @@ export function hog(over: Partial<HedgehogRecord> = {}): HedgehogRecord {
 export const plainGame = (): GameState => ({ ...newGame(), garden: createGarden() });
 
 /** What endNight reads from an actor. */
-export type ActorResult = Pick<Actor, 'ate' | 'wormy' | 'bowls' | 'drank' | 'appeared' | 'hunger' | 'thirst' | 'newResident' | 'rescued' | 'leftThirsty' | 'leavesGarden' | 'elsewhere'>;
+export type ActorResult = Pick<
+  Actor,
+  | 'ate'
+  | 'wormy'
+  | 'bowls'
+  | 'drank'
+  | 'appeared'
+  | 'hunger'
+  | 'thirst'
+  | 'newResident'
+  | 'rescued'
+  | 'leftThirsty'
+  | 'leavesGarden'
+  | 'elsewhere'
+>;
 
 /**
  * A finished night in which the given hedgehogs appeared. endNight only reads night.actors
  * and night.eaten (insects eaten by tile key, e.g. { '5,5': 3 }).
  */
-export function fakeNight(
-  visits: [HedgehogRecord, Partial<ActorResult>][], eaten: Record<string, number> = {},
-): Night {
+export function fakeNight(visits: [HedgehogRecord, Partial<ActorResult>][], eaten: Record<string, number> = {}): Night {
   const actors = visits.map(([rec, r]) => ({
-    rec, appeared: true, ate: 0, wormy: 0, bowls: 0, drank: false, hunger: 0.6, thirst: 0, newResident: false, rescued: null, leftThirsty: false, leavesGarden: false, elsewhere: 0, ...r,
+    rec,
+    appeared: true,
+    ate: 0,
+    wormy: 0,
+    bowls: 0,
+    drank: false,
+    hunger: 0.6,
+    thirst: 0,
+    newResident: false,
+    rescued: null,
+    leftThirsty: false,
+    leavesGarden: false,
+    elsewhere: 0,
+    ...r,
   }));
   return { actors, quarrels: 0, meals: [], eaten: new Map(Object.entries(eaten)) } as unknown as Night;
 }

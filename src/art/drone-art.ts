@@ -15,7 +15,12 @@ export function drawDrone(ctx: Ctx, x: number, y: number, time: number, loaded: 
 }
 
 /** Where hoglets sit in the basket, relative to the point below the drone; the rear ones first. */
-export const BASKET_SEATS = [[-4.5, -4.5], [4.5, -4.5], [-4, -1.5], [4.5, -1]];
+export const BASKET_SEATS = [
+  [-4.5, -4.5],
+  [4.5, -4.5],
+  [-4, -1.5],
+  [4.5, -1],
+];
 const BASKET_RX = 12.5;
 const BASKET_RY = 7.5;
 const BASKET_Y = ALTITUDE - 1; // its rim, below the drone
@@ -53,7 +58,14 @@ function drawBasketFront(ctx: Ctx): void {
   // The lower half of the rim down to a slightly smaller bottom.
   ctx.beginPath();
   ctx.moveTo(-BASKET_RX, BASKET_Y);
-  ctx.bezierCurveTo(-BASKET_RX * 0.9, BASKET_Y + BASKET_RY + depth, BASKET_RX * 0.9, BASKET_Y + BASKET_RY + depth, BASKET_RX, BASKET_Y);
+  ctx.bezierCurveTo(
+    -BASKET_RX * 0.9,
+    BASKET_Y + BASKET_RY + depth,
+    BASKET_RX * 0.9,
+    BASKET_Y + BASKET_RY + depth,
+    BASKET_RX,
+    BASKET_Y,
+  );
   ctx.ellipse(0, BASKET_Y, BASKET_RX, BASKET_RY, 0, 0, Math.PI);
   ctx.fill('evenodd');
   ctx.clip('evenodd');
@@ -100,7 +112,8 @@ export function drawSearchlight(ctx: Ctx, x: number, y: number): void {
 
 /** Two ropes to a band of cloth: under the hedgehog's belly, or hanging loose. */
 function drawSling(ctx: Ctx, loaded: boolean): void {
-  const half = loaded ? 9 : 4, drop = loaded ? ALTITUDE - 2 : 13;
+  const half = loaded ? 9 : 4;
+  const drop = loaded ? ALTITUDE - 2 : 13;
   ropes(ctx, half, drop);
   // The band passes in front of the hedgehog's lower edge.
   ctx.beginPath();
@@ -115,9 +128,15 @@ function drawSling(ctx: Ctx, loaded: boolean): void {
 }
 
 function drawBody(ctx: Ctx, time: number): void {
-  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => [sx * ARM, sy * ARM * 0.75]);
+  const corners = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ].map(([sx, sy]) => [sx * ARM, sy * ARM * 0.75]);
   for (const [cx, cy] of corners) {
-    const ang = Math.atan2(cy, cx), len = Math.hypot(cx, cy);
+    const ang = Math.atan2(cy, cx);
+    const len = Math.hypot(cx, cy);
     hair(ctx, 0, 0, ang, len, 2.4, '#23282c');
     hair(ctx, 0, 0, ang, len, 1.3, '#5d676e');
   }

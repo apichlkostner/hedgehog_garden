@@ -5,10 +5,16 @@ import { messageHtml } from '../src/ui/message-html';
 import { type Msg, msg } from '../src/model/messages';
 
 // The real formatMsg(), in English whatever the computer's language is.
-vi.hoisted(() => { vi.stubGlobal('navigator', { languages: ['en'] }); });
+vi.hoisted(() => {
+  vi.stubGlobal('navigator', { languages: ['en'] });
+});
 
 /** The text of index.html and of every source file. */
-const files = import.meta.glob<string>(['../index.html', '../src/**/*.{ts,css}'], { query: '?raw', import: 'default', eager: true });
+const files = import.meta.glob<string>(['../index.html', '../src/**/*.{ts,css}'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
 it('leaves no emoji in the page and the code', () => {
   expect(Object.keys(files).length).toBeGreaterThan(40);
@@ -18,7 +24,10 @@ it('leaves no emoji in the page and the code', () => {
 });
 
 it('has a drawing for every icon in index.html and style.css', () => {
-  const used = [...files['../index.html'].matchAll(/icon icon-(\w+)/g), ...files['../src/style.css'].matchAll(/--icon-(\w+)/g)].map((m) => m[1]);
+  const used = [
+    ...files['../index.html'].matchAll(/icon icon-(\w+)/g),
+    ...files['../src/style.css'].matchAll(/--icon-(\w+)/g),
+  ].map((m) => m[1]);
   expect(used).toContain('sun');
   for (const name of used) expect(ICON_NAMES).toContain(name);
 });

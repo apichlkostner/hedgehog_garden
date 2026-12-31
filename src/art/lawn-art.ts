@@ -11,15 +11,17 @@ function valueNoise(seed: number): (x: number, y: number) => number {
   };
   const smooth = (t: number): number => t * t * (3 - 2 * t);
   return (x, y) => {
-    const ix = Math.floor(x), iy = Math.floor(y);
-    const fx = smooth(x - ix), fy = smooth(y - iy);
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = smooth(x - ix);
+    const fy = smooth(y - iy);
     const top = hash(ix, iy) + (hash(ix + 1, iy) - hash(ix, iy)) * fx;
     const bottom = hash(ix, iy + 1) + (hash(ix + 1, iy + 1) - hash(ix, iy + 1)) * fx;
     return top + (bottom - top) * fy;
   };
 }
 
-const LAWN_CELL = 2;                     // texture pixel size in garden pixels
+const LAWN_CELL = 2; // texture pixel size in garden pixels
 /** The last one built, and its look. */
 let lawn: { look: SeasonLook; canvas: HTMLCanvasElement } | null = null;
 
@@ -31,19 +33,23 @@ let lawn: { look: SeasonLook; canvas: HTMLCanvasElement } | null = null;
 export function lawnTexture(look: SeasonLook): HTMLCanvasElement {
   if (lawn?.look === look) return lawn.canvas;
   const [dark, light] = look.lawn;
-  const w = (W * T) / LAWN_CELL, h = (H * T) / LAWN_CELL;
+  const w = (W * T) / LAWN_CELL;
+  const h = (H * T) / LAWN_CELL;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const lctx = canvas.getContext('2d')!;
   const img = lctx.createImageData(w, h);
   // Octaves in tiles: broad patches, clumps, fine grain.
-  const octaves = [{ n: valueNoise(1), size: 7, weight: 0.55 },
-                   { n: valueNoise(2), size: 2, weight: 0.3 },
-                   { n: valueNoise(3), size: 0.6, weight: 0.15 }];
+  const octaves = [
+    { n: valueNoise(1), size: 7, weight: 0.55 },
+    { n: valueNoise(2), size: 2, weight: 0.3 },
+    { n: valueNoise(3), size: 0.6, weight: 0.15 },
+  ];
   for (let py = 0; py < h; py++) {
     for (let px = 0; px < w; px++) {
-      const tx = (px * LAWN_CELL) / T, ty = (py * LAWN_CELL) / T;
+      const tx = (px * LAWN_CELL) / T;
+      const ty = (py * LAWN_CELL) / T;
       let v = 0;
       for (const o of octaves) v += o.n(tx / o.size, ty / o.size) * o.weight;
       v = Math.min(1, Math.max(0, (v - 0.5) * 1.6 + 0.5)); // more contrast

@@ -13,16 +13,64 @@ describe('readDemo', () => {
   });
 
   it('shows the day with seed 1 by default', () => {
-    expect(readDemo('?demo')).toEqual({ seed: 1, night: null, steep: false, dangers: false, full: false, family: false, ill: false, guests: false, month: null, weather: 'mild', winter: null });
+    expect(readDemo('?demo')).toEqual({
+      seed: 1,
+      night: null,
+      steep: false,
+      dangers: false,
+      full: false,
+      family: false,
+      ill: false,
+      guests: false,
+      month: null,
+      weather: 'mild',
+      winter: null,
+    });
   });
 
   it('reads the night and the seed', () => {
-    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({ seed: 7, night: 0.4, steep: false, dangers: false, full: false, family: false, ill: false, guests: false, month: null, weather: 'mild', winter: null });
-    expect(readDemo('?demo&night=0')).toEqual({ seed: 1, night: 0, steep: false, dangers: false, full: false, family: false, ill: false, guests: false, month: null, weather: 'mild', winter: null });
+    expect(readDemo('?demo&night=0.4&seed=7')).toEqual({
+      seed: 7,
+      night: 0.4,
+      steep: false,
+      dangers: false,
+      full: false,
+      family: false,
+      ill: false,
+      guests: false,
+      month: null,
+      weather: 'mild',
+      winter: null,
+    });
+    expect(readDemo('?demo&night=0')).toEqual({
+      seed: 1,
+      night: 0,
+      steep: false,
+      dangers: false,
+      full: false,
+      family: false,
+      ill: false,
+      guests: false,
+      month: null,
+      weather: 'mild',
+      winter: null,
+    });
   });
 
   it('reads the steep pond', () => {
-    expect(readDemo('?demo&steep')).toEqual({ seed: 1, night: null, steep: true, dangers: false, full: false, family: false, ill: false, guests: false, month: null, weather: 'mild', winter: null });
+    expect(readDemo('?demo&steep')).toEqual({
+      seed: 1,
+      night: null,
+      steep: true,
+      dangers: false,
+      full: false,
+      family: false,
+      ill: false,
+      guests: false,
+      month: null,
+      weather: 'mild',
+      winter: null,
+    });
   });
 
   it('reads the full garden', () => {
@@ -68,14 +116,18 @@ describe('demoGame', () => {
   it('keeps the dangers of a new garden only when asked', () => {
     const open = (dangers: boolean) => {
       const { garden } = demoGame({ seed: 1, steep: false, dangers, family: false });
-      return findTiles(garden, (t) => t.type === 'pellets').length + findTiles(garden, () => true).filter(({ x, y }) => !isSafe(garden, x, y)).length;
+      return (
+        findTiles(garden, (t) => t.type === 'pellets').length +
+        findTiles(garden, () => true).filter(({ x, y }) => !isSafe(garden, x, y)).length
+      );
     };
     expect(open(false)).toBe(0);
     expect(open(true)).toBe(6); // light well, two tiles of stairs, mower, slug pellets twice
   });
 
   it('starts in the month it is asked for, and on the last night for the winter', () => {
-    const month = (month: number | null) => monthIndex(demoGame({ seed: 1, steep: false, dangers: false, family: false, month }));
+    const month = (month: number | null) =>
+      monthIndex(demoGame({ seed: 1, steep: false, dangers: false, family: false, month }));
     expect([null, 4, 10, 11, 12].map(month)).toEqual([0, 0, 6, 7, 7]);
     expect(demoGame({ seed: 1, steep: false, dangers: false, family: false, month: 12 }).night).toBe(SEASON_NIGHTS - 1);
   });
@@ -112,7 +164,11 @@ it('has a passing animal of every kind and coat, resting where it would rest', (
 
 it('lets its sleepers lie in real nests', () => {
   const { garden } = demoGame({ seed: 1, steep: false, dangers: false, family: false });
-  expect(demoSleepers.map(({ nest }) => !!def(tileAt(garden, ...parseKey(nest))!.type).nest)).toEqual([true, true, true]);
+  expect(demoSleepers.map(({ nest }) => !!def(tileAt(garden, ...parseKey(nest))!.type).nest)).toEqual([
+    true,
+    true,
+    true,
+  ]);
 });
 
 it('shows the weather it is asked for', () => {
@@ -125,7 +181,8 @@ describe('the family demo', () => {
   it('stops where the mother has just fallen in, and the drone then finds her hoglets', () => {
     const demo = openDemo('?demo&family')!;
     const game = demoGame(demo);
-    withSeed(demo.seed, () => { // as showDemoNight() in main.ts plays it
+    withSeed(demo.seed, () => {
+      // as showDemoNight() in main.ts plays it
       const night = new Night(game, () => {}, preyActivity(game));
       const [mother, ...young] = night.actors;
       const steps = Math.floor((demo.night! * night.duration) / STEP);

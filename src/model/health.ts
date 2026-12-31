@@ -12,7 +12,8 @@ export const SIGNS_FROM = 0.5;
 export const SICK_FROM = 0.8;
 
 /** The heavier of its two loads: that is the one whose signs show. */
-export const illnessOf = (r: Pick<HedgehogRecord, 'worms' | 'germs'>): Illness => (r.germs > r.worms ? 'germs' : 'worms');
+export const illnessOf = (r: Pick<HedgehogRecord, 'worms' | 'germs'>): Illness =>
+  r.germs > r.worms ? 'germs' : 'worms';
 
 /** Computed, never saved. One at the rescue centre keeps its loads until it comes home, so this also says why it is there. */
 export function health(r: Pick<HedgehogRecord, 'worms' | 'germs'>): Health {

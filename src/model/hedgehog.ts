@@ -51,7 +51,9 @@ export const isYoung = (r: Pick<HedgehogRecord, 'winters'>): boolean => r.winter
 
 /** What this hedgehog should weigh when winter begins. */
 export const hibernationWeight = (r: HedgehogRecord): number =>
-  isYoung(r) ? HIBERNATION_WEIGHT[0] : Math.round(HIBERNATION_WEIGHT[Math.min(r.winters, HIBERNATION_WEIGHT.length - 1)] * r.frame);
+  isYoung(r)
+    ? HIBERNATION_WEIGHT[0]
+    : Math.round(HIBERNATION_WEIGHT[Math.min(r.winters, HIBERNATION_WEIGHT.length - 1)] * r.frame);
 
 export type Build = 'small' | 'medium' | 'large';
 export const buildOf = (r: HedgehogRecord): Build =>
@@ -75,7 +77,8 @@ export const foodNeed = (hunger: number): Need => (hunger > VERY_HUNGRY ? 2 : hu
 export const waterNeed = (thirst: number): Need => (thirst > VERY_THIRSTY ? 2 : thirst > THIRSTY ? 1 : 0);
 
 /** How badly a hedgehog suffers from the thirst it went to bed with, 0 to 1. */
-export const dehydration = (r: Pick<HedgehogRecord, 'thirst'>): number => Math.max(0, (r.thirst - THIRSTY) / (1 - THIRSTY));
+export const dehydration = (r: Pick<HedgehogRecord, 'thirst'>): number =>
+  Math.max(0, (r.thirst - THIRSTY) / (1 - THIRSTY));
 
 /** How much hungrier a hedgehog sets out that weighs next to nothing, compared with one that has reached its goal. */
 const HUNGER_WHEN_THIN = 0.4;
@@ -137,7 +140,16 @@ const NEWCOMER_GERMS = 0.15;
 
 export function newHedgehog(
   game: GameState,
-  opts: { weight?: number; nest?: string | null; hoglet?: boolean; winters?: number; frame?: number; mother?: number | null; worms?: number; germs?: number } = {},
+  opts: {
+    weight?: number;
+    nest?: string | null;
+    hoglet?: boolean;
+    winters?: number;
+    frame?: number;
+    mother?: number | null;
+    worms?: number;
+    germs?: number;
+  } = {},
 ): HedgehogRecord {
   const winters = opts.winters ?? (opts.hoglet ? 0 : randomWinters());
   const frame = opts.frame ?? randomFrame();
@@ -173,6 +185,7 @@ export function hogGroups(hogs: readonly HedgehogRecord[]): HedgehogRecord[][] {
   const mothers = new Set(hogs.filter((r) => !r.hoglet).map((r) => r.id));
   const withMother = (r: HedgehogRecord): boolean => r.hoglet && r.mother !== null && mothers.has(r.mother);
   const sorted = [...hogs].sort((a, b) => Number(!!b.nest) - Number(!!a.nest) || a.id - b.id);
-  return sorted.filter((r) => !withMother(r))
+  return sorted
+    .filter((r) => !withMother(r))
     .map((r) => [r, ...sorted.filter((y) => withMother(y) && y.mother === r.id)]);
 }

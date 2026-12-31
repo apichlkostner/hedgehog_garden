@@ -31,15 +31,29 @@ function rimmed(ctx: Ctx, fill: string, path: () => void): void {
 
 const MARKS: Record<Mark, (ctx: Ctx) => void> = {
   warning(ctx) {
-    rimmed(ctx, '#e8473a', () => { ctx.moveTo(0, -4.4); ctx.lineTo(4.9, 3.8); ctx.lineTo(-4.9, 3.8); ctx.closePath(); });
+    rimmed(ctx, '#e8473a', () => {
+      ctx.moveTo(0, -4.4);
+      ctx.lineTo(4.9, 3.8);
+      ctx.lineTo(-4.9, 3.8);
+      ctx.closePath();
+    });
     ctx.fillStyle = '#fff';
     ctx.beginPath();
-    ctx.moveTo(-0.8, -1.7); ctx.lineTo(0.8, -1.7); ctx.lineTo(0.45, 1.4); ctx.lineTo(-0.45, 1.4);
+    ctx.moveTo(-0.8, -1.7);
+    ctx.lineTo(0.8, -1.7);
+    ctx.lineTo(0.45, 1.4);
+    ctx.lineTo(-0.45, 1.4);
     ctx.fill();
     blob(ctx, 0, 2.5, 0.75, 0.75, '#fff');
   },
   exclamation(ctx) {
-    rimmed(ctx, '#ffd23e', () => { ctx.moveTo(-1.5, -4.4); ctx.lineTo(1.5, -4.4); ctx.lineTo(0.8, 1.2); ctx.lineTo(-0.8, 1.2); ctx.closePath(); });
+    rimmed(ctx, '#ffd23e', () => {
+      ctx.moveTo(-1.5, -4.4);
+      ctx.lineTo(1.5, -4.4);
+      ctx.lineTo(0.8, 1.2);
+      ctx.lineTo(-0.8, 1.2);
+      ctx.closePath();
+    });
     rimmed(ctx, '#ffd23e', () => ctx.arc(0, 3.4, 1.15, 0, Math.PI * 2));
   },
 };
@@ -75,7 +89,8 @@ function thingPicture(thing: Thing, pxScale: number): HTMLCanvasElement {
   }
   let picture = pictures.get(thing);
   if (picture) return picture;
-  const scale = pxScale * OVERSAMPLE, side = Math.ceil((SIZE + 2 * EDGE) * scale);
+  const scale = pxScale * OVERSAMPLE;
+  const side = Math.ceil((SIZE + 2 * EDGE) * scale);
   const paint = (then?: (ctx: Ctx) => void): HTMLCanvasElement => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = side;
@@ -112,7 +127,10 @@ function thingPicture(thing: Thing, pxScale: number): HTMLCanvasElement {
 
 /** Paints a sign that stands on (x, y). `pxScale` is the number of screen pixels per garden pixel. */
 export function drawSign(ctx: Ctx, sign: Sign, x: number, y: number, pxScale: number): void {
-  if (sign === 'warning' || sign === 'exclamation') { drawMark(ctx, sign, x, y - 4.5); return; }
+  if (sign === 'warning' || sign === 'exclamation') {
+    drawMark(ctx, sign, x, y - 4.5);
+    return;
+  }
   const side = SIZE + 2 * EDGE;
   ctx.save();
   ctx.imageSmoothingQuality = 'high';

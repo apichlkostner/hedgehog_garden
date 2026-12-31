@@ -1,10 +1,34 @@
 // Game state, season calendar, end-of-night bookkeeping and reading saves.
 import {
-  DANGERS, addDangers, canFix, createGarden, findTiles, houseDangers, insectCapacity, insectsLeft, isHedgehogFriendly, key, parseKey, poisonedTiles, tileAt,
+  DANGERS,
+  addDangers,
+  canFix,
+  createGarden,
+  findTiles,
+  houseDangers,
+  insectCapacity,
+  insectsLeft,
+  isHedgehogFriendly,
+  key,
+  parseKey,
+  poisonedTiles,
+  tileAt,
 } from '../model/garden';
 import {
-  ADULT_WEIGHT, HOGLET_WEIGHT, HOGLET_WEIGHT_SPREAD, MAX_WEIGHT, MIN_WEIGHT, WEANED_WEIGHT,
-  dehydration, foodElsewhere, foraging, hibernationWeight, inheritedFrame, isYoung, newHedgehog, nightlyLoss,
+  ADULT_WEIGHT,
+  HOGLET_WEIGHT,
+  HOGLET_WEIGHT_SPREAD,
+  MAX_WEIGHT,
+  MIN_WEIGHT,
+  WEANED_WEIGHT,
+  dehydration,
+  foodElsewhere,
+  foraging,
+  hibernationWeight,
+  inheritedFrame,
+  isYoung,
+  newHedgehog,
+  nightlyLoss,
 } from '../model/hedgehog';
 import { type GameDate, type Msg, msg } from '../model/messages';
 import { discharge, illnessLoss, inherited, overwinter, spreadIllness } from './illness';
@@ -101,12 +125,21 @@ export function nightsAtCentre(a: Actor, actors: readonly Actor[]): number {
 }
 
 export interface VisitorSummary {
-  name: string; ate: number; bowls: number; drank: boolean;
-  weight: number; delta: number; hoglet: boolean;
+  name: string;
+  ate: number;
+  bowls: number;
+  drank: boolean;
+  weight: number;
+  delta: number;
+  hoglet: boolean;
 }
 
 /** `goal` is what it should weigh for the winter. */
-export interface HogWeight { name: string; weight: number; goal: number }
+export interface HogWeight {
+  name: string;
+  weight: number;
+  goal: number;
+}
 export interface SeasonSummary {
   ready: HogWeight[];
   /** Too light but at the rescue centre already, or ill: cared for there, back in spring. */
@@ -158,8 +191,12 @@ const drawTemperature = (game: GameState): number =>
 
 /** The weather of the coming night. A dry spell lasts for some nights, and then something else follows. */
 function drawWeather(game: GameState): void {
-  if (game.dryNights > 1) { game.dryNights--; return; }
-  const month = monthIndex(game), dryChance = game.weather === 'dry' ? 0 : DRY_CHANCE[month];
+  if (game.dryNights > 1) {
+    game.dryNights--;
+    return;
+  }
+  const month = monthIndex(game);
+  const dryChance = game.weather === 'dry' ? 0 : DRY_CHANCE[month];
   const luck = Math.random();
   game.weather = luck < dryChance ? 'dry' : luck < dryChance + RAIN_CHANCE[month] ? 'rain' : 'mild';
   const [least, most] = DRY_SPELL;
@@ -171,17 +208,27 @@ export function preyActivity(game: GameState): PreyActivity {
   const cold = Math.max(0, averageTemperature(game) - game.temperature);
   const at = (kind: PreyKind): number => {
     const moist = MOIST_PREY.includes(kind);
-    return INSECT_SEASON[monthIndex(game)] * (moist ? MOIST_ACTIVITY : OTHER_ACTIVITY)[game.weather]
-      * Math.max(0, 1 - cold * (moist ? COLD_MOIST : COLD_OTHER));
+    return (
+      INSECT_SEASON[monthIndex(game)] *
+      (moist ? MOIST_ACTIVITY : OTHER_ACTIVITY)[game.weather] *
+      Math.max(0, 1 - cold * (moist ? COLD_MOIST : COLD_OTHER))
+    );
   };
   return {
-    worm: at('worm'), slug: at('slug'), beetle: at('beetle'), caterpillar: at('caterpillar'),
-    woodlouse: at('woodlouse'), earwig: at('earwig'),
+    worm: at('worm'),
+    slug: at('slug'),
+    beetle: at('beetle'),
+    caterpillar: at('caterpillar'),
+    woodlouse: at('woodlouse'),
+    earwig: at('earwig'),
   };
 }
 
 export const gameDate = (game: GameState): GameDate => ({
-  year: game.year, month: monthIndex(game), night: game.night + 1, nights: SEASON_NIGHTS,
+  year: game.year,
+  month: monthIndex(game),
+  night: game.night + 1,
+  nights: SEASON_NIGHTS,
 });
 
 const OLD_SAVE_WORMS = 0.2;
@@ -228,7 +275,9 @@ export function parseGame(text: string): GameState | null {
     g.dryNights ??= 0;
     g.knownAccidents ??= []; // saves from before the free first flight
     return g;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /** What the player gets for the last danger of the house: a little more than all its fixes cost. */
@@ -261,12 +310,14 @@ const FEW_INSECTS = 1 / 2;
  * Returns the items where slug pellets have just brought it below FEW_INSECTS: once each, as it only shrinks there.
  */
 function regrowInsects(garden: Garden, eaten: Night['eaten']): TileType[] {
-  const poisoned = poisonedTiles(garden), dying: TileType[] = [];
+  const poisoned = poisonedTiles(garden);
+  const dying: TileType[] = [];
   for (const { x, y, t } of findTiles(garden, (t) => insectCapacity(t.type) > 0)) {
     const capacity = insectCapacity(t.type);
     const left = insectsLeft(t, eaten.get(key(x, y)));
     if (poisoned.has(key(x, y))) {
-      const few = capacity * FEW_INSECTS, before = t.insects ?? 0;
+      const few = capacity * FEW_INSECTS;
+      const before = t.insects ?? 0;
       t.insects = left * (1 - PELLET_LOSS);
       if (before >= few && t.insects < few) dying.push(t.type);
       continue;
@@ -289,8 +340,11 @@ function refillInsects(garden: Garden): void {
 /** Grams that tonight costs this hedgehog. Its thirst must be the one of the morning. */
 function nightCost(game: GameState, r: HedgehogRecord): number {
   const mating = r.sex === 'm' && !isYoung(r) && MATING_MONTHS.includes(monthIndex(game));
-  return nightlyLoss(r.weight, game.temperature, isYoung(r)) * (mating ? MATING_COST : 1)
-    + illnessLoss(r) + THIRST_LOSS * dehydration(r) * r.weight;
+  return (
+    nightlyLoss(r.weight, game.temperature, isYoung(r)) * (mating ? MATING_COST : 1) +
+    illnessLoss(r) +
+    THIRST_LOSS * dehydration(r) * r.weight
+  );
 }
 
 /** The thirst left after a night, of which it spent the share `elsewhere` outside. Only dry nights leave one: on others there is dew, and a puddle somewhere. */
@@ -315,7 +369,11 @@ export function endNight(game: GameState, night: Night): NightReport {
     const r = a.rec;
     r.visits++;
     const nursed = r.hoglet && r.weight < WEANED_WEIGHT && r.mother !== null && presentIds.has(r.mother);
-    const gain = a.ate * BUG_GRAMS + a.bowls * MEAL_GRAMS + (nursed ? MILK_GRAMS : 0) + a.elsewhere * FOOD_ON_THE_WAY * foraging(r);
+    const gain =
+      a.ate * BUG_GRAMS +
+      a.bowls * MEAL_GRAMS +
+      (nursed ? MILK_GRAMS : 0) +
+      a.elsewhere * FOOD_ON_THE_WAY * foraging(r);
     // "+ 0" turns a rounded -0 into 0: a save can't hold -0.
     r.thirst = nursed ? 0 : thirstAtDawn(game, a);
     const delta = Math.round(gain - nightCost(game, r)) + 0;
@@ -323,7 +381,10 @@ export function endNight(game: GameState, night: Night): NightReport {
     r.last = { ate: a.ate, bowls: a.bowls, drank: a.drank, delta };
     // Coins reward hedgehogs that went home, so a rescued one brings none.
     if (a.rescued) continue;
-    if (a.leftThirsty) { coins += THIRSTY_COINS; continue; }
+    if (a.leftThirsty) {
+      coins += THIRSTY_COINS;
+      continue;
+    }
     coins += 2;
     if (a.hunger < 0.45) coins += 2;
     if (a.drank) coins += 1;
@@ -337,9 +398,14 @@ export function endNight(game: GameState, night: Night): NightReport {
   const rescued = night.actors.filter((a) => a.rescued);
   const rescuedIds = new Set(rescued.map((a) => a.rec.id));
   // A hoglet that is there already, after an accident of its own, stays until its mother goes home too.
-  const staying = game.hedgehogs.filter((r) =>
-    r.awayNights && r.hoglet && r.mother !== null && rescuedIds.has(r.mother));
-  const mothersStay = (r: HedgehogRecord): number => nightsAtCentre(rescued.find((a) => a.rec.id === r.mother)!, night.actors);
+  const staying = game.hedgehogs.filter(
+    (r) => r.awayNights && r.hoglet && r.mother !== null && rescuedIds.has(r.mother),
+  );
+  const mothersStay = (r: HedgehogRecord): number =>
+    nightsAtCentre(
+      rescued.find((a) => a.rec.id === r.mother)!,
+      night.actors,
+    );
   for (const a of rescued) a.rec.awayNights = nightsAtCentre(a, night.actors);
   for (const r of staying) r.awayNights = Math.max(r.awayNights, mothersStay(r));
   const back: HedgehogRecord[] = [];
@@ -349,7 +415,8 @@ export function endNight(game: GameState, night: Night): NightReport {
     if (presentIds.has(r.id)) continue;
     r.last = null;
     if (rescuedIds.has(r.id) || staying.includes(r)) continue;
-    if (r.awayNights) { // cared for at the rescue centre: the weight stays as it is
+    if (r.awayNights) {
+      // cared for at the rescue centre: the weight stays as it is
       if (--r.awayNights === 0) back.push(r);
       continue;
     }
@@ -381,7 +448,17 @@ export function endNight(game: GameState, night: Night): NightReport {
     // A copy, since the hoglets are added to the list meanwhile.
     // oxlint-disable-next-line unicorn/no-useless-spread
     for (const mum of [...game.hedgehogs]) {
-      if (mum.sex !== 'f' || mum.hoglet || isYoung(mum) || mum.hadLitter || !mum.nest || mum.awayNights || health(mum) === 'sick' || mum.weight < MOTHER_SHAPE * hibernationWeight(mum)) continue;
+      if (
+        mum.sex !== 'f' ||
+        mum.hoglet ||
+        isYoung(mum) ||
+        mum.hadLitter ||
+        !mum.nest ||
+        mum.awayNights ||
+        health(mum) === 'sick' ||
+        mum.weight < MOTHER_SHAPE * hibernationWeight(mum)
+      )
+        continue;
       const t = tileAt(game.garden, ...parseKey(mum.nest));
       if (t?.type !== 'house' || Math.random() >= litterChance) continue;
       mum.hadLitter = true;
@@ -391,7 +468,11 @@ export function endNight(game: GameState, night: Night): NightReport {
       for (let i = 0; i < n; i++) {
         const h = newHedgehog(game, {
           weight: HOGLET_WEIGHT + Math.round(Math.random() * HOGLET_WEIGHT_SPREAD),
-          hoglet: true, mother: mum.id, nest: mum.nest, frame: inheritedFrame(mum), ...inherited(mum),
+          hoglet: true,
+          mother: mum.id,
+          nest: mum.nest,
+          frame: inheritedFrame(mum),
+          ...inherited(mum),
         });
         game.hedgehogs.push(h);
         names.push(h.name);
@@ -416,8 +497,13 @@ export function endNight(game: GameState, night: Night): NightReport {
   const report: NightReport = {
     night: game.night,
     visitors: present.map((a) => ({
-      name: a.rec.name, ate: a.ate, bowls: a.bowls, drank: a.drank,
-      weight: a.rec.weight, delta: a.rec.last!.delta, hoglet: a.rec.hoglet,
+      name: a.rec.name,
+      ate: a.ate,
+      bowls: a.bowls,
+      drank: a.drank,
+      weight: a.rec.weight,
+      delta: a.rec.last!.delta,
+      hoglet: a.rec.hoglet,
     })),
     lines,
     coins,
@@ -448,9 +534,14 @@ function payRescues(game: GameState, rescued: Actor[], lines: Msg[]): void {
   for (const danger of DANGERS) {
     const names = rescued.filter((a) => a.rescued === danger).map((a) => a.rec.name);
     if (!names.length) continue;
-    lines.push(msg('droneRescue', free.includes(danger)
-      ? { names, coins: 0, danger, nextCost: DRONE_COST }
-      : { names, coins: pay(names.length), danger }));
+    lines.push(
+      msg(
+        'droneRescue',
+        free.includes(danger)
+          ? { names, coins: 0, danger, nextCost: DRONE_COST }
+          : { names, coins: pay(names.length), danger },
+      ),
+    );
   }
   const overlooked = rescued.filter((a) => a.rescued === 'sick').map((a) => a.rec.name);
   if (overlooked.length) lines.push(msg('sickRescue', { names: overlooked, coins: pay(overlooked.length) }));
@@ -459,21 +550,29 @@ function payRescues(game: GameState, rescued: Actor[], lines: Msg[]): void {
     const young = rescued.filter((a) => a.rescued === 'nest' && a.rec.mother === mother.id);
     if (!young.length) continue;
     const names = young.map((a) => a.rec.name);
-    lines.push(msg('youngRescue', danger !== 'sick' && free.includes(danger!)
-      ? { mother: mother.name, names, coins: 0, free: true }
-      : { mother: mother.name, names, coins: pay(1) }));
+    lines.push(
+      msg(
+        'youngRescue',
+        danger !== 'sick' && free.includes(danger!)
+          ? { mother: mother.name, names, coins: 0, free: true }
+          : { mother: mother.name, names, coins: pay(1) },
+      ),
+    );
   }
 }
 
 function endSeason(game: GameState): SeasonSummary {
   // Those that are ill now go there too, however heavy they are.
   const inCare = (r: HedgehogRecord): boolean => r.awayNights > 0 || health(r) === 'sick';
-  const isReady = (r: HedgehogRecord): boolean => r.weight >= hibernationWeight(r) && (r.awayNights > 0 || health(r) !== 'sick');
+  const isReady = (r: HedgehogRecord): boolean =>
+    r.weight >= hibernationWeight(r) && (r.awayNights > 0 || health(r) !== 'sick');
   const ready = game.hedgehogs.filter(isReady);
   const wintering = game.hedgehogs.filter((r) => !isReady(r) && inCare(r));
   const rescued = game.hedgehogs.filter((r) => !isReady(r) && !inCare(r));
   const summary: SeasonSummary = {
-    ready: ready.map(hogWeight), wintering: wintering.map(hogWeight), rescued: rescued.map(hogWeight),
+    ready: ready.map(hogWeight),
+    wintering: wintering.map(hogWeight),
+    rescued: rescued.map(hogWeight),
     bonus: ready.length * 10,
     asleep: ready.flatMap((r) => (r.nest && !r.awayNights ? [{ name: r.name, nest: r.nest }] : [])),
   };

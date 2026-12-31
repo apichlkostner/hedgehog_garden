@@ -4,11 +4,35 @@ import { aboutOpen, setupAbout } from './ui/about-window';
 import { drawDebug, toggleDebugTable, updateDebugTable } from './dev/debug';
 import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './dev/demo';
 import {
-  FIX, ITEMS, PELLET_REACH, type PlaceCheck, allDangers, canFix, canPlace, clearPellets, fix, houseDangers, isHedgehogFriendly, isItem, placeItem, plaquePlace, removeItem, removeRamp,
-  tileAt, tilesBetween,
+  FIX,
+  ITEMS,
+  PELLET_REACH,
+  type PlaceCheck,
+  allDangers,
+  canFix,
+  canPlace,
+  clearPellets,
+  fix,
+  houseDangers,
+  isHedgehogFriendly,
+  isItem,
+  placeItem,
+  plaquePlace,
+  removeItem,
+  removeRamp,
+  tileAt,
+  tilesBetween,
 } from './model/garden';
 import {
-  type HogWeight, type NightReport, RESCUE_NIGHTS, endNight, evictResidents, gameDate, monthIndex, preyActivity, rewardSafeHouse,
+  type HogWeight,
+  type NightReport,
+  RESCUE_NIGHTS,
+  endNight,
+  evictResidents,
+  gameDate,
+  monthIndex,
+  preyActivity,
+  rewardSafeHouse,
 } from './sim/game';
 import { drawPlaque } from './art/house-art';
 import { gardensOpen, setupGardens } from './ui/gardens-window';
@@ -26,7 +50,14 @@ import { type Actor, Night, STEP, isOut, isVisible } from './sim/night';
 import { frameDue } from './ui/pace';
 import type { Hover } from './art/view';
 import { ViewSwitch } from './ui/view-switch';
-import { describeGuest, describeMower, describeSick, describeTile, describeWinterHog, describeWinterTile } from './ui/tooltips';
+import {
+  describeGuest,
+  describeMower,
+  describeSick,
+  describeTile,
+  describeWinterHog,
+  describeWinterTile,
+} from './ui/tooltips';
 import { type OpenGarden, addGarden, hasGarden, openCurrent, saveGarden, setCurrent } from './sim/saves';
 import { Sound } from './sound/sound';
 import { type Tool, toolIcon } from './art/tool-icons';
@@ -64,7 +95,13 @@ let acc = 0;
 let frozen = demo !== null;
 let hover: Hover | null = null;
 /** Where the mouse, pen or finger is: in tiles, and in pixels within #view, which scrolls with the page. */
-interface Pointer { x: number; y: number; vx: number; vy: number; touch: boolean }
+interface Pointer {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  touch: boolean;
+}
 let pointer: Pointer | null = null;
 /** The ids of the hedgehogs marked tonight, in the garden and in the list. Some may not be out. */
 let selected: ReadonlySet<number> = new Set();
@@ -157,7 +194,10 @@ function log(message: Msg): void {
 
 function renderLog(): void {
   const el = $('log');
-  el.innerHTML = game.log.slice(-60).map((e) => `<div>${e.message ? messageHtml(e.message) : e.msg ?? ''}</div>`).join('');
+  el.innerHTML = game.log
+    .slice(-60)
+    .map((e) => `<div>${e.message ? messageHtml(e.message) : (e.msg ?? '')}</div>`)
+    .join('');
   el.scrollTop = el.scrollHeight;
 }
 
@@ -166,7 +206,8 @@ function renderLog(): void {
 /** The buttons in order. */
 const TOOLS: Tool[] = ['inspect', 'remove', 'fix', ...(Object.keys(ITEMS) as ItemType[])];
 
-const toolInfo = (t: Tool): { name: string; desc: string } => (isFree(t) || t === 'fix' ? tr().tools[t] : tr().tiles[t]);
+const toolInfo = (t: Tool): { name: string; desc: string } =>
+  isFree(t) || t === 'fix' ? tr().tools[t] : tr().tiles[t];
 
 const isFree = (t: Tool): t is 'inspect' | 'remove' => t === 'inspect' || t === 'remove';
 const costOf = (t: Tool): number => (isFree(t) ? 0 : t === 'fix' ? FIX.cost : ITEMS[t].cost);
@@ -174,10 +215,12 @@ const costOf = (t: Tool): number => (isFree(t) ? 0 : t === 'fix' ? FIX.cost : IT
 const checkPlace = (t: Buildable, x: number, y: number): PlaceCheck =>
   t === 'fix' ? canFix(game.garden, x, y) : canPlace(game.garden, x, y, t);
 
-const dateLabel = (g: GameState): string => [
-  tr().date(gameDate(g)), `${icon('thermometer')} ${tr().temperature({ degrees: g.temperature })}`,
-  ...(g.weather === 'mild' ? [] : [`${icon(g.weather)} ${tr().weather[g.weather]}`]),
-].join(' · ');
+const dateLabel = (g: GameState): string =>
+  [
+    tr().date(gameDate(g)),
+    `${icon('thermometer')} ${tr().temperature({ degrees: g.temperature })}`,
+    ...(g.weather === 'mild' ? [] : [`${icon(g.weather)} ${tr().weather[g.weather]}`]),
+  ].join(' · ');
 const dateHint = (g: GameState): string =>
   tr().temperatureHint + (g.weather === 'mild' ? '' : `\n${tr().weatherHint[g.weather]}`);
 
@@ -190,9 +233,13 @@ function buildTools(): void {
     btn.className = 'tool';
     btn.dataset.tool = t;
     btn.setAttribute('aria-label', isFree(t) ? info.name : `${info.name}, ${costOf(t)}`); // phones show no name
-    btn.innerHTML = `<span class="nm">${info.name}</span>` + (isFree(t) ? '' : `<span class="cost">${costOf(t)}</span>`);
+    btn.innerHTML =
+      `<span class="nm">${info.name}</span>` + (isFree(t) ? '' : `<span class="cost">${costOf(t)}</span>`);
     btn.prepend(toolIcon(t));
-    btn.addEventListener('click', () => { tool = t; refreshTools(); });
+    btn.addEventListener('click', () => {
+      tool = t;
+      refreshTools();
+    });
     el.appendChild(btn);
   }
   refreshTools();
@@ -218,14 +265,16 @@ const PLAQUE_DELAY = 1.3;
 
 /** After every change of the garden: the reward for a safe house, and whether the plaque goes up or comes down. */
 function updatePlaque(dangers: ReturnType<typeof houseDangers>, hung: boolean): void {
-  const reward = rewardSafeHouse(game, dangers), hangs = isHedgehogFriendly(game.garden);
+  const reward = rewardSafeHouse(game, dangers);
+  const hangs = isHedgehogFriendly(game.garden);
   if (reward) log(reward);
   else if (hangs !== hung) log(msg(hangs ? 'plaqueUp' : 'plaqueGone', {}));
   if (!hangs || hung) return;
   const { x, y } = plaquePlace(game.garden)!;
   renderer.sparkle(x, y, 3);
   if (reward?.key !== 'houseSafe') return;
-  const { coins } = reward.params, { garden } = game;
+  const { coins } = reward.params;
+  const { garden } = game;
   const present = (): void => {
     // Not over a night, another garden or a window that the player has opened in the meantime, nor if a new pond took the plaque.
     if (!isDay() || game.garden !== garden || windowOpen() || !$('modal').hidden || !isHedgehogFriendly(garden)) return;
@@ -238,7 +287,9 @@ function updatePlaque(dangers: ReturnType<typeof houseDangers>, hung: boolean): 
 /** Uses the tool on a tile. False if nothing could be done there. */
 function applyTool(x: number, y: number): boolean {
   if (!isDay() || tool === 'inspect') return false;
-  const g = game.garden, dangers = houseDangers(g), hung = isHedgehogFriendly(g);
+  const g = game.garden;
+  const dangers = houseDangers(g);
+  const hung = isHedgehogFriendly(g);
   if (tool === 'remove') {
     const t = tileAt(g, x, y);
     if (!t || !canRemove(t.type)) return false;
@@ -311,7 +362,8 @@ function refreshHogs(): void {
 
 /** Says how many dangers there are, but not which: the player is to find them. */
 function refreshDangers(): void {
-  const count = allDangers(game.garden), open = count.done < count.total;
+  const count = allDangers(game.garden);
+  const open = count.done < count.total;
   $('dangers').hidden = !open;
   if (!open) return;
   $('dangerCount').innerHTML = `${icon('magnifier')} ${tr().dangerCount(count)}`;
@@ -354,9 +406,14 @@ function refreshSelected(): void {
   const groups = hogGroups(game.hedgehogs);
   // Room for three lines, since long ones wrap, or for the largest family, so that the list below doesn't jump when they are marked.
   el.style.minHeight = `${1.3 * Math.max(3, ...groups.map((g) => g.length))}em`;
-  if (!selected.size || !night) { el.textContent = m.hint; return; }
+  if (!selected.size || !night) {
+    el.textContent = m.hint;
+    return;
+  }
   const { actors } = night;
-  const marked = groups.flat().filter((r) => selected.has(r.id))
+  const marked = groups
+    .flat()
+    .filter((r) => selected.has(r.id))
     .map((r) => ({ r, a: actors.find((o) => o.rec.id === r.id) }));
   const lines = marked.map(({ r, a }) => `<b>${r.name}</b>: ${statusTonight(r, a, actors)}`);
   const [{ a }] = marked;
@@ -438,7 +495,8 @@ function showSpring(sleepers: readonly Sleeper[]): void {
   const m = tr().winter;
   openSpring = sleepers;
   openReport = openPlaque = null;
-  $('modalBody').innerHTML = `<h2>${icon('sprout')} ${m.spring}</h2>` +
+  $('modalBody').innerHTML =
+    `<h2>${icon('sprout')} ${m.spring}</h2>` +
     (sleepers.length ? `<p>${m.awake({ names: sleepers.map((s) => s.name).join(', ') })}</p>` : '') +
     `<p>${m.newYear({ year: game.year })}</p>`;
   $('modalOk').textContent = tr().page.goodMorning;
@@ -451,7 +509,9 @@ function showPlaque(coins: number): void {
   openPlaque = coins;
   openReport = openSpring = null;
   $('modalBody').innerHTML = `<h2>${icon('plaque')} ${m.title}</h2><p>${m.text}</p><p>${m.coins({ coins })}</p>`;
-  const picture = document.createElement('canvas'), ctx = picture.getContext('2d')!, scale = Math.max(2, devicePixelRatio);
+  const picture = document.createElement('canvas');
+  const ctx = picture.getContext('2d')!;
+  const scale = Math.max(2, devicePixelRatio);
   picture.className = 'plaque';
   picture.width = 220 * scale; // its size on the page is in style.css
   picture.height = 150 * scale;
@@ -469,7 +529,8 @@ function showReport(rep: NightReport): void {
   if (rep.visitors.length) {
     html += `<table><tr><th>${m.hedgehog}</th><th>${m.bugs}</th><th>${m.meals}</th><th>${m.water}</th><th>${m.weight}</th></tr>`;
     for (const v of rep.visitors) {
-      html += `<tr><td>${v.hoglet ? `${icon('hoglet', tr().hogs.hoglet)} ` : ''}${v.name}</td><td>${v.ate}</td><td>${v.bowls}</td><td>${v.drank ? icon('drop', m.water) : '–'}</td>` +
+      html +=
+        `<tr><td>${v.hoglet ? `${icon('hoglet', tr().hogs.hoglet)} ` : ''}${v.name}</td><td>${v.ate}</td><td>${v.bowls}</td><td>${v.drank ? icon('drop', m.water) : '–'}</td>` +
         `<td>${v.weight} g <span class="${v.delta >= 0 ? 'pos' : 'neg'}">(${v.delta >= 0 ? '+' : ''}${v.delta})</span></td></tr>`;
     }
     html += '</table>';
@@ -482,9 +543,7 @@ function showReport(rep: NightReport): void {
   if (rep.seasonEnd) {
     const s = rep.seasonEnd;
     html += `<h2>${icon('snowflake')} ${m.winter}</h2>`;
-    html += `<p>${s.ready.length
-      ? m.ready({ names: weights(s.ready), bonus: s.bonus })
-      : m.noneReady}</p>`;
+    html += `<p>${s.ready.length ? m.ready({ names: weights(s.ready), bonus: s.bonus }) : m.noneReady}</p>`;
     if (s.wintering.length) html += `<p>${m.wintering({ names: weights(s.wintering) })}</p>`;
     if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;
     if (s.asleep.length) html += `<p>${m.asleep({ names: s.asleep.map((h) => h.name).join(', ') })}</p>`;
@@ -520,16 +579,25 @@ function showDemoNight(seed: number, until: number): void {
 
 // ---------------------------------------------------------------- input
 
-const mowersOut = (): readonly Mower[] => (winter ? [] : night?.mowers ?? dayMowers.list);
+const mowersOut = (): readonly Mower[] => (winter ? [] : (night?.mowers ?? dayMowers.list));
 
 // oxlint-disable-next-line complexity
 function updateHover(): void {
-  if (!pointer) { hover = null; tooltip.hidden = true; return; }
+  if (!pointer) {
+    hover = null;
+    tooltip.hidden = true;
+    return;
+  }
   const view = $('view').getBoundingClientRect();
   Object.assign(pointer, renderer.toTile(pointer.vx + view.left, pointer.vy + view.top, gesture?.building)); // the camera may have moved
-  const tx = Math.floor(pointer.x), ty = Math.floor(pointer.y);
+  const tx = Math.floor(pointer.x);
+  const ty = Math.floor(pointer.y);
   const tile = tileAt(game.garden, tx, ty);
-  if (!tile) { hover = null; tooltip.hidden = true; return; }
+  if (!tile) {
+    hover = null;
+    tooltip.hidden = true;
+    return;
+  }
 
   let ok: boolean | null = null;
   let reason = '';
@@ -540,12 +608,21 @@ function updateHover(): void {
     reason = res.reason ? tr().place[res.reason] : ok ? '' : tr().notEnoughCoins;
   }
   const sick = sickAt(pointer.x, pointer.y);
-  if (sick || (isDay() && tool === 'inspect' && tile.type === 'food' && isDirty(tile))) { ok = true; reason = ''; } // a click helps here
+  if (sick || (isDay() && tool === 'inspect' && tile.type === 'food' && isDirty(tile))) {
+    ok = true;
+    reason = '';
+  } // a click helps here
   // While a finger builds, the tooltip would hide much of a small garden. It only says what is wrong.
   const fingerBuilds = pointer.touch && gesture?.building;
-  if (fingerBuilds && gesture?.built) { ok = true; reason = ''; }
+  if (fingerBuilds && gesture?.built) {
+    ok = true;
+    reason = '';
+  }
   hover = { x: sick?.x ?? tx, y: sick?.y ?? ty, ok };
-  if (fingerBuilds && !reason) { tooltip.hidden = true; return; }
+  if (fingerBuilds && !reason) {
+    tooltip.hidden = true;
+    return;
+  }
 
   let html = winter ? describeWinterTile(game, tx, ty, winter) : describeTile(game, tx, ty, night);
   const awake = winter && winterHogAt(winter, pointer.x, pointer.y);
@@ -568,7 +645,9 @@ function updateHover(): void {
 /** Beside the mouse, but above a finger, which would cover it. */
 function placeTooltip(p: Pointer): void {
   const view = $('view');
-  let left = p.vx + 14, top = p.vy + 14, room = 250;
+  let left = p.vx + 14;
+  let top = p.vy + 14;
+  let room = 250;
   if (p.touch) {
     tooltip.style.left = '0'; // measure it at its full width, not squeezed against the edge
     const { width, height } = tooltip.getBoundingClientRect();
@@ -588,7 +667,10 @@ function actorAt(x: number, y: number): Actor | null {
   for (const a of night.actors) {
     if (!isVisible(a)) continue;
     const d = (a.x - x) ** 2 + (a.y - y) ** 2;
-    if (d < bd) { bd = d; best = a; }
+    if (d < bd) {
+      bd = d;
+      best = a;
+    }
   }
   return best;
 }
@@ -599,13 +681,17 @@ const sickAt = (x: number, y: number): SickHog | null =>
 
 /** The hedgehog there, or the one whose drone is there: it is drawn a tile above. */
 const winterHogAt = ({ hogs }: Winter, x: number, y: number): WinterHog | undefined =>
-  hogs.find((h) => Math.hypot(h.x - x, h.y - y) < 0.9 || (h.state === 'airlift' && Math.hypot(h.x - x, h.y - 1 - y) < 0.9));
+  hogs.find(
+    (h) => Math.hypot(h.x - x, h.y - y) < 0.9 || (h.state === 'airlift' && Math.hypot(h.x - x, h.y - 1 - y) < 0.9),
+  );
 
 function setPointer(e: PointerEvent): void {
   const view = $('view').getBoundingClientRect();
   pointer = {
     ...renderer.toTile(e.clientX, e.clientY, gesture?.building),
-    vx: e.clientX - view.left, vy: e.clientY - view.top, touch: e.pointerType === 'touch',
+    vx: e.clientX - view.left,
+    vy: e.clientY - view.top,
+    touch: e.pointerType === 'touch',
   };
 }
 
@@ -635,13 +721,22 @@ function listenTo(canvas: HTMLCanvasElement): void {
     if (e.pointerType === 'touch') {
       fingers.add(e.pointerId);
       // Two fingers on the garden zoom.
-      if (fingers.size > 1) { clearPointer(); return; }
+      if (fingers.size > 1) {
+        clearPointer();
+        return;
+      }
     }
     gesture = null;
     setPointer(e); // a finger sends no move before it touches
     gesture = {
-      id: e.pointerId, building: isDay() && tool !== 'inspect', tile: pointerTile(pointer!), from: pointer!, waiting: true, built: false,
-      hog: actorAt(pointer!.x, pointer!.y), sick: sickAt(pointer!.x, pointer!.y),
+      id: e.pointerId,
+      building: isDay() && tool !== 'inspect',
+      tile: pointerTile(pointer!),
+      from: pointer!,
+      waiting: true,
+      built: false,
+      hog: actorAt(pointer!.x, pointer!.y),
+      sick: sickAt(pointer!.x, pointer!.y),
     };
     if (!pointer!.touch) buildFirst(gesture);
     updateHover();
@@ -665,7 +760,9 @@ function listenTo(canvas: HTMLCanvasElement): void {
     updateHover();
   });
   // A finger always "leaves" when it is lifted; what remains visible then is decided in pointerup.
-  canvas.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') clearPointer(); });
+  canvas.addEventListener('pointerleave', (e) => {
+    if (e.pointerType !== 'touch') clearPointer();
+  });
 }
 // The browser took over the gesture, to scroll or to zoom.
 window.addEventListener('pointercancel', (e) => {
@@ -693,7 +790,10 @@ window.addEventListener('pointerdown', (e) => {
 
 $('startNightBtn').addEventListener('click', startNight);
 $('skipBtn').addEventListener('click', () => setSpeed(200));
-$('modalOk').addEventListener('click', () => { $('modal').hidden = true; openReport = openSpring = openPlaque = null; });
+$('modalOk').addEventListener('click', () => {
+  $('modal').hidden = true;
+  openReport = openSpring = openPlaque = null;
+});
 $('skipWinterBtn').addEventListener('click', finishWinter);
 // Hides the browser's own bars. iPhones can't do this for a page.
 $('fullBtn').hidden = !document.fullscreenEnabled;
@@ -705,16 +805,21 @@ $('fullBtn').addEventListener('click', () => {
 });
 
 function refreshSoundButton(): void {
-  const btn = $('soundBtn'), m = tr().page;
+  const btn = $('soundBtn');
+  const m = tr().page;
   btn.setAttribute('aria-pressed', String(sound.on));
   btn.setAttribute('aria-label', m.sound);
   btn.title = sound.on ? m.soundOff : m.soundOn;
 }
-$('soundBtn').addEventListener('click', () => { sound.toggle(); refreshSoundButton(); });
+$('soundBtn').addEventListener('click', () => {
+  sound.toggle();
+  refreshSoundButton();
+});
 
 /** The button names the view that it leads to. */
 function refreshViewButton(): void {
-  const btn = $('viewBtn'), m = tr().page;
+  const btn = $('viewBtn');
+  const m = tr().page;
   btn.textContent = renderer.is3d ? '2D' : '3D';
   btn.title = renderer.is3d ? m.showFlat : m.show3d;
   btn.setAttribute('aria-label', btn.title);
@@ -733,7 +838,9 @@ async function changeView(): Promise<void> {
   refreshViewButton();
 }
 $('viewBtn').addEventListener('click', () => void changeView());
-$('viewWarning').addEventListener('click', () => { $('viewWarning').hidden = true; });
+$('viewWarning').addEventListener('click', () => {
+  $('viewWarning').hidden = true;
+});
 
 /** Continues with another garden, or with the same one as it was last saved. A running night is lost. */
 function playGarden(next: OpenGarden): void {
@@ -755,26 +862,39 @@ function playGarden(next: OpenGarden): void {
   refreshAll();
 }
 setupGardens({
-  current: () => gardenId, atNight: () => night !== null, unsaved: () => (saved ? null : latest), saveAgain, play: playGarden,
+  current: () => gardenId,
+  atNight: () => night !== null,
+  unsaved: () => (saved ? null : latest),
+  saveAgain,
+  play: playGarden,
 });
 setupAbout();
 /** Whether a window lies over the game. A running night pauses then. */
 const windowOpen = (): boolean => gardensOpen() || aboutOpen();
-$('gardensBtn').addEventListener('click', () => { $('saveWarning').hidden = true; });
+$('gardensBtn').addEventListener('click', () => {
+  $('saveWarning').hidden = true;
+});
 $('saveWarning').addEventListener('click', () => $('gardensBtn').click());
 // The browser asks before the page is closed.
-window.addEventListener('beforeunload', (e) => { if (!saved) e.preventDefault(); });
+window.addEventListener('beforeunload', (e) => {
+  if (!saved) e.preventDefault();
+});
 $('gardensBtn').hidden = demo !== null; // the demo never touches the player's saves
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !windowOpen()) { tool = 'inspect'; refreshTools(); }
+  if (e.key === 'Escape' && !windowOpen()) {
+    tool = 'inspect';
+    refreshTools();
+  }
 });
 
 // Debugging on the dev server; the production build drops it. D shows or hides the debug view (?debug
 // starts with it), T a window with a table, P pauses and plays on, N pauses and runs a single step of the simulation, C calls a cat, B a blackbird,
 // M a cat that rides on the mower (by day).
 if (import.meta.env.DEV) {
-  const toggleDebug = () => { renderer.debug = renderer.debug ? null : drawDebug; };
+  const toggleDebug = () => {
+    renderer.debug = renderer.debug ? null : drawDebug;
+  };
   if (new URLSearchParams(location.search).has('debug')) toggleDebug();
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || windowOpen()) return;
@@ -841,7 +961,12 @@ function frame(now: number): void {
     let steps = 0;
     while (acc >= STEP && steps < 4000) {
       night.update(STEP);
-      guests.update(game.garden, STEP, { phase: night.phase, month: monthIndex(game), hedgehogs: night.actors.filter(isOut) }, night.mowers);
+      guests.update(
+        game.garden,
+        STEP,
+        { phase: night.phase, month: monthIndex(game), hedgehogs: night.actors.filter(isOut) },
+        night.mowers,
+      );
       acc -= STEP;
       steps++;
       if (night.done) break;
@@ -865,7 +990,11 @@ function frame(now: number): void {
       updateHover();
     }
   } else if (!night && !windowOpen()) {
-    dayMowers.update(game.garden, dt, sickByDay(game).map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 })));
+    dayMowers.update(
+      game.garden,
+      dt,
+      sickByDay(game).map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 })),
+    );
     guests.update(game.garden, dt, null, dayMowers.list);
     uiTimer -= dt;
     if (uiTimer <= 0) {
@@ -875,11 +1004,26 @@ function frame(now: number): void {
   }
   // Behind a window the game stands still, and so does its picture.
   if (renderer.dirty || !windowOpen()) {
-    renderer.draw(game, night, winter, guests.list, mowersOut(), isDay() ? sickByDay(game) : [], hover, selected, frozen ? FROZEN_TIME : now / 1000);
+    renderer.draw(
+      game,
+      night,
+      winter,
+      guests.list,
+      mowersOut(),
+      isDay() ? sickByDay(game) : [],
+      hover,
+      selected,
+      frozen ? FROZEN_TIME : now / 1000,
+    );
     if (import.meta.env.DEV) updateDebugTable(game, night);
   }
   sound.update({
-    game, night, guests: guests.list, rockets: winter?.rockets ?? [], speed, paused: frozen || windowOpen(),
+    game,
+    night,
+    guests: guests.list,
+    rockets: winter?.rockets ?? [],
+    speed,
+    paused: frozen || windowOpen(),
   });
 }
 

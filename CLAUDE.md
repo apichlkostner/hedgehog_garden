@@ -17,14 +17,14 @@ After a change, run `npm run typecheck`, `npm run lint` and `npm test`. After a 
 
 ## Readable code
 
-`npm run lint` finds mistakes, imports against the layers and functions with too many branches. It doesn't see these:
+`npm run format` formats the code. `npm run lint` checks that, and finds mistakes, imports against the layers and functions with too many branches. It doesn't see these:
 
 - Solve it simply: no layer, option or parameter for a need that doesn't exist yet. Remove what a change leaves unused, also exports.
 - One function, one task. If a change makes a long function longer, move a part with a name of its own out of it. Never switch off `complexity` for new code; the functions marked with it are to become simpler, not longer.
 - Look for an existing helper first. A rule, a number or a look exists in one place, and the flat and the 3D view share it (`looks.ts`).
 - Tuning values are named constants with their unit or meaning in a comment, not numbers in the middle of a formula.
 - Names say what something means in the game: `hedgehog`, not `r`. Single letters only for coordinates and within a line or two. Much of the older code is denser than this: don't imitate it.
-- One statement per line. A long condition gets a name or a function of its own, and no `? :` stands inside another.
+- A long condition gets a name or a function of its own, and no `? :` stands inside another.
 - Comments say why, or what surprises, not what the line does. Correct them together with the code.
 - `!` and `as` only where the reason is visible close by. A lint rule is switched off for one line only, with the reason.
 - A fixed bug or a new rule of the game gets a test that fails without the change.

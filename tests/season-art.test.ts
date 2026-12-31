@@ -23,7 +23,17 @@ describe('the looks of the seasons', () => {
   it('has other flowers in every month, and dry stems from summer through the winter', () => {
     const beds = [THAW_LOOK, ...MONTH_LOOKS].map((l) => l.plants);
     expect(new Set(beds.map((b) => b.join())).size).toBe(beds.length);
-    expect(beds.map((b) => b.some((p) => p?.endsWith('Seeds')))).toEqual([false, false, false, false, true, true, true, true, true]);
+    expect(beds.map((b) => b.some((p) => p?.endsWith('Seeds')))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
     expect(WINTER_LOOK.plants.some((p) => p?.endsWith('Seeds'))).toBe(true);
     expect(beds.flat()).not.toContain(undefined); // a line of the table that is too short
   });
@@ -33,7 +43,9 @@ describe('the looks of the seasons', () => {
       const lines: number[][] = [];
       const ctx: Record<string, unknown> = { createRadialGradient: () => ({ addColorStop: () => {} }) };
       for (const name of ['beginPath', 'ellipse', 'fill', 'stroke', 'quadraticCurveTo']) ctx[name] = () => {};
-      ctx.moveTo = ctx.lineTo = (x: number, y: number) => { if (ctx.lineWidth === 0.7) lines.push([x, y]); };
+      ctx.moveTo = ctx.lineTo = (x: number, y: number) => {
+        if (ctx.lineWidth === 0.7) lines.push([x, y]);
+      };
       drawFlowers(ctx as unknown as Ctx, 0, 0, rng(0.37), look);
       return lines;
     };

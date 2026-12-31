@@ -28,10 +28,10 @@ export interface Coat {
 
 /** As many as `coats` of the cat in guests.ts. */
 export const COATS: Coat[] = [
-  { fur: [140, 130, 114], dark: [62, 56, 50], light: [188, 178, 158], stripes: true, white: false },  // grey tabby
-  { fur: [208, 138, 72], dark: [150, 82, 34], light: [240, 188, 126], stripes: true, white: false },  // ginger
-  { fur: [52, 49, 52], dark: [24, 22, 26], light: [98, 94, 100], stripes: false, white: false },      // black
-  { fur: [54, 51, 54], dark: [26, 24, 28], light: [100, 96, 102], stripes: false, white: true },      // black and white
+  { fur: [140, 130, 114], dark: [62, 56, 50], light: [188, 178, 158], stripes: true, white: false }, // grey tabby
+  { fur: [208, 138, 72], dark: [150, 82, 34], light: [240, 188, 126], stripes: true, white: false }, // ginger
+  { fur: [52, 49, 52], dark: [24, 22, 26], light: [98, 94, 100], stripes: false, white: false }, // black
+  { fur: [54, 51, 54], dark: [26, 24, 28], light: [100, 96, 102], stripes: false, white: true }, // black and white
 ];
 const WHITE: Rgb = [238, 234, 224];
 
@@ -75,13 +75,23 @@ export function drawCat(ctx: Ctx, a: Guest, time: number, dark: number, pxScale:
 function paintWalking(ctx: Ctx, c: Coat, step: number): void {
   const r = rng(0.37);
   // Diagonal pairs move together: x, y, direction.
-  for (const [x, y, dir] of [[8, 3.6, 1], [8, -3.6, -1], [-8.5, 3.9, -1], [-8.5, -3.9, 1]]) {
+  for (const [x, y, dir] of [
+    [8, 3.6, 1],
+    [8, -3.6, -1],
+    [-8.5, 3.9, -1],
+    [-8.5, -3.9, 1],
+  ]) {
     paintPaw(ctx, c, x + step * dir * 3, y);
   }
-  paintTail(ctx, c, [[-12, 0], [-17, step], [-21, step * 4.5], [-27, step * 2.5]]);
+  paintTail(ctx, c, [
+    [-12, 0],
+    [-17, step],
+    [-21, step * 4.5],
+    [-27, step * 2.5],
+  ]);
   const body = new Path2D(
-    'M11-2.6 C9-4.6 6-4.9 3-4.3 C-1-3.7-4-4.2-7-4.9 C-11-5.4-13.6-3-13.6 0'
-    + ' C-13.6 3-11 5.4-7 4.9 C-4 4.2-1 3.7 3 4.3 C6 4.9 9 4.6 11 2.6Z',
+    'M11-2.6 C9-4.6 6-4.9 3-4.3 C-1-3.7-4-4.2-7-4.9 C-11-5.4-13.6-3-13.6 0' +
+      ' C-13.6 3-11 5.4-7 4.9 C-4 4.2-1 3.7 3 4.3 C6 4.9 9 4.6 11 2.6Z',
   );
   paintBody(ctx, c, r, body, { x: -1.5, length: 12, width: 5 });
   ctx.save();
@@ -98,10 +108,15 @@ function paintWalking(ctx: Ctx, c: Coat, step: number): void {
 function paintSitting(ctx: Ctx, c: Coat, swish: number): void {
   const r = rng(0.37);
   for (const y of [-1.9, 1.9]) paintPaw(ctx, c, 9, y);
-  paintTail(ctx, c, [[-9, 1], [-17, 6], [-11 - swish, 14 + swish], [-1 - swish * 2, 11.5 + swish * 3]]);
+  paintTail(ctx, c, [
+    [-9, 1],
+    [-17, 6],
+    [-11 - swish, 14 + swish],
+    [-1 - swish * 2, 11.5 + swish * 3],
+  ]);
   const body = new Path2D(
-    'M8-2.8 C6-4.2 3-4.1 0-5 C-3-6.6-6-6.7-8-5.4 C-11-3.6-11-2-11 0'
-    + ' C-11 2-11 3.6-8 5.4 C-6 6.7-3 6.6 0 5 C3 4.1 6 4.2 8 2.8Z',
+    'M8-2.8 C6-4.2 3-4.1 0-5 C-3-6.6-6-6.7-8-5.4 C-11-3.6-11-2-11 0' +
+      ' C-11 2-11 3.6-8 5.4 C-6 6.7-3 6.6 0 5 C3 4.1 6 4.2 8 2.8Z',
   );
   paintBody(ctx, c, r, body, { x: -1.5, length: 9, width: 6 });
 }
@@ -139,7 +154,11 @@ function paintTail(ctx: Ctx, c: Coat, [a, b, d, e]: Point[]): void {
 }
 
 function paintBody(
-  ctx: Ctx, c: Coat, r: () => number, body: Path2D, back: { x: number; length: number; width: number },
+  ctx: Ctx,
+  c: Coat,
+  r: () => number,
+  body: Path2D,
+  back: { x: number; length: number; width: number },
 ): void {
   ctx.strokeStyle = shade(c.dark);
   ctx.lineWidth = 0.9;
@@ -175,7 +194,8 @@ function paintBody(
   }
   if (c.white) blob(ctx, back.x + back.length * 0.72, 0, 2.6, back.width * 1.1, shade(WHITE, 0.96));
   for (let i = 0; i < 260; i++) {
-    const x = back.x + (r() * 2 - 1) * (back.length + 1), y = (r() * 2 - 1) * back.width;
+    const x = back.x + (r() * 2 - 1) * (back.length + 1);
+    const y = (r() * 2 - 1) * back.width;
     const color = shade(r() < 0.5 ? c.light : c.dark);
     ctx.globalAlpha = 0.3;
     hair(ctx, x, y, Math.PI + y * -0.06, 1.3, 0.25, color);
@@ -196,7 +216,8 @@ function paintHead(ctx: Ctx, c: Coat, r: () => number, blinking = false): void {
     for (const y of [-1.3, 0, 1.3]) hair(ctx, -2.6, y, 0, 3, 0.65, shade(c.dark));
   }
   for (let i = 0; i < 60; i++) {
-    const ang = r() * Math.PI * 2, d = r() * 3.6;
+    const ang = r() * Math.PI * 2;
+    const d = r() * 3.6;
     ctx.globalAlpha = 0.3;
     hair(ctx, Math.cos(ang) * d, Math.sin(ang) * d, Math.PI, 0.9, 0.2, shade(c.light));
   }

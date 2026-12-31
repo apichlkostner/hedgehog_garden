@@ -2,8 +2,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { endNight, newGame, parseGame, rewardSafeHouse } from '../src/sim/game';
 import {
-  allDangers, canFix, canPlace, clearPellets, findTiles, fix, houseDangers, insectCapacity, isHedgehogFriendly,
-  isSafe, pitEdges, placeItem, plaquePlace, removeItem, removeRamp, tileAt,
+  allDangers,
+  canFix,
+  canPlace,
+  clearPellets,
+  findTiles,
+  fix,
+  houseDangers,
+  insectCapacity,
+  isHedgehogFriendly,
+  isSafe,
+  pitEdges,
+  placeItem,
+  plaquePlace,
+  removeItem,
+  removeRamp,
+  tileAt,
 } from '../src/model/garden';
 import { Guests } from '../src/sim/guests';
 import { de } from '../src/lang/de';
@@ -15,7 +29,9 @@ import { exportText, parseImport } from '../src/sim/saves';
 import type { DangerType, GameState, TileType } from '../src/model/types';
 import { fakeNight, fixRandom, hog, plainGame, seedRandom } from './helpers';
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function put(game: GameState, x: number, y: number, type: TileType, fixed = false): void {
   Object.assign(tileAt(game.garden, x, y)!, { type, fixed });
@@ -27,7 +43,10 @@ function family(game: GameState, ...weights: number[]) {
   removeItem(game.garden, 0, 10); // no visitors
   placeItem(game.garden, 16, 10, 'house');
   const mum = hog({ name: 'Mum', sex: 'f', weight: 900, nest: '16,10' });
-  game.hedgehogs.push(mum, ...weights.map((weight) => hog({ weight, nest: '16,10', hoglet: true, winters: 0, mother: mum.id })));
+  game.hedgehogs.push(
+    mum,
+    ...weights.map((weight) => hog({ weight, nest: '16,10', hoglet: true, winters: 0, mother: mum.id })),
+  );
   const events: Msg[] = [];
   const night = new Night(game, (m) => events.push(m));
   for (const a of night.actors) a.spawnAt = 0;
@@ -38,7 +57,17 @@ function family(game: GameState, ...weights: number[]) {
 
 /** Lets a hedgehog walk from the tile at x=9 to the one at x=11, both in row 10. */
 function walkPast(a: Actor): void {
-  Object.assign(a, { x: 9.5, y: 10.5, state: 'wander', timer: 0, thinkT: 99, path: [[10.5, 10.5], [11.5, 10.5]] });
+  Object.assign(a, {
+    x: 9.5,
+    y: 10.5,
+    state: 'wander',
+    timer: 0,
+    thinkT: 99,
+    path: [
+      [10.5, 10.5],
+      [11.5, 10.5],
+    ],
+  });
 }
 
 function run(night: Night, until: () => boolean): void {
@@ -66,7 +95,12 @@ describe('a new garden', () => {
 
   it('keeps its house: nothing is built there, removed, or made unsafe again', () => {
     const { garden } = newGame();
-    for (const [x, y] of [[12, 0], [13, 1], [17, 1], [20, 1]]) {
+    for (const [x, y] of [
+      [12, 0],
+      [13, 1],
+      [17, 1],
+      [20, 1],
+    ]) {
       const { type } = tileAt(garden, x, y)!;
       expect(canPlace(garden, x, y, 'flowers')).toEqual({ ok: false, reason: 'isHouse' });
       expect(canPlace(garden, x, y, 'hole').ok).toBe(false);
@@ -131,7 +165,8 @@ it('counts all ponds as one more danger, also in a garden without a house', () =
 describe('a safe house', () => {
   /** Deals with all dangers of the house but the light well. */
   const nearlySafe = () => {
-    const game = newGame(), { garden } = game;
+    const game = newGame();
+    const { garden } = game;
     for (const { x, y } of findTiles(garden, (t) => t.type === 'pellets')) clearPellets(garden, x, y);
     fix(garden, 17, 1);
     fix(garden, 20, 1);
@@ -139,7 +174,8 @@ describe('a safe house', () => {
   };
 
   it('is rewarded once, for the last of its dangers', () => {
-    const { game, garden } = nearlySafe(), before = houseDangers(garden);
+    const { game, garden } = nearlySafe();
+    const before = houseDangers(garden);
     expect(rewardSafeHouse(game, before)).toBeNull();
     fix(garden, 13, 1);
     expect(rewardSafeHouse(game, before)).toEqual({ key: 'houseSafe', params: { coins: 15, plaque: true } });
@@ -148,7 +184,8 @@ describe('a safe house', () => {
   });
 
   it('wears a plaque as long as no pond is without a ramp', () => {
-    const { game, garden } = nearlySafe(), before = houseDangers(garden);
+    const { game, garden } = nearlySafe();
+    const before = houseDangers(garden);
     placeItem(garden, 15, 10, 'pond');
     fix(garden, 13, 1);
     expect(rewardSafeHouse(game, before)).toMatchObject({ params: { plaque: false } });
@@ -169,14 +206,24 @@ describe('a safe house', () => {
 });
 
 it.each([en, de])('nothing gives the dangers away in $langName', ({ log, tools, page }) => {
-  const told = [log.welcome({}), log.tip({}), log.dangers({}), log.freshGarden({}), page.dangerHint, ...Object.values(tools).map((t) => t.desc)].join(' ');
+  const told = [
+    log.welcome({}),
+    log.tip({}),
+    log.dangers({}),
+    log.freshGarden({}),
+    page.dangerHint,
+    ...Object.values(tools).map((t) => t.desc),
+  ].join(' ');
   expect(told).not.toMatch(/pellet|mower|stairs|well\b|Schneckenkorn|Mäh|treppe|schacht/i);
 });
 
 describe('saved dangers', () => {
   it('turn the ramp of an older save into a fix, and add nothing to its garden', () => {
     const game = plainGame();
-    for (const [x, ramp] of [[5, true], [9, false]] as const) {
+    for (const [x, ramp] of [
+      [5, true],
+      [9, false],
+    ] as const) {
       placeItem(game.garden, x, 5, 'pond');
       const t = tileAt(game.garden, x, 5)!;
       delete t.fixed;
@@ -229,7 +276,11 @@ describe.each(['lightwell', 'stairs'] as const)('walking past: %s', (type) => {
   });
 
   it('goes well with luck, once it is safe, and for small hoglets', () => {
-    for (const [fixed, roll, who] of [[false, 0.99, 0], [true, 0, 0], [false, 0, 1]] as const) {
+    for (const [fixed, roll, who] of [
+      [false, 0.99, 0],
+      [true, 0, 0],
+      [false, 0, 1],
+    ] as const) {
       const { night } = past(fixed);
       const a = night.actors[who];
       a.mother = null;
@@ -242,10 +293,19 @@ describe.each(['lightwell', 'stairs'] as const)('walking past: %s', (type) => {
 
   it('is worth one message a night when somebody passes it and it is safe', () => {
     for (const fixed of [true, false]) {
-      const { night, mother, young: [small, big], events } = past(fixed);
+      const {
+        night,
+        mother,
+        young: [small, big],
+        events,
+      } = past(fixed);
       const passed = () => events.filter((m) => m.key === 'passedSafely');
       fixRandom(0.99);
-      const pass = (a: Actor): void => { a.mother = null; walkPast(a); run(night, () => a.x > 11); };
+      const pass = (a: Actor): void => {
+        a.mother = null;
+        walkPast(a);
+        run(night, () => a.x > 11);
+      };
       pass(small); // would not have fallen in anyway
       expect(passed()).toEqual([]);
       pass(mother);
@@ -255,7 +315,10 @@ describe.each(['lightwell', 'stairs'] as const)('walking past: %s', (type) => {
   });
 
   it('can happen on the way home, and to a hoglet that goes out alone', () => {
-    const { night, young: [, big] } = past(false);
+    const {
+      night,
+      young: [, big],
+    } = past(false);
     walkPast(big);
     Object.assign(big, { goingHome: true, state: 'toNest' });
     fixRandom(0);
@@ -268,7 +331,10 @@ describe.each(['lightwell', 'stairs'] as const)('walking past: %s', (type) => {
 
 describe('a mower', () => {
   /** The mower stands right beside this hedgehog. */
-  const meet = (m: Mower, a: Actor): void => { a.x = m.x + 0.4; a.y = m.y; };
+  const meet = (m: Mower, a: Actor): void => {
+    a.x = m.x + 0.4;
+    a.y = m.y;
+  };
   const withMower = (...weights: number[]) => {
     const game = plainGame();
     put(game, 10, 15, 'mower');
@@ -287,7 +353,8 @@ describe('a mower', () => {
       while (mower.y < 2.5) mower.update(STEP); // out of its station
       for (let t = 0; t < 120; t += STEP) {
         mower.update(STEP);
-        const x = Math.floor(mower.x), y = Math.floor(mower.y);
+        const x = Math.floor(mower.x);
+        const y = Math.floor(mower.y);
         expect(['grass', 'pellets']).toContain(tileAt(game.garden, x, y)!.type);
         visited.add(`${x},${y}`);
       }
@@ -297,7 +364,13 @@ describe('a mower', () => {
 
   it('stays at its station if there is no lawn around it', () => {
     const { garden } = plainGame();
-    for (const [x, y] of [[9, 5], [11, 5], [10, 4], [10, 6]]) placeItem(garden, x, y, 'shrub');
+    for (const [x, y] of [
+      [9, 5],
+      [11, 5],
+      [10, 4],
+      [10, 6],
+    ])
+      placeItem(garden, x, y, 'shrub');
     expect(Mower.from(garden, { x: 10, y: 5 })).toBeNull();
   });
 
@@ -305,7 +378,9 @@ describe('a mower', () => {
     const { garden } = plainGame();
     Object.assign(tileAt(garden, 10, 5)!, { type: 'mower', fixed: true });
     const mowers = new DayMowers();
-    const drive = (seconds: number): void => { for (let t = 0; t < seconds; t += STEP) mowers.update(garden, STEP); };
+    const drive = (seconds: number): void => {
+      for (let t = 0; t < seconds; t += STEP) mowers.update(garden, STEP);
+    };
     seedRandom(1);
     drive(20);
     expect(mowers.list).toHaveLength(1);
@@ -314,7 +389,12 @@ describe('a mower', () => {
     placeItem(garden, Math.floor(x), Math.floor(y), 'pond'); // right under it
     mowers.update(garden, STEP);
     expect(mowers.list[0]).toMatchObject({ x: 10.5, y: 5.5 }); // starts again at its station
-    for (const [px, py] of [[9, 5], [11, 5], [10, 4], [10, 6]]) {
+    for (const [px, py] of [
+      [9, 5],
+      [11, 5],
+      [10, 4],
+      [10, 6],
+    ]) {
       if (tileAt(garden, px, py)!.type === 'grass') placeItem(garden, px, py, 'shrub');
     }
     expect(new DayMowers().list).toEqual([]);
@@ -324,7 +404,13 @@ describe('a mower', () => {
   });
 
   it('hurts a hedgehog, and then the drone searches for her young', () => {
-    const { night, mother, young: [y], mower, events } = withMower(200);
+    const {
+      night,
+      mother,
+      young: [y],
+      mower,
+      events,
+    } = withMower(200);
     meet(mower, mother);
     fixRandom(0);
     night.update(STEP);
@@ -336,7 +422,13 @@ describe('a mower', () => {
   });
 
   it('can hurt a hoglet that the search has sent home: the drone then takes only the others', () => {
-    const { night, mother, young: [small, big], mower, events } = withMower(200, 400);
+    const {
+      night,
+      mother,
+      young: [small, big],
+      mower,
+      events,
+    } = withMower(200, 400);
     const hurt = (a: Actor) => {
       meet(mower, a);
       fixRandom(0);
@@ -354,7 +446,9 @@ describe('a mower', () => {
     expect(small).toMatchObject({ rescued: 'nest', state: 'gone' });
     run(night, () => big.state === 'gone'); // with a drone of its own
     expect(big.rescued).toBe('mower');
-    expect(events.filter((e) => e.key === 'foundYoung')).toEqual([{ key: 'foundYoung', params: { names: [small.rec.name] } }]);
+    expect(events.filter((e) => e.key === 'foundYoung')).toEqual([
+      { key: 'foundYoung', params: { names: [small.rec.name] } },
+    ]);
   });
 
   it('may turn away in time: one meeting counts once, and the hedgehog walks on', () => {
@@ -382,7 +476,12 @@ describe('a mower', () => {
   });
 
   it('spares small hoglets, and runs only by day with a timer', () => {
-    const { night, young: [y], mower, game } = withMower(200);
+    const {
+      night,
+      young: [y],
+      mower,
+      game,
+    } = withMower(200);
     meet(mower, y);
     fixRandom(0);
     night.update(STEP);
@@ -392,16 +491,19 @@ describe('a mower', () => {
   });
 });
 
-it.each<DangerType>(['lightwell', 'stairs', 'mower'])('a safe %s changes nothing about a night but its tile', (type) => {
-  const play = (tile: TileType) => {
-    const game = plainGame();
-    put(game, 12, 8, tile, true);
-    const { night } = family(game, 200, 400);
-    while (!night.done) night.update(STEP);
-    return night.actors.map(({ x, y, ate, hunger }) => ({ x, y, ate, hunger }));
-  };
-  expect(play(type)).toEqual(play('wall'));
-});
+it.each<DangerType>(['lightwell', 'stairs', 'mower'])(
+  'a safe %s changes nothing about a night but its tile',
+  (type) => {
+    const play = (tile: TileType) => {
+      const game = plainGame();
+      put(game, 12, 8, tile, true);
+      const { night } = family(game, 200, 400);
+      while (!night.done) night.update(STEP);
+      return night.actors.map(({ x, y, ate, hunger }) => ({ x, y, ate, hunger }));
+    };
+    expect(play(type)).toEqual(play('wall'));
+  },
+);
 
 it('only open pits have dangerous edges', () => {
   const { garden } = newGame();
@@ -415,7 +517,9 @@ it('the morning report names every danger, and each flight is paid', () => {
   const game = plainGame();
   game.coins = 100;
   game.knownAccidents = ['pond', 'mower'];
-  const hogs = (['pond', 'mower', 'mower'] as const).map((rescued, i) => [hog({ name: `H${i}` }), { rescued }] as const);
+  const hogs = (['pond', 'mower', 'mower'] as const).map(
+    (rescued, i) => [hog({ name: `H${i}` }), { rescued }] as const,
+  );
   game.hedgehogs.push(...hogs.map(([r]) => r));
   const { lines } = endNight(game, fakeNight(hogs.map(([r, o]) => [r, o])));
   expect(lines).toEqual([
@@ -436,7 +540,9 @@ describe('slug pellets', () => {
     const insects = (x: number) => tileAt(game.garden, x, 10)!.insects!;
     return { game, near: () => insects(12), far: () => insects(20) };
   };
-  const nights = (game: GameState, n: number): void => { for (let i = 0; i < n; i++) endNight(game, fakeNight([])); };
+  const nights = (game: GameState, n: number): void => {
+    for (let i = 0; i < n; i++) endNight(game, fakeNight([]));
+  };
 
   it('kill the insects around them, which recover once they are gone', () => {
     const { game, near, far } = withPellets();
@@ -451,7 +557,8 @@ describe('slug pellets', () => {
 
   it('make the morning report hint at them once, when the insects of an established item get few', () => {
     const { game } = withPellets();
-    const hints = (n: number) => Array.from({ length: n }, () => endNight(game, fakeNight([])).lines.filter((l) => l.key === 'insectsDying'));
+    const hints = (n: number) =>
+      Array.from({ length: n }, () => endNight(game, fakeNight([])).lines.filter((l) => l.key === 'insectsDying'));
     expect(hints(6).flat()).toEqual([]); // new items were never full
     tileAt(game.garden, 12, 10)!.insects = insectCapacity('logs');
     const hint = [{ key: 'insectsDying', params: { item: 'logs' } }];

@@ -19,7 +19,9 @@ function detectLang(): Lang {
   try {
     const saved = localStorage.getItem(LANG_KEY);
     if (isLang(saved)) return saved;
-  } catch { /* storage disabled */ }
+  } catch {
+    /* storage disabled */
+  }
   for (const l of navigator.languages ?? [navigator.language]) {
     const base = l.slice(0, 2).toLowerCase();
     if (isLang(base)) return base;
@@ -39,7 +41,11 @@ export const tr = (): Messages => DICTS[lang];
 export function formatMsg(m: Msg): string {
   // TypeScript cannot pair the key with its params type through a union; Msg guarantees they match.
   if (!Object.hasOwn(tr().log, m.key)) return '';
-  try { return (tr().log[m.key] as (p: Msg['params']) => string)(m.params); } catch { return ''; }
+  try {
+    return (tr().log[m.key] as (p: Msg['params']) => string)(m.params);
+  } catch {
+    return '';
+  }
 }
 
 /** A language's own name ("Deutsch"), for the switcher. */
@@ -48,7 +54,11 @@ export const langName = (l: Lang): string => DICTS[l].langName;
 export function setLang(l: Lang): void {
   if (l === lang) return;
   lang = l;
-  try { localStorage.setItem(LANG_KEY, l); } catch { /* storage disabled */ }
+  try {
+    localStorage.setItem(LANG_KEY, l);
+  } catch {
+    /* storage disabled */
+  }
   for (const fn of listeners) fn();
 }
 

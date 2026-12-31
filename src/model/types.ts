@@ -1,8 +1,16 @@
 import type { Msg } from './messages';
 
 export type ItemType =
-  | 'flowers' | 'shrub' | 'logs' | 'leaves' | 'compost'
-  | 'pond' | 'water' | 'food' | 'house' | 'hole';
+  | 'flowers'
+  | 'shrub'
+  | 'logs'
+  | 'leaves'
+  | 'compost'
+  | 'pond'
+  | 'water'
+  | 'food'
+  | 'house'
+  | 'hole';
 
 /** Parts of the player's house and garden that are there from the start and can't be bought. */
 export type FixtureType = 'wall' | 'lightwell' | 'stairs' | 'mower';
@@ -48,10 +56,17 @@ export interface TileDef {
   onFence?: boolean;
 }
 
-export interface TilePos { x: number; y: number }
-export interface TileRef extends TilePos { t: Tile }
+export interface TilePos {
+  x: number;
+  y: number;
+}
+export interface TileRef extends TilePos {
+  t: Tile;
+}
 /** Where a hedgehog stands to drink. `pond` is the tile it can fall into; missing if it is safe. */
-export interface WaterSpot extends TilePos { pond?: TilePos }
+export interface WaterSpot extends TilePos {
+  pond?: TilePos;
+}
 
 export interface HedgehogRecord {
   id: number;

@@ -10,7 +10,8 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # static build in dist/
 npm run typecheck
-npm run lint       # static analysis with oxlint
+npm run lint       # static analysis with oxlint, and whether the code is formatted
+npm run format     # formats the code with oxfmt
 npm test           # Vitest unit and season tests
 npm run sim        # balance report: seasons in a bare and a stocked garden, also with dangers, a steep pond or no water
 npm run sim:csv    # such seasons night by night, as CSV files for plotting

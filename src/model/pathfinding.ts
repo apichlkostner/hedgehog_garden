@@ -9,14 +9,16 @@ export function findPath(g: Garden, sx: number, sy: number, tx: number, ty: numb
   if (!walkable(g, tx, ty)) return null;
   if (sx === tx && sy === ty) return [];
 
-  const W = g.w, N = g.w * g.h;
+  const W = g.w;
+  const N = g.w * g.h;
   const gScore = new Float32Array(N).fill(Infinity);
   const came = new Int32Array(N).fill(-1);
   const closed = new Uint8Array(N);
   const heap = new MinHeap();
 
   const h = (x: number, y: number) => {
-    const dx = Math.abs(x - tx), dy = Math.abs(y - ty);
+    const dx = Math.abs(x - tx);
+    const dy = Math.abs(y - ty);
     return Math.max(dx, dy) + (SQRT2 - 1) * Math.min(dx, dy);
   };
 
@@ -30,11 +32,13 @@ export function findPath(g: Garden, sx: number, sy: number, tx: number, ty: numb
     if (closed[cur]) continue;
     closed[cur] = 1;
     if (cur === goal) break;
-    const cx = cur % W, cy = (cur / W) | 0;
+    const cx = cur % W;
+    const cy = (cur / W) | 0;
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
-        const nx = cx + dx, ny = cy + dy;
+        const nx = cx + dx;
+        const ny = cy + dy;
         if (!walkable(g, nx, ny)) continue;
         if (dx && dy && (!walkable(g, cx + dx, cy) || !walkable(g, cx, cy + dy))) continue;
         const ni = ny * W + nx;
@@ -66,12 +70,15 @@ export function turnToward(cur: number, target: number, f: number): number {
 class MinHeap {
   private k: number[] = [];
   private v: number[] = [];
-  get size(): number { return this.k.length; }
+  get size(): number {
+    return this.k.length;
+  }
 
   push(key: number, val: number): void {
     const { k, v } = this;
     let i = k.length;
-    k.push(key); v.push(val);
+    k.push(key);
+    v.push(val);
     while (i > 0) {
       const p = (i - 1) >> 1;
       if (k[p] <= k[i]) break;
@@ -84,12 +91,15 @@ class MinHeap {
   pop(): number {
     const { k, v } = this;
     const top = v[0];
-    const lk = k.pop()!, lv = v.pop()!;
+    const lk = k.pop()!;
+    const lv = v.pop()!;
     if (k.length) {
-      k[0] = lk; v[0] = lv;
+      k[0] = lk;
+      v[0] = lv;
       let i = 0;
       for (;;) {
-        const l = 2 * i + 1, r = l + 1;
+        const l = 2 * i + 1;
+        const r = l + 1;
         let m = i;
         if (l < k.length && k[l] < k[m]) m = l;
         if (r < k.length && k[r] < k[m]) m = r;

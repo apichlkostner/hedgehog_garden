@@ -102,7 +102,8 @@ function paintBall(ctx: Ctx, hoglet: boolean): void {
   blob(ctx, 0, 0, 7.2, 7, skin);
   // Evenly spread from the rim to the middle, so that each spine lies on those further out.
   for (let i = 0; i < SPINES; i++) {
-    const d = Math.sqrt(1 - (i + 0.5) / SPINES), a = i * 2.4 + (r() - 0.5) * 0.5;
+    const d = Math.sqrt(1 - (i + 0.5) / SPINES);
+    const a = i * 2.4 + (r() - 0.5) * 0.5;
     const light = 1.15 - d * d * 0.5 + (r() - 0.5) * 0.2;
     // In the middle they point at the viewer, so they look short.
     const len = (hoglet ? 2.8 : 3.4) * (0.55 + 0.45 * d) + r() * 0.8;
@@ -112,7 +113,12 @@ function paintBall(ctx: Ctx, hoglet: boolean): void {
 
 function paintFeet(ctx: Ctx, step: number): void {
   // Diagonal pairs move together: x, y, direction.
-  for (const [fx, y, dir] of [[4.2, 5.6, 1], [4.2, -5.6, -1], [-5.2, 5.7, -1], [-5.2, -5.7, 1]]) {
+  for (const [fx, y, dir] of [
+    [4.2, 5.6, 1],
+    [4.2, -5.6, -1],
+    [-5.2, 5.7, -1],
+    [-5.2, -5.7, 1],
+  ]) {
     const x = fx + step * dir * 1.7;
     const side = Math.sign(y);
     blob(ctx, x, y, 1.7, 1.05, '#6d4f3c', side * 0.25);
@@ -126,7 +132,8 @@ function paintFurFringe(ctx: Ctx, r: () => number): void {
   blob(ctx, -1.6, 0, 9, 6.6, '#75583f');
   for (let i = 0; i < 400; i++) {
     const a = r() * Math.PI * 2;
-    const c = Math.cos(a), s = Math.sin(a);
+    const c = Math.cos(a);
+    const s = Math.sin(a);
     const color = shade(mix([104, 76, 53], [186, 152, 112], r()));
     hair(ctx, -1.6 + c * 8.4, s * 6.2, Math.atan2(s * 1.1, c - 0.5), 0.9 + r() * 1.1, 0.25, color);
   }
@@ -154,7 +161,8 @@ function paintHead(ctx: Ctx, r: () => number): void {
   for (const side of [-1, 1]) blob(ctx, 3.4, side * 1.75, 2, 0.85, 'rgba(74,48,34,0.55)', -side * 0.5);
   ctx.globalAlpha = 0.6;
   for (let i = 0; i < 230; i++) {
-    const x = -1.5 + r() * 7, y = (r() - 0.5) * 7;
+    const x = -1.5 + r() * 7;
+    const y = (r() - 0.5) * 7;
     const dark = Math.min(1, Math.max(0, x / 9 + (r() - 0.5) * 0.6));
     hair(ctx, x, y, Math.PI + Math.atan2(-y * 0.5, 3), 0.8, 0.2, shade(mix([226, 196, 152], [92, 63, 44], dark)));
   }
@@ -179,7 +187,8 @@ function paintSpines(ctx: Ctx, r: () => number, hoglet: boolean): void {
   // Random roots all over the back, `d` = distance from its middle (0..1).
   const roots: { x: number; y: number; d: number }[] = [];
   while (roots.length < SPINES) {
-    const u = r() * 2 - 1, v = r() * 2 - 1;
+    const u = r() * 2 - 1;
+    const v = r() * 2 - 1;
     const d = Math.hypot(u, v);
     if (d < 1) roots.push({ x: -1.7 + u * 8.1, y: v * 6, d });
   }
@@ -210,7 +219,8 @@ function paintSpine(ctx: Ctx, x: number, y: number, angle: number, len: number, 
 
 /** The part of a spine from fraction `a` to `b` of its length; it gets thinner towards the tip. */
 function spinePart(ctx: Ctx, len: number, a: number, b: number, width: number, color: string): void {
-  const wa = width * (1 - a * 0.85), wb = width * (1 - b * 0.85);
+  const wa = width * (1 - a * 0.85);
+  const wb = width * (1 - b * 0.85);
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(len * a, -wa);

@@ -1,5 +1,14 @@
 // The rockets of New Year's Eve as sparks in the air. For a moment they light up the snow below them.
-import { AdditiveBlending, BufferGeometry, DynamicDrawUsage, Float32BufferAttribute, Group, PointLight, Points, PointsMaterial } from 'three';
+import {
+  AdditiveBlending,
+  BufferGeometry,
+  DynamicDrawUsage,
+  Float32BufferAttribute,
+  Group,
+  PointLight,
+  Points,
+  PointsMaterial,
+} from 'three';
 import { REACH, SPARKS, burst, color } from '../art/fireworks-art';
 import { ROCKET_RISE, type Rocket } from '../sim/winter';
 import { type Rgb, mix, rng } from '../art/draw';
@@ -28,8 +37,16 @@ export class Rockets {
   private points = new Points(
     new BufferGeometry().setAttribute('position', this.positions).setAttribute('color', this.colours),
     new PointsMaterial({
-      size: 0.34, map: spot([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,0.7)'], [1, 'rgba(255,255,255,0)']]),
-      transparent: true, depthWrite: false, blending: AdditiveBlending, vertexColors: true,
+      size: 0.34,
+      map: spot([
+        [0, 'rgba(255,255,255,1)'],
+        [0.25, 'rgba(255,255,255,0.7)'],
+        [1, 'rgba(255,255,255,0)'],
+      ]),
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      vertexColors: true,
     }),
   );
   private lights = Array.from({ length: LIGHTS }, () => new PointLight('#fff', 0, 14, 1.4));
@@ -49,7 +66,10 @@ export class Rockets {
     let lit = 0;
     for (const r of rockets) {
       const f = burst(r);
-      if (f <= 0) { this.trail(r); continue; }
+      if (f <= 0) {
+        this.trail(r);
+        continue;
+      }
       this.sparks(r, f);
       const light = this.lights[lit++];
       if (!light) continue;
@@ -71,19 +91,36 @@ export class Rockets {
   private trail(r: Rocket): void {
     for (let i = 0; i < TRAIL; i++) {
       const e = 1 - (1 - Math.max(0, r.age / ROCKET_RISE - i * 0.04)) ** 2; // slower towards the top
-      this.point(r.from.x + (r.x - r.from.x) * e, BURST * e, r.from.y + (r.y - r.from.y) * e, [255, 220, 160], 0.8 * (1 - i / TRAIL));
+      this.point(
+        r.from.x + (r.x - r.from.x) * e,
+        BURST * e,
+        r.from.y + (r.y - r.from.y) * e,
+        [255, 220, 160],
+        0.8 * (1 - i / TRAIL),
+      );
     }
   }
 
   private sparks(r: Rocket, f: number): void {
-    const random = rng(r.seed), far = 1 - (1 - f) ** 3, light = Math.min(1, (1 - f) * 1.6);
+    const random = rng(r.seed);
+    const far = 1 - (1 - f) ** 3;
+    const light = Math.min(1, (1 - f) * 1.6);
     const tip = mix([255, 250, 235], color(r), Math.min(1, 0.4 + f));
     for (let i = 0; i < BALL; i++) {
       // Evenly over a ball, along a spiral.
-      const up = 1 - (2 * (i + 0.5)) / BALL, turn = i * 2.39996 + random() * 0.4, flat = Math.sqrt(1 - up * up), reach = (REACH / T) * (0.6 + random() * 0.4);
+      const up = 1 - (2 * (i + 0.5)) / BALL;
+      const turn = i * 2.39996 + random() * 0.4;
+      const flat = Math.sqrt(1 - up * up);
+      const reach = (REACH / T) * (0.6 + random() * 0.4);
       for (let k = 0; k < TAIL; k++) {
         const d = far * reach * (1 - k * 0.08);
-        this.point(r.x + Math.cos(turn) * flat * d, BURST + up * d - f * f * 0.5, r.y + Math.sin(turn) * flat * d, k ? color(r) : tip, light * (1 - k / TAIL));
+        this.point(
+          r.x + Math.cos(turn) * flat * d,
+          BURST + up * d - f * f * 0.5,
+          r.y + Math.sin(turn) * flat * d,
+          k ? color(r) : tip,
+          light * (1 - k / TAIL),
+        );
       }
     }
   }

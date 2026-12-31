@@ -3,8 +3,19 @@ import { gameDate } from '../sim/game';
 import { tr } from '../lang/i18n';
 import { icon } from '../art/icons';
 import {
-  type GardenEntry, type OpenGarden, addGarden, deleteGarden, duplicateGarden, exportText, openCurrent, openNew,
-  parseImport, readGarden, readList, renameGarden, setCurrent,
+  type GardenEntry,
+  type OpenGarden,
+  addGarden,
+  deleteGarden,
+  duplicateGarden,
+  exportText,
+  openCurrent,
+  openNew,
+  parseImport,
+  readGarden,
+  readList,
+  renameGarden,
+  setCurrent,
 } from '../sim/saves';
 import type { GameState } from '../model/types';
 
@@ -30,13 +41,20 @@ export const gardensOpen = (): boolean => dialog.open;
 
 export function setupGardens(h: GardensHost): void {
   host = h;
-  $('gardensBtn').addEventListener('click', () => { refresh(); dialog.showModal(); });
+  $('gardensBtn').addEventListener('click', () => {
+    refresh();
+    dialog.showModal();
+  });
   $('gardensClose').addEventListener('click', () => dialog.close());
   $('gardenNew').addEventListener('click', startNew);
   $('gardenSave').addEventListener('click', () => refresh(host.saveAgain() ? '' : tr().gardens.full));
   $('gardenRescue').addEventListener('click', () => {
     const game = host.unsaved();
-    if (game) download(game, readList().gardens.find((g) => g.id === host.current()));
+    if (game)
+      download(
+        game,
+        readList().gardens.find((g) => g.id === host.current()),
+      );
   });
   const input = $<HTMLInputElement>('gardenFile');
   $('gardenImport').addEventListener('click', () => input.click());
@@ -108,7 +126,10 @@ const mayLeave = (): boolean => !host.unsaved() || confirm(tr().gardens.confirmL
 function open(id: number): void {
   const again = id === host.current();
   const game = (again && host.unsaved()) || readGarden(id);
-  if (!game) { refresh(); return; } // deleted in another tab
+  if (!game) {
+    refresh();
+    return;
+  } // deleted in another tab
   if (!again && !mayLeave()) return;
   setCurrent(id);
   host.play({ id, game });
@@ -121,7 +142,10 @@ function startNew(): void {
 
 function playAdded(garden: OpenGarden): void {
   // Don't leave a garden that is saved for one that can't be.
-  if (garden.id === null && host.current() !== null) { refresh(tr().gardens.full); return; }
+  if (garden.id === null && host.current() !== null) {
+    refresh(tr().gardens.full);
+    return;
+  }
   host.play(garden);
   dialog.close();
 }
@@ -158,7 +182,10 @@ function download(game: GameState, g?: GardenEntry): void {
 /** Always adds a garden, so an import can't overwrite anything. */
 async function importFile(file: File): Promise<void> {
   const garden = parseImport(await file.text().catch(() => ''));
-  if (!garden) { refresh(tr().gardens.badFile); return; }
+  if (!garden) {
+    refresh(tr().gardens.badFile);
+    return;
+  }
   if (!mayLeave()) return;
   const id = addGarden(garden.game, garden.name);
   if (id !== null) setCurrent(id);

@@ -30,7 +30,9 @@ describe('the village around the garden', () => {
   it('stays low beside the garden and in front of it, and out of the garden, in every month', () => {
     for (const look of LOOKS) {
       const group = buildVillage(look, true);
-      let highest = 0, inside = 0, wrong = 0;
+      let highest = 0;
+      let inside = 0;
+      let wrong = 0;
       for (const { min, max } of boxes(group)) {
         if (![...min.toArray(), ...max.toArray()].every(Number.isFinite)) wrong++;
         if (max.z > EAVES) highest = Math.max(highest, max.y);
@@ -44,18 +46,23 @@ describe('the village around the garden', () => {
   });
 
   it('is cheap to draw and casts no shadows', () => {
-    for (const look of LOOKS) for (const fine of [true, false]) {
-      const all = meshes(buildVillage(look, fine));
-      const triangles = all.reduce((sum, m) => sum + (m.count * (m.geometry.index ?? m.geometry.getAttribute('position')).count) / 3, 0);
-      // One for each shape and surface; three of them are windows: dark, and lit early or late.
-      expect(all.length).toBeLessThanOrEqual(fine ? 25 : 15);
-      expect(triangles).toBeLessThanOrEqual(45_000);
-      expect(all.some((m) => m.castShadow)).toBe(false);
-    }
+    for (const look of LOOKS)
+      for (const fine of [true, false]) {
+        const all = meshes(buildVillage(look, fine));
+        const triangles = all.reduce(
+          (sum, m) => sum + (m.count * (m.geometry.index ?? m.geometry.getAttribute('position')).count) / 3,
+          0,
+        );
+        // One for each shape and surface; three of them are windows: dark, and lit early or late.
+        expect(all.length).toBeLessThanOrEqual(fine ? 25 : 15);
+        expect(triangles).toBeLessThanOrEqual(45_000);
+        expect(all.some((m) => m.castShadow)).toBe(false);
+      }
   });
 
   it('looks the same every time', () => {
-    const numbers = (): number[][] => meshes(buildVillage(MONTH_LOOKS[0], true)).map((m) => [...m.instanceMatrix.array, ...m.instanceColor!.array]);
+    const numbers = (): number[][] =>
+      meshes(buildVillage(MONTH_LOOKS[0], true)).map((m) => [...m.instanceMatrix.array, ...m.instanceColor!.array]);
     expect(numbers()).toEqual(numbers());
   });
 });

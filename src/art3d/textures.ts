@@ -13,9 +13,10 @@ export function paintTexture(width: number, height: number, paint: (ctx: Ctx) =>
 }
 
 /** A soft round spot. `stops` are colours from the middle to the rim. */
-export const spot = (stops: [number, string][]): CanvasTexture => paintTexture(128, 128, (ctx) => {
-  const light = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [at, css] of stops) light.addColorStop(at, css);
-  ctx.fillStyle = light;
-  ctx.fillRect(0, 0, 128, 128);
-});
+export const spot = (stops: [number, string][]): CanvasTexture =>
+  paintTexture(128, 128, (ctx) => {
+    const light = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [at, css] of stops) light.addColorStop(at, css);
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, 128, 128);
+  });

@@ -13,23 +13,35 @@ import type { DangerType, TileType, Weather } from '../model/types';
 import type { WinterHog, WinterMonth, WinterNote } from '../sim/winter';
 
 const TILES: Record<TileType, { name: string; desc: string }> = {
-  grass:   { name: 'Lawn', desc: 'Short grass with a few worms.' },
-  fence:   { name: 'Fence', desc: 'Solid fence. Hedgehogs can only get through holes.' },
-  wall:    { name: 'Your house', desc: 'This is where you live. No fence hole can go here.' },
-  lightwell: { name: 'Light well', desc: 'A shaft in front of a cellar window. Its grating only lies on the ground: hedgehogs fall in through the gap at the wall.' },
-  stairs:  { name: 'Cellar stairs', desc: 'Steep steps down to the cellar. Hedgehogs that walk past can fall in.' },
-  mower:   { name: 'Robotic mower', desc: 'Its charging station. It mows the lawn, but doesn\'t notice hedgehogs until it touches them.' },
-  pellets: { name: 'Slug pellets', desc: 'They kill the prey of the hedgehogs around them. Clear them away with “Remove”.' },
+  grass: { name: 'Lawn', desc: 'Short grass with a few worms.' },
+  fence: { name: 'Fence', desc: 'Solid fence. Hedgehogs can only get through holes.' },
+  wall: { name: 'Your house', desc: 'This is where you live. No fence hole can go here.' },
+  lightwell: {
+    name: 'Light well',
+    desc: 'A shaft in front of a cellar window. Its grating only lies on the ground: hedgehogs fall in through the gap at the wall.',
+  },
+  stairs: { name: 'Cellar stairs', desc: 'Steep steps down to the cellar. Hedgehogs that walk past can fall in.' },
+  mower: {
+    name: 'Robotic mower',
+    desc: "Its charging station. It mows the lawn, but doesn't notice hedgehogs until it touches them.",
+  },
+  pellets: {
+    name: 'Slug pellets',
+    desc: 'They kill the prey of the hedgehogs around them. Clear them away with “Remove”.',
+  },
   flowers: { name: 'Wildflowers', desc: 'Native flowers attract beetles and caterpillars.' },
-  shrub:   { name: 'Native shrub', desc: 'Dense cover where hedgehogs feel safe.' },
-  logs:    { name: 'Log pile', desc: 'Rotting wood full of beetles and woodlice.' },
-  leaves:  { name: 'Leaf pile', desc: 'Insects, plus a simple nest site for one hedgehog.' },
+  shrub: { name: 'Native shrub', desc: 'Dense cover where hedgehogs feel safe.' },
+  logs: { name: 'Log pile', desc: 'Rotting wood full of beetles and woodlice.' },
+  leaves: { name: 'Leaf pile', desc: 'Insects, plus a simple nest site for one hedgehog.' },
   compost: { name: 'Compost heap', desc: 'Worms, slugs, beetles and woodlice: a hedgehog buffet.' },
-  pond:    { name: 'Pond', desc: 'Hedgehogs drink at the edge. Only safe with a ramp as a way out.' },
-  water:   { name: 'Water dish', desc: 'A shallow dish of fresh water. Never give milk!' },
-  food:    { name: 'Feeding station', desc: 'Refilled every evening with 4 portions of hedgehog food. The more hedgehogs eat here, the sooner it needs cleaning.' },
-  house:   { name: 'Hedgehog house', desc: 'The best nest site. Mothers raise hoglets here.' },
-  hole:    { name: 'Fence hole', desc: 'A 13 cm gap so hedgehogs can get in. Must go on the fence.' },
+  pond: { name: 'Pond', desc: 'Hedgehogs drink at the edge. Only safe with a ramp as a way out.' },
+  water: { name: 'Water dish', desc: 'A shallow dish of fresh water. Never give milk!' },
+  food: {
+    name: 'Feeding station',
+    desc: 'Refilled every evening with 4 portions of hedgehog food. The more hedgehogs eat here, the sooner it needs cleaning.',
+  },
+  house: { name: 'Hedgehog house', desc: 'The best nest site. Mothers raise hoglets here.' },
+  hole: { name: 'Fence hole', desc: 'A 13 cm gap so hedgehogs can get in. Must go on the fence.' },
 };
 
 /** "log pile": an item name inside a sentence. */
@@ -60,8 +72,10 @@ const coins = (n: number): string => `${icon('coin', 'coins')}\u00a0${n}`;
 
 /** The first signs of an illness, and what helps. */
 const SIGNS: Record<Illness, (name: string) => string> = {
-  worms: (name) => `${name} is coughing: too many worms. They come with slugs and earthworms, and make a hedgehog thinner over time. Where there are plenty of insects to eat, a hedgehog often gets over it by itself.`,
-  germs: (name) => `${name} has an upset stomach and leaves green droppings. Germs like these spread where many hedgehogs eat at a dirty feeding station.`,
+  worms: (name) =>
+    `${name} is coughing: too many worms. They come with slugs and earthworms, and make a hedgehog thinner over time. Where there are plenty of insects to eat, a hedgehog often gets over it by itself.`,
+  germs: (name) =>
+    `${name} has an upset stomach and leaves green droppings. Germs like these spread where many hedgehogs eat at a dirty feeding station.`,
 };
 
 const FORECAST = {
@@ -80,23 +94,32 @@ const log: LogTexts = {
   thirstyHome: (p) => `${p.name} finds nothing to drink here and goes home early.`,
   quarrel: (p) => `${p.winner} and ${p.loser} quarrel over the food. ${p.loser} gives way.`,
   quarrelMet: (p) => `${p.winner} and ${p.loser} run into each other and quarrel. ${p.loser} gives way.`,
-  quarrels: (p) => `${p.count} quarrels at the feeding stations. Hedgehogs like to eat alone. To help them meet less often, place several feeding stations far apart and, above all, offer plenty of natural food: insects live in log piles, leaves, compost, wildflowers and under shrubs.`,
+  quarrels: (p) =>
+    `${p.count} quarrels at the feeding stations. Hedgehogs like to eat alone. To help them meet less often, place several feeding stations far apart and, above all, offer plenty of natural food: insects live in log piles, leaves, compost, wildflowers and under shrubs.`,
   movedIn: (p) => `${p.name} moved into your ${lower(p.item)}!`,
   grownUp: (p) => `${p.name} is all grown up (${p.weight} g) and has left the nest.`,
   litter: (p) => `${p.mother} had ${p.names.length} hoglets: ${list(p.names)}!`,
-  fellIn: (p) => `${p.name} fell into ${FELL_INTO[p.danger ?? 'pond']} and can't get out. The rescue drone is on its way!`,
+  fellIn: (p) =>
+    `${p.name} fell into ${FELL_INTO[p.danger ?? 'pond']} and can't get out. The rescue drone is on its way!`,
   mowerHurt: (p) => `The robotic mower has hurt ${p.name}. The rescue drone is on its way!`,
-  passedSafely: (p) => `${p.name} strolls past the ${p.danger === 'stairs' ? 'cellar stairs. Good that there are bricks on the steps' : 'light well. Good that there is a grille on it'}!`,
+  passedSafely: (p) =>
+    `${p.name} strolls past the ${p.danger === 'stairs' ? 'cellar stairs. Good that there are bricks on the steps' : 'light well. Good that there is a grille on it'}!`,
   searchYoung: (p) => `${p.mother} has hoglets in the garden! The drone is searching the houses for them.`,
   foundYoung: (p) => `Found! The drone is taking ${list(p.names)} to their mother.`,
-  droneRescue: (p) => `The drone took ${list(p.names)} to the rescue centre for a month. ${p.nextCost ? `That was free, because it was the first accident of this kind here. From the next one on, each flight costs ${coins(p.nextCost)}.` : `That cost ${coins(p.coins)}.`} ${ADVICE[p.danger ?? 'pond']}`,
-  youngRescue: (p) => `The drone flew again to bring ${list(p.names)} to their mother ${p.mother}. ${p.free ? 'This flight was free.' : `That cost ${coins(p.coins)}.`}`,
+  droneRescue: (p) =>
+    `The drone took ${list(p.names)} to the rescue centre for a month. ${p.nextCost ? `That was free, because it was the first accident of this kind here. From the next one on, each flight costs ${coins(p.nextCost)}.` : `That cost ${coins(p.coins)}.`} ${ADVICE[p.danger ?? 'pond']}`,
+  youngRescue: (p) =>
+    `The drone flew again to bring ${list(p.names)} to their mother ${p.mother}. ${p.free ? 'This flight was free.' : `That cost ${coins(p.coins)}.`}`,
   signs: (p) => SIGNS[p.illness](p.name),
-  fellIll: (p) => `${p.name} is lying in the garden in broad daylight, too ill to hide. Click or tap ${p.name} to call the rescue centre!`,
-  centreCalled: (p) => `The rescue centre has fetched ${list([p.name, ...p.young])} and is taking good care of ${p.young.length ? 'them' : 'the patient'}. Good that you looked!`,
+  fellIll: (p) =>
+    `${p.name} is lying in the garden in broad daylight, too ill to hide. Click or tap ${p.name} to call the rescue centre!`,
+  centreCalled: (p) =>
+    `The rescue centre has fetched ${list([p.name, ...p.young])} and is taking good care of ${p.young.length ? 'them' : 'the patient'}. Good that you looked!`,
   sickFound: (p) => `${p.name} is still lying in the garden, very ill. The rescue drone is on its way!`,
-  sickRescue: (p) => `The drone took ${list(p.names)} to the rescue centre. After so long without help, the cure takes two months. That cost ${coins(p.coins)}. If you call by day, the centre comes for free.`,
-  feederDirty: () => 'A feeding station is very dirty, and germs spread there. Click or tap it with “Look” to clean it.',
+  sickRescue: (p) =>
+    `The drone took ${list(p.names)} to the rescue centre. After so long without help, the cure takes two months. That cost ${coins(p.coins)}. If you call by day, the centre comes for free.`,
+  feederDirty: () =>
+    'A feeding station is very dirty, and germs spread there. Click or tap it with “Look” to clean it.',
   feederCleaned: () => 'The feeding station is clean again.',
   backAgain: (p) => `${p.name} is well again and back from the rescue centre.`,
   allBackAgain: (p) => `${list(p.names)} are well again and back from the rescue centre.`,
@@ -107,13 +130,16 @@ const log: LogTexts = {
   forecast: (p) => FORECAST[p.weather],
   freshGarden: () => 'A fresh garden. Add habitat, then start the night to meet your first hedgehogs.',
   dangers: () => 'Not everything here is safe for hedgehogs yet. Take a look around your garden!',
-  insectsDying: (p) => `The insects in the ${lower(p.item)} are dying, and it isn't only the hedgehogs. Look what is lying around there.`,
+  insectsDying: (p) =>
+    `The insects in the ${lower(p.item)} are dying, and it isn't only the hedgehogs. Look what is lying around there.`,
   pelletsGone: () => 'The slug pellets are gone. The insects around them can recover.',
-  houseSafe: (p) => `Well done: everything around the house is safe for hedgehogs now! You get ${coins(p.coins)}. ${p.plaque ? 'The house now wears the plaque “Hedgehog-friendly garden”.' : 'As soon as every pond has a ramp too, the house gets the plaque “Hedgehog-friendly garden”.'}`,
+  houseSafe: (p) =>
+    `Well done: everything around the house is safe for hedgehogs now! You get ${coins(p.coins)}. ${p.plaque ? 'The house now wears the plaque “Hedgehog-friendly garden”.' : 'As soon as every pond has a ramp too, the house gets the plaque “Hedgehog-friendly garden”.'}`,
   plaqueGone: () => 'The plaque was taken down: a pond has no ramp, and hedgehogs could fall in.',
   plaqueUp: () => 'Everything is safe: the plaque “Hedgehog-friendly garden” is on the house!',
   welcome: () => 'Welcome! By day, add habitat to your garden. By night, watch who visits.',
-  tip: () => 'Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.',
+  tip: () =>
+    'Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.',
 };
 
 export const en = {
@@ -129,10 +155,11 @@ export const en = {
     soundOn: 'Turn the sound on',
     show3d: 'Show the garden in 3D',
     showFlat: 'Show the garden flat',
-    no3d: 'The garden can\'t be shown in 3D here. The browser may lack WebGL, or the connection failed.',
+    no3d: "The garden can't be shown in 3D here. The browser may lack WebGL, or the connection failed.",
     dayHeading: 'Daytime: tend your garden',
     startNight: 'Start the night',
-    dangerHint: 'Some things in your garden harm hedgehogs. Point at anything that looks suspicious to read what can be done.',
+    dangerHint:
+      'Some things in your garden harm hedgehogs. Point at anything that looks suspicious to read what can be done.',
     nightHeading: 'Night',
     skip: 'Skip to dawn',
     winterHeading: 'Winter',
@@ -153,12 +180,30 @@ export const en = {
 
   /** What a hedgehog is doing, as shown in the panel and tooltip. */
   states: {
-    waiting: 'not here yet', idle: 'looking around', wander: 'exploring', sniff: 'sniffing',
-    toInsect: 'chasing a snack', eat: 'eating', toFood: 'heading to the feeder', feed: 'at the feeder',
-    toWater: 'going for a drink', drink: 'drinking', avoid: 'keeping out of the way', quarrel: 'quarrelling', rolledUp: 'rolled up into a ball', follow: 'following its mother', toNest: 'going to bed', toHole: 'leaving',
-    sleeping: 'asleep', gone: 'left the garden',
-    inPond: 'in the pond, waiting for the drone', trapped: 'trapped, waiting for the drone', hurt: 'hurt, waiting for the drone',
-    sick: 'ill, waiting for the drone', airlift: 'flying to the rescue centre', curledUp: 'curled up, waiting',
+    waiting: 'not here yet',
+    idle: 'looking around',
+    wander: 'exploring',
+    sniff: 'sniffing',
+    toInsect: 'chasing a snack',
+    eat: 'eating',
+    toFood: 'heading to the feeder',
+    feed: 'at the feeder',
+    toWater: 'going for a drink',
+    drink: 'drinking',
+    avoid: 'keeping out of the way',
+    quarrel: 'quarrelling',
+    rolledUp: 'rolled up into a ball',
+    follow: 'following its mother',
+    toNest: 'going to bed',
+    toHole: 'leaving',
+    sleeping: 'asleep',
+    gone: 'left the garden',
+    inPond: 'in the pond, waiting for the drone',
+    trapped: 'trapped, waiting for the drone',
+    hurt: 'hurt, waiting for the drone',
+    sick: 'ill, waiting for the drone',
+    airlift: 'flying to the rescue centre',
+    curledUp: 'curled up, waiting',
   } satisfies Record<ActorState, string>,
 
   /** Animals that only pass through. */
@@ -166,13 +211,24 @@ export const en = {
     cat: {
       name: 'Cat',
       states: {
-        arrive: 'coming over the fence', walk: 'exploring the garden', sit: 'sitting and watching',
-        watch: 'wary of a hedgehog', ride: 'riding the mower', leave: 'on its way out',
+        arrive: 'coming over the fence',
+        walk: 'exploring the garden',
+        sit: 'sitting and watching',
+        watch: 'wary of a hedgehog',
+        ride: 'riding the mower',
+        leave: 'on its way out',
       },
     },
     blackbird: {
       name: 'Blackbird',
-      states: { arrive: 'flying in', walk: 'hopping along', sit: 'listening for worms', watch: 'watching out', ride: 'riding along', leave: 'flying away' },
+      states: {
+        arrive: 'flying in',
+        walk: 'hopping along',
+        sit: 'listening for worms',
+        watch: 'watching out',
+        ride: 'riding along',
+        leave: 'flying away',
+      },
     },
   } satisfies Record<GuestKind, { name: string; states: Record<Exclude<GuestState, 'sing'>, string> }>,
   /** The state of a guest that sings. */
@@ -180,7 +236,8 @@ export const en = {
 
   date,
   temperature: (p: { degrees: number }) => `${p.degrees} °C`,
-  temperatureHint: 'Tonight\'s temperature. The colder the night, the more weight it costs the hedgehogs, and the fewer insects are out.',
+  temperatureHint:
+    "Tonight's temperature. The colder the night, the more weight it costs the hedgehogs, and the fewer insects are out.",
   /** Next to the temperature; nothing on a mild night. The hint explains it. */
   weather: { rain: 'Rain', dry: 'Dry' } satisfies Record<Exclude<Weather, 'mild'>, string>,
   weatherHint: FORECAST satisfies Record<Exclude<Weather, 'mild'>, string>,
@@ -223,16 +280,23 @@ export const en = {
   },
 
   tools: {
-    inspect: { name: 'Look', desc: 'Point at or tap anything to learn about it. A click on a dirty feeding station cleans it.' },
+    inspect: {
+      name: 'Look',
+      desc: 'Point at or tap anything to learn about it. A click on a dirty feeding station cleans it.',
+    },
     remove: { name: 'Remove', desc: 'Clear a tile. You get back half the cost of what you bought.' },
-    fix: { name: 'Make safe', desc: 'Makes a danger to hedgehogs safe. Point at something to find out whether it is dangerous.' },
+    fix: {
+      name: 'Make safe',
+      desc: 'Makes a danger to hedgehogs safe. Point at something to find out whether it is dangerous.',
+    },
   },
   dangerCount: (p: { done: number; total: number }) => `Dangers dealt with: ${p.done} of ${p.total}`,
   notEnoughCoins: 'Not enough coins.',
 
   /** The window with all saved gardens. */
   gardens: {
-    coins: 'Coins', hedgehogs: 'Hedgehogs',
+    coins: 'Coins',
+    hedgehogs: 'Hedgehogs',
     unnamed: (p: { id: number }) => `Garden ${p.id}`,
     copyOf: (p: { name: string }) => `${p.name} (copy)`,
     open: 'Open',
@@ -243,13 +307,16 @@ export const en = {
     remove: 'Delete',
     newName: 'Name of the garden:',
     confirmRemove: (p: { name: string }) => `Delete “${p.name}”? The garden and its hedgehogs will be lost.`,
-    nightNote: 'The night is paused. If you open a garden now, this night is lost, and this garden goes back to the evening before.',
-    unreadable: 'This garden can\'t be read.',
-    unsaved: 'The garden you are playing is not being saved. The browser has no room for it, or it was deleted in another tab. Delete a garden you don\'t need and save again, or export this one to a file.',
-    noStorage: 'This browser doesn\'t let the game save anything. Your garden is lost when you close the page, unless you export it to a file.',
+    nightNote:
+      'The night is paused. If you open a garden now, this night is lost, and this garden goes back to the evening before.',
+    unreadable: "This garden can't be read.",
+    unsaved:
+      "The garden you are playing is not being saved. The browser has no room for it, or it was deleted in another tab. Delete a garden you don't need and save again, or export this one to a file.",
+    noStorage:
+      "This browser doesn't let the game save anything. Your garden is lost when you close the page, unless you export it to a file.",
     confirmLeave: 'The garden you are playing could not be saved. Leave it anyway and lose what is not saved?',
     badFile: 'This file is not a garden that the game can read.',
-    full: 'That didn\'t work: the browser has no room for another garden. Delete one first.',
+    full: "That didn't work: the browser has no room for another garden. Delete one first.",
   },
 
   /** The window about the game and its privacy. Keep it true: it must name every kind of data that is processed. */
@@ -270,13 +337,13 @@ export const en = {
     licence: 'Licence of Three.js',
     storage: {
       heading: 'Your gardens stay in your browser',
-      text: 'Your gardens, the language you choose, whether the sound is on and whether you see the garden in 3D are saved only in this browser and sent nowhere. There are no cookies, no ads and no tracking. You can delete them under “Gardens” or by clearing this site\'s data in your browser.',
+      text: "Your gardens, the language you choose, whether the sound is on and whether you see the garden in 3D are saved only in this browser and sent nowhere. There are no cookies, no ads and no tracking. You can delete them under “Gardens” or by clearing this site's data in your browser.",
     },
     hosting: {
       heading: 'Visiting this page',
       text: 'The page is hosted by GitHub. When you open it, GitHub stores your IP address for security, possibly also in the USA. I have no access to it. More about this, including how long it is kept:',
     },
-    githubPrivacy: 'GitHub\'s privacy statement',
+    githubPrivacy: "GitHub's privacy statement",
     mail: {
       heading: 'Emails',
       text: 'I use messages only to answer them, and delete them when they are no longer needed. The mailbox is hosted by GMX.',
@@ -285,7 +352,8 @@ export const en = {
       heading: 'Your rights for IP addresses and emails',
       /** The right to object stands in a paragraph of its own: Art. 21 (4) GDPR. */
       text: 'You can object to their use at any time; a short email is enough. For IP addresses, it is best to ask GitHub directly.',
-      others: 'You also have the right to access, correction, deletion and restriction, and to complain to a data protection authority. The legal basis is the legitimate interest in providing the page securely and answering emails (Art. 6 (1) (f) GDPR).',
+      others:
+        'You also have the right to access, correction, deletion and restriction, and to complain to a data protection authority. The legal basis is the legitimate interest in providing the page securely and answering emails (Art. 6 (1) (f) GDPR).',
     },
     /** When the text last changed. */
     asOf: 'As of December 2026',
@@ -297,13 +365,16 @@ export const en = {
     livesIn: (p: { item: TileType }) => `lives in ${lower(p.item)}`,
     visitor: 'visitor',
     elsewhere: 'elsewhere tonight',
-    outNow: 'Out in the garden', notOut: 'In the nest or elsewhere',
+    outNow: 'Out in the garden',
+    notOut: 'In the nest or elsewhere',
     atCentre: (p: { nights: number }) => `at the rescue centre for ${p.nights} more night${p.nights === 1 ? '' : 's'}`,
     visits: (p: { n: number }) => `${p.n} visit${p.n === 1 ? '' : 's'}`,
     weight: (p: { weight: number; goal: number }) => `${p.weight} of ${p.goal} g`,
-    age: (p: { winters: number }) => (p.winters ? `${p.winters} year${p.winters === 1 ? '' : 's'} old` : 'born this year'),
+    age: (p: { winters: number }) =>
+      p.winters ? `${p.winters} year${p.winters === 1 ? '' : 's'} old` : 'born this year',
     build: { small: 'small', medium: 'medium', large: 'large' } satisfies Record<Build, string>,
-    food: 'Food', water: 'Water',
+    food: 'Food',
+    water: 'Water',
     /** From content to in great need, for the bars that are full when all is well. */
     foodNeeds: ['full', 'hungry', 'very hungry'] as readonly string[],
     waterNeeds: ['fine', 'thirsty', 'very thirsty'] as readonly string[],
@@ -331,14 +402,19 @@ export const en = {
 
   report: {
     title: (p: { night: number }) => `Morning after night ${p.night}`,
-    hedgehog: 'Hedgehog', bugs: 'Bugs', meals: 'Meals', water: 'Water', weight: 'Weight',
+    hedgehog: 'Hedgehog',
+    bugs: 'Bugs',
+    meals: 'Meals',
+    water: 'Water',
+    weight: 'Weight',
     noVisitors: 'No hedgehogs visited last night. Try more habitat, food, water, or another fence hole.',
     earned: (p: { coins: number }) => `You earned <b>${coins(p.coins)}</b> for looking after your visitors.`,
     winter: 'Winter is coming',
     ready: (p: { names: string; bonus: number }) =>
       `Ready to hibernate, each at a weight that suits its age and build: <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
     noneReady: 'No hedgehog was heavy enough to hibernate safely this year.',
-    wintering: (p: { names: string }) => `Too light or ill for hibernation, but cared for at the rescue centre and back in spring: ${p.names}.`,
+    wintering: (p: { names: string }) =>
+      `Too light or ill for hibernation, but cared for at the rescue centre and back in spring: ${p.names}.`,
     rescued: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,
     asleep: (p: { names: string }) => `Asleep in your garden until spring: ${p.names}.`,
   },
@@ -346,7 +422,10 @@ export const en = {
   /** The minute between November and April. Say "can" about the fireworks: there is no study of hedgehogs. */
   winter: {
     enter: 'On to winter',
-    months: { december: 'December', newYearsEve: 'New Year\'s Eve', january: 'January', march: 'March' } as Record<WinterMonth, string>,
+    months: { december: 'December', newYearsEve: "New Year's Eve", january: 'January', march: 'March' } as Record<
+      WinterMonth,
+      string
+    >,
     notes: {
       sleep: 'Hedgehogs sleep deeply now. Their hearts beat only a few times a minute.',
       weak: 'A thin hedgehog staggers about in broad daylight. It needs help.',
@@ -356,10 +435,14 @@ export const en = {
       newYear: 'A new year, and another one that needs the drone.',
       thaw: 'The snow is melting. Soon the sleepers will come out, thin and hungry.',
     } as Record<WinterNote, string>,
-    stranger: 'A hedgehog you don\'t know',
+    stranger: "A hedgehog you don't know",
     states: {
-      stagger: 'Too thin, and out by day', stir: 'Having a look around', scared: 'Frightened by the bangs',
-      home: 'On its way back to bed', weak: 'Has no strength left. The drone is coming', airlift: 'Off to the rescue centre',
+      stagger: 'Too thin, and out by day',
+      stir: 'Having a look around',
+      scared: 'Frightened by the bangs',
+      home: 'On its way back to bed',
+      weak: 'Has no strength left. The drone is coming',
+      airlift: 'Off to the rescue centre',
     } as Record<WinterHog['state'], string>,
     asleep: (p: { names: string }) => `${p.names}: fast asleep. Do not disturb.`,
     tiles: {
@@ -377,10 +460,42 @@ export const en = {
 
   /** Names for new hedgehogs. */
   hogNames: [
-    'Bramble', 'Hazel', 'Conker', 'Thistle', 'Nutmeg', 'Pickles', 'Bilberry', 'Sage', 'Spike',
-    'Clover', 'Acorn', 'Pepper', 'Truffle', 'Willow', 'Bracken', 'Pip', 'Sorrel', 'Juniper',
-    'Moss', 'Fern', 'Barley', 'Quill', 'Rosehip', 'Teasel', 'Burdock', 'Nettle', 'Mallow',
-    'Hawthorn', 'Sloe', 'Bluebell', 'Parsnip', 'Crumble', 'Biscuit', 'Hops', 'Rowan', 'Damson',
+    'Bramble',
+    'Hazel',
+    'Conker',
+    'Thistle',
+    'Nutmeg',
+    'Pickles',
+    'Bilberry',
+    'Sage',
+    'Spike',
+    'Clover',
+    'Acorn',
+    'Pepper',
+    'Truffle',
+    'Willow',
+    'Bracken',
+    'Pip',
+    'Sorrel',
+    'Juniper',
+    'Moss',
+    'Fern',
+    'Barley',
+    'Quill',
+    'Rosehip',
+    'Teasel',
+    'Burdock',
+    'Nettle',
+    'Mallow',
+    'Hawthorn',
+    'Sloe',
+    'Bluebell',
+    'Parsnip',
+    'Crumble',
+    'Biscuit',
+    'Hops',
+    'Rowan',
+    'Damson',
   ],
 };
 

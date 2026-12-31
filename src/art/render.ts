@@ -1,7 +1,19 @@
 // Canvas rendering: a kept picture of everything that stands still, with the night over it, and on top of it
 // what moves: insects, hedgehogs, guests, weather and the cursor.
 import { DAWN, DRONE_SPEED, SEARCH_TIME, type Night, type SearchDrone, hadAccident } from '../sim/night';
-import { FOOD_PORTIONS, H, TILE as T, W, findTiles, isHedgehogFriendly, isSafe, key, parseKey, plaquePlace, tileAt } from '../model/garden';
+import {
+  FOOD_PORTIONS,
+  H,
+  TILE as T,
+  W,
+  findTiles,
+  isHedgehogFriendly,
+  isSafe,
+  key,
+  parseKey,
+  plaquePlace,
+  tileAt,
+} from '../model/garden';
 import { type Guest, type GuestKind, PHRASE_TIME, isResting } from '../sim/guests';
 import { MONTH_LOOKS, type SeasonLook, WINTER_LOOK, drawWhite } from './season-art';
 import type { GameState, Garden, Tile, TileRef, TileType } from '../model/types';
@@ -25,15 +37,35 @@ import { drawSign } from './signs-art';
 import { type GardenView, type Hover, fitScale } from './view';
 import { lawnTexture } from './lawn-art';
 import {
-  BUTTERFLY_COLORS, DAY_RAIN, DUSK, FIREFLY_HOMES, type Flier, LOOK_FADE, NOTES, NOTE_EVERY, NOTE_LIFE,
-  SHAFT_OFFSET, STATE_SIGN, WINTER_LOOKS, type Walker, butterflyAt, coughing, fireflyAlpha, fliersNear,
-  hogSize, monthLook, sinking,
+  BUTTERFLY_COLORS,
+  DAY_RAIN,
+  DUSK,
+  FIREFLY_HOMES,
+  type Flier,
+  LOOK_FADE,
+  NOTES,
+  NOTE_EVERY,
+  NOTE_LIFE,
+  SHAFT_OFFSET,
+  STATE_SIGN,
+  WINTER_LOOKS,
+  type Walker,
+  butterflyAt,
+  coughing,
+  fireflyAlpha,
+  fliersNear,
+  hogSize,
+  monthLook,
+  sinking,
 } from './looks';
 
 type TilePainter = typeof drawObject;
 
 /** The finished picture of one tile, kept until its signature() changes. */
-interface TilePicture { shows: string; canvas: HTMLCanvasElement }
+interface TilePicture {
+  shows: string;
+  canvas: HTMLCanvasElement;
+}
 
 /** How far a drawing may reach beyond its tile, in garden pixels. */
 const TILE_MARGIN = 10;
@@ -77,7 +109,8 @@ export class Renderer implements GardenView {
   resize(): void {
     const s = fitScale(this.canvas);
     const dpr = window.devicePixelRatio || 1;
-    const width = Math.round(W * T * s * dpr), height = Math.round(H * T * s * dpr);
+    const width = Math.round(W * T * s * dpr);
+    const height = Math.round(H * T * s * dpr);
     if (this.pxScale === s * dpr && this.canvas.width === width && this.canvas.height === height) return;
     this.canvas.style.width = `${Math.round(W * T * s)}px`;
     this.canvas.style.height = `${Math.round(H * T * s)}px`;
@@ -95,7 +128,9 @@ export class Renderer implements GardenView {
     this.sparkles.push({ x, y, reach, since: performance.now() });
   }
 
-  clearSparkles(): void { this.sparkles = []; }
+  clearSparkles(): void {
+    this.sparkles = [];
+  }
 
   /** Another month: every plant changes its colours, so no picture can be kept. */
   private setLook(look: SeasonLook): void {
@@ -120,7 +155,8 @@ export class Renderer implements GardenView {
     const tile = tileAt(g, x, y)!;
     const s = this.pxScale;
     // Whole screen pixels, so that copying doesn't blur the picture.
-    const left = Math.floor((x * T - TILE_MARGIN) * s), top = Math.floor((y * T - TILE_MARGIN) * s);
+    const left = Math.floor((x * T - TILE_MARGIN) * s);
+    const top = Math.floor((y * T - TILE_MARGIN) * s);
     let pic = kept.get(key(x, y));
     if (!pic) {
       const canvas = document.createElement('canvas');
@@ -130,7 +166,14 @@ export class Renderer implements GardenView {
       paint(pctx, g, x, y, this.look);
       // Undergrowth is a flower bed, whatever stands on it.
       const covered: Tile = kept === this.undergrowthPictures ? { ...tile, type: 'flowers' } : tile;
-      drawWhite(pctx, x * T, y * T, covered, this.look.white, joins(g, x, y, ['shrub']).some((j) => j.dx > 0));
+      drawWhite(
+        pctx,
+        x * T,
+        y * T,
+        covered,
+        this.look.white,
+        joins(g, x, y, ['shrub']).some((j) => j.dx > 0),
+      );
       pic = { shows: signature(g, x, y), canvas };
       kept.set(key(x, y), pic);
     }
@@ -172,10 +215,11 @@ export class Renderer implements GardenView {
     // Three passes, so a shadow falls on the ground but never on another object.
     ctx.drawImage(lawnTexture(this.look), 0, 0, W * T, H * T);
     drawPoisonedGround(ctx, g, this.look.white);
-    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
-      if (KEPT_GROUND.includes(tileAt(g, x, y)!.type)) this.stamp(ctx, this.groundPictures, drawGround, g, x, y);
-      else drawGround(ctx, g, x, y, this.look);
-    }
+    for (let y = 0; y < g.h; y++)
+      for (let x = 0; x < g.w; x++) {
+        if (KEPT_GROUND.includes(tileAt(g, x, y)!.type)) this.stamp(ctx, this.groundPictures, drawGround, g, x, y);
+        else drawGround(ctx, g, x, y, this.look);
+      }
     for (const { x, y } of findTiles(g, () => true)) {
       if (hasUndergrowth(g, x, y)) this.stamp(ctx, this.undergrowthPictures, drawUndergrowth, g, x, y);
     }
@@ -191,7 +235,8 @@ export class Renderer implements GardenView {
       this.stamp(ctx, this.objectPictures, drawObject, g, x, y);
     }
     drawCovers(ctx, g);
-    for (const { x, y, t } of findTiles(g, (t) => !!t.dirt && (t.type === 'food' || t.type === 'grass'))) drawDirt(ctx, x, y, t.dirt!, t.seed);
+    for (const { x, y, t } of findTiles(g, (t) => !!t.dirt && (t.type === 'food' || t.type === 'grass')))
+      drawDirt(ctx, x, y, t.dirt!, t.seed);
     const plaque = isHedgehogFriendly(g) && plaquePlace(g);
     if (plaque) drawPlaque(ctx, (plaque.x + 0.5) * T, (plaque.y + 0.5) * T + 1.5, 1.3);
     this.fireflies = fliersNear(g, FIREFLY_HOMES, 0.5, this.look.fireflies);
@@ -204,8 +249,13 @@ export class Renderer implements GardenView {
    * Brings `still` up to date. The night over the whole garden is by far the most expensive thing to draw, so this
    * only does something when a part of the picture has changed.
    */
-  private drawStill(night: Night | null, winter: Winter | null, out: readonly Mower[], colour: NightColour | null): void {
-    const portions = this.food.map(({ t }) => (winter ? 0 : night ? t.portions ?? 0 : FOOD_PORTIONS));
+  private drawStill(
+    night: Night | null,
+    winter: Winter | null,
+    out: readonly Mower[],
+    colour: NightColour | null,
+  ): void {
+    const portions = this.food.map(({ t }) => (winter ? 0 : night ? (t.portions ?? 0) : FOOD_PORTIONS));
     const parked = this.stations.filter(({ x, y }) => !out.some(({ station }) => station.x === x && station.y === y));
     const now = JSON.stringify([portions, parked.map(({ x, y }) => key(x, y)), colour]);
     if (now === this.stillKey && !this.before) return;
@@ -229,8 +279,15 @@ export class Renderer implements GardenView {
 
   // oxlint-disable-next-line complexity
   draw(
-    game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], sick: readonly SickHog[], hover: Hover | null,
-    selected: ReadonlySet<number>, time: number,
+    game: GameState,
+    night: Night | null,
+    winter: Winter | null,
+    guests: Guest[],
+    mowers: readonly Mower[],
+    sick: readonly SickHog[],
+    hover: Hover | null,
+    selected: ReadonlySet<number>,
+    time: number,
   ): void {
     const g = game.garden;
     const raining = !winter && !this.snowed && game.weather === 'rain';
@@ -264,24 +321,38 @@ export class Renderer implements GardenView {
       drawSome(false); // on the ground, below the hedgehogs, so that these are never hidden
       for (const a of night.actors) {
         if (a.state === 'sleeping') drawZzz(ctx, a.x, a.y, time + a.rec.id);
-        else if (a.state !== 'waiting' && a.state !== 'gone' && !a.rescued) drawHedgehog(ctx, a, time, selected.has(a.rec.id), this.pxScale);
+        else if (a.state !== 'waiting' && a.state !== 'gone' && !a.rescued)
+          drawHedgehog(ctx, a, time, selected.has(a.rec.id), this.pxScale);
       }
       drawSome(true);
       // Rescues last: the drone and what it carries fly above all others.
       for (const a of night.actors) {
-        if (hadAccident(a) && a.state !== 'gone') drawRescue(ctx, a, time, night.phase, selected.has(a.rec.id), this.pxScale);
+        if (hadAccident(a) && a.state !== 'gone')
+          drawRescue(ctx, a, time, night.phase, selected.has(a.rec.id), this.pxScale);
       }
       for (const d of night.drones) drawSearch(ctx, d, time, selected, this.pxScale);
       if (!raining) drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase), this.pxScale);
     } else {
       const lyingOut = new Set(sick.map((s) => s.rec));
-      const occupied = new Set(game.hedgehogs.filter((r) => r.nest && !r.awayNights && !lyingOut.has(r)).map((r) => r.nest!));
+      const occupied = new Set(
+        game.hedgehogs.filter((r) => r.nest && !r.awayNights && !lyingOut.has(r)).map((r) => r.nest!),
+      );
       for (const k of occupied) {
         const [x, y] = parseKey(k);
         drawZzz(ctx, x + 0.5, y + 0.5, time + x);
       }
       for (const { rec, x, y, facing } of sick) {
-        const lying: Walker = { rec, x: x + 0.5, y: y + 0.5, facing, moving: false, path: [], timer: 0, state: 'sick', rescued: null };
+        const lying: Walker = {
+          rec,
+          x: x + 0.5,
+          y: y + 0.5,
+          facing,
+          moving: false,
+          path: [],
+          timer: 0,
+          state: 'sick',
+          rescued: null,
+        };
         drawHedgehog(ctx, lying, time, false, this.pxScale);
       }
       for (const a of lowestFirst) drawGuest(ctx, a, time, 0, this.pxScale);
@@ -304,7 +375,8 @@ export class Renderer implements GardenView {
   }
 
   private drawWinter(winter: Winter, time: number): void {
-    const { ctx } = this, { dark, rockets } = winter;
+    const { ctx } = this;
+    const { dark, rockets } = winter;
     drawRocketGlow(ctx, rockets);
     for (const nest of new Set(winter.sleepers.map((s) => s.nest))) {
       if (!winter.asleepIn(nest).length) continue;
@@ -322,27 +394,34 @@ export class Renderer implements GardenView {
 
 // ---------------------------------------------------------------- shadows
 
-const SHADOW_RES = 0.5;     // shadow layer pixels per garden pixel; lower is softer
+const SHADOW_RES = 0.5; // shadow layer pixels per garden pixel; lower is softer
 const SHADOW_ALPHA = 0.32;
-const LIGHT = [0.6, 0.8];   // shadow offset per pixel of height: light from the top left
+const LIGHT = [0.6, 0.8]; // shadow offset per pixel of height: light from the top left
 
 /**
  * The ground an object covers and how high it is, in pixels within its tile. An ellipse
  * has centre (x, y) and radii (w, h); a rect has corner (x, y) and size (w, h).
  * An object without an entry in SHADOWS is not drawn at all.
  */
-interface Footprint { kind: 'ellipse' | 'rect'; x: number; y: number; w: number; h: number; height: number }
+interface Footprint {
+  kind: 'ellipse' | 'rect';
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  height: number;
+}
 
 const SHADOWS: Partial<Record<TileType, Footprint>> = {
   flowers: { kind: 'ellipse', x: 12, y: 12, w: 10, h: 10, height: 1 },
-  shrub:   { kind: 'ellipse', x: 12, y: 13, w: 12, h: 10, height: 5 },
-  logs:    { kind: 'ellipse', x: 12.5, y: 12, w: 11.5, h: 8, height: 3 },
-  leaves:  { kind: 'ellipse', x: 12, y: 12.5, w: 11.5, h: 9, height: 1.5 },
+  shrub: { kind: 'ellipse', x: 12, y: 13, w: 12, h: 10, height: 5 },
+  logs: { kind: 'ellipse', x: 12.5, y: 12, w: 11.5, h: 8, height: 3 },
+  leaves: { kind: 'ellipse', x: 12, y: 12.5, w: 11.5, h: 9, height: 1.5 },
   compost: { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 2.5 },
-  house:   { kind: 'rect', x: 3, y: 6, w: 18, h: 17, height: 7 },
-  water:   { kind: 'ellipse', x: 12, y: 12, w: 7, h: 7, height: 1.5 },
-  food:    { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 1.5 },
-  wall:    { kind: 'rect', x: 0, y: 0, w: 24, h: 24, height: 6 },
+  house: { kind: 'rect', x: 3, y: 6, w: 18, h: 17, height: 7 },
+  water: { kind: 'ellipse', x: 12, y: 12, w: 7, h: 7, height: 1.5 },
+  food: { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 1.5 },
+  wall: { kind: 'rect', x: 0, y: 0, w: 24, h: 24, height: 6 },
 };
 
 let shadows: HTMLCanvasElement | null = null;
@@ -360,9 +439,14 @@ function shadowLayer(g: Garden, color: string): HTMLCanvasElement {
   sctx.fillStyle = color;
   for (const { x, y, t } of findTiles(g, (t) => t.type in SHADOWS)) {
     const f = SHADOWS[t.type]!;
-    const sx = x * T + f.x + f.height * LIGHT[0], sy = y * T + f.y + f.height * LIGHT[1];
+    const sx = x * T + f.x + f.height * LIGHT[0];
+    const sy = y * T + f.y + f.height * LIGHT[1];
     if (f.kind === 'ellipse') ellipse(sctx, sx, sy, f.w, f.h);
-    else { sctx.beginPath(); sctx.roundRect(sx, sy, f.w, f.h, 2); sctx.fill(); }
+    else {
+      sctx.beginPath();
+      sctx.roundRect(sx, sy, f.w, f.h, 2);
+      sctx.fill();
+    }
     // Under a hedge it goes through.
     for (const j of joins(g, x, y, ['shrub'])) {
       ellipse(sctx, j.x + f.height * LIGHT[0], j.y + 1 + f.height * LIGHT[1], 6 + j.dx * 0.35, 6 + j.dy * 0.35);
@@ -387,7 +471,8 @@ function haloPicture(pxScale: number): HTMLCanvasElement {
   if (halo?.pxScale === pxScale) return halo.canvas;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = Math.ceil(2 * HALO * pxScale);
-  const ctx = canvas.getContext('2d')!, r = canvas.width / 2;
+  const ctx = canvas.getContext('2d')!;
+  const r = canvas.width / 2;
   const light = ctx.createRadialGradient(r, r, 0, r, r, r);
   light.addColorStop(0, 'rgba(210,255,120,0.5)');
   light.addColorStop(1, 'rgba(210,255,120,0)');
@@ -403,7 +488,9 @@ function drawFireflies(ctx: Ctx, flies: Flier[], time: number, alpha: number, px
   ctx.globalCompositeOperation = 'lighter'; // light adds up, it doesn't cover
   for (const f of flies) {
     const r = rng(f.seed);
-    const speed = 0.15 + r() * 0.2, ph = r() * 100, rate = 0.8 + r() * 0.6;
+    const speed = 0.15 + r() * 0.2;
+    const ph = r() * 100;
+    const rate = 0.8 + r() * 0.6;
     // Mostly dark, with a short glow now and then.
     const glow = Math.max(0, Math.sin(time * rate + ph)) ** 6 * alpha;
     if (glow < 0.02) continue;
@@ -424,10 +511,15 @@ function drawButterflies(ctx: Ctx, flies: Flier[], time: number): void {
   for (const f of flies) {
     const r = rng(f.seed);
     r(); // its speed: see butterflyAt()
-    const ph = r() * 100, beat = 9 + r() * 4;
+    const ph = r() * 100;
+    const beat = 9 + r() * 4;
     const color = BUTTERFLY_COLORS[Math.floor(r() * BUTTERFLY_COLORS.length)];
-    const at = (t: number) => { const { x, y } = butterflyAt(f, t); return { x: x * T, y: y * T }; };
-    const p = at(time), ahead = at(time + 0.1);
+    const at = (t: number) => {
+      const { x, y } = butterflyAt(f, t);
+      return { x: x * T, y: y * T };
+    };
+    const p = at(time);
+    const ahead = at(time + 0.1);
     const flap = 0.25 + 0.75 * Math.abs(Math.sin(time * beat + ph));
     // Its shadow on the ground, offset like all shadows, since it flies above the lawn.
     ctx.fillStyle = 'rgba(12,30,8,0.18)';
@@ -445,11 +537,14 @@ const DUSK_TINT: [number, number, number] = [170, 95, 45];
 const NIGHT_TINT: [number, number, number] = [10, 18, 48];
 const DAWN_TINT: [number, number, number] = [80, 48, 68];
 
-const NIGHT_ALPHA = 0.62;                             // how much the overlay covers at its darkest
-const SNOW_NIGHT_ALPHA = 0.74;                        // more, because snow is so much brighter than grass
+const NIGHT_ALPHA = 0.62; // how much the overlay covers at its darkest
+const SNOW_NIGHT_ALPHA = 0.74; // more, because snow is so much brighter than grass
 
 /** What lies over the garden when it is dark. */
-interface NightColour { alpha: number; tint: Rgb }
+interface NightColour {
+  alpha: number;
+  tint: Rgb;
+}
 
 /** Twilight changes in so many steps, too small to be seen: each one draws the still picture anew. */
 const TWILIGHT_STEPS = 60;
@@ -504,7 +599,11 @@ function drawSnowfall(ctx: Ctx, time: number, amount: number): void {
   ctx.fillRect(0, 0, W * T, H * T);
   const r = rng(0.4);
   for (let i = 0; i < FLAKES * amount; i++) {
-    const size = 0.8 + r() * 1.5, speed = 22 + size * 14, x = r() * W * T, y = r() * H * T, sway = r() * 6;
+    const size = 0.8 + r() * 1.5;
+    const speed = 22 + size * 14;
+    const x = r() * W * T;
+    const y = r() * H * T;
+    const sway = r() * 6;
     ctx.fillStyle = `rgba(255,255,255,${0.6 + r() * 0.4})`;
     circle(ctx, x + Math.sin(time * 0.9 + sway) * 7, (y + time * speed) % (H * T), size);
   }
@@ -524,15 +623,19 @@ function drawRain(ctx: Ctx, time: number, amount: number): void {
   ctx.lineWidth = 0.7;
   ctx.beginPath();
   for (let i = 0; i < DROPS * amount; i++) {
-    const length = 7 + r() * 7, speed = 260 + length * 14, height = H * T + length;
-    const y = (r() * height + time * speed) % height, x = r() * (W * T + 40) - y * RAIN_SLANT;
+    const length = 7 + r() * 7;
+    const speed = 260 + length * 14;
+    const height = H * T + length;
+    const y = (r() * height + time * speed) % height;
+    const x = r() * (W * T + 40) - y * RAIN_SLANT;
     ctx.moveTo(x, y);
     ctx.lineTo(x + length * RAIN_SLANT, y - length);
   }
   ctx.stroke();
   ctx.lineWidth = 0.6;
   for (let i = 0; i < SPLASHES * amount; i++) {
-    const turn = time / SPLASH_TIME + r(), age = turn % 1;
+    const turn = time / SPLASH_TIME + r();
+    const age = turn % 1;
     const at = rng((Math.floor(turn) * 0.618034 + i * 0.0137) % 1); // another place for every drop
     ctx.strokeStyle = `rgba(214,228,244,${0.4 * (1 - age)})`;
     ctx.beginPath();
@@ -556,7 +659,8 @@ let mowerPicture: HTMLCanvasElement | null = null;
  * its own: painted beside the garden, and then coloured only where there is paint.
  */
 function drawMowerInTheDark(ctx: Ctx, m: Mower, colour: NightColour, pxScale: number): void {
-  const left = Math.floor((m.x * T - MOWER_SIZE) * pxScale), top = Math.floor((m.y * T - MOWER_SIZE) * pxScale);
+  const left = Math.floor((m.x * T - MOWER_SIZE) * pxScale);
+  const top = Math.floor((m.y * T - MOWER_SIZE) * pxScale);
   mowerPicture ??= document.createElement('canvas');
   mowerPicture.width = mowerPicture.height = Math.ceil(2 * MOWER_SIZE * pxScale) + 1; // also clears it
   const mctx = mowerPicture.getContext('2d')!;
@@ -571,20 +675,29 @@ function drawMowerInTheDark(ctx: Ctx, m: Mower, colour: NightColour, pxScale: nu
 }
 
 /** The line along which a sausage lies curled up. Stretched out, it looks like a grub at this size. */
-const CURL = [[-3.4, 1.8], [0, 2.4], [3, 1], [1.8, -1.5], [-1.4, -1.2]];
+const CURL = [
+  [-3.4, 1.8],
+  [0, 2.4],
+  [3, 1],
+  [1.8, -1.5],
+  [-1.4, -1.2],
+];
 
 /** Dark green and slimy: the sign of an upset stomach. Matt and lumpy, and each a little different. */
 function drawDroppings(ctx: Ctx, droppings: Night['droppings']): void {
   for (const { x, y } of droppings) {
-    const r = rng((x * 0.37 + y * 0.73) % 1), about = (spread: number): number => (r() - 0.5) * spread;
+    const r = rng((x * 0.37 + y * 0.73) % 1);
+    const about = (spread: number): number => (r() - 0.5) * spread;
     ctx.save();
     ctx.translate(x * T, y * T);
     ctx.rotate(r() * Math.PI * 2);
     drawSlime(ctx, r);
-    const lumps = CURL.slice(1).flatMap(([x1, y1], i) => [0, 0.34, 0.68].map((f) => {
-      const [x0, y0] = CURL[i];
-      return [x0 + (x1 - x0) * f + about(0.5), y0 + (y1 - y0) * f + about(0.5), 1.45 * (0.8 + r() * 0.4)];
-    }));
+    const lumps = CURL.slice(1).flatMap(([x1, y1], i) =>
+      [0, 0.34, 0.68].map((f) => {
+        const [x0, y0] = CURL[i];
+        return [x0 + (x1 - x0) * f + about(0.5), y0 + (y1 - y0) * f + about(0.5), 1.45 * (0.8 + r() * 0.4)];
+      }),
+    );
     for (const [lx, ly, size] of lumps) blob(ctx, lx, ly + 0.35, size + 0.5, size + 0.45, '#10190f');
     for (const [lx, ly, size] of lumps) blob(ctx, lx, ly, size, size * 0.95, '#2a4025');
     for (const [lx, ly, size] of lumps) {
@@ -598,7 +711,8 @@ function drawDroppings(ctx: Ctx, droppings: Night['droppings']): void {
 /** A flat, uneven stain. */
 function drawSlime(ctx: Ctx, r: () => number): void {
   const rim = Array.from({ length: 8 }, (_, i) => {
-    const angle = (i / 8) * Math.PI * 2, d = 4.8 * (0.7 + r() * 0.5);
+    const angle = (i / 8) * Math.PI * 2;
+    const d = 4.8 * (0.7 + r() * 0.5);
     return { x: Math.cos(angle) * d * 1.25, y: 0.5 + Math.sin(angle) * d };
   });
   ctx.fillStyle = 'rgba(104,122,70,0.42)';
@@ -616,26 +730,34 @@ function drawCough(ctx: Ctx, f: number): void {
     const age = (f - from) / 0.6;
     if (age <= 0 || age >= 1) continue;
     ctx.fillStyle = `rgba(240,244,250,${0.75 * (1 - age)})`;
-    for (const [dx, dy, r] of [[0, 0, 1.6], [2.4, -1.5, 1.2], [2.2, 1.7, 1]]) circle(ctx, 14 + age * 5 + dx, dy * (1 + age), r * (0.7 + age));
+    for (const [dx, dy, r] of [
+      [0, 0, 1.6],
+      [2.4, -1.5, 1.2],
+      [2.2, 1.7, 1],
+    ])
+      circle(ctx, 14 + age * 5 + dx, dy * (1 + age), r * (0.7 + age));
   }
 }
 
 /** A hedgehog that had an accident, and the drone: on its way for as long as the timer runs. */
 function drawRescue(ctx: Ctx, a: Walker, time: number, phase: number, selected: boolean, pxScale: number): void {
   const carried = a.state === 'airlift';
-  const x = a.x * T, droneY = (a.y - (carried ? 0 : a.timer * DRONE_SPEED)) * T;
+  const x = a.x * T;
+  const droneY = (a.y - (carried ? 0 : a.timer * DRONE_SPEED)) * T;
   if (a.rescued !== 'winter') drawSearchlight(ctx, x, droneY); // in winter it comes by day
   if (a.state === 'inPond') drawRipples(ctx, x, a.y * T, time, sinking(a));
   ctx.save();
   // The shaft lies at the wall, not in the middle of its tile.
   if (a.rescued === 'lightwell') ctx.translate(0, -SHAFT_OFFSET * sinking(a));
   drawHedgehog(ctx, a, time, selected, pxScale);
-  if (a.state === 'trapped') { // in the shadow of the walls
+  if (a.state === 'trapped') {
+    // in the shadow of the walls
     ctx.fillStyle = `rgba(6,10,22,${0.5 * sinking(a)})`;
     circle(ctx, x, a.y * T, 7);
   }
   ctx.restore();
-  if (a.rescued === 'lightwell' && sinking(a) === 1) { // once it is down there, the grating is above it
+  if (a.rescued === 'lightwell' && sinking(a) === 1) {
+    // once it is down there, the grating is above it
     const { alpha, tint } = overlay(phase);
     drawGrating(ctx, Math.floor(a.x) * T, Math.floor(a.y) * T, (c) => mix(c, tint, alpha));
   }
@@ -644,7 +766,8 @@ function drawRescue(ctx: Ctx, a: Walker, time: number, phase: number, selected: 
 
 /** The drone on its second flight, with the hoglets it has found so far in its basket. */
 function drawSearch(ctx: Ctx, d: SearchDrone, time: number, selected: ReadonlySet<number>, pxScale: number): void {
-  const x = d.x * T, y = d.y * T;
+  const x = d.x * T;
+  const y = d.y * T;
   // While it hovers over a house or a hoglet, the light circles over the spot.
   const looking = !d.leaving && d.target && d.hover < SEARCH_TIME;
   drawSearchlight(ctx, x + (looking ? Math.cos(time * 3) * 7 : 0), y + (looking ? Math.sin(time * 3) * 5 : 0));
@@ -678,12 +801,15 @@ function drawHedgehog(ctx: Ctx, a: Walker, time: number, selected: boolean, pxSc
   const r = a.rec;
   const size = hogSize(r);
   const s = size * (1 - 0.3 * sinking(a)); // in the water, only its back shows; in a pit, it is further down
-  const x = a.x * T, y = a.y * T;
+  const x = a.x * T;
+  const y = a.y * T;
 
   if (selected) {
     ctx.strokeStyle = '#ffe066';
     ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(x, y, 14 * s + 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 14 * s + 2, 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   ctx.save();
@@ -691,8 +817,12 @@ function drawHedgehog(ctx: Ctx, a: Walker, time: number, selected: boolean, pxSc
   ctx.rotate(a.facing);
   ctx.scale(s, s);
   const step = a.moving ? Math.sin(time * 20 + r.id) : 0;
-  const curl = a.curl ?? 0, ball = Math.max(0, curl - 1);
-  const sniff = a.state === 'sniff' || a.state === 'avoid' || a.state === 'eat' || a.state === 'feed' ? Math.sin(time * 14) * 0.4 : 0;
+  const curl = a.curl ?? 0;
+  const ball = Math.max(0, curl - 1);
+  const sniff =
+    a.state === 'sniff' || a.state === 'avoid' || a.state === 'eat' || a.state === 'feed'
+      ? Math.sin(time * 14) * 0.4
+      : 0;
 
   const cough = ball || a.state === 'airlift' ? null : coughing(r, time);
   const jerk = cough === null ? 0 : -1.4 * Math.abs(Math.sin(cough * Math.PI * 2)); // back, with every cough
@@ -702,7 +832,13 @@ function drawHedgehog(ctx: Ctx, a: Walker, time: number, selected: boolean, pxSc
     ellipse(ctx, 1, 2 - ball * 0.5, 11 - ball * 1.5, 8 + ball * 1.5);
   }
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(hedgehogSprite(r.hoglet, step, curl, pxScale), sniff + jerk - HOG_SPRITE / 2, -HOG_SPRITE / 2, HOG_SPRITE, HOG_SPRITE);
+  ctx.drawImage(
+    hedgehogSprite(r.hoglet, step, curl, pxScale),
+    sniff + jerk - HOG_SPRITE / 2,
+    -HOG_SPRITE / 2,
+    HOG_SPRITE,
+    HOG_SPRITE,
+  );
   if (cough !== null) drawCough(ctx, cough);
   ctx.restore();
 
@@ -786,7 +922,8 @@ function drawNotes(ctx: Ctx, x: number, y: number, elapsed: number, phrase: numb
     const f = (elapsed - i * NOTE_EVERY) / NOTE_LIFE;
     if (f <= 0 || f >= 1) continue;
     const side = (i + phrase) % 2 ? 1 : -1;
-    const nx = x + side * (low ? 13 : 3 + f * 4) + Math.sin(f * 5 + i) * 1.2, ny = y + low - 9 - f * 13;
+    const nx = x + side * (low ? 13 : 3 + f * 4) + Math.sin(f * 5 + i) * 1.2;
+    const ny = y + low - 9 - f * 13;
     ctx.globalAlpha = Math.min(1, f * 6, (1 - f) * 2.5);
     ctx.fillStyle = ctx.strokeStyle = '#fff3c4';
     ellipse(ctx, nx, ny, 1.9, 1.4, -0.35);

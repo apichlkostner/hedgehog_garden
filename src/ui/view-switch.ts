@@ -5,7 +5,10 @@ import { Renderer } from '../art/render';
 /** A preference like the language, not game state. Only there while the garden is shown in three dimensions. */
 const VIEW_KEY = 'hedgehog-garden-view';
 
-interface Stage { canvas: HTMLCanvasElement; view: GardenView }
+interface Stage {
+  canvas: HTMLCanvasElement;
+  view: GardenView;
+}
 
 export class ViewSwitch implements GardenView {
   /** Each view needs a canvas of its own: once one is drawn on flat, the browser never gives it WebGL. */
@@ -17,18 +20,30 @@ export class ViewSwitch implements GardenView {
   private stale = false;
 
   /** `listen` gets every canvas once, to add the page's input. `remember`: whether the choice is saved. */
-  constructor(canvas: HTMLCanvasElement, private listen: (canvas: HTMLCanvasElement) => void, private remember: boolean) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    private listen: (canvas: HTMLCanvasElement) => void,
+    private remember: boolean,
+  ) {
     this.active = this.flat = { canvas, view: new Renderer(canvas) };
     listen(canvas);
   }
 
   /** The canvas that is seen. */
-  get canvas(): HTMLCanvasElement { return this.active.canvas; }
-  get is3d(): boolean { return this.active === this.solid; }
+  get canvas(): HTMLCanvasElement {
+    return this.active.canvas;
+  }
+  get is3d(): boolean {
+    return this.active === this.solid;
+  }
 
   /** Whether the player had the garden in three dimensions on the last visit. */
   wants3d(): boolean {
-    try { return this.remember && localStorage.getItem(VIEW_KEY) === '3d'; } catch { return false; }
+    try {
+      return this.remember && localStorage.getItem(VIEW_KEY) === '3d';
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -57,7 +72,8 @@ export class ViewSwitch implements GardenView {
   private async load(): Promise<Stage> {
     // The one place that may load it.
     // oxlint-disable-next-line no-restricted-imports
-    const { View3d } = await import('../art3d/view3d'), canvas = document.createElement('canvas');
+    const { View3d } = await import('../art3d/view3d');
+    const canvas = document.createElement('canvas');
     canvas.hidden = true;
     this.flat.canvas.after(canvas); // before the view is made, which measures the room around it
     try {
@@ -79,22 +95,30 @@ export class ViewSwitch implements GardenView {
     try {
       if (is3d) localStorage.setItem(VIEW_KEY, '3d');
       else localStorage.removeItem(VIEW_KEY);
-    } catch { /* storage disabled */ }
+    } catch {
+      /* storage disabled */
+    }
   }
 
   // What both must know is told to both; the rest goes to the one that is seen.
 
-  get dirty(): boolean { return this.stale || this.active.view.dirty; }
+  get dirty(): boolean {
+    return this.stale || this.active.view.dirty;
+  }
   set dirty(value: boolean) {
     this.flat.view.dirty = value;
     if (this.solid) this.solid.view.dirty = value;
   }
-  get snowed(): boolean { return this.flat.view.snowed; }
+  get snowed(): boolean {
+    return this.flat.view.snowed;
+  }
   set snowed(value: boolean) {
     this.flat.view.snowed = value;
     if (this.solid) this.solid.view.snowed = value;
   }
-  get debug(): GardenView['debug'] { return this.flat.view.debug; }
+  get debug(): GardenView['debug'] {
+    return this.flat.view.debug;
+  }
   set debug(value: GardenView['debug']) {
     this.flat.view.debug = value;
     if (this.solid) this.solid.view.debug = value;
@@ -104,7 +128,13 @@ export class ViewSwitch implements GardenView {
     this.stale = false;
     this.active.view.draw(...what);
   }
-  toTile(clientX: number, clientY: number, dragging?: boolean): { x: number; y: number } { return this.active.view.toTile(clientX, clientY, dragging); }
-  sparkle(x: number, y: number, reach: number): void { this.active.view.sparkle(x, y, reach); }
-  clearSparkles(): void { this.active.view.clearSparkles(); }
+  toTile(clientX: number, clientY: number, dragging?: boolean): { x: number; y: number } {
+    return this.active.view.toTile(clientX, clientY, dragging);
+  }
+  sparkle(x: number, y: number, reach: number): void {
+    this.active.view.sparkle(x, y, reach);
+  }
+  clearSparkles(): void {
+    this.active.view.clearSparkles();
+  }
 }

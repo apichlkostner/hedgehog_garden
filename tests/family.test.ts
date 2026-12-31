@@ -9,11 +9,21 @@ import { hog } from './helpers';
 
 /** Only what the measurement reads from an actor. */
 const actor = (x: number, y: number, over: Partial<Actor> = {}): Actor =>
-  ({ rec: hog({ weight: 200 }), x, y, state: 'sniff', path: [], rescued: null, young: [], ...over }) as unknown as Actor;
+  ({
+    rec: hog({ weight: 200 }),
+    x,
+    y,
+    state: 'sniff',
+    path: [],
+    rescued: null,
+    young: [],
+    ...over,
+  }) as unknown as Actor;
 
 describe('measureFamily', () => {
   it('gives the distances to the mother and the siblings', () => {
-    const near = actor(5, 6), far = actor(5, 9);
+    const near = actor(5, 6);
+    const far = actor(5, 9);
     const mother = actor(5, 5, { young: [near, far] });
     expect(measureFamily(mother)).toMatchObject([
       { hoglet: near, toMother: 1, toSiblings: [3], leash: leash(200), followFrom: leash(200) },
@@ -24,7 +34,8 @@ describe('measureFamily', () => {
   });
 
   it('leaves out hoglets that are not about, and families without their mother', () => {
-    const asleep = actor(5, 6, { state: 'sleeping' }), out = actor(5, 7);
+    const asleep = actor(5, 6, { state: 'sleeping' });
+    const out = actor(5, 7);
     const mother = actor(5, 5, { young: [asleep, out] });
     expect(measureFamily(mother).map((f) => f.hoglet)).toEqual([out]);
     const night = { actors: [mother, asleep, out] } as unknown as Night;
@@ -37,7 +48,8 @@ describe('measureFamily', () => {
 describe('familyRecorder', () => {
   it('averages over all steps', () => {
     const { onStep, figures } = familyRecorder();
-    const a = actor(5, 6), b = actor(5, 6.2);
+    const a = actor(5, 6);
+    const b = actor(5, 6.2);
     const night = { actors: [actor(5, 5, { young: [a, b] })] } as unknown as Night;
     onStep(night);
     b.y = 10;
@@ -50,7 +62,10 @@ describe('familyRecorder', () => {
 
   it('sees every step of a season and does not change it', () => {
     let steps = 0;
-    const watched = runSeason(1, stockGarden, undefined, (night) => { steps++; familiesOut(night); });
+    const watched = runSeason(1, stockGarden, undefined, (night) => {
+      steps++;
+      familiesOut(night);
+    });
     const { season } = runSeason(1, stockGarden);
     expect(watched.season).toEqual(season);
     expect(steps).toBeGreaterThanOrEqual((24 * 120) / STEP);

@@ -4,8 +4,20 @@ import type { Ctx } from './draw';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { drawPlaque } from './house-art';
 import {
-  drawBulb, drawCoin, drawDroneIcon, drawDrop, drawDryGround, drawForward, drawHeart, drawMoon, drawNest, drawRainCloud, drawSnowflake,
-  drawSprout, drawSun, drawThermometer,
+  drawBulb,
+  drawCoin,
+  drawDroneIcon,
+  drawDrop,
+  drawDryGround,
+  drawForward,
+  drawHeart,
+  drawMoon,
+  drawNest,
+  drawRainCloud,
+  drawSnowflake,
+  drawSprout,
+  drawSun,
+  drawThermometer,
 } from './icons-art';
 import { drawBeetleUp } from './insects-art';
 import { type Mark, drawMark } from './signs-art';
@@ -19,12 +31,16 @@ const SIDE = 24;
 const PIXELS = 96;
 
 /** The same picture as on the tool button. */
-const item = (type: ItemType) => (ctx: Ctx): void => drawItem(ctx, type, SIDE);
+const item =
+  (type: ItemType) =>
+  (ctx: Ctx): void =>
+    drawItem(ctx, type, SIDE);
 
 /** How much of a hedgehog's picture is seen: the rest of it is empty. */
 const HOG_VIEW = 27;
 function drawHog(ctx: Ctx, hoglet: boolean, size: number): void {
-  const side = (HOG_SPRITE / HOG_VIEW) * SIDE * size, at = (SIDE - side) / 2;
+  const side = (HOG_SPRITE / HOG_VIEW) * SIDE * size;
+  const at = (SIDE - side) / 2;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(hedgehogSprite(hoglet, 0, 0, PIXELS / HOG_VIEW), at, at, side, side);
 }
@@ -33,18 +49,36 @@ function drawHoglet(ctx: Ctx): void {
   drawNest(ctx);
   drawHog(ctx, true, 0.72);
 }
-const mark = (name: Mark) => (ctx: Ctx): void => {
-  ctx.scale(SIDE / 11, SIDE / 11);
-  drawMark(ctx, name, 5.5, 5.5);
-};
+const mark =
+  (name: Mark) =>
+  (ctx: Ctx): void => {
+    ctx.scale(SIDE / 11, SIDE / 11);
+    drawMark(ctx, name, 5.5, 5.5);
+  };
 
 const DRAWINGS = {
-  hedgehog: (ctx: Ctx): void => drawHog(ctx, false, 1), hoglet: drawHoglet,
-  beetle: drawBeetleUp, drop: drawDrop, house: item('house'), warning: mark('warning'), exclamation: mark('exclamation'),
+  hedgehog: (ctx: Ctx): void => drawHog(ctx, false, 1),
+  hoglet: drawHoglet,
+  beetle: drawBeetleUp,
+  drop: drawDrop,
+  house: item('house'),
+  warning: mark('warning'),
+  exclamation: mark('exclamation'),
   plaque: (ctx: Ctx): void => drawPlaque(ctx, 11.8, 12, 1.2),
-  magnifier: drawMagnifier, trowel: drawTrowel,
-  coin: drawCoin, sun: drawSun, moon: drawMoon, snowflake: drawSnowflake, sprout: drawSprout, thermometer: drawThermometer,
-  rain: drawRainCloud, dry: drawDryGround, forward: drawForward, heart: drawHeart, bulb: drawBulb, drone: drawDroneIcon,
+  magnifier: drawMagnifier,
+  trowel: drawTrowel,
+  coin: drawCoin,
+  sun: drawSun,
+  moon: drawMoon,
+  snowflake: drawSnowflake,
+  sprout: drawSprout,
+  thermometer: drawThermometer,
+  rain: drawRainCloud,
+  dry: drawDryGround,
+  forward: drawForward,
+  heart: drawHeart,
+  bulb: drawBulb,
+  drone: drawDroneIcon,
 } satisfies Record<string, (ctx: Ctx) => void>;
 
 export type IconName = keyof typeof DRAWINGS;
@@ -56,7 +90,8 @@ export const icon = (name: IconName, label?: string): string =>
 
 /** Paints all icons and offers them as the classes `icon-<name>` and, for style.css, as the variables `--icon-<name>`. */
 export function installIcons(): void {
-  const root = document.documentElement, rules: string[] = [];
+  const root = document.documentElement;
+  const rules: string[] = [];
   for (const name of ICON_NAMES) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = PIXELS;

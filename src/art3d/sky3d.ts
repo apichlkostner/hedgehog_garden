@@ -1,5 +1,14 @@
 // The sky as a dome. The camera looks down and never sees it, but water, glass and steel mirror it.
-import { BackSide, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3, type WebGLRenderer } from 'three';
+import {
+  BackSide,
+  Mesh,
+  PMREMGenerator,
+  Scene,
+  ShaderMaterial,
+  SphereGeometry,
+  Vector3,
+  type WebGLRenderer,
+} from 'three';
 import type { Light } from './light3d';
 import { colour } from './batch';
 import { mirrorSky } from './shapes';
@@ -14,10 +23,18 @@ export const SKY_LAYER = 2;
 export const GLITTER = new Vector3(-0.3, 0.5, -0.81).normalize();
 
 const material = new ShaderMaterial({
-  side: BackSide, depthWrite: false, fog: false,
+  side: BackSide,
+  depthWrite: false,
+  fog: false,
   uniforms: {
-    horizon: { value: colour([255, 255, 255]) }, zenith: { value: colour([255, 255, 255]) }, ground: { value: colour([255, 255, 255]) }, sun: { value: colour([255, 255, 255]) },
-    disc: { value: 0 }, clouds: { value: 0 }, time: { value: 0 }, toSun: { value: GLITTER },
+    horizon: { value: colour([255, 255, 255]) },
+    zenith: { value: colour([255, 255, 255]) },
+    ground: { value: colour([255, 255, 255]) },
+    sun: { value: colour([255, 255, 255]) },
+    disc: { value: 0 },
+    clouds: { value: 0 },
+    time: { value: 0 },
+    toSun: { value: GLITTER },
   },
   vertexShader: `
     varying vec3 vWay;
@@ -68,7 +85,8 @@ export class SkyDome {
 
   /** `clouds`: how much of the sky they cover, 0 to 1. */
   update(light: Light, clouds: number, time: number): void {
-    const { uniforms: u } = material, up = Math.min(1, light.strength);
+    const { uniforms: u } = material;
+    const up = Math.min(1, light.strength);
     u.horizon.value.copy(colour(light.haze));
     u.zenith.value.copy(colour(light.zenith));
     u.ground.value.copy(colour(light.ground, 0.7));

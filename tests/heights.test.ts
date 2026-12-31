@@ -19,7 +19,8 @@ describe('the height of the ground', () => {
     expect(floorAt(garden, x + 0.5, y + 0.5)).toBeGreaterThan(0.4);
     expect(floorAt(garden, x + 0.5, y + 0.5)).toBeLessThanOrEqual(topOf(garden, x + 0.5, y + 0.5));
     let last = 0;
-    for (let d = 0; d <= 0.5; d += 0.01) { // from the front edge to the middle
+    for (let d = 0; d <= 0.5; d += 0.01) {
+      // from the front edge to the middle
       const h = floorAt(garden, x + 0.5, y + 0.9999 - d);
       expect(Math.abs(h - last)).toBeLessThan(0.05);
       last = h;
@@ -29,18 +30,19 @@ describe('the height of the ground', () => {
 
 describe('a hedgehog that is lifted', () => {
   it('starts where it lay, is up before it moves away, and ends where the simulation takes it', () => {
-    for (const gone of Object.values(GONE)) for (const startY of [1.5, 9.5, 18.5]) {
-      const from = startY - 0.2;
-      expect(hoisted(from, startY, startY, gone)).toEqual({ z: from, up: 0 });
-      let last = from;
-      for (let y = startY; y >= gone; y -= 0.05) {
-        const { z, up } = hoisted(from, startY, y, gone);
-        if (z < from) expect(up).toBe(1);
-        expect(z).toBeLessThanOrEqual(last);
-        last = z;
+    for (const gone of Object.values(GONE))
+      for (const startY of [1.5, 9.5, 18.5]) {
+        const from = startY - 0.2;
+        expect(hoisted(from, startY, startY, gone)).toEqual({ z: from, up: 0 });
+        let last = from;
+        for (let y = startY; y >= gone; y -= 0.05) {
+          const { z, up } = hoisted(from, startY, y, gone);
+          if (z < from) expect(up).toBe(1);
+          expect(z).toBeLessThanOrEqual(last);
+          last = z;
+        }
+        expect(hoisted(from, startY, gone, gone).z).toBeCloseTo(gone);
       }
-      expect(hoisted(from, startY, gone, gone).z).toBeCloseTo(gone);
-    }
   });
 });
 

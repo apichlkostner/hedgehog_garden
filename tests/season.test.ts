@@ -18,13 +18,20 @@ describe('a whole season', () => {
     expect(again.season).toEqual(stocked[0].season);
   });
 
-  it.each([['bare', bare], ['stocked', stocked]] as const)('ends and starts year 2 (%s garden)', (_, results) => {
+  it.each([
+    ['bare', bare],
+    ['stocked', stocked],
+  ] as const)('ends and starts year 2 (%s garden)', (_, results) => {
     for (const { game } of results) {
       expect(game).toMatchObject({ night: 0, year: 2 });
     }
   });
 
-  it.each([['bare', bare], ['stocked', stocked], ['steep pond', steep]] as const)('leaves a consistent state (%s garden)', (_, results) => {
+  it.each([
+    ['bare', bare],
+    ['stocked', stocked],
+    ['steep pond', steep],
+  ] as const)('leaves a consistent state (%s garden)', (_, results) => {
     for (const { game, season } of results) {
       const stayed = [...season.ready, ...season.wintering].map((h) => h.name);
       expect(game.hedgehogs.map((h) => h.name).sort()).toEqual(stayed.sort());
@@ -45,7 +52,11 @@ describe('a whole season', () => {
 
 describe('the log of each night', () => {
   const logs: NightLog[] = [];
-  const result = runSeason(SEEDS[0], (game) => stockGarden(game, { ramp: false }), (log) => logs.push(log));
+  const result = runSeason(
+    SEEDS[0],
+    (game) => stockGarden(game, { ramp: false }),
+    (log) => logs.push(log),
+  );
   const total = (f: (log: NightLog) => number) => logs.reduce((n, log) => n + f(log), 0);
 
   it('adds up to the season and does not change it', () => {
@@ -58,17 +69,25 @@ describe('the log of each night', () => {
 
   // In these seasons the drone fetches hoglets that have not come out, but had on earlier nights.
   it.each([6, 14, 18, 20])('has food and weight change only for visitors (seed %i)', (seed) => {
-    runSeason(seed, (game) => stockGarden(game, { ramp: false }), ({ visits, hogs }) => {
-      expect(hogs.filter((h) => h.ate !== null)).toHaveLength(visits);
-      expect(hogs.filter((h) => h.delta !== null)).toHaveLength(visits);
-    });
+    runSeason(
+      seed,
+      (game) => stockGarden(game, { ramp: false }),
+      ({ visits, hogs }) => {
+        expect(hogs.filter((h) => h.ate !== null)).toHaveLength(visits);
+        expect(hogs.filter((h) => h.delta !== null)).toHaveLength(visits);
+      },
+    );
   });
 
   it('ends with the weights in November, before the winter', () => {
     const { ready, wintering, rescued } = result.season;
     const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
-    expect(logs.at(-1)!.hogs.map(({ name, weight, goal }) => ({ name, weight, goal })).sort(byName))
-      .toEqual([...ready, ...wintering, ...rescued].sort(byName));
+    expect(
+      logs
+        .at(-1)!
+        .hogs.map(({ name, weight, goal }) => ({ name, weight, goal }))
+        .sort(byName),
+    ).toEqual([...ready, ...wintering, ...rescued].sort(byName));
   });
 });
 

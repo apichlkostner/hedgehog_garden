@@ -24,28 +24,35 @@ function signMaterial(sign: Sign): SpriteMaterial {
       ctx.scale(SIGN_SCALE, SIGN_SCALE);
       drawSign(ctx, sign, SIGN_SIDE / 2, SIGN_SIDE - 1, SIGN_SCALE);
     });
-    signs.set(sign, material = new SpriteMaterial({ ...OVERLAY, map }));
+    signs.set(sign, (material = new SpriteMaterial({ ...OVERLAY, map })));
   }
   return material;
 }
 
-const nameTexture = (name: string): Texture => paintTexture(384, 96, (ctx) => {
-  ctx.font = 'bold 50px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 8;
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#000a';
-  ctx.strokeText(name, 192, 48, 370);
-  ctx.fillStyle = '#ffe066';
-  ctx.fillText(name, 192, 48, 370);
-});
+const nameTexture = (name: string): Texture =>
+  paintTexture(384, 96, (ctx) => {
+    ctx.font = 'bold 50px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 8;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#000a';
+    ctx.strokeText(name, 192, 48, 370);
+    ctx.fillStyle = '#ffe066';
+    ctx.fillText(name, 192, 48, 370);
+  });
 
 const RING = new RingGeometry(0.6, 0.66, 40).rotateX(-Math.PI / 2);
 const ringMaterial = new MeshBasicMaterial({ ...OVERLAY, color: '#ffe066' });
 
 /** Where a hedgehog is. `height` is that of its feet, in tiles. */
-export interface Standing { walker: Walker; x: number; z: number; height: number; scale?: number }
+export interface Standing {
+  walker: Walker;
+  x: number;
+  z: number;
+  height: number;
+  scale?: number;
+}
 
 class Figure {
   readonly group = new Group();
@@ -68,7 +75,8 @@ class Figure {
   }
 
   pose({ walker: a, x, z, height, scale = 1 }: Standing, time: number, marked: boolean, effects: Effects): void {
-    const size = hogSize(a.rec) * scale, cough = (a.curl ?? 0) > 1 || a.state === 'airlift' ? null : coughing(a.rec, time);
+    const size = hogSize(a.rec) * scale;
+    const cough = (a.curl ?? 0) > 1 || a.state === 'airlift' ? null : coughing(a.rec, time);
     this.model.pose(a, time, cough);
     this.model.group.position.set(x, height, z);
     this.model.group.scale.setScalar(size / T);
@@ -90,9 +98,20 @@ class Figure {
       this.shownName = a.rec.name;
     }
     if (cough === null) return;
-    for (const from of [0, 0.4]) { // two small clouds in front of the nose, one after the other
-      const age = (cough - from) / 0.6, far = (size * (14 + age * 5)) / T;
-      if (age > 0 && age < 1) effects.mark('cloud', x + Math.cos(a.facing) * far, height + size * 0.24, z + Math.sin(a.facing) * far, size * (0.2 + age * 0.25), '#f0f4fa', 0.75 * (1 - age));
+    for (const from of [0, 0.4]) {
+      // two small clouds in front of the nose, one after the other
+      const age = (cough - from) / 0.6;
+      const far = (size * (14 + age * 5)) / T;
+      if (age > 0 && age < 1)
+        effects.mark(
+          'cloud',
+          x + Math.cos(a.facing) * far,
+          height + size * 0.24,
+          z + Math.sin(a.facing) * far,
+          size * (0.2 + age * 0.25),
+          '#f0f4fa',
+          0.75 * (1 - age),
+        );
     }
   }
 
@@ -119,7 +138,7 @@ export class Figures {
       const { id } = s.walker.rec;
       let figure = this.figures.get(id);
       if (!figure) {
-        this.figures.set(id, figure = new Figure());
+        this.figures.set(id, (figure = new Figure()));
         this.group.add(figure.group);
       }
       figure.pose(s, time, selected.has(id), effects);

@@ -14,11 +14,14 @@ import { monthIndex } from '../sim/game';
 /** Seconds in which snow comes or goes. */
 export const LOOK_FADE = 1.2;
 export const WINTER_LOOKS: Record<WinterStage, SeasonLook> = {
-  frost: MONTH_LOOKS[MONTH_LOOKS.length - 1], snow: WINTER_LOOK, thaw: THAW_LOOK,
+  frost: MONTH_LOOKS[MONTH_LOOKS.length - 1],
+  snow: WINTER_LOOK,
+  thaw: THAW_LOOK,
 };
 
 /** How the garden looks this month. */
-export const monthLook = (game: GameState): SeasonLook => (game.weather === 'dry' ? DRY_LOOKS : MONTH_LOOKS)[monthIndex(game)];
+export const monthLook = (game: GameState): SeasonLook =>
+  (game.weather === 'dry' ? DRY_LOOKS : MONTH_LOOKS)[monthIndex(game)];
 
 export const DUSK = 0.08; // fraction of the night that is dusk
 /** By day it only drizzles, so that it doesn't get in the way of building. */
@@ -27,7 +30,8 @@ export const DAY_RAIN = 0.4;
 // ---------------------------------------------------------------- hedgehogs
 
 /** A hedgehog as far as it is drawn: one of the night, or one of the winter. */
-export interface Walker extends Pick<Actor, 'x' | 'y' | 'facing' | 'moving' | 'path' | 'timer'>, Partial<Pick<Actor, 'curl'>> {
+export interface Walker
+  extends Pick<Actor, 'x' | 'y' | 'facing' | 'moving' | 'path' | 'timer'>, Partial<Pick<Actor, 'curl'>> {
   rec: Pick<HedgehogRecord, 'id' | 'name' | 'weight' | 'hoglet'> & Partial<Pick<HedgehogRecord, 'worms' | 'germs'>>;
   state: Actor['state'] | WinterHog['state'];
   rescued: Actor['rescued'] | WinterHog['rescued'];
@@ -39,9 +43,17 @@ export const hogSize = (r: Walker['rec']): number =>
 
 /** What stands above a hedgehog. All that need the drone share a sign: the tooltip says what happened. */
 export const STATE_SIGN: Partial<Record<Walker['state'], Sign>> = {
-  eat: 'beetle', feed: 'bowl', drink: 'drop', toNest: 'house',
-  quarrel: 'exclamation', scared: 'exclamation',
-  inPond: 'warning', trapped: 'warning', hurt: 'warning', sick: 'warning', weak: 'warning',
+  eat: 'beetle',
+  feed: 'bowl',
+  drink: 'drop',
+  toNest: 'house',
+  quarrel: 'exclamation',
+  scared: 'exclamation',
+  inPond: 'warning',
+  trapped: 'warning',
+  hurt: 'warning',
+  sick: 'warning',
+  weak: 'warning',
 };
 
 /** How deep a hedgehog is in the water or in a pit: 0 on the edge, 1 once it is in the middle of that tile. */
@@ -70,7 +82,11 @@ export function coughing(r: Walker['rec'], time: number): number | null {
 // ---------------------------------------------------------------- other animals
 
 /** An animal's home tile and its own random seed. */
-export interface Flier { x: number; y: number; seed: number }
+export interface Flier {
+  x: number;
+  y: number;
+  seed: number;
+}
 
 export const FIREFLY_HOMES: TileType[] = ['shrub', 'flowers', 'pond', 'leaves', 'logs'];
 
@@ -86,15 +102,23 @@ export function fliersNear(g: Garden, types: TileType[], perTile: number, max: n
 
 /** Fireflies come out after dusk and are gone before dawn ends. */
 export function fireflyAlpha(phase: number): number {
-  const rise = (phase - DUSK) / 0.08, fall = (DAWN + 0.06 - phase) / 0.06;
+  const rise = (phase - DUSK) / 0.08;
+  const fall = (DAWN + 0.06 - phase) / 0.06;
   return Math.max(0, Math.min(1, rise, fall));
 }
 
-export const BUTTERFLY_COLORS: Rgb[] = [[246, 240, 224], [240, 208, 92], [222, 130, 66], [134, 168, 226]];
+export const BUTTERFLY_COLORS: Rgb[] = [
+  [246, 240, 224],
+  [240, 208, 92],
+  [222, 130, 66],
+  [134, 168, 226],
+];
 
 /** Where a butterfly is at a moment, in tiles. It flutters around its flower bed. */
 export function butterflyAt(f: Flier, t: number): { x: number; y: number } {
-  const r = rng(f.seed), speed = 0.25 + r() * 0.2, ph = r() * 100;
+  const r = rng(f.seed);
+  const speed = 0.25 + r() * 0.2;
+  const ph = r() * 100;
   return {
     x: f.x + 0.5 + Math.sin(t * speed + ph) * 1.6 + Math.sin(t * speed * 3.1 + ph) * 0.3,
     y: f.y + 0.5 + Math.cos(t * speed * 0.7 + ph) * 1.2 + Math.sin(t * speed * 2.3) * 0.3,

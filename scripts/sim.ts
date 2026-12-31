@@ -16,11 +16,24 @@ declare const process: { argv: string[] };
 const seeds = Number(process.argv[2] ?? 10);
 if (!Number.isInteger(seeds) || seeds < 1) throw new Error(`seeds must be a positive integer, got ${process.argv[2]}`);
 
-interface Result extends SeasonResult { family: FamilyFigures; crowd: CrowdFigures }
+interface Result extends SeasonResult {
+  family: FamilyFigures;
+  crowd: CrowdFigures;
+}
 
 function play(seed: number, setup?: (game: GameState) => void, byDay?: (game: GameState) => Msg[]): Result {
-  const family = familyRecorder(), crowd = crowdRecorder();
-  const result = runSeason(seed, setup, undefined, (night) => { family.onStep(night); crowd.onStep(night); }, byDay);
+  const family = familyRecorder();
+  const crowd = crowdRecorder();
+  const result = runSeason(
+    seed,
+    setup,
+    undefined,
+    (night) => {
+      family.onStep(night);
+      crowd.onStep(night);
+    },
+    byDay,
+  );
   return { ...result, family: family.figures(), crowd: crowd.figures() };
 }
 
@@ -90,5 +103,9 @@ for (const [label, f] of metrics) {
   console.log(label.padEnd(col) + cells.join(''));
 }
 
-function range(n: number): number[] { return Array.from({ length: n }, (_, i) => i + 1); }
-function avg(v: number[]): number { return v.reduce((a, b) => a + b, 0) / v.length; }
+function range(n: number): number[] {
+  return Array.from({ length: n }, (_, i) => i + 1);
+}
+function avg(v: number[]): number {
+  return v.reduce((a, b) => a + b, 0) / v.length;
+}

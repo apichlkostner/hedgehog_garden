@@ -8,7 +8,9 @@ import type { Msg } from '../src/model/messages';
 import type { GameState, HedgehogRecord } from '../src/model/types';
 import { fakeNight, fixRandom, hog, plainGame, seedRandom } from './helpers';
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 /** A garden with a house at 8,14, a fence hole at 0,10 and these hedgehogs. Nobody new comes. */
 function garden(hogs: HedgehogRecord[], setup: (game: GameState) => void = () => {}): GameState {
@@ -58,14 +60,20 @@ describe('a part of the night', () => {
 
   it('is the whole night if there is no way out', () => {
     const r = hog({ weight: 900, nest: '8,14' });
-    const night = new Night(garden([r], ({ garden }) => { removeItem(garden, 0, 10); }));
+    const night = new Night(
+      garden([r], ({ garden }) => {
+        removeItem(garden, 0, 10);
+      }),
+    );
     expect(play(night).get(r)).toBeGreaterThan(DAWN);
     expect(actorOf(night, r)).toMatchObject({ state: 'sleeping', elsewhere: 0 });
   });
 
   it('is the whole night for a mother and her hoglets', () => {
     const mother = hog({ sex: 'f', weight: 900, nest: '8,14' });
-    const young = [200, 400].map((weight) => hog({ weight, hoglet: true, winters: 0, mother: mother.id, nest: '8,14' }));
+    const young = [200, 400].map((weight) =>
+      hog({ weight, hoglet: true, winters: 0, mother: mother.id, nest: '8,14' }),
+    );
     const night = new Night(garden([mother, ...young]));
     const ended = play(night);
     for (const r of [mother, ...young]) {
@@ -79,7 +87,10 @@ describe('a part of the night', () => {
     const night = new Night(garden([r]));
     const a = actorOf(night, r);
     expect(a).toBeDefined();
-    while (!night.done) { night.update(STEP); a.hunger = Math.min(a.hunger, 0.4); }
+    while (!night.done) {
+      night.update(STEP);
+      a.hunger = Math.min(a.hunger, 0.4);
+    }
     expect(a.newResident).toBe(true);
     expect(r.nest).toBe('8,14');
   });
@@ -102,14 +113,22 @@ describe('a part of the night', () => {
     const at = night.actors.map((a) => a.spawnAt / night.duration).sort((p, q) => p - q);
     expect(at.length).toBeGreaterThan(3);
     const slot = 0.65 / at.length;
-    at.forEach((t, i) => { expect(Math.floor((t - 0.03) / slot)).toBe(i); });
+    at.forEach((t, i) => {
+      expect(Math.floor((t - 0.03) / slot)).toBe(i);
+    });
   });
 
   it('brings weight for the time elsewhere', () => {
     const game = plainGame();
     const [here, away] = [hog({ weight: 800 }), hog({ weight: 800 })];
     game.hedgehogs.push(here, away);
-    endNight(game, fakeNight([[here, {}], [away, { elsewhere: 0.5 }]]));
+    endNight(
+      game,
+      fakeNight([
+        [here, {}],
+        [away, { elsewhere: 0.5 }],
+      ]),
+    );
     expect(away.weight - here.weight).toBe(30);
   });
 });
@@ -117,7 +136,10 @@ describe('a part of the night', () => {
 /** Two residents out on the lawn, 2 tiles apart, with nobody else about. */
 function pair(over: Partial<HedgehogRecord>[] = [{}, {}], events: Msg[] = []) {
   const hogs = over.map((o, i) => hog({ name: 'AB'[i], weight: 900, nest: '8,14', ...o }));
-  const game = garden(hogs, ({ garden }) => { removeItem(garden, 0, 10); placeItem(garden, 20, 8, 'food'); });
+  const game = garden(hogs, ({ garden }) => {
+    removeItem(garden, 0, 10);
+    placeItem(garden, 20, 8, 'food');
+  });
   const night = new Night(game, (m) => events.push(m));
   const [a, b] = night.actors;
   for (const x of [a, b]) Object.assign(x, { spawnAt: 0, state: 'idle', appeared: true, thirst: 0 });
@@ -158,7 +180,10 @@ describe('two that meet', () => {
     night.update(STEP);
     expect(a.state).toBe('avoid');
     let nearest = Infinity;
-    for (let t = 0; t < 4; t += STEP) { night.update(STEP); nearest = Math.min(nearest, distance(a, b)); }
+    for (let t = 0; t < 4; t += STEP) {
+      night.update(STEP);
+      nearest = Math.min(nearest, distance(a, b));
+    }
     expect(nearest).toBeGreaterThan(1.5);
     expect(distance(a, b)).toBeGreaterThan(2.5);
   });
@@ -251,7 +276,8 @@ describe('at the feeder', () => {
   it('ends if something happens to one of them', () => {
     const { night, a, b } = arrive(0);
     Object.assign(b, { state: 'idle', timer: 0 });
-    night.update(STEP); night.update(STEP);
+    night.update(STEP);
+    night.update(STEP);
     expect(a.state).not.toBe('quarrel');
     expect(night.quarrels).toBe(0);
   });
@@ -285,15 +311,23 @@ describe('at the feeder', () => {
       night.update(STEP);
       expect(b.state).not.toBe('toFood');
     }
-    while (b.state !== 'toFood') { b.hunger = 0.9; night.insects = []; night.update(STEP); }
+    while (b.state !== 'toFood') {
+      b.hunger = 0.9;
+      night.insects = [];
+      night.update(STEP);
+    }
     expect(night.t).toBeGreaterThan(b.shunned!.until - 1);
   });
 
   it.each(['siblings', 'mother and child'])('%s never quarrel', (who) => {
     const child = { weight: 400, hoglet: true };
-    const { a, b } = who === 'siblings'
-      ? arrive(0, [{ ...child, mother: 7 }, { ...child, mother: 7 }])
-      : arrive(0, [{ id: 7 }, { ...child, mother: 7 }]);
+    const { a, b } =
+      who === 'siblings'
+        ? arrive(0, [
+            { ...child, mother: 7 },
+            { ...child, mother: 7 },
+          ])
+        : arrive(0, [{ id: 7 }, { ...child, mother: 7 }]);
     expect([a.state, b.state]).toEqual(['feed', 'feed']);
   });
 
@@ -311,7 +345,10 @@ describe('at the feeder', () => {
     expect([wins(0.5), wins(0.79), wins(0.81)]).toEqual(['A', 'A', 'B']); // 1200² to 600² is 4 to 1
   });
 
-  it.each([[1, false], [2, true]])('after %i quarrels the morning report gives advice: %s', (quarrels, advice) => {
+  it.each([
+    [1, false],
+    [2, true],
+  ])('after %i quarrels the morning report gives advice: %s', (quarrels, advice) => {
     const night = Object.assign(fakeNight([]), { quarrels });
     expect(endNight(plainGame(), night).lines.some((l) => l.key === 'quarrels')).toBe(advice);
   });
@@ -324,7 +361,11 @@ it('a stocked garden is never as crowded as all its visitors together', () => {
   let most = 0;
   while (!night.done) {
     night.update(STEP);
-    if (night.phase < DAWN) most = Math.max(most, night.actors.filter((a) => a.appeared && a.state !== 'gone' && a.state !== 'sleeping').length);
+    if (night.phase < DAWN)
+      most = Math.max(
+        most,
+        night.actors.filter((a) => a.appeared && a.state !== 'gone' && a.state !== 'sleeping').length,
+      );
   }
   expect(night.actors.length).toBeGreaterThanOrEqual(9);
   expect(most).toBeLessThan(night.actors.length);
@@ -335,4 +376,7 @@ function stockGardenWithoutHouse(game: GameState): void {
   removeItem(game.garden, 8, 14);
   stockGarden(game);
 }
-function playThrough(night: Night): Night { while (!night.done) night.update(STEP); return night; }
+function playThrough(night: Night): Night {
+  while (!night.done) night.update(STEP);
+  return night;
+}

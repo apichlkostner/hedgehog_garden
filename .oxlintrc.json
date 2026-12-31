@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  // Only rules that find mistakes or a broken structure, none about style. The reasons are in docs/design-decisions.md, 26.
+  // Only rules that find mistakes or a broken structure, none about style except one-var, which the formatter can't do. The reasons are in docs/design-decisions.md, 26.
   "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
   "plugins": ["typescript", "unicorn", "oxc", "import"],
   "env": { "builtin": true, "browser": true },
@@ -19,7 +19,8 @@
     "typescript/prefer-optional-chain": "error",
     // Counts every branch, also ?. and ??. Longer functions from before this rule carry a comment that switches it off.
     "complexity": ["error", { "max": 25 }],
-    "max-depth": ["error", 4]
+    "max-depth": ["error", 4],
+    "one-var": ["error", { "initialized": "never" }]
   },
   "overrides": [
     {

@@ -17,27 +17,38 @@ const nest = '8,14';
 
 describe('hogGroups', () => {
   it('puts residents before visitors, each in the order they came', () => {
-    expect(ids([hog({ id: 4, nest }), hog({ id: 1 }), hog({ id: 3 }), hog({ id: 2, nest })])).toEqual([[2], [4], [1], [3]]);
+    expect(ids([hog({ id: 4, nest }), hog({ id: 1 }), hog({ id: 3 }), hog({ id: 2, nest })])).toEqual([
+      [2],
+      [4],
+      [1],
+      [3],
+    ]);
   });
 
   it('puts hoglets right after their own mother', () => {
     const hogs = [
-      hog({ id: 1, nest }), hog({ id: 2, nest }), hog({ id: 3, nest }),
-      hog({ id: 6, nest, hoglet: true, mother: 1 }), hog({ id: 5, nest, hoglet: true, mother: 2 }),
+      hog({ id: 1, nest }),
+      hog({ id: 2, nest }),
+      hog({ id: 3, nest }),
+      hog({ id: 6, nest, hoglet: true, mother: 1 }),
+      hog({ id: 5, nest, hoglet: true, mother: 2 }),
       hog({ id: 4, nest, hoglet: true, mother: 1 }),
     ];
     expect(ids(hogs)).toEqual([[1, 4, 6], [2, 5], [3]]);
   });
 
   it('keeps grown young and hoglets without a mother on their own', () => {
-    expect(ids([hog({ id: 1, nest }), hog({ id: 2, mother: 1 }), hog({ id: 3, nest, hoglet: true, mother: 99 })]))
-      .toEqual([[1], [3], [2]]);
+    expect(
+      ids([hog({ id: 1, nest }), hog({ id: 2, mother: 1 }), hog({ id: 3, nest, hoglet: true, mother: 99 })]),
+    ).toEqual([[1], [3], [2]]);
   });
 
   it('lists everyone once, even if an imported file names a hoglet as the mother', () => {
     const hogs = [
-      hog({ id: 1, nest }), hog({ id: 2, nest, hoglet: true, mother: 1 }),
-      hog({ id: 3, nest, hoglet: true, mother: 2 }), hog({ id: 4, nest, hoglet: true, mother: 4 }),
+      hog({ id: 1, nest }),
+      hog({ id: 2, nest, hoglet: true, mother: 1 }),
+      hog({ id: 3, nest, hoglet: true, mother: 2 }),
+      hog({ id: 4, nest, hoglet: true, mother: 4 }),
     ];
     expect(ids(hogs)).toEqual([[1, 2], [3], [4]]);
   });
@@ -82,7 +93,11 @@ describe('statusTonight', () => {
     expect(statusTonight(hog(), actor({}), [])).toBe(en.states.eat);
     expect(statusTonight(hog(), undefined, [])).toBe(m.elsewhere);
     expect(statusTonight(hog({ awayNights: 2 }), undefined, [])).toBe(m.atCentre({ nights: 2 }));
-    expect(statusTonight(hog(), actor({ state: 'gone', rescued: 'pond' }), [])).toBe(m.atCentre({ nights: RESCUE_NIGHTS }));
-    expect(statusTonight(hog(), actor({ state: 'gone', rescued: 'sick' }), [])).toBe(m.atCentre({ nights: 2 * RESCUE_NIGHTS }));
+    expect(statusTonight(hog(), actor({ state: 'gone', rescued: 'pond' }), [])).toBe(
+      m.atCentre({ nights: RESCUE_NIGHTS }),
+    );
+    expect(statusTonight(hog(), actor({ state: 'gone', rescued: 'sick' }), [])).toBe(
+      m.atCentre({ nights: 2 * RESCUE_NIGHTS }),
+    );
   });
 });

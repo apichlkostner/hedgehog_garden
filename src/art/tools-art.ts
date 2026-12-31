@@ -31,10 +31,14 @@ export function drawMagnifier(ctx: Ctx): void {
   blob(ctx, 0, 0, 6.6, 6.6, 'rgba(176,214,226,0.4)');
   ctx.strokeStyle = '#8a6420';
   ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.arc(0, 0, 7.1, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 7.1, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.strokeStyle = '#e3b856';
   ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.arc(0, 0, 7.2, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 7.2, 0, Math.PI * 2);
+  ctx.stroke();
   blob(ctx, 0, -3.8, 2.6, 1.1, 'rgba(255,255,255,0.8)'); // turned to the top left
 }
 
@@ -53,7 +57,10 @@ export function drawTrowel(ctx: Ctx): void {
   ctx.fill();
   ctx.strokeStyle = 'rgba(70,82,82,0.55)'; // the fold along the blade
   ctx.lineWidth = 0.8;
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 10); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, 10);
+  ctx.stroke();
   ctx.fillStyle = shade([104, 74, 46]); // earth on the tip
   ctx.beginPath();
   ctx.moveTo(-3.3, 9);
@@ -74,9 +81,15 @@ export function drawHammer(ctx: Ctx): void {
   metal.addColorStop(1, '#5d686a');
   ctx.fillStyle = metal;
   ctx.beginPath(); // the striking face on the left, the thin end on the right
-  ctx.moveTo(-8, -11); ctx.lineTo(-4.8, -11); ctx.lineTo(-4.2, -10); ctx.lineTo(2.6, -10);
+  ctx.moveTo(-8, -11);
+  ctx.lineTo(-4.8, -11);
+  ctx.lineTo(-4.2, -10);
+  ctx.lineTo(2.6, -10);
   ctx.quadraticCurveTo(6, -9.8, 8.4, -6.2);
-  ctx.quadraticCurveTo(5, -6.2, 2.6, -5); ctx.lineTo(-4.2, -5); ctx.lineTo(-4.8, -4); ctx.lineTo(-8, -4);
+  ctx.quadraticCurveTo(5, -6.2, 2.6, -5);
+  ctx.lineTo(-4.2, -5);
+  ctx.lineTo(-4.8, -4);
+  ctx.lineTo(-8, -4);
   ctx.closePath();
   ctx.fill();
 }

@@ -1,8 +1,19 @@
 // Age, build, the winter goal, and what hunger and thirst do to a hedgehog.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  FRAME_SPREAD, HUNGRY, THIRSTY, VERY_HUNGRY, buildOf, dehydration, foodElsewhere, foodNeed, hibernationWeight, hungerFromWeight,
-  inheritedFrame, newHedgehog, waterNeed,
+  FRAME_SPREAD,
+  HUNGRY,
+  THIRSTY,
+  VERY_HUNGRY,
+  buildOf,
+  dehydration,
+  foodElsewhere,
+  foodNeed,
+  hibernationWeight,
+  hungerFromWeight,
+  inheritedFrame,
+  newHedgehog,
+  waterNeed,
 } from '../src/model/hedgehog';
 import { placeItem } from '../src/model/garden';
 import { endNight } from '../src/sim/game';
@@ -11,7 +22,9 @@ import { STEP, Night } from '../src/sim/night';
 import { type ActorResult, fakeNight, fixRandom, hog, plainGame, seedRandom } from './helpers';
 import type { GameState, HedgehogRecord } from '../src/model/types';
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('the winter goal', () => {
   it('is 500 g for all young of this year, whatever their build', () => {
@@ -31,7 +44,8 @@ describe('the winter goal', () => {
   it('makes everyone a year older after the winter', () => {
     const game = plainGame();
     game.night = 23;
-    const young = hog({ winters: 0, weight: 700 }), old = hog({ winters: 3, weight: 1200 });
+    const young = hog({ winters: 0, weight: 700 });
+    const old = hog({ winters: 3, weight: 1200 });
     game.hedgehogs.push(young, old);
     endNight(game, fakeNight([]));
     expect([young.winters, old.winters]).toEqual([1, 4]);
@@ -94,7 +108,12 @@ describe('hunger', () => {
 
 describe('thirst', () => {
   /** The morning after a night in which this hedgehog was here and got as thirsty as given. */
-  function morning(weather: GameState['weather'], thirst: number, over: Partial<HedgehogRecord> = {}, night: Partial<ActorResult> = {}) {
+  function morning(
+    weather: GameState['weather'],
+    thirst: number,
+    over: Partial<HedgehogRecord> = {},
+    night: Partial<ActorResult> = {},
+  ) {
     const game = plainGame();
     game.weather = weather;
     const h = hog({ weight: 800, ...over });
@@ -142,9 +161,16 @@ describe('thirst', () => {
   it('is quenched by milk', () => {
     const game = plainGame();
     game.weather = 'dry';
-    const mother = hog({ sex: 'f', weight: 900 }), young = hog({ winters: 0, hoglet: true, weight: 200, mother: mother.id });
+    const mother = hog({ sex: 'f', weight: 900 });
+    const young = hog({ winters: 0, hoglet: true, weight: 200, mother: mother.id });
     game.hedgehogs.push(mother, young);
-    endNight(game, fakeNight([[mother, { thirst: 1 }], [young, { thirst: 1 }]]));
+    endNight(
+      game,
+      fakeNight([
+        [mother, { thirst: 1 }],
+        [young, { thirst: 1 }],
+      ]),
+    );
     expect([mother.thirst, young.thirst]).toEqual([1, 0]);
   });
 

@@ -2,7 +2,18 @@
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
 // These run in Node, so import.meta.env stays in main.ts.
 import { NIGHTS_PER_MONTH, SEASON_NIGHTS, WEATHERS, averageTemperature, newGame, preyActivity } from '../sim/game';
-import { ITEMS, canFix, canPlace, clearPellets, findTiles, fix, holes, placeItem, removeItem, tileAt } from '../model/garden';
+import {
+  ITEMS,
+  canFix,
+  canPlace,
+  clearPellets,
+  findTiles,
+  fix,
+  holes,
+  placeItem,
+  removeItem,
+  tileAt,
+} from '../model/garden';
 import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from '../sim/guests';
 import { newHedgehog } from '../model/hedgehog';
 import { Night, STEP } from '../sim/night';
@@ -34,7 +45,9 @@ export interface Demo {
 
 /** Who sleeps in the stocked garden during the demo's winter. */
 export const demoSleepers: readonly Sleeper[] = [
-  { name: 'Bramble', nest: '8,14' }, { name: 'Hazel', nest: '24,6' }, { name: 'Moss', nest: '6,5' },
+  { name: 'Bramble', nest: '8,14' },
+  { name: 'Hazel', nest: '24,6' },
+  { name: 'Moss', nest: '6,5' },
 ];
 
 /** Reads `?demo&night=0.4&seed=7&steep&dangers&full&family&ill&guests&month=10&weather=rain&winter=0.5` from the URL's query; null without `demo`. */
@@ -46,14 +59,24 @@ export function readDemo(search: string): Demo | null {
   const night = readNumber(params, 'night');
   if (night !== null && !(night >= 0 && night < 1)) throw new Error('demo: night must be from 0 to below 1');
   const month = readNumber(params, 'month');
-  if (month !== null && !(Number.isInteger(month) && month >= 4 && month <= 12)) throw new Error('demo: month must be from 4 to 12');
+  if (month !== null && !(Number.isInteger(month) && month >= 4 && month <= 12))
+    throw new Error('demo: month must be from 4 to 12');
   const winter = readNumber(params, 'winter');
   if (winter !== null && !(winter >= 0 && winter < 1)) throw new Error('demo: winter must be from 0 to below 1');
   const weather = (params.get('weather') ?? 'mild') as Weather;
   if (!WEATHERS.includes(weather)) throw new Error(`demo: weather must be one of ${WEATHERS.join(', ')}`);
   return {
-    seed, night, steep: params.has('steep'), dangers: params.has('dangers'), full: params.has('full'), family: params.has('family'),
-    ill: params.has('ill'), guests: params.has('guests'), month, weather, winter,
+    seed,
+    night,
+    steep: params.has('steep'),
+    dangers: params.has('dangers'),
+    full: params.has('full'),
+    family: params.has('family'),
+    ill: params.has('ill'),
+    guests: params.has('guests'),
+    month,
+    weather,
+    winter,
   };
 }
 
@@ -77,7 +100,13 @@ function fallOfMother(demo: Demo): number | null {
   const game = demoGame(demo);
   return withSeed(demo.seed, () => {
     let found = false;
-    const night = new Night(game, (m) => { found ||= m.key === 'foundYoung'; }, preyActivity(game));
+    const night = new Night(
+      game,
+      (m) => {
+        found ||= m.key === 'foundYoung';
+      },
+      preyActivity(game),
+    );
     const mother = night.actors.find((a) => !a.rec.hoglet)!;
     let fall: number | null = null;
     while (!night.done && !found) {
@@ -98,10 +127,17 @@ function readNumber(params: URLSearchParams, name: string): number | null {
 }
 
 /** A new game with the stocked garden; the same settings give the same garden. */
-export function demoGame(
-  { seed, steep, dangers, family, full = false, ill = false, month = null, weather = 'mild' }:
-  Pick<Demo, 'seed' | 'steep' | 'dangers' | 'family'> & Partial<Pick<Demo, 'full' | 'ill' | 'month' | 'weather'>>,
-): GameState {
+export function demoGame({
+  seed,
+  steep,
+  dangers,
+  family,
+  full = false,
+  ill = false,
+  month = null,
+  weather = 'mild',
+}: Pick<Demo, 'seed' | 'steep' | 'dangers' | 'family'> &
+  Partial<Pick<Demo, 'full' | 'ill' | 'month' | 'weather'>>): GameState {
   return withSeed(seed, () => {
     const game = newGame();
     stockGarden(game, { ramp: !steep && !family, dangers });
@@ -128,7 +164,10 @@ export function demoGuests(night: number | null): Guest[] {
   const walking = { state: 'walk', moving: true, stay: 30 } as const;
   const sitting = { state: 'sit', timer: 5, stay: 30 } as const;
   const song = { state: 'sing', sings: true, up: PERCH, phrase: 1, timer: 1.4, stay: 30 } as const;
-  const singer = timeOfDay(night) === 'twilight' ? [makeGuest('blackbird', { coat: 0, x: 24.5, y: 6.5, facing: -0.5, ...song })] : [];
+  const singer =
+    timeOfDay(night) === 'twilight'
+      ? [makeGuest('blackbird', { coat: 0, x: 24.5, y: 6.5, facing: -0.5, ...song })]
+      : [];
   return [
     ...singer,
     makeGuest('cat', { coat: 0, x: 17.5, y: 7.5, facing: 0.3, path: [[18.5, 7.5]], ...walking }),
@@ -136,13 +175,36 @@ export function demoGuests(night: number | null): Guest[] {
     makeGuest('cat', { coat: 2, x: 26.5, y: 10.5, facing: 2.6, path: [[25.5, 10.5]], ...walking }),
     makeGuest('cat', { coat: 3, x: 13.5, y: 16.5, facing: 0.8, ...sitting }),
     makeGuest('blackbird', { coat: 0, x: 24.5, y: 15.5, facing: 2.9, ...sitting }),
-    makeGuest('blackbird', { coat: 1, x: 9.5, y: 2.5, facing: 0.4, up: 1, path: [[40, 15]], ...walking, state: 'leave', direct: true }),
+    makeGuest('blackbird', {
+      coat: 1,
+      x: 9.5,
+      y: 2.5,
+      facing: 0.4,
+      up: 1,
+      path: [[40, 15]],
+      ...walking,
+      state: 'leave',
+      direct: true,
+    }),
   ].filter((a) => GUESTS[a.kind].most[timeOfDay(night)] > 0);
 }
 
 /** Mostly shrubs and flowers, with other habitat between them and a clearing in the middle. */
 function fillGarden({ garden }: GameState): void {
-  const mixture: ItemType[] = ['shrub', 'shrub', 'shrub', 'shrub', 'flowers', 'flowers', 'flowers', 'flowers', 'logs', 'logs', 'leaves', 'compost'];
+  const mixture: ItemType[] = [
+    'shrub',
+    'shrub',
+    'shrub',
+    'shrub',
+    'flowers',
+    'flowers',
+    'flowers',
+    'flowers',
+    'logs',
+    'logs',
+    'leaves',
+    'compost',
+  ];
   for (const { x, y } of findTiles(garden, (t) => t.type === 'grass')) {
     const type = mixture[Math.floor(Math.random() * mixture.length)];
     const clearing = Math.hypot((x - 20) / 5, (y - 7) / 5) < 1;
@@ -153,8 +215,14 @@ function fillGarden({ garden }: GameState): void {
 /** One resident per nest: too ill to leave, with a cough, and with an upset stomach. */
 function addPatients(game: GameState): void {
   const last = { ate: 5, bowls: 1, drank: true, delta: -30 };
-  for (const [name, nest, worms, germs] of [['Bramble', '8,14', 0.9, 0.1], ['Hazel', '24,6', 0.65, 0.1], ['Moss', '6,5', 0.2, 0.65]] as const) {
-    game.hedgehogs.push(Object.assign(newHedgehog(game, { weight: 750, nest, worms, germs }), { name, visits: 3, last }));
+  for (const [name, nest, worms, germs] of [
+    ['Bramble', '8,14', 0.9, 0.1],
+    ['Hazel', '24,6', 0.65, 0.1],
+    ['Moss', '6,5', 0.2, 0.65],
+  ] as const) {
+    game.hedgehogs.push(
+      Object.assign(newHedgehog(game, { weight: 750, nest, worms, germs }), { name, visits: 3, last }),
+    );
   }
   tileAt(game.garden, 17, 14)!.dirt = 0.8;
   tileAt(game.garden, 12, 3)!.dirt = 0.35;
@@ -169,7 +237,12 @@ function addFamily(game: GameState): void {
   const mother = newHedgehog(game, { weight: 900, nest });
   Object.assign(mother, { name: 'Bramble', sex: 'f', hadLitter: true });
   game.hedgehogs.push(mother);
-  for (const [name, weight] of [['Pip', 125], ['Fern', 135], ['Quill', 145], ['Rowan', 160]] as const) {
+  for (const [name, weight] of [
+    ['Pip', 125],
+    ['Fern', 135],
+    ['Quill', 145],
+    ['Rowan', 160],
+  ] as const) {
     const hoglet = newHedgehog(game, { weight, nest, hoglet: true, mother: mother.id });
     game.hedgehogs.push(Object.assign(hoglet, { name }));
   }
@@ -191,7 +264,11 @@ export function mulberry32(seed: number): () => number {
 export function withSeed<T>(seed: number, fn: () => T): T {
   const original = Math.random;
   Math.random = mulberry32(seed);
-  try { return fn(); } finally { Math.random = original; }
+  try {
+    return fn();
+  } finally {
+    Math.random = original;
+  }
 }
 
 /** Fixes every danger and clears the slug pellets away. */
@@ -209,12 +286,28 @@ export function makeSafe({ garden }: GameState): void {
 export function stockGarden(game: GameState, { ramp = true, dangers = false, water = true } = {}): void {
   if (!dangers) makeSafe(game);
   const items: [number, number, ItemType][] = [
-    [5, 4, 'logs'], [6, 4, 'logs'], [5, 5, 'compost'], [6, 5, 'leaves'], [7, 5, 'leaves'],
-    [10, 8, 'flowers'], [11, 8, 'flowers'], [12, 8, 'flowers'], [10, 9, 'shrub'], [11, 9, 'shrub'],
-    [20, 12, 'logs'], [21, 12, 'compost'], [22, 12, 'leaves'], [20, 13, 'flowers'], [21, 13, 'flowers'],
-    [8, 14, 'house'], [24, 6, 'house'],
-    [15, 10, 'pond'], [16, 10, 'pond'], [14, 5, 'water'],
-    [17, 14, 'food'], [12, 3, 'food'],
+    [5, 4, 'logs'],
+    [6, 4, 'logs'],
+    [5, 5, 'compost'],
+    [6, 5, 'leaves'],
+    [7, 5, 'leaves'],
+    [10, 8, 'flowers'],
+    [11, 8, 'flowers'],
+    [12, 8, 'flowers'],
+    [10, 9, 'shrub'],
+    [11, 9, 'shrub'],
+    [20, 12, 'logs'],
+    [21, 12, 'compost'],
+    [22, 12, 'leaves'],
+    [20, 13, 'flowers'],
+    [21, 13, 'flowers'],
+    [8, 14, 'house'],
+    [24, 6, 'house'],
+    [15, 10, 'pond'],
+    [16, 10, 'pond'],
+    [14, 5, 'water'],
+    [17, 14, 'food'],
+    [12, 3, 'food'],
     [31, 10, 'hole'],
   ];
   for (const [x, y, type] of items) {
