@@ -53,6 +53,7 @@
         "src/sim/insect-population.ts",
         "src/sim/night-insects.ts",
         "src/sim/night-setup.ts",
+        "src/sim/night.ts",
         "src/sim/old-saves.ts",
         "src/sim/search-drone.ts",
         "src/sim/season-end.ts"
