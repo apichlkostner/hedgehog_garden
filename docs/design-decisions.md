@@ -388,7 +388,7 @@ the code is laid out, and lint fails if a file isn't formatted. The only rule ab
 Biome does both jobs with one tool and came close, but its rules for promises are still on trial. The formatter is there because the
 code had become too dense to read.
 
-**Cost.** Nine long functions from before the rule are marked with a comment that switches it off, `endNight()` and the `draw()` of both
+**Cost.** Some long functions from before the rule are marked with a comment that switches it off, the `draw()` of both
 views above all. oxlint reports such a comment once it is no longer needed.
 The formatter hides who last changed a line: `git blame -w -C` or `--ignore-rev` helps.
 

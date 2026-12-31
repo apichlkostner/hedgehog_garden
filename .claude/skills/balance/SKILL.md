@@ -5,7 +5,7 @@ description: Change or check the game's balance, such as weights, insects, weath
 
 # Balance
 
-The constants are at the top of `night.ts`, `game.ts`, `illness.ts` and `hedgehog.ts`, those of the items in `garden.ts` (`ITEMS`), the coins in `endNight()`.
+The constants are at the top of `night.ts`, `game.ts` (also the coins), `illness.ts` and `hedgehog.ts`, those of the items in `garden.ts` (`ITEMS`).
 
 Run `npm run sim -- <seeds>` before and after the change. It plays seven gardens per seed and is slow on a Raspberry Pi: 20 seeds
 take over two minutes. For many seeds, write a script that plays only the gardens in question, and run a few at the same time.

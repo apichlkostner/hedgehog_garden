@@ -7,8 +7,7 @@ happens to the records in the morning. For where these parts sit in the code, se
 
 Most balance values are named here by their constant or function rather than given as numbers,
 so this document stays correct when the balance changes. The constants are at the top of
-`night.ts`, `game.ts`, `illness.ts` and `hedgehog.ts`, those of the items in `garden.ts` (`ITEMS` and below it),
-and the coins in `endNight()` in `game.ts`.
+`night.ts`, `game.ts` (also the coins), `illness.ts` and `hedgehog.ts`, those of the items in `garden.ts` (`ITEMS` and below it).
 
 ## Pathfinding
 
