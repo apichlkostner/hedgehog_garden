@@ -213,7 +213,7 @@ export class View3d implements GardenView {
 
   /**
    * The wheel zooms and the right mouse button turns. The middle one moves the garden, and so does the right one with the Ctrl key, for
-   * those who have no middle one. Not with the shift key: Firefox then always opens its menu. main.ts uses the left button only.
+   * those who have no middle one. Not with the shift key: Firefox then always opens its menu. GardenInput uses the left button only.
    * On a touchpad it is hard to drag with the right button. So moving the pointer with the shift key, without any button, turns too, and so
    * do the arrow keys. Not two fingers: which way they scroll is a setting of the system that a page can't find out.
    */
@@ -281,7 +281,7 @@ export class View3d implements GardenView {
     if (this.view.close) this.leftAlone = this.followed; // who looks elsewhere doesn't want to be pulled back
   }
 
-  /** Two fingers zoom, turn and move the garden; if all of it is seen, moving them tilts it. One finger belongs to main.ts. */
+  /** Two fingers zoom, turn and move the garden; if all of it is seen, moving them tilts it. One finger belongs to GardenInput. */
   private twoFingers(e: TouchEvent): void {
     if (e.targetTouches.length !== 2) {
       this.fingers = null;

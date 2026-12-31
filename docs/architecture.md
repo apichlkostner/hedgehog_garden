@@ -47,7 +47,7 @@ comes from and easily lead to circular imports.
 
 | Module | Responsibility |
 | --- | --- |
-| `main.ts` | Builds the side panel, handles input (mouse, pen and finger) and buttons, runs the main loop |
+| `main.ts` | Puts the page together: makes the parts in `ui/` and connects them, and holds the change between day, night and winter, the buttons, the language, the demo and the debug keys |
 
 ### `src/model/`
 
@@ -72,7 +72,7 @@ comes from and easily lead to circular imports.
 | `night-insects.ts` | `NightInsects`: the insects of a night, which surface from their habitat and get eaten or leave |
 | `search-drone.ts` | `SearchDrone`: how the drone looks for the hoglets of a rescued mother, and how fast it flies |
 | `illness.ts` | How worms and germs spread, what they cost, dirty feeders, the sick hedgehogs that lie in the garden by day (`sickByDay()`), and the rescue centre |
-| `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `main.ts` as a mere sight |
+| `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `MainLoop` as a mere sight |
 | `quarrel.ts` | `Quarrel`: how two hedgehogs shove each other around, and who wins. `Night` decides what follows |
 | `guest.ts` | `Guest`: an animal that passes through, and what is typical of its kind (`GUESTS`) |
 | `guest-places.ts` | Where guests come in, rest, sing and leave again |
@@ -89,7 +89,7 @@ comes from and easily lead to circular imports.
 
 | Module | Responsibility |
 | --- | --- |
-| `view.ts` | `GardenView`: what `main.ts` needs from a view of the garden. `fitScale()`: how large the garden is on the page |
+| `view.ts` | `GardenView`: what the page needs from a view of the garden. `fitScale()`: how large the garden is on the page |
 | `render.ts` | `Renderer`, the flat `GardenView`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
 | `looks.ts` | What both views agree on: the looks of months and weather, sizes and signs of the hedgehogs, places of fireflies and butterflies. Draws nothing |
 | `lawn-art.ts` | `lawnTexture()`: the lawn under the whole garden, for both views |
@@ -169,6 +169,17 @@ What moves:
 
 | Module | Responsibility |
 | --- | --- |
+| `session.ts` | `Session`: the garden being played and what goes on in it now: night or winter, guests, mowers, marked hedgehogs, speed. Most other parts of the page get it |
+| `main-loop.ts` | `MainLoop`: runs the night, the winter or the animals by day, then draws and plays the sound |
+| `garden-input.ts` | `GardenInput`: mouse, pen and finger on the garden |
+| `pointing.ts` | `Pointing`: what the pointer points at, with the marked tile and the tooltip |
+| `gardening.ts` | `Gardening`: what a click by day changes: the tools, help for the sick, cleaning a feeder, and the plaque |
+| `toolbox.ts` | `Toolbox`: the buttons of the tools, the chosen one and the costs |
+| `side-panel.ts` | `SidePanel`: the header and the panel beside the garden, except the tools |
+| `report-window.ts` | `ReportWindow`: the morning report, the spring after the winter, and the plaque in large |
+| `game-log.ts` | `GameLog`: the log below the garden |
+| `autosave.ts` | `Autosave`: saves the garden being played, and warns if that is not possible |
+| `dom.ts` | `$()` finds an element, `windowOpen()` says whether a window pauses the game |
 | `hog-list.ts` | `HogList`: the hedgehogs in the side panel, whose buttons mark them in the garden |
 | `gardens-window.ts` | The window that lists the gardens. It knows the running game only through `GardensHost` |
 | `about-window.ts` | The window *Contact & privacy*. Its text is `about` in the dictionaries; like the gardens' window, it pauses a running night |
@@ -276,7 +287,7 @@ fail on the cycle.
 
 ## A day and a night
 
-The game alternates between two phases. `main.ts` keeps a variable `night: Night | null`;
+The game alternates between two phases. The `Session` has a field `night: Night | null`;
 `null` means it is daytime.
 
 ```mermaid
@@ -292,7 +303,7 @@ stateDiagram-v2
 
 ### Day
 
-The player picks a tool and clicks tiles. `applyTool()` in `main.ts` calls `canPlace()` and
+The player picks a tool and clicks tiles. `applyTool()` in `gardening.ts` calls `canPlace()` and
 `placeItem()` or `removeItem()` from `garden.ts` (or `fix()`, `removeRamp()`, `clearPellets()`), updates the coins, sets
 `renderer.dirty = true` and saves. `allDangers()` counts what is dealt with for the day panel: the dangers of the house, and ponds as one more. It is computed, not saved. Removing a nest also calls `evictResidents()`, so its
 residents become visitors again. `applyTool()` returns early while a night is running.
@@ -304,7 +315,7 @@ Before the tools, `careFor()` handles what a click does by itself: a sick hedgeh
 
 ```mermaid
 sequenceDiagram
-    participant UI as main.ts
+    participant UI as main.ts and MainLoop
     participant N as Night
     participant G as game.ts
     participant R as Renderer
@@ -338,7 +349,7 @@ to `game.hedgehogs`, and it sets `rec.nest` when a visitor moves into a free nes
 
 ## Main loop
 
-`main.ts` runs one `requestAnimationFrame` loop for the whole game. During the night it
+`MainLoop` runs one `requestAnimationFrame` loop for the whole game. During the night it
 advances the simulation with a **fixed timestep** of 1/20 s, independent of the frame rate:
 
 ```ts
@@ -357,9 +368,9 @@ about 30 frames per second, and about 15 while the player uses another window. A
 loses no time, since the next one simulates it too. While the windows for the gardens or about the game are open, the picture
 stands still like the game. `renderer.dirty` overrides all this.
 
-**Marked hedgehogs.** `selected` in `main.ts` is a set of hedgehog ids, valid for one night and not saved. Ids rather than
+**Marked hedgehogs.** `selected` in the `Session` is a set of hedgehog ids, valid for one night and not saved. Ids rather than
 `Actor`s, because the list also shows hedgehogs that aren't here tonight. A click in the garden or in the list goes through
-`select()`; the renderer draws the rings, `HogList` the frames. The list keeps its buttons and only replaces
+`SidePanel.select()`; the renderer draws the rings, `HogList` the frames. The list keeps its buttons and only replaces
 their content, so that a refresh never swallows a click or the keyboard focus.
 
 **Order of the list.** By day `hogGroups()` alone decides. At night the blocks (a card, or a family) with someone to be seen in the
@@ -444,7 +455,7 @@ fly off when it gets dark. The `GUESTS` table says how each kind behaves; each h
 how many are there by day, in the twilight and at night. Blackbirds are busiest in the twilight (`timeOfDay()`: the first 16 %
 and the last 20 % of the night): then up to three come, one soon after the other. Each step gets the current garden, since the player may build in an animal's way: it then looks for
 another way or landing place, and a cat that finds none walks straight out. At night
-`main.ts` also passes how far the night is and the hedgehogs that are out (`NightView`). A shy cat (`Guest.shy`, drawn for each visit) stops when one comes near,
+`MainLoop` also passes how far the night is and the hedgehogs that are out (`NightView`). A shy cat (`Guest.shy`, drawn for each visit) stops when one comes near,
 watches it and takes the way that keeps furthest from them all; a bold one doesn't care. `Guest.up` is its height, over the fence or in
 flight; `drawGuest()` moves the shadow away accordingly. Guests are drawn below the hedgehogs. At night a darker picture
 is laid over the normal one, as strongly as the night overlay covers the garden. Looking around, pecking, the tail and
@@ -498,7 +509,7 @@ The setting is stored under `hedgehog-garden-sound` in `localStorage`, only whil
 
 ## Two views
 
-`ViewSwitch` (`ui/view-switch.ts`) is a `GardenView` itself, so `main.ts` doesn't need to know which view is seen. Each view has a canvas of its own, because
+`ViewSwitch` (`ui/view-switch.ts`) is a `GardenView` itself, so the rest of the page doesn't need to know which view is seen. Each view has a canvas of its own, because
 a canvas can't change from 2D to WebGL. Once made, both stay: only the visible one is drawn, but `dirty` goes to both, so that the hidden one knows of every
 change of the garden. The choice is stored under `hedgehog-garden-view` in `localStorage`, only while the garden is shown in 3D. If the view can't be
 loaded or there is no WebGL, `change()` returns false and the flat view stays.
@@ -533,10 +544,10 @@ keys, so old logs get the icons too. The signs above the hedgehogs follow from t
 - The garden takes **pointer events**, one path for mouse, pen and finger. While a tool is dragged,
   `tilesBetween()` (`garden.ts`) fills in the tiles that a fast movement skips.
 - Whether a finger builds or scrolls the page is up to the browser, through `touch-action` in
-  `style.css`. `refreshTools()` sets the canvas class `building` while a tool is active: then one finger
+  `style.css`. `Toolbox.refresh()` sets the canvas class `building` while a tool is active: then one finger
   builds and two zoom, except in full screen, where browsers don't zoom. Otherwise the finger scrolls. When
   the browser takes over, it ends the gesture with `pointercancel`.
-- `main.ts` follows one `Gesture` at a time, from press to release, by its `pointerId`. A finger's first tile
+- `GardenInput` follows one `Gesture` at a time, from press to release, by its `pointerId`. A finger's first tile
   is built when the finger moves on or lifts, because it could be the start of a zoom.
 - `style.css` has four layouts: garden beside the panel (desktop), garden above the panel (narrow windows,
   the page scrolls), and for phones an upright one, with the tools in a row to swipe, and a sideways one,
@@ -583,7 +594,7 @@ The player can have several gardens. `saves.ts` keeps them in `localStorage`:
 | `hedgehog-garden-save-v1` | Garden 1 as JSON (`GameState`). Before there were several, this was the only save |
 | `hedgehog-garden-save-v1-<id>` | Every other garden |
 
-If the list is missing, it is rebuilt from the garden keys. `main.ts` remembers the id of the garden being
+If the list is missing, it is rebuilt from the garden keys. `Autosave` remembers the id of the garden being
 played and saves it:
 
 - after every change by day (`applyTool`),
@@ -595,7 +606,7 @@ Nothing is saved during the night. Reloading mid-night returns to the evening be
 before insect populations have no `Tile.insects`; `parseGame()` fills such habitat to capacity.
 
 If a save fails (storage full or disabled, or the garden was deleted in another tab), `saveGarden()` returns
-false. `main.ts` then shows a warning and keeps `latest`, a copy of the garden from the last `persist()`.
+false. `Autosave` then shows a warning and keeps `latest`, a copy of the garden from the last `persist()`.
 The window offers to save it again or export it, and asks before leaving it.
 
 **Files.** `exportText()` returns `{ app, name, game }` as text, made from the save and not from the live
