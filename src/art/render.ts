@@ -1,6 +1,7 @@
 // Canvas rendering: a kept picture of everything that stands still, with the night over it, and on top of it
 // what moves: insects, hedgehogs, guests, weather and the cursor.
-import { DAWN, DRONE_SPEED, SEARCH_TIME, type Night, type SearchDrone, hadAccident } from '../sim/night';
+import { hadAccident } from '../sim/actor';
+import { DAWN, DRONE_SPEED, SEARCH_TIME, type Night, type SearchDrone } from '../sim/night';
 import {
   FOOD_PORTIONS,
   H,

@@ -11,7 +11,8 @@ import type { Msg } from '../src/model/messages';
 import type { GameState, TilePos } from '../src/model/types';
 import { SEASON_NIGHTS, preyActivity } from '../src/sim/calendar';
 import { endNight, newGame } from '../src/sim/game';
-import { type Actor, type Insect, Night, STEP } from '../src/sim/night';
+import type { Actor, Insect } from '../src/sim/actor';
+import { Night, STEP } from '../src/sim/night';
 import { neglect, tend } from './season';
 
 declare const process: { argv: string[] };

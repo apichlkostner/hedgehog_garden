@@ -4,7 +4,8 @@ import { MAX_DRY_NIGHTS, SEASON_NIGHTS, WEATHERS, averageTemperature, preyActivi
 import { endNight } from '../src/sim/game';
 import { placeItem, removeItem } from '../src/model/garden';
 import type { Msg } from '../src/model/messages';
-import { type Actor, DAWN, Night, STEP } from '../src/sim/night';
+import type { Actor } from '../src/sim/actor';
+import { DAWN, Night, STEP } from '../src/sim/night';
 import type { GameState, Weather } from '../src/model/types';
 import { fakeNight, fixRandom, hog, plainGame, seedRandom } from './helpers';
 

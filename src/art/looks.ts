@@ -1,6 +1,7 @@
 // What both views of the garden agree on: how months and weather look, how large a hedgehog is, what its sign says, and where
 // fireflies and butterflies are. Nothing here draws, so neither Renderer (render.ts) nor View3d (art3d/) needs the other.
-import { type Actor, DAWN } from '../sim/night';
+import type { Actor } from '../sim/actor';
+import { DAWN } from '../sim/night';
 import { DRY_LOOKS, MONTH_LOOKS, type SeasonLook, THAW_LOOK, WINTER_LOOK } from './season-art';
 import type { GameState, Garden, HedgehogRecord, TileType } from '../model/types';
 import { type Rgb, rng } from './draw';

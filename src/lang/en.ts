@@ -8,7 +8,7 @@ import type { Illness } from '../model/health';
 import type { Build } from '../model/hedgehog';
 import type { GuestKind, GuestState } from '../sim/guests';
 import type { GameDate, LogMessages } from '../model/messages';
-import type { ActorState } from '../sim/night';
+import type { ActorState } from '../sim/actor';
 import type { DangerType, TileType, Weather } from '../model/types';
 import type { WinterHog, WinterMonth, WinterNote } from '../sim/winter';
 

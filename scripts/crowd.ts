@@ -1,5 +1,6 @@
 // Measures how crowded a season is: pass `onStep` to runSeason() and read `figures()` afterwards.
-import { type Actor, DAWN, type Night, distance, isOut } from '../src/sim/night';
+import { type Actor, distance, isOut } from '../src/sim/actor';
+import { DAWN, type Night } from '../src/sim/night';
 
 /** Two grown hedgehogs this close have met, in tiles. The next meeting counts once they were further apart than APART. */
 const MET = 1;

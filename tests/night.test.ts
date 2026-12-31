@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stockGarden } from '../src/dev/demo';
 import { insectCapacity, parseKey, placeItem, fix, removeItem, tileAt } from '../src/model/garden';
-import { type Actor, DAWN, type Insect, Night, STEP, leash } from '../src/sim/night';
+import type { Actor, Insect } from '../src/sim/actor';
+import { DAWN, Night, STEP, leash } from '../src/sim/night';
 import type { Msg } from '../src/model/messages';
 import type { GameState } from '../src/model/types';
 import { fixRandom, hog, seedRandom, plainGame } from './helpers';

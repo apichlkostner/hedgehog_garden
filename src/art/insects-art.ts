@@ -3,7 +3,7 @@
 // lighter than in nature: on the dark lawn they would be invisible otherwise.
 import { TILE as T } from '../model/garden';
 import type { PreyKind } from '../model/types';
-import type { Insect } from '../sim/night';
+import type { Insect } from '../sim/actor';
 import { type Ctx, type Rgb, blob, ellipse, hair, shade } from './draw';
 
 /** Each kind is painted at the origin, head to the right (+x); `wave` swings between -1 and 1. */

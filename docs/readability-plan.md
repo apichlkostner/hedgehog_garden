@@ -69,7 +69,7 @@ Only move. Each file takes its constants along.
 
 By far the largest file of the simulation, with the whole behaviour of the hedgehogs. Several commits:
 
-- [ ] Move `Actor`, `Insect` and their types with the small questions about them (`isOut()`, `isSpared()`) to `actor.ts`. The comment about the
+- [x] Move `Actor`, `Insect` and their types with the small questions about them (`isOut()`, `isSpared()`) to `actor.ts`. The comment about the
       feeder that a loser avoids stands above `seat`, but belongs to `shunned`.
 - [ ] Move parts with a state of their own to classes, as `Mower` and `Quarrel` are already: the insects of the night, the search drone.
 - [ ] Move the setup of a night (`setupActors()`, `takeTurns()`, `linkFamilies()`) out of the class.
