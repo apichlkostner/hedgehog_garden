@@ -376,3 +376,17 @@ export function attractiveness(g: Garden): number {
   }
   return s + Math.min(4, water * 1.5) + Math.min(9, food * 3);
 }
+
+/** The tile whose middle is closest to a point. Null if there are none. */
+export function nearestOf<T extends TilePos>(from: { x: number; y: number }, tiles: T[]): T | null {
+  let nearest: T | null = null;
+  let least = Infinity;
+  for (const tile of tiles) {
+    const squared = (tile.x + 0.5 - from.x) ** 2 + (tile.y + 0.5 - from.y) ** 2;
+    if (squared < least) {
+      least = squared;
+      nearest = tile;
+    }
+  }
+  return nearest;
+}

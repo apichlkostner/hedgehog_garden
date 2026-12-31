@@ -7,6 +7,7 @@ import {
   findTiles,
   holes,
   key,
+  nearestOf,
   nestSites,
   parseKey,
   isSafe,
@@ -47,6 +48,7 @@ import {
 import { Mower } from './mower';
 import { NightInsects } from './night-insects';
 import { Quarrel } from './quarrel';
+import { ABOVE_GARDEN, DRONE_SPEED, SearchDrone, flightTime } from './search-drone';
 import { findPath, turnToward } from '../model/pathfinding';
 import { between, clamp } from '../model/numbers';
 import { type Msg, msg } from '../model/messages';
@@ -78,11 +80,8 @@ const PIT_CHANCE = 0.5;
 const MOWER_CHANCE = 0.8;
 const MOWER_REACH = 0.65; // tiles at which it touches a hedgehog
 const MOWER_CLEAR = 1.5; // tiles after which the next touch is a new meeting
-/** Tiles per second. At an accident the drone is only drawn: its flight time decides how long a rescue takes. */
-export const DRONE_SPEED = 3;
 const DRONE_DELAY = 2; // seconds after the accident before the drone reaches the garden
 const SICK_WAITS = 5; // seconds after dusk before the drone comes for one that was overlooked by day
-export const SEARCH_TIME = 2.5; // seconds the drone hovers over each house
 const ADULT_SPEED = 1.5; // tiles per second on the lawn
 const HOGLET_SPEED = 1.1;
 const DROPPINGS_EVERY = 5; // seconds of walking between two droppings of one with an upset stomach
@@ -154,28 +153,6 @@ const ACCIDENT_STATE: Record<DangerType, ActorState> = {
   stairs: 'trapped',
   mower: 'hurt',
 };
-
-/** A place the drone looks at: a house, or the spot where a hoglet without a nest has curled up. */
-interface SearchStop extends TilePos {
-  hoglet?: Actor;
-}
-
-/** The drone on its second flight: it looks for the hoglets of a mother it has rescued. */
-export interface SearchDrone {
-  /** Its spot above the ground, in tiles. */
-  x: number;
-  y: number;
-  /** Houses it has not looked at yet, the current one included. */
-  houses: TilePos[];
-  target: SearchStop | null;
-  hover: number;
-  /** Hoglets still to be found. */
-  young: Actor[];
-  /** Hoglets on board. */
-  basket: Actor[];
-  /** On the way out, with everyone found. */
-  leaving: boolean;
-}
 
 /** The distance at which a hoglet starts to follow. It is shorter while its mother walks, so the young set off with her. */
 export const followFrom = (a: Actor, mother: Actor): number => leash(a.rec.weight) * (mother.path.length ? SET_OFF : 1);
@@ -369,7 +346,7 @@ export class Night {
 
   private makeSick({ rec, x, y, facing }: SickHog): Actor {
     const a = this.makeActor(rec, x, y, 0, rec.nest ? 'resident' : 'visitor');
-    return Object.assign(a, { facing, state: 'sick', rescued: 'sick', timer: SICK_WAITS + (y + 1) / DRONE_SPEED });
+    return Object.assign(a, { facing, state: 'sick', rescued: 'sick', timer: SICK_WAITS + flightTime(y) });
   }
 
   // ------------------------------------------------------------------ update
@@ -386,8 +363,7 @@ export class Night {
     this.keepDistance();
     for (const a of this.actors) this.makeRoom(a, dt);
     for (const m of this.mowers) this.updateMower(m, dt);
-    for (const d of this.drones) this.updateSearch(d, dt);
-    this.drones = this.drones.filter((d) => !d.leaving || d.y >= -1);
+    this.updateSearches(dt);
     this.prey.age(dt);
     if (this.t >= this.duration) this.finish();
   }
@@ -446,7 +422,7 @@ export class Night {
     this.interrupt(a);
     a.rescued = danger;
     a.state = ACCIDENT_STATE[danger];
-    a.timer = DRONE_DELAY + (y + 1) / DRONE_SPEED; // it comes from beyond the top edge
+    a.timer = DRONE_DELAY + flightTime(y);
   }
 
   /** Drop the current goal, also a nest it was about to move into. */
@@ -480,7 +456,7 @@ export class Night {
 
   /** Wait until the drone is there, then be carried out over the top edge. */
   private updateRescue(a: Actor, dt: number): void {
-    if (a.rescued === 'nest') return; // in the basket: moved by updateSearch()
+    if (a.rescued === 'nest') return; // in the basket: moved by SearchDrone
     a.moving = false;
     if (a.state !== 'airlift') {
       if (a.path.length) this.follow(a, dt);
@@ -490,7 +466,7 @@ export class Night {
       return;
     }
     a.y -= DRONE_SPEED * dt;
-    if (a.y >= -1) return;
+    if (a.y >= ABOVE_GARDEN) return;
     a.state = 'gone';
     this.searchYoung(a);
   }
@@ -516,12 +492,16 @@ export class Night {
       else if (y.state === 'waiting') y.state = 'sleeping'; // not out yet
       else if (y.state !== 'sleeping') this.goHome(y);
     }
-    // Litters are only born in houses, so it need not look into other nests.
-    const houses = nestSites(this.g)
-      .filter((n) => n.quality >= 2)
-      .map(({ x, y }) => ({ x, y }));
-    this.drones.push({ x: mother.x, y: -1, houses, target: null, hover: 0, young, basket: [], leaving: false });
+    this.drones.push(new SearchDrone(this.g, mother.x, young));
     this.onEvent(msg('searchYoung', { mother: mother.rec.name }));
+  }
+
+  private updateSearches(dt: number): void {
+    for (const drone of this.drones) {
+      const found = drone.update(dt);
+      if (found.length) this.onEvent(msg('foundYoung', { names: found.map(({ rec }) => rec.name) }));
+    }
+    this.drones = this.drones.filter((drone) => !drone.isGone);
   }
 
   /** A hoglet without a nest to go to stays where it is until the drone finds it. */
@@ -531,64 +511,6 @@ export class Night {
     a.timer = 0;
     a.moving = false;
     a.state = 'curledUp';
-  }
-
-  /** Fly from stop to stop, the nearest first, and hover over each until everyone is on board. */
-  private updateSearch(d: SearchDrone, dt: number): void {
-    if (d.leaving) d.y -= DRONE_SPEED * dt;
-    else this.search(d, dt);
-    for (const y of d.basket) {
-      y.x = d.x;
-      y.y = d.y;
-      if (d.y < -1) y.state = 'gone';
-    }
-  }
-
-  private search(d: SearchDrone, dt: number): void {
-    d.young = d.young.filter((y) => !hadAccident(y)); // on the way home: another drone fetches it
-    if (!d.target) {
-      d.target = this.nextStop(d);
-      d.hover = SEARCH_TIME;
-      if (!d.target) {
-        d.leaving = true;
-        return;
-      }
-    }
-    const { target } = d;
-    const dx = target.x + 0.5 - d.x;
-    const dy = target.y + 0.5 - d.y;
-    const dist = Math.hypot(dx, dy);
-    const step = DRONE_SPEED * dt;
-    if (dist > step) {
-      d.x += (dx / dist) * step;
-      d.y += (dy / dist) * step;
-      return;
-    }
-    d.x += dx;
-    d.y += dy;
-    d.hover -= dt;
-    if (d.hover > 0) return;
-    const here = target.hoglet ? [target.hoglet] : d.young.filter((y) => y.rec.nest === key(target.x, target.y));
-    if (here.some((y) => y.state !== 'sleeping' && y.state !== 'curledUp')) return; // still on their way home
-    d.houses = d.houses.filter((h) => h !== target);
-    d.target = null;
-    if (!here.length) return;
-    for (const y of here) {
-      y.rescued = 'nest';
-      y.state = 'airlift';
-    }
-    d.young = d.young.filter((y) => !here.includes(y));
-    d.basket.push(...here);
-    this.onEvent(msg('foundYoung', { names: here.map((y) => y.rec.name) }));
-  }
-
-  /** The nearest unchecked house while hoglets are missing from a nest, then those out in the open. */
-  private nextStop(d: SearchDrone): SearchStop | null {
-    if (d.young.some((y) => y.rec.nest)) return nearestOf(d, d.houses);
-    return nearestOf(
-      d,
-      d.young.map((hoglet) => ({ x: hoglet.x - 0.5, y: hoglet.y - 0.5, hoglet })),
-    );
   }
 
   private appear(a: Actor): void {
@@ -1215,19 +1137,6 @@ export class Night {
       a.state = a.rec.nest ? 'sleeping' : 'gone';
     }
   }
-}
-
-function nearestOf<T extends TilePos>(a: { x: number; y: number }, list: T[]): T | null {
-  let best: T | null = null;
-  let bd = Infinity;
-  for (const o of list) {
-    const d = (o.x + 0.5 - a.x) ** 2 + (o.y + 0.5 - a.y) ** 2;
-    if (d < bd) {
-      bd = d;
-      best = o;
-    }
-  }
-  return best;
 }
 
 /** The average distance from a point to the others; 0 if there are none. */

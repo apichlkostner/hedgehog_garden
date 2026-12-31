@@ -71,7 +71,7 @@ export function overRoof(z: number): number {
   return 3 * f * f * (3 - 2 * f);
 }
 
-/** Where the simulation takes out a drone that flies away: at night (`night.ts`), and in winter (`ABOVE` in `winter.ts`). */
+/** Where the simulation takes out a drone that flies away: at night (`ABOVE_GARDEN` in `search-drone.ts`), and in winter (`ABOVE` in `winter.ts`). */
 export const GONE = { night: -1, winter: -3 } as const;
 /** How many tiles before that a drone begins to fade into the distance. */
 const DISTANCE = 2.5;

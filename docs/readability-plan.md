@@ -71,7 +71,7 @@ By far the largest file of the simulation, with the whole behaviour of the hedge
 
 - [x] Move `Actor`, `Insect` and their types with the small questions about them (`isOut()`, `isSpared()`) to `actor.ts`. The comment about the
       feeder that a loser avoids stands above `seat`, but belongs to `shunned`.
-- [ ] Move parts with a state of their own to classes, as `Mower` and `Quarrel` are already: the insects of the night, the search drone.
+- [x] Move parts with a state of their own to classes, as `Mower` and `Quarrel` are already: the insects of the night, the search drone.
 - [ ] Move the setup of a night (`setupActors()`, `takeTurns()`, `linkFamilies()`) out of the class.
 - [ ] Look whether the family (`followMother()`, `keepUp()`, `makeRoom()`) can be separated. Leave it if the parts then only pass each other everything.
 - [ ] `decide()`: a function for each wish, such as water, food and wandering, which says whether it found something to do.

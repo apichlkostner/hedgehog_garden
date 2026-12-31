@@ -1,6 +1,7 @@
 // Everything in the garden that moves: hedgehogs, insects, butterflies, guests, mowers and drones. It only looks at the simulation.
 import { hadAccident, isVisible } from '../sim/actor';
-import { DRONE_SPEED, type Night, SEARCH_TIME } from '../sim/night';
+import type { Night } from '../sim/night';
+import { DRONE_SPEED, SEARCH_TIME } from '../sim/search-drone';
 import { type Flier, NOTES, NOTE_EVERY, NOTE_LIFE, SHAFT_OFFSET, type Walker, sinking } from '../art/looks';
 import { type Guest, PHRASE_TIME, isResting } from '../sim/guests';
 import { Batch, disposeBatch } from './batch';

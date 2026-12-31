@@ -2,7 +2,7 @@
 // sight, like the guests: it runs outside Night, is never saved, and changes neither the garden nor a hedgehog.
 // When it begins, endSeason() has long set the game to April. No texts here: `note` is a code.
 import { findTiles, holes, key, parseKey } from '../model/garden';
-import { DRONE_SPEED } from './night';
+import { DRONE_SPEED } from './search-drone';
 import { findPath, turnToward } from '../model/pathfinding';
 import type { Garden, TilePos, TileType } from '../model/types';
 
