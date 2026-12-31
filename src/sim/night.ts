@@ -2,6 +2,7 @@
 // eat at feeders and move on to other gardens, or head home at dawn.
 import {
   FOOD_PORTIONS,
+  baitEdges,
   def,
   findTiles,
   holes,
@@ -70,6 +71,14 @@ const FALL_CHANCE = 0.25;
 const PIT_CHANCE = 0.5;
 /** Per meeting with a mower. Otherwise it turns away in time. */
 const MOWER_CHANCE = 0.8;
+/** Per step onto a tile beside a snap trap that hasn't snapped yet tonight. */
+const TRAP_CHANCE = 0.5;
+/** The same beside a bait box, for one that fits in. */
+const BAIT_CHANCE = 0.5;
+/** Grams below which a hedgehog fits through the hole of a bait box. Tuned: the hole measures about 4 cm, and nobody has weighed who fits. */
+const FITS_IN_BOX = 600;
+const BAIT_TIME = 3; // seconds it eats in there
+const TO_THE_BOX = 0.45; // tiles from the middle of its tile towards the box: as close as it gets without leaving the tile
 const MOWER_REACH = 0.65; // tiles at which it touches a hedgehog
 const MOWER_CLEAR = 1.5; // tiles after which the next touch is a new meeting
 const PAUSE_TIME = 1; // seconds of sniffing when there is nothing else to do
@@ -136,6 +145,7 @@ const ACCIDENT_STATE: Record<DangerType, ActorState> = {
   lightwell: 'trapped',
   stairs: 'trapped',
   mower: 'hurt',
+  snaptrap: 'hurt',
 };
 
 export class Night {
@@ -164,6 +174,10 @@ export class Night {
   private pits: Map<string, TilePos>;
   /** The same beside those that are safe. Emptied after the first hedgehog that passes, since one message a night is enough. */
   private safePits: Map<string, TilePos>;
+  /** Tiles beside a snap trap that is still set, and the trap. */
+  private traps: Map<string, TilePos>;
+  /** Tiles beside a bait box with rat poison, and the box. */
+  private baitBoxes: Map<string, TilePos>;
   /** The hedgehogs a mower has just met, so that one meeting counts once. */
   private met = new Map<Mower, Set<Actor>>();
   /** Pairs of grown hedgehogs that have just noticed each other, by their ids. */
@@ -183,6 +197,8 @@ export class Night {
     this.water = waterSpots(this.g);
     this.pits = pitEdges(this.g);
     this.safePits = pitEdges(this.g, true);
+    this.traps = baitEdges(this.g, 'snaptrap');
+    this.baitBoxes = baitEdges(this.g, 'ratpoison');
     this.mowers = findTiles(this.g, ({ type }) => type === 'mower')
       .filter(({ x, y }) => !isSafe(this.g, x, y))
       .map((station) => Mower.from(this.g, station))
@@ -777,6 +793,9 @@ export class Night {
         hedgehog.state = 'idle';
         if (hedgehog.goingHome) this.goHome(hedgehog); // she has walked on
         break;
+      case 'atBait':
+        hedgehog.timer = BAIT_TIME;
+        break;
       default:
         hedgehog.state = 'idle';
     }
@@ -927,7 +946,7 @@ export class Night {
     this.walk(hedgehog, dt);
     if (hedgehog.rescued) return; // sliding into the pond or pit
     const tile = tileUnder(hedgehog);
-    if (tile !== before && this.passPit(hedgehog, tile)) return;
+    if (tile !== before && (this.passPit(hedgehog, tile) || this.passBait(hedgehog, tile))) return;
     this.leaveDroppings(hedgehog, dt);
 
     hedgehog.untilRethink -= dt;
@@ -980,6 +999,42 @@ export class Night {
       this.onEvent(msg('passedSafely', { name: hedgehog.rec.name, danger }));
     }
     return false;
+  }
+
+  /** It has stepped onto a tile that may be beside bait for rats. True if that stops it. */
+  private passBait(hedgehog: Actor, tile: string): boolean {
+    if (isSpared(hedgehog)) return false;
+    const trap = this.traps.get(tile);
+    if (trap && Math.random() < TRAP_CHANCE) {
+      this.snap(hedgehog, trap);
+      return true;
+    }
+    const box = this.baitBoxes.get(tile);
+    const mayEat = box && !hedgehog.ateBait && !hedgehog.goingHome && hedgehog.rec.weight < FITS_IN_BOX;
+    if (!mayEat || Math.random() >= BAIT_CHANCE) return false;
+    this.eatBait(hedgehog, box);
+    return true;
+  }
+
+  /** The trap snaps shut on it. It stays so for the rest of the night. */
+  private snap(hedgehog: Actor, trap: TilePos): void {
+    for (const [tile, { x, y }] of this.traps) {
+      if (x === trap.x && y === trap.y) this.traps.delete(tile);
+    }
+    this.callDrone(hedgehog, 'snaptrap', trap.y);
+    hedgehog.path = [[trap.x + 0.5, trap.y + 0.5]];
+    this.onEvent(msg('trapHurt', { name: hedgehog.rec.name }));
+  }
+
+  /** Nothing happens to it tonight: see spreadIllness(). */
+  private eatBait(hedgehog: Actor, box: TilePos): void {
+    this.interrupt(hedgehog);
+    hedgehog.ateBait = true;
+    hedgehog.state = 'atBait';
+    const x = Math.floor(hedgehog.x);
+    const y = Math.floor(hedgehog.y);
+    hedgehog.path = [[x + 0.5 + (box.x - x) * TO_THE_BOX, y + 0.5 + (box.y - y) * TO_THE_BOX]];
+    this.onEvent(msg('ateBait', { name: hedgehog.rec.name }));
   }
 
   /** Those of one with an upset stomach. */

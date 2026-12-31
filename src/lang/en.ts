@@ -9,7 +9,7 @@ import type { Build } from '../model/hedgehog';
 import type { GuestKind, GuestState } from '../sim/guest';
 import type { GameDate, LogMessages } from '../model/messages';
 import type { ActorState } from '../sim/actor';
-import type { DangerType, TileType, Weather } from '../model/types';
+import type { DangerType, FixableType, TileType, Weather } from '../model/types';
 import type { WinterHog, WinterMonth, WinterNote } from '../sim/winter';
 
 const TILES: Record<TileType, { name: string; desc: string }> = {
@@ -28,6 +28,14 @@ const TILES: Record<TileType, { name: string; desc: string }> = {
   pellets: {
     name: 'Slug pellets',
     desc: 'They kill the prey of the hedgehogs around them. Clear them away with “Remove”.',
+  },
+  snaptrap: {
+    name: 'Snap trap',
+    desc: 'Meant for rats, but it snaps at anyone who sniffs at the bait. Clear it away with “Remove”.',
+  },
+  ratpoison: {
+    name: 'Bait box with rat poison',
+    desc: 'Young hedgehogs fit through the hole and eat the poison. Clear it away with “Remove”.',
   },
   flowers: { name: 'Wildflowers', desc: 'Native flowers attract beetles and caterpillars.' },
   shrub: { name: 'Native shrub', desc: 'Dense cover where hedgehogs feel safe.' },
@@ -61,6 +69,7 @@ const ADVICE: Record<DangerType, string> = {
   lightwell: 'A grille that also covers the window makes the light well safe.',
   stairs: 'Bricks on the steps make the cellar stairs safe.',
   mower: 'With a timer, the mower only runs by day.',
+  snaptrap: 'On the ground, a snap trap is never safe for hedgehogs. Clear it away.',
 };
 
 /** "Bramble and Hazel", "Bramble, Hazel and Pip". */
@@ -76,6 +85,7 @@ const SIGNS: Record<Illness, (name: string) => string> = {
     `${name} is coughing: too many worms. They come with slugs and earthworms, and make a hedgehog thinner over time. Where there are plenty of insects to eat, a hedgehog often gets over it by itself.`,
   germs: (name) =>
     `${name} has an upset stomach and leaves green droppings. Germs like these spread where many hedgehogs eat at a dirty feeding station.`,
+  poison: (name) => `${name} has eaten rat poison. It causes internal bleeding, and that only shows days later.`,
 };
 
 const FORECAST = {
@@ -102,6 +112,8 @@ const log: LogTexts = {
   fellIn: (p) =>
     `${p.name} fell into ${FELL_INTO[p.danger ?? 'pond']} and can't get out. The rescue drone is on its way!`,
   mowerHurt: (p) => `The robotic mower has hurt ${p.name}. The rescue drone is on its way!`,
+  trapHurt: (p) => `${p.name} was caught in a snap trap and is badly hurt. The rescue drone is on its way!`,
+  ateBait: (p) => `${p.name} squeezes into the bait box for rats and eats from it. Nothing shows yet…`,
   passedSafely: (p) =>
     `${p.name} strolls past the ${p.danger === 'stairs' ? 'cellar stairs. Good that there are bricks on the steps' : 'light well. Good that there is a grille on it'}!`,
   searchYoung: (p) => `${p.mother} has hoglets in the garden! The drone is searching the houses for them.`,
@@ -112,9 +124,9 @@ const log: LogTexts = {
     `The drone flew again to bring ${list(p.names)} to their mother ${p.mother}. ${p.free ? 'This flight was free.' : `That cost ${coins(p.coins)}.`}`,
   signs: (p) => SIGNS[p.illness](p.name),
   fellIll: (p) =>
-    `${p.name} is lying in the garden in broad daylight, too ill to hide. Click or tap ${p.name} to call the rescue centre!`,
+    `${p.illness === 'poison' ? `${SIGNS.poison(p.name)} ` : ''}${p.name} is lying in the garden in broad daylight, too ill to hide. Click or tap ${p.name} to call the rescue centre!`,
   centreCalled: (p) =>
-    `The rescue centre has fetched ${list([p.name, ...p.young])} and is taking good care of ${p.young.length ? 'them' : 'the patient'}. Good that you looked!`,
+    `The rescue centre has fetched ${list([p.name, ...p.young])} and is taking good care of ${p.young.length ? 'them' : 'the patient'}. Good that you looked!${p.poisoned ? ` There is an antidote, and ${p.name} was lucky: rescue centres report that for most poisoned hedgehogs help comes too late.` : ''}`,
   sickFound: (p) => `${p.name} is still lying in the garden, very ill. The rescue drone is on its way!`,
   sickRescue: (p) =>
     `The drone took ${list(p.names)} to the rescue centre. After so long without help, the cure takes two months. That cost ${coins(p.coins)}. If you call by day, the centre comes for free.`,
@@ -133,6 +145,8 @@ const log: LogTexts = {
   insectsDying: (p) =>
     `The insects in the ${lower(p.item)} are dying, and it isn't only the hedgehogs. Look what is lying around there.`,
   pelletsGone: () => 'The slug pellets are gone. The insects around them can recover.',
+  trapGone: () => 'The snap trap is gone. Against rats it helps most to leave nothing edible lying around.',
+  ratPoisonGone: () => 'The rat poison is gone. It belongs in hazardous waste, not in the bin.',
   houseSafe: (p) =>
     `Well done: everything around the house is safe for hedgehogs now! You get ${coins(p.coins)}. ${p.plaque ? 'The house now wears the plaque “Hedgehog-friendly garden”.' : 'As soon as every pond has a ramp too, the house gets the plaque “Hedgehog-friendly garden”.'}`,
   plaqueGone: () => 'The plaque was taken down: a pond has no ramp, and hedgehogs could fall in.',
@@ -190,6 +204,7 @@ export const en = {
     feed: 'at the feeder',
     toWater: 'going for a drink',
     drink: 'drinking',
+    atBait: 'eating rat poison',
     avoid: 'keeping out of the way',
     quarrel: 'quarrelling',
     rolledUp: 'rolled up into a ball',
@@ -251,7 +266,7 @@ export const en = {
     nothingToFix: 'There is no danger here.',
     needsBank: 'The ramp must reach the bank. Place it at the edge of the pond.',
     alreadySafe: 'This is already safe.',
-    justRemove: 'Nothing makes slug pellets safe. Remove them.',
+    justRemove: 'Nothing makes this safe. Remove it.',
   } satisfies Record<PlaceReason, string>,
 
   tooltip: {
@@ -266,13 +281,13 @@ export const en = {
       lightwell: 'Safe: a grille covers the shaft and the window, without a gap',
       stairs: 'Safe: bricks make the steps lower',
       mower: 'Safe: a timer lets it run only by day',
-    } satisfies Record<DangerType, string>,
+    } satisfies Record<FixableType, string>,
     unsafe: {
       pond: 'Steep sides: a hedgehog that falls in is trapped. Add a ramp with “Make safe”.',
       lightwell: 'Open at the wall: a hedgehog that falls in is trapped. Close the gap with “Make safe”.',
       stairs: 'Steps too high to climb: a hedgehog that falls in is trapped. Add bricks with “Make safe”.',
       mower: 'It also runs at night and hurts hedgehogs. Give it a timer with “Make safe”.',
-    } satisfies Record<DangerType, string>,
+    } satisfies Record<FixableType, string>,
     plaque: 'Hedgehog-friendly garden: no danger is lying in wait for hedgehogs here.',
     poisoned: 'Slug pellets nearby are killing the insects.',
     insects: (p: { level: InsectLevel; left: number; total: number }) =>
@@ -380,7 +395,10 @@ export const en = {
     waterNeeds: ['fine', 'thirsty', 'very thirsty'] as readonly string[],
     family: (p: { name: string }) => `${p.name}’s family`,
     /** The signs of an illness, as far as the player could see them. */
-    signs: { worms: 'has a cough', germs: 'has an upset stomach' } satisfies Record<Illness, string>,
+    signs: { worms: 'has a cough', germs: 'has an upset stomach', poison: 'poisoned' } satisfies Record<
+      Illness,
+      string
+    >,
     lyingIll: 'lying ill in the garden',
     callCentre: 'Too ill to hide. Click or tap to call the rescue centre: it comes for free.',
   },

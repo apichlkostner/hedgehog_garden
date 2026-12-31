@@ -93,7 +93,7 @@ export function tend(game: GameState): Msg[] {
 export const neglect = (): Msg[] => [];
 
 const count = (messages: Msg[], ...keys: MsgKey[]): number => messages.filter((m) => keys.includes(m.key)).length;
-const accidents = (messages: Msg[]): number => count(messages, 'fellIn', 'mowerHurt');
+const accidents = (messages: Msg[]): number => count(messages, 'fellIn', 'mowerHurt', 'trapHurt');
 const thirsty = (messages: Msg[]): number => count(messages, 'thirstyLeft', 'thirstyHome');
 
 function hogLogs(before: { rec: HedgehogRecord; during: HedgehogRecord }[], season: SeasonSummary | null): HogLog[] {

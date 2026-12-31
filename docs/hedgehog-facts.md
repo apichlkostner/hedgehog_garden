@@ -225,8 +225,8 @@ the true share may be lower. Wear gloves when touching a hedgehog, and wash your
 | Leaf vacuums | Use a rake [2] and leave the leaves under the hedge [5] |
 | Forks and spades | Be careful when moving compost, brushwood and leaf piles [5] [13] |
 | Bonfires | Move the pile right before lighting it, and light it from one side only [18] |
-| Rat poison | Do without. Residues are found in 62 % (England) to 100 % (Belgium) of hedgehogs. How often it kills them is not known [30] |
-| Rat and mouse traps | Place them at least 50 cm above the ground [5] |
+| Rat poison | Do without, also in bait boxes: young hedgehogs fit through holes of 4 cm [65], and hedgehogs were seen opening boxes [66]. Residues are found in 62 % (England) to 100 % (Belgium) of hedgehogs. How often it kills them is not known [30] |
+| Snap traps for rats and mice | Never on the ground: they catch noses and paws [67]. If at all, at least 50 cm above it [5] |
 | Slug pellets, insecticides | Do without. They kill prey, and harm to hedgehogs cannot be ruled out [5] [18]. Poisoning by pellets is suspected in a few cases but seems rare [30] |
 | Netting, wire, string | Keep pea netting 22–30 cm off the ground [18]; do not store wire rolls on the ground [5] |
 | Electric sheep netting | Deadly if live wires run close to the ground: the hedgehog curls up around the wire [5] |
@@ -234,6 +234,22 @@ the true share may be lower. Wear gloves when touching a hedgehog, and wash your
 | Litter, cans, cups, plastic rings | Clear it away; hedgehogs get stuck and starve [5] [18] |
 | Dogs | Keep them supervised at night; do not let them dig up nests [5] |
 | Solid fences | Not a trap, but they cut hedgehogs off from the next garden [5] [18] |
+
+**More about rat poison**
+
+- **How it works.** The common poisons stop the blood from clotting. In animals in general the bleeding begins 3–7 days after the meal; they get weak
+  and listless. Vitamin K1 is the antidote, given for about four weeks [68]. We found no such figures for hedgehogs.
+- **How it reaches hedgehogs.** They eat the bait itself, or animals that have eaten it [30]. The German environment agency says that this
+  can't be prevented even if the poison is used correctly [69].
+- **When.** Young hedgehogs that walk along fences are at risk from July until the hard frosts [65].
+- **The law in Germany.** Rat poison that stops the blood from clotting is no longer sold to private users since April 2026, and since 23 October 2026
+  they may not use what they have left either. It doesn't belong in the household waste but at a collection point for hazardous substances [70].
+
+**More about snap traps**
+
+- Hedgehogs caught in them mostly don't die at once but suffer for days, says one rescue centre, and some arrive with the trap still on them [71].
+  In Hildesheim one lost a part of its scalp in June 2026 and was found after two days [72]. In York one lost a toe, had a badly hurt nose and had to be put to sleep [67].
+- The German environment agency prefers snap traps to poison in private households [70]. For hedgehogs that holds only where they can't reach them.
 
 ## How people can help
 
@@ -280,6 +296,8 @@ What the sources say on the points most likely to be questioned, and how firm th
 | Mealworms and peanuts are harmful | Calcium to phosphorus about 1:10 in mealworms and 1:7 in peanuts, against about 1:1 needed. Rescues report more weak bones [16] | Plausible and widely advised, but based on carers' experience, not on a controlled study. One German source accepts mealworms as a small extra [15] |
 | Hoglets go foraging with their mother | Hedgehog Street: from 3–4 weeks, for around ten days [48]. Wildlife Online agrees, and shows a photo of hoglets following their mother at 6–7 weeks [29]. Pro Igel: she neither goes with them nor shows them how to find food [9] | Firm that it happens: it is seen and photographed, and night cameras film it, also with larger hoglets. So it is not only a family moving out of a disturbed nest. Open how common it is, and walking in single file may be the exception [29]. We found no study that measured it |
 | Rat poison reaches most hedgehogs | Residues in 62 of 100 animals in England and in all 128 in Belgium [30] | Firm for exposure. No signs of deadly bleeding were found in the English animals |
+| Most poisoned hedgehogs can't be saved | Rescue centres in Hamburg report more and more of them, and that it is mostly too late [73]. The studies of dead animals found residues in many, but no signs of deadly bleeding in England [30] | Open. The reports come from experience and give no figures. Centres see only those that are visibly ill, and the studies don't show how many of all that eat poison die |
+| Snap traps hurt more hedgehogs since the ban on rat poison | Several rescue centres describe severe injuries [67] [71] [72] | Firm that it happens. We found no figures, so neither how often nor whether it has become more. It is plausible, because traps are an obvious substitute, but the ban only took full effect in October 2026 |
 | Slug pellets harm hedgehogs | Three deaths suspected in the UK between 1976 and 1986; in a trial, animals ate up to 200 poisoned slugs without signs; no slug poison found in 100 English animals [30] | Weak. The case against pellets rests on lost prey and on caution |
 | Starving hedgehogs must be fed slowly at first | Pro Igel advises very small portions because of the circulation [35]. The Igelzentrum gives "refeeding syndrome" as the reason, a dangerous shift of blood salts, but cites only studies on people and a dog [36] | Fair for the advice, open for the reason: we found no study on hedgehogs. Being a predator does not rule it out, since it is documented in starved cats [36]. A diet low in carbohydrates may lower the risk [36] |
 | Hedgehogs get rid of worms by themselves | A light load is common and mostly does little harm, and two dead animals with over 2,000 hairworms each had shown no obvious signs of illness [16]. A massive load of lungworms often kills, above all light animals or together with bacteria [63]. Rabbits that survive coccidia are immune to that kind afterwards [64] | Open. We found no study that follows ill hedgehogs without treatment, so neither recovery nor death can be put into numbers. That they live with a light load is well supported; that they recover from a heavy one is not. The rabbits are only a hint |
@@ -360,3 +378,12 @@ study in [44]; the summary page only for [21].
 62. Rasmussen et al. 2019: [Juvenile hedgehogs in Denmark](https://pmc.ncbi.nlm.nih.gov/articles/PMC6912878/) (quotes the older Danish study by Jensen, 2004; read only in part, on 28 December 2026)
 63. tfa-wissen.de: [Igellungenwurm, Parasitensteckbrief](https://www.tfa-wissen.de/sites/default/files/2023-04/igellungenwurm-parasitensteckbrief.pdf) (PDF, for veterinary assistants; read on 29 December 2026)
 64. ESCCAP: [Kokzidien bei Kaninchen](https://esccap.de/parasiten/einzeller/kokzidien-bei-kaninchen) (read on 29 December 2026)
+65. Komitee für Igelschutz Hamburg: [Igel und Ratte](https://igelkomitee-hamburg.de/igel-und-ratte/) (read on 31 December 2026)
+66. aktion tier, 2026: [Vorsicht Rattengift](https://www.aktiontier.org/artikel/vorsicht-rattengift-rodentizide-unkontrollierbar-und-lebensgefaehrlich) (read on 31 December 2026)
+67. Little Silver Hedgehog, York, 2018: [Hedgehog rat trap injury](https://littlesilverhedgehog.com/2018/06/04/hedgehog-rat-trap-injury/) (read on 31 December 2026)
+68. Merck Veterinary Manual: [Anticoagulant rodenticide poisoning in animals](https://www.merckvetmanual.com/toxicology/rodenticide-poisoning/anticoagulant-rodenticide-poisoning-in-animals) (not about hedgehogs; read on 31 December 2026)
+69. Umweltbundesamt: [Was ist eine befallsunabhängige Dauerbeköderung?](https://www.umweltbundesamt.de/service/uba-fragen/was-ist-eine-befallsunabhaengige-dauerbekoederung) (read on 31 December 2026)
+70. Utopia, October 2026: [Ratten bekämpfen: was ab morgen verboten ist](https://utopia.de/ratgeber/ab-morgen-darfst-du-ratten-nicht-mehr-auf-diese-weise-bekaempfen_985576/) (also reports the advice of the Umweltbundesamt; the page of the authority BAuA did not open; read on 31 December 2026)
+71. Igelpflege Rotenburg/Wümme: [Gefahren, Teil 2](https://www.xn--igelpflege-rotenburg-wmme-0wc.org/Gefahren/Gefahren-Teil-2/) (read on 31 December 2026)
+72. Hildesheimer Allgemeine, 21 June 2026: [Igel quält sich zwei Tage mit Falle am Kopf](https://www.hildesheimer-allgemeine.de/meldung/igel-quaelt-sich-zwei-tage-mit-falle-am-kopf-hildesheimer-tierschuetzerinnen-warnen-vor-rattenfallen.html) (only the beginning can be read without a subscription; read on 31 December 2026)
+73. Komitee für Igelschutz Hamburg: [Jahreshauptversammlung](https://igelkomitee-hamburg.de/jahreshauptversammlung/), 13 July 2025 (read on 31 December 2026)

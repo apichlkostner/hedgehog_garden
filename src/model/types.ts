@@ -15,10 +15,16 @@ export type ItemType =
 /** Parts of the player's house and garden that are there from the start and can't be bought. */
 export type FixtureType = 'wall' | 'lightwell' | 'stairs' | 'mower';
 
-export type TileType = ItemType | FixtureType | 'grass' | 'fence' | 'pellets';
+/** Dangers that nothing makes safe: the player clears them away. */
+export type ClearableType = 'pellets' | 'snaptrap' | 'ratpoison';
 
-/** What can hurt a hedgehog until the player makes it safe. A `mower` tile is its charging station. */
-export type DangerType = 'pond' | 'lightwell' | 'stairs' | 'mower';
+export type TileType = ItemType | FixtureType | ClearableType | 'grass' | 'fence';
+
+/** Dangers that the player makes safe. A `mower` tile is its charging station. */
+export type FixableType = 'pond' | 'lightwell' | 'stairs' | 'mower';
+
+/** Where a hedgehog can have an accident, so that the drone must come. */
+export type DangerType = FixableType | 'snaptrap';
 
 export interface Tile {
   type: TileType;
@@ -26,7 +32,7 @@ export interface Tile {
   portions?: number;
   /** Insects living here, as a float. Only on habitat items; see insectCapacity(). */
   insects?: number;
-  /** Only on dangers (DangerType): whether the fix is here, such as a pond's ramp. See isSafe(). */
+  /** Only on a FixableType: whether the fix is here, such as a pond's ramp. See isSafe(). */
   fixed?: boolean;
   /** Leftovers and droppings on the ground, 0 to 1. Comes from a feeder and stays for a while when that is gone. Missing where it is clean. */
   dirt?: number;
@@ -88,6 +94,8 @@ export interface HedgehogRecord {
   /** What it carries, 0 to 1 each. Everyone has some; see health.ts for what that means. */
   worms: number;
   germs: number;
+  /** Rat poison: 1 once it has eaten from a bait box, else 0. Only the rescue centre can help. */
+  poison: number;
   /** How thirsty it went to bed, 0 to 1. Only dry nights leave a thirst; hunger shows in the weight instead. */
   thirst: number;
   firstSeen: number;

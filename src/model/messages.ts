@@ -4,7 +4,7 @@
 // Parameters are ids and numbers (item: 'leaves'), never translated words, so a saved
 // log can be shown in whatever language is selected later.
 import type { Illness } from './health';
-import type { DangerType, TileType, Weather } from './types';
+import type { DangerType, FixableType, TileType, Weather } from './types';
 
 export interface LogMessages {
   newHog: { name: string; sex: 'f' | 'm' };
@@ -26,8 +26,11 @@ export interface LogMessages {
   grownUp: { name: string; weight: number };
   litter: { mother: string; names: string[] };
   /** Without `danger` in logs from when there was only the pond. */
-  fellIn: { name: string; danger?: Exclude<DangerType, 'mower'> };
+  fellIn: { name: string; danger?: Exclude<FixableType, 'mower'> };
   mowerHurt: { name: string };
+  trapHurt: { name: string };
+  /** It has eaten rat poison from a bait box. Nothing shows until the next day. */
+  ateBait: { name: string };
   /** It walked past a pit that the player has made safe. */
   passedSafely: { name: string; danger: 'lightwell' | 'stairs' };
   /** The drone comes back to look for the young of a mother it has just rescued. */
@@ -44,8 +47,8 @@ export interface LogMessages {
   signs: { name: string; illness: Illness };
   /** It is too ill to leave, and lies in the garden by day. */
   fellIll: { name: string; illness: Illness };
-  /** The player called the rescue centre for it. `young` are the hoglets that went along. */
-  centreCalled: { name: string; young: string[] };
+  /** The player called the rescue centre for it. `young` are the hoglets that went along. `poisoned`: with rat poison. */
+  centreCalled: { name: string; young: string[]; poisoned?: boolean };
   /** Nobody helped it by day: the drone sets off in the evening, and in the morning this is what it cost. */
   sickFound: { name: string };
   sickRescue: { names: string[]; coins: number };
@@ -66,7 +69,10 @@ export interface LogMessages {
   dangers: Record<string, never>;
   /** In the morning: slug pellets have just brought the insects of this item below half. Doesn't say what it was. */
   insectsDying: { item: TileType };
+  /** The player has cleared a danger away. */
   pelletsGone: Record<string, never>;
+  trapGone: Record<string, never>;
+  ratPoisonGone: Record<string, never>;
   /** The last danger of the house is gone. `plaque` is false as long as a pond has no ramp. */
   houseSafe: { coins: number; plaque: boolean };
   /** Later, when a pond has cost the plaque, or its ramp has brought it. */

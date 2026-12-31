@@ -178,6 +178,7 @@ export function newHedgehog(
     awayNights: 0,
     worms: given.worms ?? Math.random() * NEWCOMER_WORMS,
     germs: given.germs ?? Math.random() * NEWCOMER_GERMS,
+    poison: 0,
     thirst: 0,
     firstSeen: game.night,
     last: null,

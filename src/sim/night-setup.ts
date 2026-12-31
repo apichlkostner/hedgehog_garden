@@ -164,6 +164,7 @@ function newActor(rec: HedgehogRecord, kind: Actor['kind'], x: number, y: number
     wormy: 0,
     bowls: 0,
     drank: false,
+    ateBait: false,
     insect: null,
     feeder: null,
     drinkAt: null,

@@ -62,7 +62,8 @@ export function updateDebugTable(game: GameState, night: Night | null): void {
   showTable(tableWindow.document.body, lines);
 }
 
-const HOG_HEADER = 'name       age  weight/goal  frame  hung thir  worm germ  fit   ate wormy bowls  leaves  state';
+const HOG_HEADER =
+  'name       age  weight/goal  frame  hung thir  worm germ pois  fit   ate wormy bowls  leaves  state';
 
 /**
  * The raw numbers, with hunger and thirst growing with the need. During a night they are the actor's, else those saved in the
@@ -75,7 +76,7 @@ function hogLine(r: HedgehogRecord, a: Actor | undefined): string {
   const state = r.awayNights ? `centre, ${r.awayNights} nights` : (a?.state ?? (r.nest ? `nest ${r.nest}` : '-'));
   return (
     `${r.name.slice(0, 10).padEnd(10)} ${r.sex}${count(r.winters, 2)}  ${`${r.weight}/${hibernationWeight(r)}`.padStart(11)}  ` +
-    ` ${two(r.frame)}  ${two(a?.hunger)} ${two(a?.thirst ?? r.thirst)}  ${two(r.worms)} ${two(r.germs)}  ${two(fitness(r))}  ` +
+    ` ${two(r.frame)}  ${two(a?.hunger)} ${two(a?.thirst ?? r.thirst)}  ${two(r.worms)} ${two(r.germs)} ${two(r.poison)}  ${two(fitness(r))}  ` +
     `${count(a?.ate, 3)} ${count(a?.wormy, 5)} ${count(a?.bowls, 5)}  ${leaves.padStart(6)}  ${state}`
   );
 }

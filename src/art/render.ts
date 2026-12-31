@@ -72,7 +72,7 @@ interface TilePicture {
 /** How far a drawing may reach beyond its tile, in garden pixels. */
 const TILE_MARGIN = 10;
 /** Ground that is worth keeping. Grass is quick to draw, and a pond depends on all its neighbours. */
-const KEPT_GROUND: TileType[] = ['fence', 'hole', 'pellets'];
+const KEPT_GROUND: TileType[] = ['fence', 'hole', 'pellets', 'snaptrap'];
 
 export class Renderer implements GardenView {
   private ctx: Ctx;
@@ -412,6 +412,7 @@ const SHADOWS: Partial<Record<TileType, Footprint>> = {
   house: { kind: 'rect', x: 3, y: 6, w: 18, h: 17, height: 7 },
   water: { kind: 'ellipse', x: 12, y: 12, w: 7, h: 7, height: 1.5 },
   food: { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 1.5 },
+  ratpoison: { kind: 'rect', x: 3, y: 4, w: 18, h: 16, height: 2.5 },
   wall: { kind: 'rect', x: 0, y: 0, w: 24, h: 24, height: 6 },
 };
 

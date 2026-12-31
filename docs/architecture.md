@@ -54,7 +54,7 @@ comes from and easily lead to circular imports.
 | Module | Responsibility |
 | --- | --- |
 | `types.ts` | Shared data types: `Tile`, `Garden`, `TileDef`, `HedgehogRecord`, `LogEntry`, `GameState` |
-| `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items, the dangers and their fixes, and spatial queries (`findTiles`, `nearestOf`, `waterSpots`, `isSafe`, `pitEdges`, `poisonedTiles`, `nestSites`, `attractiveness`, `insectCapacity`) |
+| `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items, the dangers and their fixes, and spatial queries (`findTiles`, `nearestOf`, `waterSpots`, `isSafe`, `pitEdges`, `baitEdges`, `poisonedTiles`, `nestSites`, `attractiveness`, `insectCapacity`) |
 | `pathfinding.ts` | `findPath()`: A* on the tile grid; `turnToward()` |
 | `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs, the order and the families of the list (`hogGroups()`) |
 | `health.ts` | How ill a hedgehog is (`health()`, `illnessOf()`) and which feeders are dirty, read from the saved loads |
@@ -71,7 +71,7 @@ comes from and easily lead to circular imports.
 | `night-setup.ts` | `setupActors()`: who comes tonight, when, and which hoglets follow their mother |
 | `night-insects.ts` | `NightInsects`: the insects of a night, which surface from their habitat and get eaten or leave |
 | `search-drone.ts` | `SearchDrone`: how the drone looks for the hoglets of a rescued mother, and how fast it flies |
-| `illness.ts` | How worms and germs spread, what they cost, dirty feeders, the sick hedgehogs that lie in the garden by day (`sickByDay()`), and the rescue centre |
+| `illness.ts` | How worms and germs spread, what they cost, rat poison, dirty feeders, the sick hedgehogs that lie in the garden by day (`sickByDay()`), and the rescue centre |
 | `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `MainLoop` as a mere sight |
 | `quarrel.ts` | `Quarrel`: how two hedgehogs shove each other around, and who wins. `Night` decides what follows |
 | `guest.ts` | `Guest`: an animal that passes through, and what is typical of its kind (`GUESTS`) |
@@ -99,6 +99,7 @@ comes from and easily lead to circular imports.
 | `flowers-art.ts` | `drawFlowers()`: a bed of wildflowers from above, with a drawing for each plant. `drawMeadow()` and `drawUndergrowth()`: what grows between the tiles |
 | `joins.ts` | `joins()`: where plants grow across the borders of their tiles. `signature()`: what the picture of a tile depends on |
 | `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
+| `bait-art.ts` | The snap trap and the bait box for rats |
 | `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and step of rolling up, and kept in offscreen canvases |
 | `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
 | `signs-art.ts` | `drawSign()`: the signs above the hedgehogs, readable on grass and snow by their dark edge. Beetle, drop and house are the drawings of the icons, and the bowl of the feeder is seen from the side. `drawMark()`: the triangle and the exclamation mark, which the page uses too |
@@ -125,7 +126,7 @@ player first changes to it, so it is a file of its own in the build. On the dev 
 | `camera.ts` | `GardenCamera`: tilt, turn and zoom, the hedgehog that it follows, and the place under the mouse. Tested in Node |
 | `garden3d.ts` | `GardenModel`: everything that stands still. It is put together anew when the garden or the month changes; `TileModels` keeps the tiles that are still the same |
 | `ground3d.ts` | The lawn with openings for the pits, the ponds without their water, and `pitDepth()`: how deep a hedgehog falls |
-| `plants3d.ts`, `house3d.ts` | A `Builder` for each type of tile: what grows, and what people have built |
+| `plants3d.ts`, `house3d.ts`, `bait3d.ts` | A `Builder` for each type of tile: what grows, what people have built, and what they put out against rats |
 | `village3d.ts` | `buildVillage()`: the neighbours' gardens, the street and the village around ours, made anew only when the look changes, with month, weather or stage of the winter. Beside the garden and in front of it everything stays low, since the view turns |
 | `shapes.ts` | The shapes that the models consist of, with their materials: matt, shining, or a surface with relief such as `WOOD_BOX`. `snowy()`: materials on which snow can lie and which get wet in the rain (`soak()`), and `shade()`: the dark patch where something touches the ground |
 | `relief.ts` | `SURFACES`: how wood, bark, plaster, roofs, gravel, the lawn and so on look close up. `reliefPicture()` computes the slopes as a picture that repeats without a seam, and `addRelief()` lays it on a shape in the shader, by the real size and with the grain along the longest side. `prepareRelief()` computes the pictures one by one while the view loads. Tested in Node |
@@ -240,7 +241,7 @@ classDiagram
         hoglet, winters, frame
         mother, hadLitter
         awayNights
-        worms, germs, thirst
+        worms, germs, poison, thirst
         last: result of last night
     }
     class Night {
@@ -255,7 +256,7 @@ classDiagram
         rec: HedgehogRecord
         x, y, path, state
         hunger, thirst
-        ate, wormy, bowls, drank
+        ate, wormy, bowls, drank, ateBait
         rescued
         insect: Insect
     }
@@ -304,7 +305,7 @@ stateDiagram-v2
 ### Day
 
 The player picks a tool and clicks tiles. `applyTool()` in `gardening.ts` calls `canPlace()` and
-`placeItem()` or `removeItem()` from `garden.ts` (or `fix()`, `removeRamp()`, `clearPellets()`), updates the coins, sets
+`placeItem()` or `removeItem()` from `garden.ts` (or `fix()`, `removeRamp()`, `clearAway()`), updates the coins, sets
 `renderer.dirty = true` and saves. `allDangers()` counts what is dealt with for the day panel: the dangers of the house, and ponds as one more. It is computed, not saved. Removing a nest also calls `evictResidents()`, so its
 residents become visitors again. `applyTool()` returns early while a night is running.
 
