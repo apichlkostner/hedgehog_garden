@@ -21,46 +21,60 @@ export interface SeasonSummary {
   ready: HogWeight[];
   /** Too light but at the rescue centre already, or ill: cared for there, back in spring. */
   wintering: HogWeight[];
-  /** Too light: they leave the game. */
-  rescued: HogWeight[];
+  /** Too light: taken to a rescue centre for good, so they leave the game. Not to be confused with those the drone rescues. */
+  leaving: HogWeight[];
   bonus: number;
   /** Those of `ready` that spend the winter in one of the garden's nests ("x,y" key). */
   asleep: { name: string; nest: string }[];
 }
 
+/** What becomes of a hedgehog at the end of November: the lists of SeasonSummary. */
+type Fate = 'ready' | 'wintering' | 'leaving';
+
+function fateOf(hedgehog: HedgehogRecord): Fate {
+  const atCentre = hedgehog.awayNights > 0;
+  // One that lies ill in the garden now goes to the centre, however heavy it is.
+  if (!atCentre && health(hedgehog) === 'sick') return 'wintering';
+  if (hedgehog.weight >= hibernationWeight(hedgehog)) return 'ready';
+  return atCentre ? 'wintering' : 'leaving';
+}
+
 /** Decides who is fit for the winter, lets it pass, and starts a new year. */
 export function endSeason(game: GameState): SeasonSummary {
-  // Those that are ill now go there too, however heavy they are.
-  const inCare = (hedgehog: HedgehogRecord): boolean => hedgehog.awayNights > 0 || health(hedgehog) === 'sick';
-  const isReady = (hedgehog: HedgehogRecord): boolean =>
-    hedgehog.weight >= hibernationWeight(hedgehog) && (hedgehog.awayNights > 0 || health(hedgehog) !== 'sick');
-  const ready = game.hedgehogs.filter(isReady);
-  const tooLight = game.hedgehogs.filter((hedgehog) => !isReady(hedgehog));
-  const wintering = tooLight.filter(inCare);
-  const rescued = tooLight.filter((hedgehog) => !inCare(hedgehog));
+  const fates = new Map(game.hedgehogs.map((hedgehog) => [hedgehog, fateOf(hedgehog)]));
+  const allWith = (fate: Fate): HedgehogRecord[] => game.hedgehogs.filter((hedgehog) => fates.get(hedgehog) === fate);
+  const ready = allWith('ready');
+  const wintering = allWith('wintering');
+  const leaving = allWith('leaving');
+  // Some that are ready are still at the centre: they stay there.
+  const hibernating = ready.filter((hedgehog) => !hedgehog.awayNights);
+  const atCentre = [...ready.filter((hedgehog) => hedgehog.awayNights), ...wintering];
+
   const summary: SeasonSummary = {
     ready: ready.map(hogWeight),
     wintering: wintering.map(hogWeight),
-    rescued: rescued.map(hogWeight),
+    leaving: leaving.map(hogWeight),
     bonus: ready.length * READY_COINS,
-    asleep: ready.flatMap(({ name, nest, awayNights }) => (nest && !awayNights ? [{ name, nest }] : [])),
+    asleep: hibernating.flatMap(({ name, nest }) => (nest ? [{ name, nest }] : [])),
   };
   game.coins += summary.bonus;
 
-  for (const hedgehog of [...ready, ...wintering]) {
-    // The rescue centre feeds its hedgehogs over the winter, so they wake up in better shape.
-    if (inCare(hedgehog)) {
-      hedgehog.weight = Math.max(hedgehog.weight, hibernationWeight(hedgehog));
-      discharge(hedgehog);
-    } else {
-      hedgehog.weight = Math.round(hedgehog.weight * (1 - WINTER_LOSS));
-      overwinter(hedgehog);
-    }
-  }
-  // Other underweight hedgehogs are taken to a rescue centre and do not return.
-  game.hedgehogs = game.hedgehogs.filter((hedgehog) => !rescued.includes(hedgehog));
+  hibernating.forEach(hibernate);
+  atCentre.forEach(winterAtCentre);
+  game.hedgehogs = game.hedgehogs.filter((hedgehog) => !leaving.includes(hedgehog));
   startNewYear(game);
   return summary;
+}
+
+function hibernate(hedgehog: HedgehogRecord): void {
+  hedgehog.weight = Math.round(hedgehog.weight * (1 - WINTER_LOSS));
+  overwinter(hedgehog);
+}
+
+/** The centre feeds its hedgehogs over the winter, so they wake up in better shape. */
+function winterAtCentre(hedgehog: HedgehogRecord): void {
+  hedgehog.weight = Math.max(hedgehog.weight, hibernationWeight(hedgehog));
+  discharge(hedgehog);
 }
 
 function startNewYear(game: GameState): void {

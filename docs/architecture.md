@@ -58,6 +58,7 @@ comes from and easily lead to circular imports.
 | `pathfinding.ts` | `findPath()`: A* on the tile grid; `turnToward()` |
 | `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs, the order and the families of the list (`hogGroups()`) |
 | `health.ts` | How ill a hedgehog is (`health()`, `illnessOf()`) and which feeders are dirty, read from the saved loads |
+| `numbers.ts` | `clamp()` and `between()` |
 | `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
 
 ### `src/sim/`

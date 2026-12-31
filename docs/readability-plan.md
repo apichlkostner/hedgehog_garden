@@ -50,12 +50,12 @@ Only move. Each file takes its constants along.
 
 ## 3. Make the rest of `game.ts` clear
 
-- [ ] `endSeason()`: `rescued` means "too light, leaves the game" here, but "fetched by the drone" in `endNight()`. Rename it. Say in one
+- [x] `endSeason()`: `rescued` means "too light, leaves the game" here, but "fetched by the drone" in `endNight()`. Rename it. Say in one
       place who is ready, who winters at the centre and who leaves, instead of with `isReady` and `inCare`, which overlap.
-- [ ] `endNight()`: comments where the order matters. The night's coins come before `payRescues()`, since they may pay for the drone, and
+- [x] `endNight()`: comments where the order matters. The night's coins come before `payRescues()`, since they may pay for the drone, and
       `admitToCentre()` before `spendNightElsewhere()`. Say in `NightReport` that `coins` leaves out the drone and the bonus.
-- [ ] The steps of `endNight()` return what happened, and only `endNight()` writes the lines of the report. Now some do one, some the other.
-- [ ] One `clamp()` and one `between()` in `model/` instead of several copies in `sim/`. Name the coins at the start in `newGame()`.
+- [x] The steps of `endNight()` return what happened, and only `endNight()` writes the lines of the report. Now some do one, some the other.
+- [x] One `clamp()` and one `between()` in `model/` instead of several copies in `sim/`. Name the coins at the start in `newGame()`.
 
 ## 4. Stricter rules for finished files
 

@@ -33,6 +33,7 @@ import {
 import { Mower } from './mower';
 import { Quarrel } from './quarrel';
 import { findPath, turnToward } from '../model/pathfinding';
+import { between, clamp } from '../model/numbers';
 import { type Msg, msg } from '../model/messages';
 import type {
   DangerType,
@@ -130,7 +131,7 @@ const SHUN_FEEDER = 30; // seconds for which the loser keeps away from that feed
 
 /** How far a hoglet of this weight strays from its mother, in tiles. */
 export function leash(weight: number): number {
-  const grown = Math.max(0, Math.min(1, (weight - HOGLET_WEIGHT) / (INDEPENDENT_WEIGHT - HOGLET_WEIGHT)));
+  const grown = clamp((weight - HOGLET_WEIGHT) / (INDEPENDENT_WEIGHT - HOGLET_WEIGHT), 0, 1);
   return LEASH_NEWBORN + (LEASH_GROWN - LEASH_NEWBORN) * grown;
 }
 
@@ -301,8 +302,6 @@ const isGrownOut = (a: Actor): boolean => !a.rec.hoglet && isOut(a);
 /** On its way without a pressing goal, so that it can go another way when it meets someone. */
 const canGiveWay = (a: Actor): boolean =>
   (a.state === 'wander' || a.state === 'toInsect') && !a.goingHome && !a.young.some(isOut);
-
-const between = ([least, most]: number[]): number => least + Math.random() * (most - least);
 
 /** Mother and child, or siblings, as long as one of them still lives in the nest. */
 const isFamily = ({ rec: a }: Actor, { rec: b }: Actor): boolean =>
@@ -553,7 +552,7 @@ export class Night {
   private updateCurl(a: Actor, dt: number): void {
     const goal = a.state === 'rolledUp' || a.state === 'curledUp' ? 2 : a.state === 'quarrel' ? 1 : 0;
     const step = dt / CURL_TIME;
-    a.curl += Math.max(-step, Math.min(step, goal - a.curl));
+    a.curl += clamp(goal - a.curl, -step, step);
   }
 
   private sumSurfacing(): number {

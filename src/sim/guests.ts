@@ -3,6 +3,7 @@
 // An animal that hedgehogs react to, or that eats their food, belongs in night.ts.
 // Unlike in night.ts, the garden may change around them at any time, so nothing about it is kept.
 import { findTiles, isCorner, tileAt, walkCost, walkable } from '../model/garden';
+import { between, clamp } from '../model/numbers';
 import { findPath, turnToward } from '../model/pathfinding';
 import type { Garden, TilePos, TileType } from '../model/types';
 
@@ -142,7 +143,6 @@ const PHRASE_PAUSE: Range = [1, 2.5];
 export const PHRASES = 16;
 const OUTSIDE = 3; // tiles beyond the edge at which a flying animal is out of sight
 
-const between = ([min, max]: Range): number => min + Math.random() * (max - min);
 const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 const anyDirection = (): number => Math.random() * Math.PI * 2;
 const centre = (x: number, y: number): [number, number] => [x + 0.5, y + 0.5];
@@ -525,9 +525,7 @@ function fly(g: Garden, a: Guest, dt: number): void {
     return;
   }
   const ground = a.sings ? PERCH : 0;
-  a.up = a.path.length
-    ? Math.max(ground, Math.min(1, Math.hypot(a.path[0][0] - a.x, a.path[0][1] - a.y) / GLIDE))
-    : ground;
+  a.up = a.path.length ? clamp(Math.hypot(a.path[0][0] - a.x, a.path[0][1] - a.y) / GLIDE, ground, 1) : ground;
   if (a.path.length) return;
   a.direct = false;
   if (!a.sings) {

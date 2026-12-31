@@ -415,7 +415,7 @@ export const en = {
     noneReady: 'No hedgehog was heavy enough to hibernate safely this year.',
     wintering: (p: { names: string }) =>
       `Too light or ill for hibernation, but cared for at the rescue centre and back in spring: ${p.names}.`,
-    rescued: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,
+    leaving: (p: { names: string }) => `Too light for winter, taken to a hedgehog rescue: ${p.names}.`,
     asleep: (p: { names: string }) => `Asleep in your garden until spring: ${p.names}.`,
   },
 

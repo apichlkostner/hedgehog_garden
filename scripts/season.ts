@@ -99,7 +99,7 @@ const thirsty = (messages: Msg[]): number => count(messages, 'thirstyLeft', 'thi
 function hogLogs(before: { rec: HedgehogRecord; during: HedgehogRecord }[], season: SeasonSummary | null): HogLog[] {
   // After the last night the records hold the weight in spring; the summary has the one in November.
   const november = new Map(
-    season && [...season.ready, ...season.wintering, ...season.rescued].map((h) => [h.name, h.weight]),
+    season && [...season.ready, ...season.wintering, ...season.leaving].map((h) => [h.name, h.weight]),
   );
   return before.map(({ rec, during }) => ({
     id: rec.id,

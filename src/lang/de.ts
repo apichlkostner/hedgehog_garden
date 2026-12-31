@@ -425,7 +425,7 @@ export const de: Messages = {
     noneReady: 'Dieses Jahr war kein Igel schwer genug für einen sicheren Winterschlaf.',
     wintering: (p) =>
       `Zu leicht oder zu krank für den Winterschlaf, aber in der Igelstation gut versorgt und im Frühling zurück: ${p.names}.`,
-    rescued: (p) => `Zu leicht für den Winter, in eine Igelstation gebracht: ${p.names}.`,
+    leaving: (p) => `Zu leicht für den Winter, in eine Igelstation gebracht: ${p.names}.`,
     asleep: (p) => `Bis zum Frühling im Winterschlaf in deinem Garten: ${p.names}.`,
   },
 

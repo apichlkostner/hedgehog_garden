@@ -26,9 +26,10 @@ import {
   nightlyLoss,
 } from '../model/hedgehog';
 import { type Msg, msg } from '../model/messages';
-import { discharge, illnessLoss, inherited, spreadIllness } from './illness';
+import { clamp } from '../model/numbers';
+import { type IllnessNews, discharge, illnessLoss, inherited, spreadIllness } from './illness';
 import { health } from '../model/health';
-import type { GameState, Garden, HedgehogRecord } from '../model/types';
+import type { DangerType, GameState, Garden, HedgehogRecord } from '../model/types';
 import {
   NIGHTS_PER_MONTH,
   NIGHT_TEMPERATURE,
@@ -40,6 +41,9 @@ import {
 import { regrowInsects } from './insect-population';
 import type { Actor, Night } from './night';
 import { type SeasonSummary, endSeason } from './season-end';
+
+/** What a player has at the start: enough for the first few items. */
+const START_COINS = 60;
 
 /** Chance per night that a mother who is ready has her litter. Most come in August and September. */
 const LITTER_CHANCE = [0, 0, 0.03, 0.06, 0.35, 0.35, 0, 0];
@@ -119,6 +123,7 @@ export interface NightReport {
   night: number;
   visitors: VisitorSummary[];
   lines: Msg[];
+  /** Earned by visits and litters. Leaves out what the drone cost and the bonus in November. */
   coins: number;
   /** What to expect of the next night's weather. Null if it is mild, or if the winter comes first. */
   forecast: Msg | null;
@@ -131,7 +136,7 @@ export function newGame(): GameState {
   return {
     version: 1,
     garden,
-    coins: 60,
+    coins: START_COINS,
     night: 0,
     year: 1,
     temperature: NIGHT_TEMPERATURE[0],
@@ -196,46 +201,47 @@ function changeWeight(game: GameState, hedgehog: HedgehogRecord, gain: number): 
   return delta;
 }
 
-/** Apply the results of a night and return the morning report. */
+/**
+ * Apply the results of a night and return the morning report. The steps return what happened, and only this function makes the
+ * lines of the report from it.
+ */
 export function endNight(game: GameState, night: Night): NightReport {
   const lines: Msg[] = [];
-  let coins = 0;
 
   const visitors = night.actors.filter((actor) => actor.appeared);
   const visitorIds = new Set(visitors.map((visitor) => visitor.rec.id));
-  for (const visitor of visitors) {
-    applyVisit(game, visitor, visitorIds);
-    coins += visitCoins(visitor);
-    if (movedIn(visitor)) lines.push(movedInMessage(game.garden, visitor.rec));
-  }
+  for (const visitor of visitors) applyVisit(game, visitor, visitorIds);
+  // Before growUp(), which takes the nest from some
+  lines.push(...visitors.filter(movedIn).map((visitor) => movedInMessage(game.garden, visitor.rec)));
 
   // Not only visitors: the drone also fetches hoglets that had not come out yet.
   const rescued = night.actors.filter((actor) => actor.rescued);
+  // Before spendNightElsewhere(), which must not count tonight as one of their nights at the centre
   const admittedIds = admitToCentre(game, night, rescued);
   const back = spendNightElsewhere(game, visitorIds, admittedIds);
   back.forEach(discharge);
-  if (back.length === 1) lines.push(msg('backAgain', { name: back[0].name }));
-  else if (back.length) lines.push(msg('allBackAgain', { names: back.map((hedgehog) => hedgehog.name) }));
+  if (back.length) lines.push(backMessage(back));
 
   // After the weights, which decide how well a hedgehog fights off what it caught.
-  const ailing = spreadIllness(game, night);
-  lines.push(...growUp(game));
+  const illnessNews = spreadIllness(game, night);
+  // After spreadIllness(): tonight they were still hoglets, which are better protected
+  lines.push(...growUp(game).map(({ name, weight }) => msg('grownUp', { name, weight })));
 
-  for (const { mother, names } of bearLitters(game)) {
-    coins += HOGLET_COINS * names.length;
-    lines.push(msg('litter', { mother, names }));
-  }
+  const litters = bearLitters(game);
+  lines.push(...litters.map((litter) => msg('litter', litter)));
 
   if (night.quarrels >= MANY_QUARRELS) lines.push(msg('quarrels', { count: night.quarrels }));
 
   // Not on the last morning: the winter follows at once, and endSeason() sees to the sick.
-  if (game.night + 1 < SEASON_NIGHTS) lines.push(...ailing);
+  if (game.night + 1 < SEASON_NIGHTS) lines.push(...illnessMessages(illnessNews));
 
   const [dying] = regrowInsects(game.garden, night.eaten);
   if (dying) lines.push(msg('insectsDying', { item: dying }));
 
+  const coins = sum(visitors.map(visitCoins)) + sum(litters.map(({ names }) => HOGLET_COINS * names.length));
   game.coins += coins;
-  lines.push(...payRescues(game, rescued));
+  // After tonight's coins, since they may pay for the drone
+  lines.push(...payRescues(game, rescued).map(rescueMessage));
   game.night++;
 
   const report: NightReport = {
@@ -252,6 +258,20 @@ export function endNight(game: GameState, night: Night): NightReport {
   drawWeather(game);
   if (game.weather !== 'mild' && !report.seasonEnd) report.forecast = msg('forecast', { weather: game.weather });
   return report;
+}
+
+const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0);
+
+const backMessage = (back: HedgehogRecord[]): Msg =>
+  back.length === 1
+    ? msg('backAgain', { name: back[0].name })
+    : msg('allBackAgain', { names: back.map((hedgehog) => hedgehog.name) });
+
+function illnessMessages({ ailing, feederDirty }: IllnessNews): Msg[] {
+  const messages = ailing.map(({ name, health: state, illness }) =>
+    msg(state === 'sick' ? 'fellIll' : 'signs', { name, illness }),
+  );
+  return feederDirty ? [...messages, msg('feederDirty', {})] : messages;
 }
 
 /** What a night in the garden does to a hedgehog: thirst, weight, and what the list shows of its last visit. */
@@ -342,8 +362,8 @@ function spendNightElsewhere(
   return back;
 }
 
-/** Hoglets that are heavy enough leave their mother's nest. */
-function growUp(game: GameState): Msg[] {
+/** Hoglets that are heavy enough leave their mother's nest. Returns them. */
+function growUp(game: GameState): HedgehogRecord[] {
   const grown = game.hedgehogs.filter(
     (hedgehog) => hedgehog.hoglet && !hedgehog.awayNights && hedgehog.weight >= ADULT_WEIGHT,
   );
@@ -351,7 +371,7 @@ function growUp(game: GameState): Msg[] {
     hedgehog.hoglet = false;
     hedgehog.nest = null;
   }
-  return grown.map(({ name, weight }) => msg('grownUp', { name, weight }));
+  return grown;
 }
 
 /** Whether she is a well-fed mother living in a hedgehog house, without a litter this year. */
@@ -393,43 +413,52 @@ function addHoglet(game: GameState, mother: HedgehogRecord): HedgehogRecord {
   return hoglet;
 }
 
+/** Flights of the drone for one reason, and what the player paid for them. */
+interface Rescue {
+  /** An accident at a danger, or lying ill in the garden. */
+  reason: DangerType | 'sick';
+  names: string[];
+  coins: number;
+  /** It was the first night with an accident at this danger. */
+  free: boolean;
+  /** Set if this was the flight for the hoglets left in the nest: her name. `reason` is then what happened to her. */
+  mother?: string;
+}
+
 /**
  * One flight for each hedgehog that had an accident or lay ill in the garden, and one for each family of hoglets left in a nest. The first night with an
  * accident at a danger is free: the game doesn't tell the player about its dangers, so the accident is how they may learn of one.
  */
-function payRescues(game: GameState, rescued: Actor[]): Msg[] {
-  const lines: Msg[] = [];
-  const namesOf = (actors: Actor[]): string[] => actors.map((actor) => actor.rec.name);
-  // The drone always comes, even if the player can't pay all of it.
-  const pay = (flights: number): number => {
-    const coins = Math.min(game.coins, DRONE_COST * flights);
-    game.coins -= coins;
-    return coins;
-  };
-
-  const free = DANGERS.filter(
+function payRescues(game: GameState, rescued: Actor[]): Rescue[] {
+  const rescues: Rescue[] = [];
+  const freeDangers = DANGERS.filter(
     (danger) => !game.knownAccidents.includes(danger) && rescued.some((actor) => actor.rescued === danger),
   );
-  game.knownAccidents.push(...free);
-  for (const danger of DANGERS) {
-    const names = namesOf(rescued.filter((actor) => actor.rescued === danger));
-    if (!names.length) continue;
-    if (free.includes(danger)) lines.push(msg('droneRescue', { names, coins: 0, danger, nextCost: DRONE_COST }));
-    else lines.push(msg('droneRescue', { names, coins: pay(names.length), danger }));
+  game.knownAccidents.push(...freeDangers);
+
+  const fly = (reason: Rescue['reason'], passengers: Actor[], flights: number, mother?: string): void => {
+    if (!passengers.length) return;
+    const free = reason !== 'sick' && freeDangers.includes(reason);
+    // The drone always comes, even if the player can't pay all of it.
+    const coins = free ? 0 : Math.min(game.coins, DRONE_COST * flights);
+    game.coins -= coins;
+    rescues.push({ reason, names: passengers.map((actor) => actor.rec.name), coins, free, mother });
+  };
+
+  for (const reason of [...DANGERS, 'sick'] as const) {
+    const patients = rescued.filter((actor) => actor.rescued === reason);
+    fly(reason, patients, patients.length);
   }
-
-  const overlooked = namesOf(rescued.filter((actor) => actor.rescued === 'sick'));
-  if (overlooked.length) lines.push(msg('sickRescue', { names: overlooked, coins: pay(overlooked.length) }));
-
   for (const { rec: mother, rescued: reason } of rescued) {
     if (!reason || reason === 'nest') continue;
-    const names = namesOf(rescued.filter((actor) => actor.rescued === 'nest' && actor.rec.mother === mother.id));
-    if (!names.length) continue;
-    const isFree = reason !== 'sick' && free.includes(reason);
-    if (isFree) lines.push(msg('youngRescue', { mother: mother.name, names, coins: 0, free: true }));
-    else lines.push(msg('youngRescue', { mother: mother.name, names, coins: pay(1) }));
+    const young = rescued.filter((actor) => actor.rescued === 'nest' && actor.rec.mother === mother.id);
+    fly(reason, young, 1, mother.name);
   }
-  return lines;
+  return rescues;
 }
 
-const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
+function rescueMessage({ reason, names, coins, free, mother }: Rescue): Msg {
+  if (mother !== undefined) return msg('youngRescue', { mother, names, coins, ...(free && { free }) });
+  if (reason === 'sick') return msg('sickRescue', { names, coins });
+  return msg('droneRescue', { names, coins, danger: reason, ...(free && { nextCost: DRONE_COST }) });
+}

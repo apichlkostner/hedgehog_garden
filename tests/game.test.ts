@@ -554,7 +554,7 @@ describe('endNight: end of season', () => {
         { name: 'Child', weight: 791, goal: 750 },
       ],
       wintering: [],
-      rescued: [{ name: 'Light', weight: 698, goal: 750 }],
+      leaving: [{ name: 'Light', weight: 698, goal: 750 }],
       bonus: 20,
       asleep: [],
     });
@@ -572,7 +572,7 @@ describe('endNight: end of season', () => {
     const { seasonEnd } = endNight(game, fakeNight([]));
 
     expect(seasonEnd!.ready.map((h) => h.name)).toEqual(['Young']);
-    expect(seasonEnd!.rescued.map((h) => h.name)).toEqual(['Light']);
+    expect(seasonEnd!.leaving.map((h) => h.name)).toEqual(['Light']);
     expect(young.winters).toBe(1);
   });
 
@@ -619,7 +619,7 @@ describe('endNight: end of season', () => {
       { name: 'Tonight', weight: 444, goal: 750 },
       { name: 'Hoglet', weight: 300, goal: 500 },
     ]);
-    expect(seasonEnd).toMatchObject({ rescued: [], bonus: 10, asleep: [{ name: 'Mum', nest: '8,8' }] }); // no bonus for those the centre fed up
+    expect(seasonEnd).toMatchObject({ leaving: [], bonus: 10, asleep: [{ name: 'Mum', nest: '8,8' }] }); // no bonus for those the centre fed up
     expect(game.hedgehogs).toEqual([mum, away, tonight, hoglet]);
     for (const r of [away, tonight]) expect(r).toMatchObject({ weight: 750, awayNights: 0 });
     expect(hoglet).toMatchObject({ weight: 500, awayNights: 0, hoglet: false, winters: 1 });
@@ -631,7 +631,7 @@ describe('endNight: end of season', () => {
     const game = plainGame();
     game.night = 23;
     game.hedgehogs.push(hog({ weight: 560, awayNights: 1 }));
-    expect(endNight(game, fakeNight([])).seasonEnd).toMatchObject({ wintering: [], rescued: [{ weight: 560 }] });
+    expect(endNight(game, fakeNight([])).seasonEnd).toMatchObject({ wintering: [], leaving: [{ weight: 560 }] });
     expect(game.hedgehogs).toEqual([]);
   });
 });

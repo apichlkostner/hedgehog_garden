@@ -537,7 +537,7 @@ function showReport(rep: NightReport): void {
     html += `<h2>${icon('snowflake')} ${m.winter}</h2>`;
     html += `<p>${s.ready.length ? m.ready({ names: weights(s.ready), bonus: s.bonus }) : m.noneReady}</p>`;
     if (s.wintering.length) html += `<p>${m.wintering({ names: weights(s.wintering) })}</p>`;
-    if (s.rescued.length) html += `<p>${m.rescued({ names: weights(s.rescued) })}</p>`;
+    if (s.leaving.length) html += `<p>${m.leaving({ names: weights(s.leaving) })}</p>`;
     if (s.asleep.length) html += `<p>${m.asleep({ names: s.asleep.map((h) => h.name).join(', ') })}</p>`;
   }
   openReport = rep;

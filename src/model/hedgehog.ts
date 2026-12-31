@@ -1,4 +1,5 @@
 // Persistent hedgehog records (what survives between nights).
+import { between } from './numbers';
 import type { GameState, HedgehogRecord } from './types';
 
 // Names for new hedgehogs. The UI sets them from the current language (tr().hogNames);
@@ -153,13 +154,12 @@ export function newHedgehog(
 ): HedgehogRecord {
   const winters = opts.winters ?? (opts.hoglet ? 0 : randomWinters());
   const frame = opts.frame ?? randomFrame();
-  const [least, most] = NEWCOMER_WEIGHT;
   const usual = (winters > 1 ? OLDER_NEWCOMER : 1) * (winters ? frame : 1);
   return {
     id: game.nextId++,
     name: pickName(game),
     sex: Math.random() < 0.5 ? 'f' : 'm',
-    weight: opts.weight ?? Math.round((least + Math.random() * (most - least)) * usual),
+    weight: opts.weight ?? Math.round(between(NEWCOMER_WEIGHT) * usual),
     visits: 0,
     nest: opts.nest ?? null,
     hoglet: !!opts.hoglet,
