@@ -1,4 +1,5 @@
 // The window with the player's gardens: open, start, rename, copy, export, import and delete them.
+import { $ } from './dom';
 import { gameDate } from '../sim/calendar';
 import { tr } from '../lang/i18n';
 import { icon } from '../art/icons';
@@ -32,12 +33,8 @@ export interface GardensHost {
   play(garden: OpenGarden): void;
 }
 
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const dialog = $<HTMLDialogElement>('gardens');
 let host: GardensHost;
-
-/** The game pauses while the window is open. */
-export const gardensOpen = (): boolean => dialog.open;
 
 export function setupGardens(h: GardensHost): void {
   host = h;

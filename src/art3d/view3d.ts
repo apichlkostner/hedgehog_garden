@@ -15,28 +15,24 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three';
-import { DAY_RAIN, FIREFLY_HOMES, type Flier, LOOK_FADE, WINTER_LOOKS, fliersNear, monthLook } from '../art/looks';
-import { Fireflies, Lights, lightOf } from './light3d';
+import { FIREFLY_HOMES, type Flier, LOOK_FADE, fliersNear, lookOf, rainOf } from '../art/looks';
+import { Fireflies, Lights, type Sky, lightOf } from './light3d';
 import { lawnTexture } from '../art/lawn-art';
-import { type GardenView, type Hover, fitScale } from '../art/view';
+import { type GardenView, type Hover, type Moment, fitScale } from '../art/view';
 import { H, TILE as T, W } from '../model/garden';
 import { GardenCamera } from './camera';
 import { GardenModel, TileModels } from './garden3d';
 import type { GameState, Garden } from '../model/types';
-import type { Guest } from '../sim/guest';
 import { Lamps } from './lamps3d';
 import { Life } from './life3d';
-import type { Mower } from '../sim/mower';
 import { isVisible } from '../sim/actor';
 import type { Night } from '../sim/night';
-import { type SeasonLook, WINTER_LOOK } from '../art/season-art';
+import type { SeasonLook } from '../art/season-art';
 import { Rain, Snowfall } from './weather3d';
 import { Pace, Picture } from './picture3d';
 import { Rockets } from './rockets3d';
-import type { SickHog } from '../sim/illness';
 import { SkyDome } from './sky3d';
 import { Water } from './water3d';
-import type { Winter } from '../sim/winter';
 import { blow } from './wind3d';
 import { driftClouds } from './clouds3d';
 import { colour } from './batch';
@@ -57,6 +53,11 @@ const HEDGEHOG_GLOW = 0.16;
 const WIND = { day: 1, rain: 1.3, calm: 0.6 } as const;
 /** How dark the shadows of clouds are on a usual day, and in a dry spell with its few thin clouds. */
 const CLOUD_SHADOW = { mild: 0.5, dry: 0.3 } as const;
+/** How thick the clouds are in the rain, and while it snows at its strongest, 0 to 1. */
+const RAIN_CLOUDS = { day: 0.75, night: 1 } as const;
+const SNOW_CLOUDS = 0.6;
+/** How much darker the poisoned ground is at night, as a part of its colour. */
+const POISON_DIMMED = 0.7;
 /** The lawn outside the garden is a little darker. */
 const AROUND = 0xeaeaea;
 /** Degrees that the view turns per pixel of dragging. */
@@ -213,7 +214,7 @@ export class View3d implements GardenView {
 
   /**
    * The wheel zooms and the right mouse button turns. The middle one moves the garden, and so does the right one with the Ctrl key, for
-   * those who have no middle one. Not with the shift key: Firefox then always opens its menu. main.ts uses the left button only.
+   * those who have no middle one. Not with the shift key: Firefox then always opens its menu. GardenInput uses the left button only.
    * On a touchpad it is hard to drag with the right button. So moving the pointer with the shift key, without any button, turns too, and so
    * do the arrow keys. Not two fingers: which way they scroll is a setting of the system that a page can't find out.
    */
@@ -230,16 +231,10 @@ export class View3d implements GardenView {
     );
     window.addEventListener('keydown', (e) => {
       const change = KEYS[e.key];
-      if (
-        !change ||
-        this.canvas.hidden ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        document.querySelector('dialog[open], #modal:not([hidden])')
-      )
-        return;
-      if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
+      const isShortcut = e.ctrlKey || e.metaKey || e.altKey;
+      const isTyping = e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement;
+      const windowIsOpen = document.querySelector('dialog[open], #modal:not([hidden])') !== null;
+      if (!change || isShortcut || isTyping || windowIsOpen || this.canvas.hidden) return;
       e.preventDefault(); // or the page would scroll
       this.view.orbit(...change);
     });
@@ -281,7 +276,7 @@ export class View3d implements GardenView {
     if (this.view.close) this.leftAlone = this.followed; // who looks elsewhere doesn't want to be pulled back
   }
 
-  /** Two fingers zoom, turn and move the garden; if all of it is seen, moving them tilts it. One finger belongs to main.ts. */
+  /** Two fingers zoom, turn and move the garden; if all of it is seen, moving them tilts it. One finger belongs to GardenInput. */
   private twoFingers(e: TouchEvent): void {
     if (e.targetTouches.length !== 2) {
       this.fingers = null;
@@ -346,66 +341,18 @@ export class View3d implements GardenView {
     this.life.clearSparkles();
   }
 
-  // oxlint-disable-next-line complexity
-  draw(
-    game: GameState,
-    night: Night | null,
-    winter: Winter | null,
-    guests: Guest[],
-    mowers: readonly Mower[],
-    sick: readonly SickHog[],
-    hover: Hover | null,
-    selected: ReadonlySet<number>,
-    time: number,
-  ): void {
+  draw(moment: Moment): void {
     const start = performance.now();
     if (this.pace?.tooSlow(start, document.hasFocus())) this.simplify();
-    const look = winter ? WINTER_LOOKS[winter.stage] : this.snowed ? WINTER_LOOK : monthLook(game);
+    const look = lookOf(moment, this.snowed);
     const rebuilt = this.changed || look !== this.look;
-    if (rebuilt) this.build(game, look);
+    if (rebuilt) this.build(moment.game, look);
     this.resized = false;
-    // Snow comes and goes softly between two stages of the winter.
-    const white = this.lawn.fade(winter ? winter.stageAge / LOOK_FADE : 1);
-    snowCover.value = white;
-    const phase = night?.phase ?? null;
-    const raining = !winter && !this.snowed && game.weather === 'rain';
-    const snowing = winter?.snowing ?? 0;
-    const dark = winter ? winter.dark : night ? 1 : 0;
-    // The new year is already counted in winter: until the thaw, which begins in the dark, the sun is as low as in November.
-    const month = winter && winter.stage !== 'thaw' ? SEASON_MONTHS - 1 : monthIndex(game);
-    const sky = { month, phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.75) : snowing * 0.6 };
-    const light = lightOf(sky);
-    this.lights.update(light);
-    hedgehogGlow.value = HEDGEHOG_GLOW * this.lamps.update(sky);
-    this.sky.update(light, sky.clouds, time);
-    soak(raining ? 1 : 0, colour(light.haze), colour(light.zenith));
-    const sunny = !night && !winter && !this.snowed && !raining;
-    blow(time, this.still ? 0 : raining ? WIND.rain : sunny ? WIND.day : WIND.calm);
-    driftClouds(this.still ? 0 : time, !sunny ? 0 : game.weather === 'dry' ? CLOUD_SHADOW.dry : CLOUD_SHADOW.mild);
-    this.water.update(light, !raining ? 0 : night ? 1 : DAY_RAIN, sky.clouds, time);
-    this.rain.update(time, !raining ? 0 : night ? 1 : DAY_RAIN);
-    this.snowfall.update(time, snowing);
-    this.rockets.update(winter?.rockets ?? null);
-    this.fireflies.update(raining ? [] : this.flies, time, phase);
-    dimPoison(1 - 0.7 * dark);
-    this.scene.background = this.haze.color.copy(colour(light.haze));
-    const moved = this.life.update({
-      game,
-      night,
-      winter,
-      guests,
-      mowers,
-      sick,
-      selected,
-      time,
-      flies: raining ? [] : this.butterflies,
-    });
-
-    this.marker.visible = !!hover && hover.ok !== null;
-    if (hover) {
-      this.marker.position.set(hover.x + 0.5, 0.03, hover.y + 0.5);
-      this.marker.material.color.set(hover.ok ? '#ffffff' : '#ff3c3c');
-    }
+    this.updateSurroundings(moment);
+    const { night, winter, hover, selected, time } = moment;
+    const flies = rainOf(moment, this.snowed) ? [] : this.butterflies;
+    const moved = this.life.update({ ...moment, flies });
+    this.mark(hover);
     this.follow(night, selected, time);
     // The shadows are half of the work. If nothing has moved, those of the last frame are still right.
     if (rebuilt || moved || night || winter) this.gl.shadowMap.needsUpdate = true;
@@ -414,6 +361,44 @@ export class View3d implements GardenView {
     this.picture.draw(this.scene, this.view.camera);
     if (this.meter) this.meter.element.hidden = !this.debug;
     this.meter?.count(start, this.gl);
+  }
+
+  /** Light, sky and weather, and what follows from them. */
+  private updateSurroundings(moment: Moment): void {
+    const { night, winter, time } = moment;
+    const rain = rainOf(moment, this.snowed);
+    // Snow comes and goes softly between two stages of the winter.
+    const white = this.lawn.fade(winter ? winter.stageAge / LOOK_FADE : 1);
+    snowCover.value = white;
+    const sky = skyOf(moment, rain, white);
+    const light = lightOf(sky);
+    this.lights.update(light);
+    hedgehogGlow.value = HEDGEHOG_GLOW * this.lamps.update(sky);
+    this.sky.update(light, sky.clouds, time);
+    soak(rain ? 1 : 0, colour(light.haze), colour(light.zenith));
+    this.updateWind(moment, rain);
+    this.water.update(light, rain, sky.clouds, time);
+    this.rain.update(time, rain);
+    this.snowfall.update(time, winter?.snowing ?? 0);
+    this.rockets.update(winter?.rockets ?? null);
+    this.fireflies.update(rain ? [] : this.flies, time, sky.phase);
+    dimPoison(1 - POISON_DIMMED * (night ? 1 : (winter?.dark ?? 0)));
+    this.scene.background = this.haze.color.copy(colour(light.haze));
+  }
+
+  /** The wind in the plants, and the clouds whose shadows pass over the garden. */
+  private updateWind({ game, night, winter, time }: Moment, rain: number): void {
+    const isSunny = !night && !winter && !this.snowed && !rain;
+    blow(time, this.still ? 0 : windOf(isSunny, rain));
+    driftClouds(this.still ? 0 : time, isSunny ? cloudShadow(game) : 0);
+  }
+
+  /** The tile that the pointer is on: light if the tool can be used there, red if not. */
+  private mark(hover: Hover | null): void {
+    this.marker.visible = !!hover && hover.ok !== null;
+    if (!hover) return;
+    this.marker.position.set(hover.x + 0.5, 0.03, hover.y + 0.5);
+    this.marker.material.color.set(hover.ok ? '#ffffff' : '#ff3c3c');
   }
 
   private build(game: GameState, look: SeasonLook): void {
@@ -440,6 +425,27 @@ export class View3d implements GardenView {
     this.changed = false;
   }
 }
+
+/** What the light depends on. `white`: how white the ground is. */
+function skyOf({ game, night, winter }: Moment, rain: number, white: number): Sky {
+  // The new year is already counted in winter: until the thaw, which begins in the dark, the sun is as low as in November.
+  const isOldYear = winter && winter.stage !== 'thaw';
+  const rainClouds = night ? RAIN_CLOUDS.night : RAIN_CLOUDS.day;
+  return {
+    month: isOldYear ? SEASON_MONTHS - 1 : monthIndex(game),
+    phase: night?.phase ?? null,
+    dark: winter?.dark ?? null,
+    white,
+    clouds: rain ? rainClouds : (winter?.snowing ?? 0) * SNOW_CLOUDS,
+  };
+}
+
+function windOf(isSunny: boolean, rain: number): number {
+  if (rain) return WIND.rain;
+  return isSunny ? WIND.day : WIND.calm;
+}
+
+const cloudShadow = ({ weather }: GameState): number => (weather === 'dry' ? CLOUD_SHADOW.dry : CLOUD_SHADOW.mild);
 
 interface Lawned {
   look: SeasonLook;
@@ -509,7 +515,11 @@ function surroundings(): BufferGeometry {
   geometry.setAttribute(
     'uv',
     new Float32BufferAttribute(
-      points.flatMap((v, i) => (i % 3 === 0 ? [v / W] : i % 3 === 2 ? [1 - v / H] : [])),
+      points.flatMap((value, i) => {
+        const axis = i % 3; // x, y, z
+        if (axis === 1) return [];
+        return axis === 0 ? value / W : 1 - value / H;
+      }),
       2,
     ),
   );

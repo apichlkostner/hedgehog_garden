@@ -67,7 +67,7 @@ Undecided. No order, no promise.
   doesn't zoom in full screen. Only the garden grows, the tools stay in place, and the game becomes
   playable with the phone held upright (tiles are only about 11 px there). At night the view could follow
   the chosen hedgehog. Needs a camera in `render.ts` (`toTile()`, and redrawing the cached layer per zoom
-  level) and two-finger gestures in `main.ts`.
+  level) and two-finger gestures in `garden-input.ts`.
 
 ### Graphics
 

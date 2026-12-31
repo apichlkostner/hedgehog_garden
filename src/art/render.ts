@@ -1,10 +1,9 @@
 // Canvas rendering: a kept picture of everything that stands still, with the night over it, and on top of it
 // what moves: insects, hedgehogs, guests, weather and the cursor.
-import { hadAccident } from '../sim/actor';
+import { hadAccident, isVisible } from '../sim/actor';
 import { DAWN, type Night } from '../sim/night';
 import { DRONE_SPEED, SEARCH_TIME, type SearchDrone } from '../sim/search-drone';
 import {
-  FOOD_PORTIONS,
   H,
   TILE as T,
   W,
@@ -17,8 +16,8 @@ import {
   tileAt,
 } from '../model/garden';
 import { type Guest, type GuestKind, PHRASE_TIME, isResting } from '../sim/guest';
-import { MONTH_LOOKS, type SeasonLook, WINTER_LOOK, drawWhite } from './season-art';
-import type { GameState, Garden, Tile, TileRef, TileType } from '../model/types';
+import { MONTH_LOOKS, type SeasonLook, drawWhite } from './season-art';
+import type { Garden, Tile, TileRef, TileType } from '../model/types';
 import type { Winter } from '../sim/winter';
 import { drawBlackbird } from './blackbird-art';
 import { drawCat } from './cat-art';
@@ -32,15 +31,13 @@ import { drawInsect, paintButterfly } from './insects-art';
 import { drawUndergrowth, hasUndergrowth } from './flowers-art';
 import { joins, signature } from './joins';
 import { drawDirt, drawGround, drawObject, drawPellets, drawPonds } from './items-art';
-import type { SickHog } from '../sim/illness';
 import type { Mower } from '../sim/mower';
 import { drawMower, drawMowerLamp, drawStation } from './mower-art';
 import { drawSign } from './signs-art';
-import { type GardenView, type Hover, fitScale } from './view';
+import { type GardenView, type Hover, type Moment, fitScale } from './view';
 import { lawnTexture } from './lawn-art';
 import {
   BUTTERFLY_COLORS,
-  DAY_RAIN,
   DUSK,
   FIREFLY_HOMES,
   type Flier,
@@ -50,14 +47,17 @@ import {
   NOTE_LIFE,
   SHAFT_OFFSET,
   STATE_SIGN,
-  WINTER_LOOKS,
   type Walker,
   butterflyAt,
   coughing,
   fireflyAlpha,
   fliersNear,
   hogSize,
-  monthLook,
+  lookOf,
+  lyingIll,
+  nestsByDay,
+  portionsIn,
+  rainOf,
   sinking,
 } from './looks';
 
@@ -134,9 +134,11 @@ export class Renderer implements GardenView {
     this.sparkles = [];
   }
 
-  /** Another month: every plant changes its colours, so no picture can be kept. */
-  private setLook(look: SeasonLook): void {
+  /** Another month or stage of the winter: every plant changes its colours, so no picture can be kept. */
+  private setLook(look: SeasonLook, winter: Winter | null): void {
     if (look === this.look) return;
+    // Snow comes and goes softly: the layer painted before is kept for a moment.
+    if (winter && winter.stageAge < LOOK_FADE && !this.dirty) this.before = copyOf(this.layer);
     this.look = look;
     this.forgetAllTiles();
     this.dirty = true;
@@ -196,18 +198,6 @@ export class Renderer implements GardenView {
     }
   }
 
-  /** The winter's look. Snow comes and goes softly: the layer painted before is kept for a moment. */
-  private setWinterLook(winter: Winter): void {
-    const look = WINTER_LOOKS[winter.stage];
-    if (look !== this.look && !this.dirty && winter.stageAge < LOOK_FADE) {
-      this.before = document.createElement('canvas');
-      this.before.width = this.layer.width;
-      this.before.height = this.layer.height;
-      this.before.getContext('2d')!.drawImage(this.layer, 0, 0);
-    }
-    this.setLook(look);
-  }
-
   private drawStatic(g: Garden): void {
     this.forgetChangedTiles(g);
     const ctx = this.layer.getContext('2d')!;
@@ -251,14 +241,12 @@ export class Renderer implements GardenView {
    * Brings `still` up to date. The night over the whole garden is by far the most expensive thing to draw, so this
    * only does something when a part of the picture has changed.
    */
-  private drawStill(
-    night: Night | null,
-    winter: Winter | null,
-    out: readonly Mower[],
-    colour: NightColour | null,
-  ): void {
-    const portions = this.food.map(({ tile }) => (winter ? 0 : night ? (tile.portions ?? 0) : FOOD_PORTIONS));
-    const parked = this.stations.filter(({ x, y }) => !out.some(({ station }) => station.x === x && station.y === y));
+  private drawStill(moment: Moment, colour: NightColour | null): void {
+    const { winter, mowers } = moment;
+    const portions = this.food.map(({ tile }) => portionsIn(tile, moment));
+    const parked = this.stations.filter(
+      ({ x, y }) => !mowers.some(({ station }) => station.x === x && station.y === y),
+    );
     const now = JSON.stringify([portions, parked.map(({ x, y }) => key(x, y)), colour]);
     if (now === this.stillKey && !this.before) return;
     this.stillKey = now;
@@ -279,101 +267,83 @@ export class Renderer implements GardenView {
     if (colour) drawNightOverlay(ctx, colour);
   }
 
-  // oxlint-disable-next-line complexity
-  draw(
-    game: GameState,
-    night: Night | null,
-    winter: Winter | null,
-    guests: Guest[],
-    mowers: readonly Mower[],
-    sick: readonly SickHog[],
-    hover: Hover | null,
-    selected: ReadonlySet<number>,
-    time: number,
-  ): void {
-    const g = game.garden;
-    const raining = !winter && !this.snowed && game.weather === 'rain';
-    if (winter) this.setWinterLook(winter);
-    else this.setLook(this.snowed ? WINTER_LOOK : monthLook(game));
-    if (this.dirty) this.drawStatic(g);
-    const colour = winter ? winterNight(winter.dark) : night && overlay(night.phase);
-    this.drawStill(night, winter, mowers, colour);
-    const ctx = this.ctx;
+  draw(moment: Moment): void {
+    const { game, night, winter, mowers, hover } = moment;
+    const { ctx, pxScale } = this;
+    this.setLook(lookOf(moment, this.snowed), winter);
+    if (this.dirty) this.drawStatic(game.garden);
+    const colour = nightColour(moment);
+    this.drawStill(moment, colour);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.still, 0, 0);
-    ctx.setTransform(this.pxScale, 0, 0, this.pxScale, 0, 0);
+    ctx.setTransform(pxScale, 0, 0, pxScale, 0, 0);
 
-    for (const m of mowers) {
-      if (colour) drawMowerInTheDark(ctx, m, colour, this.pxScale);
-      else drawMower(ctx, m.x * T, m.y * T, m.facing);
+    for (const mower of mowers) {
+      if (colour) drawMowerInTheDark(ctx, mower, colour, pxScale);
+      else drawMower(ctx, mower.x * T, mower.y * T, mower.facing);
     }
-
-    const lowestFirst = [...guests].sort((a, b) => a.up - b.up);
-    if (winter) this.drawWinter(winter, time);
-    else if (night) {
-      for (const m of mowers) drawMowerLamp(ctx, m.x * T, m.y * T, m.facing);
-      if (raining) drawRain(ctx, time, 1);
-      drawDroppings(ctx, night.droppings);
-      for (const ins of night.insects) drawInsect(ctx, ins, time);
-      const drawSome = (flying: boolean): void => {
-        for (const a of lowestFirst) {
-          if (a.up > 0 === flying) drawGuest(ctx, a, time, overlay(night.phase).alpha / NIGHT_ALPHA, this.pxScale);
-        }
-      };
-      drawSome(false); // on the ground, below the hedgehogs, so that these are never hidden
-      for (const a of night.actors) {
-        if (a.state === 'sleeping') drawZzz(ctx, a.x, a.y, time + a.rec.id);
-        else if (a.state !== 'waiting' && a.state !== 'gone' && !a.rescued)
-          drawHedgehog(ctx, a, time, selected.has(a.rec.id), this.pxScale);
-      }
-      drawSome(true);
-      // Rescues last: the drone and what it carries fly above all others.
-      for (const a of night.actors) {
-        if (hadAccident(a) && a.state !== 'gone')
-          drawRescue(ctx, a, time, night.phase, selected.has(a.rec.id), this.pxScale);
-      }
-      for (const d of night.drones) drawSearch(ctx, d, time, selected, this.pxScale);
-      if (!raining) drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase), this.pxScale);
-    } else {
-      const lyingOut = new Set(sick.map((s) => s.rec));
-      const occupied = new Set(
-        game.hedgehogs.filter((r) => r.nest && !r.awayNights && !lyingOut.has(r)).map((r) => r.nest!),
-      );
-      for (const k of occupied) {
-        const [x, y] = parseKey(k);
-        drawZzz(ctx, x + 0.5, y + 0.5, time + x);
-      }
-      for (const { rec, x, y, facing } of sick) {
-        const lying: Walker = {
-          rec,
-          x: x + 0.5,
-          y: y + 0.5,
-          facing,
-          moving: false,
-          path: [],
-          timer: 0,
-          state: 'sick',
-          rescued: null,
-        };
-        drawHedgehog(ctx, lying, time, false, this.pxScale);
-      }
-      for (const a of lowestFirst) drawGuest(ctx, a, time, 0, this.pxScale);
-      if (raining) drawRain(ctx, time, DAY_RAIN);
-      else drawButterflies(ctx, this.butterflies, time);
-    }
-
-    this.sparkles = this.sparkles.filter((s) => performance.now() - s.since < SPARKLE_TIME * 1000);
-    for (const s of this.sparkles) drawSparkle(ctx, s.x, s.y, (performance.now() - s.since) / 1000, s.reach);
-
+    if (winter) this.drawWinter(winter, moment.time);
+    else if (night) this.drawNight(night, moment);
+    else this.drawDay(moment);
+    this.drawSparkles();
     if (night) this.debug?.(ctx, night);
+    if (hover) drawMarker(ctx, hover);
+  }
 
-    if (hover && hover.ok !== null) {
-      ctx.fillStyle = hover.ok ? 'rgba(255,255,255,0.25)' : 'rgba(255,60,60,0.3)';
-      ctx.strokeStyle = hover.ok ? 'rgba(255,255,255,0.8)' : 'rgba(255,80,80,0.9)';
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(hover.x * T, hover.y * T, T, T);
-      ctx.strokeRect(hover.x * T + 0.75, hover.y * T + 0.75, T - 1.5, T - 1.5);
+  private drawDay(moment: Moment): void {
+    const { ctx, pxScale } = this;
+    const { sick, time } = moment;
+    for (const nest of nestsByDay(moment)) {
+      const [x, y] = parseKey(nest);
+      drawZzz(ctx, x + 0.5, y + 0.5, time + x);
     }
+    for (const hedgehog of sick) drawHedgehog(ctx, lyingIll(hedgehog), time, false, pxScale);
+    for (const guest of lowestFirst(moment.guests)) drawGuest(ctx, guest, time, 0, pxScale);
+    const rain = rainOf(moment, this.snowed);
+    if (rain) drawRain(ctx, time, rain);
+    else drawButterflies(ctx, this.butterflies, time);
+  }
+
+  private drawNight(night: Night, moment: Moment): void {
+    const { ctx, pxScale } = this;
+    const { mowers, selected, time } = moment;
+    const rain = rainOf(moment, this.snowed);
+    const dark = overlay(night.phase).alpha / NIGHT_ALPHA;
+    const guests = lowestFirst(moment.guests);
+    const drawGuests = (some: readonly Guest[]): void => {
+      for (const guest of some) drawGuest(ctx, guest, time, dark, pxScale);
+    };
+
+    for (const mower of mowers) drawMowerLamp(ctx, mower.x * T, mower.y * T, mower.facing);
+    if (rain) drawRain(ctx, time, rain);
+    drawDroppings(ctx, night.droppings);
+    for (const insect of night.insects) drawInsect(ctx, insect, time);
+    // Guests on the ground are below the hedgehogs, so that these are never hidden.
+    drawGuests(guests.filter(({ up }) => up <= 0));
+    this.drawHedgehogs(night, moment);
+    drawGuests(guests.filter(({ up }) => up > 0));
+    // Rescues last: the drone and what it carries fly above all others.
+    const rescued = night.actors.filter((actor) => hadAccident(actor) && actor.state !== 'gone');
+    for (const actor of rescued) drawRescue(ctx, actor, time, night.phase, selected.has(actor.rec.id), pxScale);
+    for (const drone of night.drones) drawSearch(ctx, drone, time, selected, pxScale);
+    if (!rain) drawFireflies(ctx, this.fireflies, time, fireflyAlpha(night.phase), pxScale);
+  }
+
+  /** Those in the garden or asleep, but not those that wait for the drone. */
+  private drawHedgehogs({ actors }: Night, { selected, time }: Moment): void {
+    for (const actor of actors) {
+      const { state, rescued, rec, x, y } = actor;
+      if (state === 'sleeping') drawZzz(this.ctx, x, y, time + rec.id);
+      else if (isVisible(actor) && !rescued) {
+        drawHedgehog(this.ctx, actor, time, selected.has(rec.id), this.pxScale);
+      }
+    }
+  }
+
+  private drawSparkles(): void {
+    const now = performance.now();
+    this.sparkles = this.sparkles.filter(({ since }) => now - since < SPARKLE_TIME * 1000);
+    for (const { x, y, reach, since } of this.sparkles) drawSparkle(this.ctx, x, y, (now - since) / 1000, reach);
   }
 
   private drawWinter(winter: Winter, time: number): void {
@@ -392,7 +362,26 @@ export class Renderer implements GardenView {
   }
 }
 
-// ---------------------------------------------------------------- lawn
+function copyOf(picture: HTMLCanvasElement): HTMLCanvasElement {
+  const copy = document.createElement('canvas');
+  copy.width = picture.width;
+  copy.height = picture.height;
+  copy.getContext('2d')!.drawImage(picture, 0, 0);
+  return copy;
+}
+
+/** So that what is higher up covers what is below it. */
+const lowestFirst = (guests: readonly Guest[]): Guest[] => [...guests].sort((a, b) => a.up - b.up);
+
+/** The tile that the pointer is on: light if the tool can be used there, red if not. */
+function drawMarker(ctx: Ctx, { x, y, ok }: Hover): void {
+  if (ok === null) return;
+  ctx.fillStyle = ok ? 'rgba(255,255,255,0.25)' : 'rgba(255,60,60,0.3)';
+  ctx.strokeStyle = ok ? 'rgba(255,255,255,0.8)' : 'rgba(255,80,80,0.9)';
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(x * T, y * T, T, T);
+  ctx.strokeRect(x * T + 0.75, y * T + 0.75, T - 1.5, T - 1.5); // within the tile
+}
 
 // ---------------------------------------------------------------- shadows
 
@@ -456,8 +445,6 @@ function shadowLayer(g: Garden, color: string): HTMLCanvasElement {
   }
   return shadows;
 }
-
-// ---------------------------------------------------------------- night
 
 // ---------------------------------------------------------------- ambient life
 // Pure decoration, not part of the simulation: hedgehogs don't see these animals and
@@ -563,6 +550,12 @@ function overlay(phase: number): NightColour {
     return { alpha: NIGHT_ALPHA - f * 0.4, tint: mix(NIGHT_TINT, DAWN_TINT, f) };
   }
   return { alpha: NIGHT_ALPHA, tint: NIGHT_TINT };
+}
+
+/** What lies over the garden now, or null while it is light. */
+function nightColour({ night, winter }: Moment): NightColour | null {
+  if (winter) return winterNight(winter.dark);
+  return night && overlay(night.phase);
 }
 
 /** The same between two seasons. `dark` is from 0 (day) to 1. */
@@ -799,62 +792,66 @@ function drawRipples(ctx: Ctx, x: number, y: number, time: number, strength: num
   }
 }
 
-function drawHedgehog(ctx: Ctx, a: Walker, time: number, selected: boolean, pxScale: number): void {
-  const r = a.rec;
-  const size = hogSize(r);
-  const s = size * (1 - 0.3 * sinking(a)); // in the water, only its back shows; in a pit, it is further down
-  const x = a.x * T;
-  const y = a.y * T;
+/** With its sign, and if it is marked with a ring and its name. */
+function drawHedgehog(ctx: Ctx, hedgehog: Walker, time: number, selected: boolean, pxScale: number): void {
+  const { rec, state } = hedgehog;
+  const x = hedgehog.x * T;
+  const y = hedgehog.y * T;
+  const size = hogSize(rec) * (1 - SUNK_SMALLER * sinking(hedgehog));
+  const radius = 14 * size;
 
   if (selected) {
-    ctx.strokeStyle = '#ffe066';
+    ctx.strokeStyle = MARK_COLOR;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(x, y, 14 * s + 2, 0, Math.PI * 2);
+    ctx.arc(x, y, radius + 2, 0, Math.PI * 2);
     ctx.stroke();
   }
-
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(a.facing);
-  ctx.scale(s, s);
-  const step = a.moving ? Math.sin(time * 20 + r.id) : 0;
-  const curl = a.curl ?? 0;
-  const ball = Math.max(0, curl - 1);
-  const sniff =
-    a.state === 'sniff' || a.state === 'avoid' || a.state === 'eat' || a.state === 'feed'
-      ? Math.sin(time * 14) * 0.4
-      : 0;
+  ctx.rotate(hedgehog.facing);
+  ctx.scale(size, size);
+  drawBody(ctx, hedgehog, time, pxScale);
+  ctx.restore();
+  const sign = STATE_SIGN[state];
+  if (sign) drawSign(ctx, sign, x, y - 10 * size - 0.5, pxScale);
+  if (selected) drawName(ctx, rec.name, x, y + radius + 7);
+}
 
-  const cough = ball || a.state === 'airlift' ? null : coughing(r, time);
+const MARK_COLOR = '#ffe066';
+/** In the water, only its back shows, and in a pit it is further down: how much smaller it looks then. */
+const SUNK_SMALLER = 0.3;
+/** In these states it moves its nose to and fro. */
+const SNIFFING: readonly Walker['state'][] = ['sniff', 'avoid', 'eat', 'feed'];
+
+/** The hedgehog with its shadow at the origin, facing right. */
+function drawBody(ctx: Ctx, { rec, state, moving, rescued, curl = 0 }: Walker, time: number, pxScale: number): void {
+  const step = moving ? Math.sin(time * 20 + rec.id) : 0;
+  /** From 0 to 1 while it rolls up all the way. */
+  const ball = Math.max(0, curl - 1);
+  const sniff = SNIFFING.includes(state) ? Math.sin(time * 14) * 0.4 : 0;
+  const cough = ball || state === 'airlift' ? null : coughing(rec, time);
   const jerk = cough === null ? 0 : -1.4 * Math.abs(Math.sin(cough * Math.PI * 2)); // back, with every cough
 
-  if (!a.rescued) {
+  if (!rescued) {
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ellipse(ctx, 1, 2 - ball * 0.5, 11 - ball * 1.5, 8 + ball * 1.5);
   }
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(
-    hedgehogSprite(r.hoglet, step, curl, pxScale),
-    sniff + jerk - HOG_SPRITE / 2,
-    -HOG_SPRITE / 2,
-    HOG_SPRITE,
-    HOG_SPRITE,
-  );
+  const sprite = hedgehogSprite(rec.hoglet, step, curl, pxScale);
+  ctx.drawImage(sprite, sniff + jerk - HOG_SPRITE / 2, -HOG_SPRITE / 2, HOG_SPRITE, HOG_SPRITE);
   if (cough !== null) drawCough(ctx, cough);
-  ctx.restore();
+}
 
-  const sign = STATE_SIGN[a.state];
-  if (sign) drawSign(ctx, sign, x, y - 10 * s - 0.5, pxScale);
-  if (selected) {
-    ctx.font = 'bold 7px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#000a';
-    ctx.fillText(r.name, x + 0.5, y + 14 * s + 7.5);
-    ctx.fillStyle = '#ffe066';
-    ctx.fillText(r.name, x, y + 14 * s + 7);
-    ctx.textAlign = 'start';
-  }
+/** Below a marked hedgehog, with a shadow to be readable on any ground. */
+function drawName(ctx: Ctx, name: string, x: number, y: number): void {
+  ctx.font = 'bold 7px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#000a';
+  ctx.fillText(name, x + 0.5, y + 0.5);
+  ctx.fillStyle = MARK_COLOR;
+  ctx.fillText(name, x, y);
+  ctx.textAlign = 'start';
 }
 
 type GuestPainter = (ctx: Ctx, a: Guest, time: number, dark: number, pxScale: number) => void;

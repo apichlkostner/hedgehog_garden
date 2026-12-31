@@ -36,7 +36,7 @@ describe('the pace of drawing', () => {
     for (const hz of SCREENS) {
       const fps = framesPerSecond(hz, false);
       expect(fps).toBeLessThanOrEqual(16.5);
-      expect(fps).toBeGreaterThan(10); // frame() simulates at most 0.1 s at once
+      expect(fps).toBeGreaterThan(10); // MainLoop simulates at most 0.1 s at once
     }
   });
 });

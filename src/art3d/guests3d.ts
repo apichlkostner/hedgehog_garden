@@ -31,7 +31,10 @@ const WHITE: Rgb = [238, 234, 224];
 /** Larger than a hedgehog by as much as in the 2D view. On a mower it huddles, or it would hide it. */
 const CAT_SIZE = 1.3;
 const RIDER_SIZE = 0.8;
+/** Joints of its tail. */
 const TAIL = 7;
+/** How a leaping cat stretches: the angles of its body, and of its legs to the front and to the back. */
+const LEAP = { body: 0.18, legs: 1.1 } as const;
 
 const catBody = (c: Coat) => (): Sculpt => {
   const s = new Sculpt()
@@ -85,58 +88,94 @@ class Cat implements GuestModel {
       leg.position.set(x, 8, z);
       return { mesh: leg, front: x > 0, swing };
     });
-    let parent: Group = this.group;
+    let parent = this.group;
     for (let i = 0; i < TAIL; i++) {
-      const joint = new Group();
-      const tip = i === TAIL - 1;
-      joint.add(
-        mesh(
-          shape(id(tip ? 'tip' : `tail${i % 2}`), () =>
-            new Sculpt().add(
-              'ball',
-              { at: [-1.1, 0, 0], size: [1.65, 1.05, 1.05] },
-              tip && c.white ? WHITE : i % 2 && c.stripes ? c.dark : c.fur,
-            ),
-          ),
-        ),
-      );
-      if (i) joint.position.x = -2.1;
+      const joint = this.tailJoint(c, i);
       parent.add(joint);
-      this.tail.push((parent = joint));
+      this.tail.push(joint);
+      parent = joint;
     }
     this.group.add(this.body, this.head, ...this.legs.map((l) => l.mesh));
   }
 
-  // oxlint-disable-next-line complexity
+  private tailJoint(c: Coat, i: number): Group {
+    const isTip = i === TAIL - 1;
+    // All joints but the tip share two shapes, for stripes.
+    const part = isTip ? 'tip' : `tail${i % 2}`;
+    const make = (): Sculpt =>
+      new Sculpt().add('ball', { at: [-1.1, 0, 0], size: [1.65, 1.05, 1.05] }, tailColour(c, i));
+    const joint = new Group();
+    joint.add(mesh(shape(`cat,${this.coat},${part}`, make)));
+    if (i) joint.position.x = -2.1;
+    return joint;
+  }
+
   pose(a: Guest, time: number, height: number): void {
-    const t = time + this.coat * 7.3;
+    const ownTime = time + this.coat * 7.3; // not all in step
     const resting = isResting(a);
-    const watching = a.state === 'watch'; // not all in step
-    const step = !resting && a.moving && !a.up ? Math.sin(time * 9) : 0;
-    const leap = !resting && a.up > 0;
+    const huddles = a.state === 'ride' && resting;
     this.group.position.set(a.x, height, a.y);
     this.group.rotation.set(0, -a.facing, 0);
-    this.group.scale.setScalar((CAT_SIZE * (a.state === 'ride' && resting ? RIDER_SIZE : 1)) / T);
-    // Sitting, its back goes up steeply, and the hind legs are folded.
-    const breath = 1 + 0.025 * Math.sin(t * 2.4);
-    this.body.position.set(resting ? -1.5 : 0, resting ? 8.2 : 9.3 + Math.abs(step) * 0.3, 0);
-    this.body.rotation.z = resting ? 0.86 : leap ? 0.18 : 0;
-    this.body.scale.set(resting ? 0.86 : 1, resting ? breath : 1, resting ? breath * 1.05 : 1);
-    for (const { mesh: leg, front, swing } of this.legs) {
-      leg.position.x = resting ? (front ? 3.7 : -2.6) : front ? 5.5 : -6;
-      leg.scale.y = resting && !front ? 0.35 : 1;
-      leg.position.y = resting && !front ? 2.9 : 8;
-      leg.rotation.z = leap ? (front ? 1.1 : -1.1) : step * swing * 0.5;
-    }
-    this.head.position.set(resting ? 4 : 9, resting ? 16.4 : 12.6 + Math.abs(step) * 0.3, 0);
-    this.head.rotation.set(0, resting && !watching ? -lookAngle(t, CAT_LOOKS) : 0, watching ? -0.2 : -0.06);
-    // Watching a hedgehog, it lashes its tail.
-    const wag = watching ? Math.sin(t * 7) * 0.3 : Math.sin(t * 1.7) * (0.12 + 0.07 * Math.sin(t * 0.6));
-    this.tail[0].position.set(resting ? -5.6 : -9.6, resting ? 1.3 : 10.6, 0);
-    this.tail.forEach((joint, i) =>
-      joint.rotation.set(0, resting ? (i ? 0.36 : 0.5) + wag * (i / TAIL) : wag * 0.6, resting ? 0 : i ? -0.13 : 0.15),
-    );
+    this.group.scale.setScalar((CAT_SIZE * (huddles ? RIDER_SIZE : 1)) / T);
+    if (resting) this.sit(ownTime);
+    else this.stretch(a.moving && !a.up ? Math.sin(time * 9) : 0, a.up > 0);
+    this.turnHead(ownTime, a.state === 'watch', resting);
+    this.wagTail(ownTime, a.state === 'watch', resting);
   }
+
+  /** Its back goes up steeply, and the hind legs are folded. */
+  private sit(time: number): void {
+    const breath = 1 + 0.025 * Math.sin(time * 2.4);
+    this.body.position.set(-1.5, 8.2, 0);
+    this.body.rotation.z = 0.86;
+    this.body.scale.set(0.86, breath, breath * 1.05);
+    for (const { mesh: leg, front } of this.legs) {
+      leg.position.x = front ? 3.7 : -2.6;
+      leg.position.y = front ? 8 : 2.9;
+      leg.scale.y = front ? 1 : 0.35;
+      leg.rotation.z = 0;
+    }
+    this.head.position.set(4, 16.4, 0);
+    this.tail[0].position.set(-5.6, 1.3, 0);
+  }
+
+  /** Standing, walking or leaping. `step`: where it is in its step, from -1 to 1. */
+  private stretch(step: number, leaping: boolean): void {
+    const bob = Math.abs(step) * 0.3;
+    this.body.position.set(0, 9.3 + bob, 0);
+    this.body.rotation.z = leaping ? LEAP.body : 0;
+    this.body.scale.set(1, 1, 1);
+    for (const { mesh: leg, front, swing } of this.legs) {
+      const reach = front ? LEAP.legs : -LEAP.legs;
+      leg.position.x = front ? 5.5 : -6;
+      leg.position.y = 8;
+      leg.scale.y = 1;
+      leg.rotation.z = leaping ? reach : step * swing * 0.5;
+    }
+    this.head.position.set(9, 12.6 + bob, 0);
+    this.tail[0].position.set(-9.6, 10.6, 0);
+  }
+
+  /** At rest it looks around, unless it watches a hedgehog. */
+  private turnHead(time: number, watching: boolean, resting: boolean): void {
+    const looksAround = resting && !watching;
+    this.head.rotation.set(0, looksAround ? -lookAngle(time, CAT_LOOKS) : 0, watching ? -0.2 : -0.06);
+  }
+
+  /** At rest the tail lies around the cat. Watching a hedgehog, it lashes its tail. */
+  private wagTail(time: number, watching: boolean, resting: boolean): void {
+    const wag = watching ? Math.sin(time * 7) * 0.3 : Math.sin(time * 1.7) * (0.12 + 0.07 * Math.sin(time * 0.6));
+    this.tail.forEach((joint, i) => {
+      const isFirst = i === 0;
+      if (resting) joint.rotation.set(0, (isFirst ? 0.5 : 0.36) + wag * (i / TAIL), 0);
+      else joint.rotation.set(0, wag * 0.6, isFirst ? 0.15 : -0.13);
+    });
+  }
+}
+
+function tailColour(c: Coat, i: number): Rgb {
+  if (i === TAIL - 1 && c.white) return WHITE;
+  return i % 2 && c.stripes ? c.dark : c.fur;
 }
 
 const birdBody = (p: Plumage) => (): Sculpt =>
@@ -185,29 +224,50 @@ class Blackbird implements GuestModel {
   }
 
   pose(a: Guest, time: number, height: number): void {
-    const t = time + this.coat * 5.1;
+    const ownTime = time + this.coat * 5.1; // not all in step
     const flying = a.up > 0 && a.state !== 'sing';
-    const singing = a.phrase !== null;
-    const hop = a.state === 'walk' && a.moving && !flying ? Math.abs(Math.sin(time * 12)) * 0.16 : 0;
-    const left = PECK_EVERY - (t % PECK_EVERY);
-    const peck = a.state === 'sit' && left < PECK_TIME ? Math.abs(Math.sin((left / PECK_TIME) * Math.PI * 2)) : 0;
+    const hopping = a.state === 'walk' && a.moving && !flying;
+    const hop = hopping ? Math.abs(Math.sin(time * 12)) * 0.16 : 0;
     this.group.position.set(a.x, height + hop, a.y);
     this.group.rotation.set(0, -a.facing, 0);
     this.group.scale.setScalar(1.15 / T);
-    this.body.position.y = flying ? 4 : 5.2;
-    this.body.rotation.z = flying ? 0 : singing ? 0.35 : 0.12 - peck * 0.75;
     this.legs.visible = !flying;
-    const beat = Math.sin(t * 24);
+    this.poseWings(ownTime, flying);
+    this.body.position.y = flying ? 4 : 5.2;
+    this.body.rotation.z = flying ? 0 : this.lean(a, ownTime);
+    this.turnHead(a, ownTime);
+  }
+
+  /** How far it leans back on the ground: far while it sings, and forward to peck. */
+  private lean({ state, phrase }: Guest, time: number): number {
+    if (phrase !== null) return 0.35;
+    const left = untilPecked(time);
+    const isPecking = state === 'sit' && left < PECK_TIME;
+    const peck = isPecking ? Math.abs(Math.sin((left / PECK_TIME) * Math.PI * 2)) : 0;
+    return 0.12 - peck * 0.75;
+  }
+
+  private poseWings(time: number, flying: boolean): void {
+    const beat = Math.sin(time * 24);
     this.wings.forEach((wing, i) => {
       const side = i ? -1 : 1;
       if (flying) wing.rotation.set(-side * beat * 0.8, 0, 0);
       else wing.rotation.set(side * 0.35, -side * 1.35, 0); // folded over its back
       wing.scale.set(1, 1, side * (flying ? 1.25 : 0.72));
     });
+  }
+
+  /** Sitting still and between two phrases it looks around. While it sings, its throat trembles. */
+  private turnHead({ state, phrase }: Guest, time: number): void {
+    const singing = phrase !== null;
+    const looksAround = (state === 'sit' && untilPecked(time) >= PECK_TIME) || (state === 'sing' && !singing);
+    const tremble = singing ? 0.25 + Math.sin(time * 40) * 0.06 : 0;
     this.head.position.set(4.4, 2.4, 0);
-    const looks = (a.state === 'sit' && left >= PECK_TIME) || (a.state === 'sing' && !singing);
-    this.head.rotation.set(0, looks ? -lookAngle(t, BIRD_LOOKS) : 0, singing ? 0.25 + Math.sin(t * 40) * 0.06 : 0); // its throat trembles
+    this.head.rotation.set(0, looksAround ? -lookAngle(time, BIRD_LOOKS) : 0, tremble);
   }
 }
+
+/** Seconds until a sitting blackbird has pecked the next time: it does so at the end of each round. */
+const untilPecked = (time: number): number => PECK_EVERY - (time % PECK_EVERY);
 
 export const guestModel = (a: Guest): GuestModel => (a.kind === 'cat' ? new Cat(a.coat) : new Blackbird(a.coat));

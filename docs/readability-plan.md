@@ -91,8 +91,9 @@ By far the largest file of the simulation, with the whole behaviour of the hedge
 
 Check these with the skill `check-visuals`, by comparing screenshots from before and after.
 
-- [ ] `main.ts`: over 1,000 lines. Input, side panel and main loop into files of their own; `updateHover()` and `frame()` into smaller functions
-- [ ] `render.ts`, `view3d.ts`, `life3d.ts`, `guests3d.ts`: the functions with a `complexity` comment
+- [x] `main.ts`: over 1,000 lines. Input, side panel and main loop into files of their own; `updateHover()` and `frame()` into smaller functions.
+      The parts of the page are classes in `ui/` now, which share the `Session`
+- [x] `render.ts`, `view3d.ts`, `life3d.ts`, `guests3d.ts`: the functions with a `complexity` comment
 - [ ] The other files in `art/` and `art3d/` only when they are changed anyway. Coordinates are easier to read there than words
 
 ## Apart from this

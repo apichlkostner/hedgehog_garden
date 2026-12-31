@@ -1,5 +1,5 @@
 // The two views of the garden, flat and in three dimensions, and the change between them. For the rest of the page they are one GardenView.
-import type { GardenView } from '../art/view';
+import type { GardenView, Moment } from '../art/view';
 import { Renderer } from '../art/render';
 
 /** A preference like the language, not game state. Only there while the garden is shown in three dimensions. */
@@ -19,14 +19,13 @@ export class ViewSwitch implements GardenView {
   /** The other view has just appeared, and its last picture is old. */
   private stale = false;
 
-  /** `listen` gets every canvas once, to add the page's input. `remember`: whether the choice is saved. */
+  /** `listen` gets the second canvas once it is made, to add the page's input. `remember`: whether the choice is saved. */
   constructor(
     canvas: HTMLCanvasElement,
     private listen: (canvas: HTMLCanvasElement) => void,
     private remember: boolean,
   ) {
     this.active = this.flat = { canvas, view: new Renderer(canvas) };
-    listen(canvas);
   }
 
   /** The canvas that is seen. */
@@ -124,9 +123,9 @@ export class ViewSwitch implements GardenView {
     if (this.solid) this.solid.view.debug = value;
   }
 
-  draw(...what: Parameters<GardenView['draw']>): void {
+  draw(moment: Moment): void {
     this.stale = false;
-    this.active.view.draw(...what);
+    this.active.view.draw(moment);
   }
   toTile(clientX: number, clientY: number, dragging?: boolean): { x: number; y: number } {
     return this.active.view.toTile(clientX, clientY, dragging);

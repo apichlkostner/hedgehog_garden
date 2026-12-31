@@ -5,7 +5,7 @@
  * be left out, so it is a little less than 1000 / 30, with room for calls that come a little early.
  */
 const FOCUSED = 28.5;
-/** About 15 per second. Must stay well below the 100 ms that frame() in main.ts simulates at most, or the game slows down. */
+/** About 15 per second. Must stay well below the 100 ms that MainLoop simulates at most, or the game slows down. */
 const UNFOCUSED = 62;
 
 /**

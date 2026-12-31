@@ -17,7 +17,7 @@
     "typescript/no-deprecated": "error",
     "typescript/no-unnecessary-type-assertion": "error",
     "typescript/prefer-optional-chain": "error",
-    // Counts every branch, also ?. and ??. Longer functions from before this rule carry a comment that switches it off.
+    // Counts every branch, also ?. and ??.
     "complexity": ["error", { "max": 25 }],
     "max-depth": ["error", 4],
     "one-var": ["error", { "initialized": "never" }]
@@ -45,6 +45,13 @@
       // Files that are already readable, see docs/readability-plan.md. The limit for all others lets most of the older, dense code pass.
       "files": [
         "scripts/compare.ts",
+        "src/art/looks.ts",
+        "src/art/render.ts",
+        "src/art/view.ts",
+        "src/art3d/guests3d.ts",
+        "src/art3d/life3d.ts",
+        "src/art3d/view3d.ts",
+        "src/main.ts",
         "src/model/**",
         "src/sim/actor.ts",
         "src/sim/calendar.ts",
@@ -64,7 +71,20 @@
         "src/sim/saves.ts",
         "src/sim/search-drone.ts",
         "src/sim/season-end.ts",
-        "src/sim/winter.ts"
+        "src/sim/winter.ts",
+        "src/ui/about-window.ts",
+        "src/ui/autosave.ts",
+        "src/ui/dom.ts",
+        "src/ui/game-log.ts",
+        "src/ui/garden-input.ts",
+        "src/ui/gardening.ts",
+        "src/ui/main-loop.ts",
+        "src/ui/pointing.ts",
+        "src/ui/report-window.ts",
+        "src/ui/session.ts",
+        "src/ui/side-panel.ts",
+        "src/ui/toolbox.ts",
+        "src/ui/view-switch.ts"
       ],
       "rules": {
         "complexity": ["error", { "max": 12 }],

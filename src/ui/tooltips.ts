@@ -11,6 +11,7 @@ import {
   poisonedTiles,
   tileAt,
 } from '../model/garden';
+import type { Actor } from '../sim/actor';
 import type { DangerType, GameState, Tile } from '../model/types';
 import type { Winter, WinterHog } from '../sim/winter';
 import type { Guest } from '../sim/guest';
@@ -19,12 +20,19 @@ import type { Night } from '../sim/night';
 import type { SickHog } from '../sim/illness';
 import { icon } from '../art/icons';
 import { isDirty } from '../model/health';
+import { statusTonight } from './hog-list';
 import { tr } from '../lang/i18n';
 
 /** The tooltip of a passing animal. */
 export function describeGuest(a: Guest): string {
   const m = tr().guests[a.kind];
   return `<b>${m.name}</b><br>${a.state === 'sing' ? tr().singing : m.states[a.state]}`;
+}
+
+/** The tooltip of a hedgehog at night. `actors`: all of this night. */
+export function describeHedgehog(actor: Actor, actors: readonly Actor[]): string {
+  const { rec } = actor;
+  return `<b>${rec.name}</b> (${rec.weight} g)<br>${statusTonight(rec, actor, actors)}`;
 }
 
 /** The tooltip of a hedgehog that lies ill in the garden by day. */

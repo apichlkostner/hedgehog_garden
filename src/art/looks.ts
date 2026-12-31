@@ -3,30 +3,48 @@
 import type { Actor } from '../sim/actor';
 import { DAWN } from '../sim/night';
 import { DRY_LOOKS, MONTH_LOOKS, type SeasonLook, THAW_LOOK, WINTER_LOOK } from './season-art';
-import type { GameState, Garden, HedgehogRecord, TileType } from '../model/types';
+import type { Garden, HedgehogRecord, Tile, TileType } from '../model/types';
 import { type Rgb, rng } from './draw';
 import type { WinterHog, WinterStage } from '../sim/winter';
 import { health, illnessOf } from '../model/health';
 import { MAX_WEIGHT } from '../model/hedgehog';
+import type { Moment } from './view';
+import { type SickHog, lyingAt } from '../sim/illness';
 import type { Sign } from './signs-art';
-import { findTiles } from '../model/garden';
+import { FOOD_PORTIONS, findTiles } from '../model/garden';
 import { monthIndex } from '../sim/calendar';
 
 /** Seconds in which snow comes or goes. */
 export const LOOK_FADE = 1.2;
-export const WINTER_LOOKS: Record<WinterStage, SeasonLook> = {
+const WINTER_LOOKS: Record<WinterStage, SeasonLook> = {
   frost: MONTH_LOOKS[MONTH_LOOKS.length - 1],
   snow: WINTER_LOOK,
   thaw: THAW_LOOK,
 };
 
-/** How the garden looks this month. */
-export const monthLook = (game: GameState): SeasonLook =>
-  (game.weather === 'dry' ? DRY_LOOKS : MONTH_LOOKS)[monthIndex(game)];
+/** How the garden looks in this month, or at this stage of the winter. `snowed`: in the snow, whatever the month. */
+export function lookOf({ game, winter }: Moment, snowed: boolean): SeasonLook {
+  if (winter) return WINTER_LOOKS[winter.stage];
+  if (snowed) return WINTER_LOOK;
+  const looks = game.weather === 'dry' ? DRY_LOOKS : MONTH_LOOKS;
+  return looks[monthIndex(game)];
+}
 
 export const DUSK = 0.08; // fraction of the night that is dusk
 /** By day it only drizzles, so that it doesn't get in the way of building. */
-export const DAY_RAIN = 0.4;
+const DAY_RAIN = 0.4;
+
+/** How strong the rain is, from 0 for none to 1. */
+export function rainOf({ game, night, winter }: Moment, snowed: boolean): number {
+  if (winter || snowed || game.weather !== 'rain') return 0;
+  return night ? 1 : DAY_RAIN;
+}
+
+/** What is left in a feeder: by day it is full, and in winter there is none. */
+export function portionsIn({ portions = 0 }: Tile, { night, winter }: Pick<Moment, 'night' | 'winter'>): number {
+  if (winter) return 0;
+  return night ? portions : FOOD_PORTIONS;
+}
 
 // ---------------------------------------------------------------- hedgehogs
 
@@ -62,6 +80,25 @@ export function sinking(a: Walker): number {
   if (a.state !== 'inPond' && a.state !== 'trapped') return 0;
   const [target] = a.path;
   return target ? 1 - Math.min(1, Math.hypot(target[0] - a.x, target[1] - a.y)) : 1;
+}
+
+/** A hedgehog that lies ill in the garden by day. */
+export const lyingIll = (sick: SickHog): Walker => ({
+  rec: sick.rec,
+  ...lyingAt(sick),
+  facing: sick.facing,
+  moving: false,
+  path: [],
+  timer: 0,
+  state: 'sick',
+  rescued: null,
+});
+
+/** The nests in which someone sleeps by day. */
+export function nestsByDay({ game, sick }: Pick<Moment, 'game' | 'sick'>): Set<string> {
+  const lyingOut = new Set(sick.map(({ rec }) => rec));
+  const atHome = game.hedgehogs.filter((hedgehog) => !hedgehog.awayNights && !lyingOut.has(hedgehog));
+  return new Set(atHome.flatMap(({ nest }) => nest ?? []));
 }
 
 /** How far the middle of a light well's shaft lies above the middle of its tile, in pixels. */
