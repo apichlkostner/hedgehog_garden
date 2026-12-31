@@ -29,7 +29,7 @@ which uses `localStorage` inside `try` blocks.
 an error. The error may be reported in the imported file, such as `draw.ts`.
 
 `npm run lint` checks the direction of the imports, with the rules in `.oxlintrc.json`: the model imports from no other folder and the simulation
-only from the model. Only `main.ts` uses `dev/`, and only `ViewSwitch` loads `art3d/`. A new folder in `src/` needs its own entry there.
+only from the model, and neither uses a package. Only `main.ts` uses `dev/`, and only `ViewSwitch` loads `art3d/`. A new folder in `src/` needs its own entry there.
 
 ## Modules
 
