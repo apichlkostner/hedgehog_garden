@@ -45,7 +45,7 @@
       // Files that are already readable, see docs/readability-plan.md. The limit for all others lets most of the older, dense code pass.
       "files": [
         "scripts/compare.ts",
-        "src/model/numbers.ts",
+        "src/model/**",
         "src/sim/actor.ts",
         "src/sim/calendar.ts",
         "src/sim/family.ts",

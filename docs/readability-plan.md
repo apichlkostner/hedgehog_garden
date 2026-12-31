@@ -85,7 +85,7 @@ By far the largest file of the simulation, with the whole behaviour of the hedge
 
 - [x] `guests.ts`, `winter.ts`. What is typical of a guest is in `guest.ts` now, and where it goes in `guest-places.ts`
 - [x] `illness.ts`, `quarrel.ts`, `mower.ts`, `saves.ts`
-- [ ] `model/`
+- [x] `model/`. `TileRef.t` is called `tile` now, everywhere
 
 ## 7. The page and the drawing
 

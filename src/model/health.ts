@@ -12,15 +12,16 @@ export const SIGNS_FROM = 0.5;
 export const SICK_FROM = 0.8;
 
 /** The heavier of its two loads: that is the one whose signs show. */
-export const illnessOf = (r: Pick<HedgehogRecord, 'worms' | 'germs'>): Illness =>
-  r.germs > r.worms ? 'germs' : 'worms';
+export const illnessOf = ({ worms, germs }: Pick<HedgehogRecord, Illness>): Illness =>
+  germs > worms ? 'germs' : 'worms';
 
 /** Computed, never saved. One at the rescue centre keeps its loads until it comes home, so this also says why it is there. */
-export function health(r: Pick<HedgehogRecord, 'worms' | 'germs'>): Health {
-  const load = r[illnessOf(r)];
-  return load >= SICK_FROM ? 'sick' : load >= SIGNS_FROM ? 'signs' : 'fit';
+export function health(hedgehog: Pick<HedgehogRecord, Illness>): Health {
+  const load = hedgehog[illnessOf(hedgehog)];
+  if (load >= SICK_FROM) return 'sick';
+  return load >= SIGNS_FROM ? 'signs' : 'fit';
 }
 
 /** Dirt on the ground runs from 0 to 1. Below this it does no harm, shows only faintly and needs no cleaning. */
 export const DIRTY = 0.3;
-export const isDirty = (t: Tile): boolean => (t.dirt ?? 0) >= DIRTY;
+export const isDirty = ({ dirt = 0 }: Tile): boolean => dirt >= DIRTY;
