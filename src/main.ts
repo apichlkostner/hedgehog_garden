@@ -1,6 +1,6 @@
 // UI wiring and the main loop: day (building) and night (simulation) phases.
 import './style.css';
-import { aboutOpen, setupAbout } from './ui/about-window';
+import { setupAbout } from './ui/about-window';
 import { drawDebug, toggleDebugTable, updateDebugTable } from './dev/debug';
 import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './dev/demo';
 import {
@@ -27,7 +27,7 @@ import { gameDate, monthIndex, preyActivity } from './sim/calendar';
 import { type NightReport, RESCUE_NIGHTS, endNight, evictResidents, rewardSafeHouse } from './sim/game';
 import type { HogWeight } from './sim/season-end';
 import { drawPlaque } from './art/house-art';
-import { gardensOpen, setupGardens } from './ui/gardens-window';
+import { setupGardens } from './ui/gardens-window';
 import { Guests } from './sim/guests';
 import { hogGroups, setNamePool } from './model/hedgehog';
 import { HogList, statusTonight } from './ui/hog-list';
@@ -40,6 +40,7 @@ import { isDirty } from './model/health';
 import { DayMowers, type Mower } from './sim/mower';
 import { type Actor, isOut, isVisible } from './sim/actor';
 import { Night, STEP } from './sim/night';
+import { $, windowOpen } from './ui/dom';
 import { frameDue } from './ui/pace';
 import type { Hover } from './art/view';
 import { ViewSwitch } from './ui/view-switch';
@@ -60,7 +61,6 @@ import { type Sleeper, WINTER_LENGTH, Winter, type WinterHog } from './sim/winte
 /** What the player can buy and use on a tile. */
 type Buildable = Exclude<Tool, 'inspect' | 'remove'>;
 
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const tooltip = $('tooltip');
 /** Distance between a finger and its tooltip, in pixels. */
 const FINGER = 28;
@@ -131,7 +131,9 @@ let openPlaque: number | null = null;
 
 /** `?3d` opens the view in three dimensions, whatever the player has chosen. Only on the dev server. */
 const open3d = import.meta.env.DEV && new URLSearchParams(location.search).has('3d');
-const renderer = new ViewSwitch($<HTMLCanvasElement>('canvas'), listenTo, !demo && !open3d);
+const canvas = $<HTMLCanvasElement>('canvas');
+const renderer = new ViewSwitch(canvas, listenTo, !demo && !open3d);
+listenTo(canvas);
 renderer.snowed = demo?.month === 12;
 const sound = new Sound();
 
@@ -862,8 +864,6 @@ setupGardens({
   play: playGarden,
 });
 setupAbout();
-/** Whether a window lies over the game. A running night pauses then. */
-const windowOpen = (): boolean => gardensOpen() || aboutOpen();
 $('gardensBtn').addEventListener('click', () => {
   $('saveWarning').hidden = true;
 });

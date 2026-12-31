@@ -19,14 +19,13 @@ export class ViewSwitch implements GardenView {
   /** The other view has just appeared, and its last picture is old. */
   private stale = false;
 
-  /** `listen` gets every canvas once, to add the page's input. `remember`: whether the choice is saved. */
+  /** `listen` gets the second canvas once it is made, to add the page's input. `remember`: whether the choice is saved. */
   constructor(
     canvas: HTMLCanvasElement,
     private listen: (canvas: HTMLCanvasElement) => void,
     private remember: boolean,
   ) {
     this.active = this.flat = { canvas, view: new Renderer(canvas) };
-    listen(canvas);
   }
 
   /** The canvas that is seen. */
