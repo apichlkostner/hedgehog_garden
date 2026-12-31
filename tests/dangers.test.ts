@@ -64,7 +64,7 @@ function walkPast(a: Actor): void {
     y: 10.5,
     state: 'wander',
     timer: 0,
-    thinkT: 99,
+    untilRethink: 99,
     path: [
       [10.5, 10.5],
       [11.5, 10.5],

@@ -53,7 +53,8 @@ export interface Actor {
   path: [number, number][];
   state: ActorState;
   timer: number;
-  thinkT: number;
+  /** Seconds of walking until it looks again whether its goal is still a good one. */
+  untilRethink: number;
   hunger: number;
   thirst: number;
   ate: number;

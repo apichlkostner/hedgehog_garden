@@ -76,7 +76,7 @@ By far the largest file of the simulation, with the whole behaviour of the hedge
 - [x] Look whether the family can be separated: `family.ts` has what only needs the hedgehogs and the garden, such as `leash()` and `makeRoom()`.
       `followMother()` and `keepUp()` stay in `night.ts`, since they choose what a hedgehog does.
 - [x] `decide()`: a function for each wish, such as water, food and wandering, which says whether it found something to do.
-- [ ] `arrive()`: a function for each state. `follow()`: walking apart from what happens on the new tile.
+- [x] `arrive()`: a function for each state. `follow()`: walking apart from what happens on the new tile.
 - [ ] Speaking names, and names for the bare numbers in the conditions.
 
 `decide()`, `goHome()` and `arrive()` stay together: they are how a hedgehog behaves.

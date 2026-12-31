@@ -41,7 +41,7 @@ import { setupActors } from './night-setup';
 import { Quarrel } from './quarrel';
 import { ABOVE_GARDEN, DRONE_SPEED, SearchDrone, flightTime } from './search-drone';
 import { findPath, turnToward } from '../model/pathfinding';
-import { clamp } from '../model/numbers';
+import { between, clamp } from '../model/numbers';
 import { type Msg, msg } from '../model/messages';
 import type {
   DangerType,
@@ -76,6 +76,8 @@ const ADULT_SPEED = 1.5; // tiles per second on the lawn
 const HOGLET_SPEED = 1.1;
 const DROPPINGS_EVERY = 5; // seconds of walking between two droppings of one with an upset stomach
 const UNWELL_SPEED = 0.75; // how fast one with signs of an illness is, compared with the others
+const TURN_SPEED = 8; // how fast they turn, as the share of the way per second
+const RETHINK_EVERY = 1; // seconds of walking after which one looks whether its goal is still a good one
 const HURRY = 1.3; // how much faster they are on the way home, or behind their mother
 const WANDER_TRIES = 10; // random spots of which the best is chosen
 const WANDER_WIDTH = 14; // tiles, of the square in which they lie. Smaller for a hoglet with its mother
@@ -101,6 +103,9 @@ const UNCURL_TIME = 2.5; // seconds until the loser dares to uncurl
 /** How much less hungry an insect and a portion make a hedgehog of average build. Large ones need more to be full. */
 const INSECT_FILLS = 0.13;
 const MEAL_FILLS = 0.4;
+const EAT_TIME = 1.2; // seconds per insect
+const DRINK_TIME = 2;
+const WANDER_REST = [0.4, 2]; // seconds of sniffing at the end of a walk, at least and at most
 const MEAL_TIME = 9; // seconds per portion: long enough that others come along
 const CURL_TIME = 0.55; // seconds to pull the spines over the face, and as long again to roll up. Slower than in nature, so that one can see it
 const SEAT = 0.62; // tiles from the middle of the bowl to one who eats there: its nose is in the food
@@ -231,7 +236,7 @@ export class Night {
 
     if (a.timer > 0) {
       a.timer -= dt;
-      if (a.state === 'feed' && a.seat !== null) a.facing = turnToward(a.facing, a.seat + Math.PI, Math.min(1, dt * 8));
+      if (a.state === 'feed' && a.seat !== null) turnTo(a, a.seat + Math.PI, dt);
       if (a.timer > 0) return;
       a.state = a.state === 'avoid' && a.path.length ? 'wander' : 'idle';
       return;
@@ -670,53 +675,25 @@ export class Night {
     });
   }
 
+  /** At the end of its path. */
   private arrive(a: Actor): void {
     switch (a.state) {
-      case 'toInsect': {
-        const ins = a.insect;
-        a.insect = null;
-        if (ins && !ins.dead) {
-          this.prey.eat(ins);
-          a.ate++;
-          if (WORMY_PREY.includes(ins.kind)) a.wormy++;
-          a.hunger = Math.max(0, a.hunger - INSECT_FILLS / a.rec.frame);
-          a.state = 'eat';
-          a.timer = 1.2;
-        } else a.state = 'idle';
+      case 'toInsect':
+        this.catchInsect(a);
         break;
-      }
-      case 'toFood': {
-        const f = a.feeder!;
-        const eating = this.actors.find((o) => o !== a && o.state === 'feed' && o.feeder === f);
-        // Also over an empty bowl.
-        if (eating && !isFamily(a, eating) && !isSpared(a) && !isSpared(eating) && Math.random() < QUARREL_CHANCE) {
-          this.startQuarrel(a, eating, f);
-        } else this.eatAt(a, f);
+      case 'toFood':
+        this.reachFeeder(a, a.feeder!); // set together with the state
         break;
-      }
-      case 'toWater': {
-        const pond = a.drinkAt?.pond;
-        a.drinkAt = null;
-        if (pond && Math.random() < FALL_CHANCE) {
-          this.fallIn(a, pond);
-          break;
-        }
-        a.thirst = 0;
-        a.drank = true;
-        a.state = 'drink';
-        a.timer = 2;
+      case 'toWater':
+        this.reachWater(a);
         break;
-      }
       case 'wander':
         a.state = 'sniff';
-        a.timer = 0.4 + Math.random() * 1.6;
+        a.timer = between(WANDER_REST);
         break;
       case 'toNest':
         a.state = 'sleeping';
-        if (a.claimNest) {
-          a.rec.nest = a.claimNest;
-          a.newResident = true;
-        }
+        this.moveIn(a);
         break;
       case 'toHole':
         a.state = 'gone';
@@ -729,6 +706,50 @@ export class Night {
       default:
         a.state = 'idle';
     }
+  }
+
+  private catchInsect(a: Actor): void {
+    const { insect } = a;
+    a.insect = null;
+    if (!insect || insect.dead) {
+      a.state = 'idle';
+      return;
+    }
+    this.prey.eat(insect);
+    a.ate++;
+    if (WORMY_PREY.includes(insect.kind)) a.wormy++;
+    a.hunger = Math.max(0, a.hunger - INSECT_FILLS / a.rec.frame);
+    a.state = 'eat';
+    a.timer = EAT_TIME;
+  }
+
+  /** It eats, or quarrels with one that eats there already. Also over an empty bowl. */
+  private reachFeeder(a: Actor, feeder: TileRef): void {
+    const eating = this.actors.find((other) => other !== a && other.state === 'feed' && other.feeder === feeder);
+    const areRivals = eating && !isFamily(a, eating) && !isSpared(a) && !isSpared(eating);
+    if (areRivals && Math.random() < QUARREL_CHANCE) this.startQuarrel(a, eating, feeder);
+    else this.eatAt(a, feeder);
+  }
+
+  /** It drinks, or falls into the pond. */
+  private reachWater(a: Actor): void {
+    const pond = a.drinkAt?.pond;
+    a.drinkAt = null;
+    if (pond && Math.random() < FALL_CHANCE) {
+      this.fallIn(a, pond);
+      return;
+    }
+    a.thirst = 0;
+    a.drank = true;
+    a.state = 'drink';
+    a.timer = DRINK_TIME;
+  }
+
+  /** The nest that a visitor has claimed is its own now. Nothing changes for all others. */
+  private moveIn(a: Actor): void {
+    if (!a.claimNest) return;
+    a.rec.nest = a.claimNest;
+    a.newResident = true;
   }
 
   /** Close to the bowl: pick the side to eat from, away from the others there, else the nearest one. */
@@ -807,90 +828,114 @@ export class Night {
       }
   }
 
-  // oxlint-disable-next-line complexity
+  /** Walk on along the path, and see what happens on the way. */
   private follow(a: Actor, dt: number): void {
-    const tile = key(Math.floor(a.x), Math.floor(a.y));
-    const [px, py] = a.path[0];
-    const dx = px - a.x;
-    const dy = py - a.y;
-    const d = Math.hypot(dx, dy);
-    const cost = walkCost(this.g, Math.floor(a.x), Math.floor(a.y));
-    const slow = a.rec.hoglet || a.young.some(isOut); // a mother walks at her hoglets' pace
-    // Both on the way home behind the mother: she hurries too, so they must be faster to catch up.
-    const hurry = (a.goingHome ? HURRY : 1) * (a.state === 'follow' ? HURRY : 1);
-    const speed = ((slow ? HOGLET_SPEED : ADULT_SPEED) / cost) * hurry * (health(a.rec) === 'fit' ? 1 : UNWELL_SPEED);
-    const step = speed * dt;
-    if (d <= step) {
-      a.x = px;
-      a.y = py;
+    const before = tileUnder(a);
+    this.walk(a, dt);
+    if (a.rescued) return; // sliding into the pond or pit
+    const tile = tileUnder(a);
+    if (tile !== before && this.passPit(a, tile)) return;
+    this.leaveDroppings(a, dt);
+
+    a.untilRethink -= dt;
+    if (a.untilRethink > 0) return;
+    a.untilRethink = RETHINK_EVERY;
+    this.rethink(a);
+  }
+
+  /** One step towards the next point of the path. */
+  private walk(a: Actor, dt: number): void {
+    const [x, y] = a.path[0];
+    const dx = x - a.x;
+    const dy = y - a.y;
+    const left = Math.hypot(dx, dy);
+    const step = this.speedOf(a) * dt;
+    if (left <= step) {
+      a.x = x;
+      a.y = y;
       a.path.shift();
     } else {
-      a.x += (dx / d) * step;
-      a.y += (dy / d) * step;
+      a.x += (dx / left) * step;
+      a.y += (dy / left) * step;
     }
-    if (d > 0.001) a.facing = turnToward(a.facing, Math.atan2(dy, dx), Math.min(1, dt * 8));
+    if (left > 0.001) turnTo(a, Math.atan2(dy, dx), dt);
     a.moving = true;
-    if (a.rescued) return; // sliding into the pond or pit
+  }
 
-    const next = key(Math.floor(a.x), Math.floor(a.y));
-    const pit = next !== tile && this.pits.get(next);
-    if (pit && !isSpared(a) && Math.random() < PIT_CHANCE) {
+  /** Tiles per second, on the tile where it is now. */
+  private speedOf(a: Actor): number {
+    const isSlow = a.rec.hoglet || a.young.some(isOut); // a mother walks at her hoglets' pace
+    const onThisTile = (isSlow ? HOGLET_SPEED : ADULT_SPEED) / walkCost(this.g, Math.floor(a.x), Math.floor(a.y));
+    // Both on the way home behind the mother: she hurries too, so they must be faster to catch up.
+    const hurry = (a.goingHome ? HURRY : 1) * (a.state === 'follow' ? HURRY : 1);
+    return onThisTile * hurry * (health(a.rec) === 'fit' ? 1 : UNWELL_SPEED);
+  }
+
+  /** It has stepped onto a tile that may be beside a light well or stairs. True if it falls in. */
+  private passPit(a: Actor, tile: string): boolean {
+    if (isSpared(a)) return false;
+    const pit = this.pits.get(tile);
+    if (pit && Math.random() < PIT_CHANCE) {
       this.fallIn(a, pit);
-      return;
+      return true;
     }
-    const safe = next !== tile && this.safePits.get(next);
-    if (safe && !isSpared(a)) {
+    const safePit = this.safePits.get(tile);
+    if (safePit) {
       this.safePits.clear();
-      this.onEvent(
-        msg('passedSafely', {
-          name: a.rec.name,
-          danger: tileAt(this.g, safe.x, safe.y)!.type as 'lightwell' | 'stairs',
-        }),
-      );
+      const danger = tileAt(this.g, safePit.x, safePit.y)!.type as 'lightwell' | 'stairs'; // the only pits
+      this.onEvent(msg('passedSafely', { name: a.rec.name, danger }));
     }
+    return false;
+  }
 
-    if (health(a.rec) !== 'fit' && illnessOf(a.rec) === 'germs' && (a.gut -= dt) <= 0) {
-      a.gut = DROPPINGS_EVERY;
-      this.droppings.push({ x: a.x, y: a.y });
-    }
+  /** Those of one with an upset stomach. */
+  private leaveDroppings(a: Actor, dt: number): void {
+    if (health(a.rec) === 'fit' || illnessOf(a.rec) !== 'germs') return;
+    a.gut -= dt;
+    if (a.gut > 0) return;
+    a.gut = DROPPINGS_EVERY;
+    this.droppings.push({ x: a.x, y: a.y });
+  }
 
-    // Re-think about once a second: keep up with the mother, smell insects on the way, drop vanished targets.
-    a.thinkT -= dt;
-    if (a.thinkT <= 0) {
-      a.thinkT = 1;
-      if (this.keepUp(a)) return;
-      if (a.state === 'toInsect' && (!a.insect || a.insect.dead)) {
-        a.path = [];
-        a.state = 'idle';
-      } else if (a.state === 'wander' && a.hunger > HUNGRY) this.huntInsect(a);
-    }
+  /** On the way: keep up with the mother, drop a target that has vanished, smell insects. */
+  private rethink(a: Actor): void {
+    if (this.keepUp(a)) return;
+    const insectIsGone = a.state === 'toInsect' && (!a.insect || a.insect.dead);
+    if (insectIsGone) this.stop(a);
+    else if (a.state === 'wander' && a.hunger > HUNGRY) this.huntInsect(a);
+  }
+
+  private stop(a: Actor): void {
+    a.path = [];
+    a.state = 'idle';
   }
 
   /** A hoglet on its way somewhere: has its mother moved on, or has it caught up? True if that changed its plan. */
   private keepUp(a: Actor): boolean {
-    if (!a.mother) return false;
-    if (a.goingHome) {
-      if (a.state !== 'follow') return false;
-      this.goHome(a); // to where she is now, or into the house if she is in
+    if (a.mother && a.state === 'follow') {
+      this.followOn(a);
       return true;
     }
     const mother = leaderOf(a);
-    const max = leash(a.rec.weight);
-    if (a.state === 'follow') {
-      if (mother && a.hunger > HUNGRY && this.huntInsect(a)) return true; // it eats what it finds on the way
-      if (!mother || distance(a, mother) < max / 2 || !this.followMother(a, mother)) {
-        a.path = [];
-        a.state = 'idle';
-      }
-      return true;
-    }
-    if (!mother) return false;
-    const limit = (a.state === 'wander' ? followFrom(a, mother) : max) + LEASH_SLACK;
+    if (!mother || a.goingHome) return false;
+    const limit = (a.state === 'wander' ? followFrom(a, mother) : leash(a.rec.weight)) + LEASH_SLACK;
     if (distance(a, mother) <= limit) return false;
     // It may have smelled an insect on its way to her: then it is far behind, but the insect is near her.
     if (a.insect && Math.hypot(a.insect.x - mother.x, a.insect.y - mother.y) <= limit) return false;
     this.release(a);
     return this.followMother(a, mother);
+  }
+
+  /** It is following its mother: on to where she is now, until it is close to her. */
+  private followOn(a: Actor): void {
+    if (a.goingHome) {
+      this.goHome(a); // also into the house if she is in
+      return;
+    }
+    const mother = leaderOf(a);
+    if (mother && a.hunger > HUNGRY && this.huntInsect(a)) return; // it eats what it finds on the way
+    const isClose = !mother || distance(a, mother) < leash(a.rec.weight) / 2;
+    if (isClose || !this.followMother(a, mother)) this.stop(a);
   }
 
   private goTo(a: Actor, tx: number, ty: number, finalPoint?: [number, number]): boolean {
@@ -930,10 +975,7 @@ export class Night {
         continue;
       }
       if (a.state === 'gone' || a.state === 'sleeping' || a.state === 'waiting') continue;
-      if (a.claimNest) {
-        a.rec.nest = a.claimNest;
-        a.newResident = true;
-      }
+      this.moveIn(a);
       a.state = a.rec.nest ? 'sleeping' : 'gone';
     }
   }
@@ -953,4 +995,13 @@ function appealOf(type: TileType): number {
 /** How close the others are to a point: the tiles by which each is closer than SHUN_REACH, added up. */
 function crowding(x: number, y: number, others: Actor[]): number {
   return others.reduce((sum, other) => sum + Math.max(0, SHUN_REACH - Math.hypot(other.x - x, other.y - y)), 0);
+}
+
+/** The key of the tile on which it is. */
+function tileUnder(a: Actor): string {
+  return key(Math.floor(a.x), Math.floor(a.y));
+}
+
+function turnTo(a: Actor, angle: number, dt: number): void {
+  a.facing = turnToward(a.facing, angle, Math.min(1, dt * TURN_SPEED));
 }

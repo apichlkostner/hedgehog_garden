@@ -165,7 +165,7 @@ function newActor(
     path: [],
     state: 'waiting',
     timer: 0,
-    thinkT: 0,
+    untilRethink: 0,
     hunger: Math.min(1, LEAST_HUNGER + Math.random() * HUNGER_SPREAD + hungerFromWeight(rec)),
     thirst: Math.min(1, rec.thirst + LEAST_THIRST + Math.random() * THIRST_SPREAD),
     ate: 0,

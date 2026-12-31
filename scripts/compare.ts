@@ -104,7 +104,7 @@ function actorValues(actor: Actor): unknown[] {
     [actor.hunger, actor.thirst, actor.ate, actor.wormy, actor.bowls, actor.drank],
     // As text, since JSON turns Infinity into null
     [actor.spawnAt, actor.leaveAt, actor.leftAt, actor.timer].map(String),
-    [actor.thinkT, actor.gut, actor.mealLeft, actor.seat, actor.settling, actor.claimNest],
+    [actor.untilRethink, actor.gut, actor.mealLeft, actor.seat, actor.settling, actor.claimNest],
     [place(actor.insect), place(actor.feeder), place(actor.drinkAt)],
     [place(actor.shunned?.feeder), actor.shunned?.until, actor.mother?.rec.id, idsOf(actor.young)],
     [actor.appeared, actor.goingHome, actor.leavesGarden, actor.leftThirsty, actor.newResident, actor.elsewhere],

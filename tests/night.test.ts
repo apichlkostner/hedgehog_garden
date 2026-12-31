@@ -520,7 +520,7 @@ describe('a family walk', () => {
       claimed: null,
       phase: 0,
     });
-    Object.assign(y, { hunger: 0.9, thinkT: 0 });
+    Object.assign(y, { hunger: 0.9, untilRethink: 0 });
     night.update(STEP);
     expect(y).toMatchObject({ state: 'toInsect', insect: night.insects[0] });
   });
@@ -561,7 +561,15 @@ describe('a family walk', () => {
     night.insects.splice(0, Infinity, insect);
     // The insect lies within the leash around her, the hoglet is still well outside.
     Object.assign(mother, { x: 19.5, y: 12.5, hunger: 0, timer: 20, state: 'sniff', path: [] });
-    Object.assign(y, { x: 12.5, y: 12.5, hunger: 0.9, state: 'follow', path: [[13.5, 12.5]], timer: 0, thinkT: 0 });
+    Object.assign(y, {
+      x: 12.5,
+      y: 12.5,
+      hunger: 0.9,
+      state: 'follow',
+      path: [[13.5, 12.5]],
+      timer: 0,
+      untilRethink: 0,
+    });
     night.update(STEP);
     expect(y.state).toBe('toInsect');
     playUntil(night, () => y.state !== 'toInsect');
@@ -589,10 +597,10 @@ describe('a family walk', () => {
     night.insects.splice(0, Infinity, insect);
     Object.assign(mother, { x: 20.5, y: 12.5, hunger: 0, timer: 20, state: 'sniff', path: [] });
     // Still near her: it may fetch the insect. Too far away as well: it follows.
-    Object.assign(y, { x: 17.5, y: 12.5, state: 'toInsect', insect, path: [[12.5, 12.5]], timer: 0, thinkT: 0 });
+    Object.assign(y, { x: 17.5, y: 12.5, state: 'toInsect', insect, path: [[12.5, 12.5]], timer: 0, untilRethink: 0 });
     night.update(STEP);
     expect(y).toMatchObject({ state: 'toInsect', insect });
-    Object.assign(y, { x: 15.5, thinkT: 0 });
+    Object.assign(y, { x: 15.5, untilRethink: 0 });
     night.update(STEP);
     expect(y).toMatchObject({ state: 'follow', insect: null });
     expect(insect.claimed).toBeNull();
