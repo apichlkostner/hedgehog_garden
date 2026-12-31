@@ -128,25 +128,27 @@ const EVENING_ENDS = 0.16;
 const MORNING_BEGINS = 0.8;
 
 /** `phase` is the fraction of the night that has passed, or null by day. */
-export const timeOfDay = (phase: number | null): TimeOfDay =>
-  phase === null ? 'day' : phase < EVENING_ENDS || phase >= MORNING_BEGINS ? 'twilight' : 'night';
+export function timeOfDay(phase: number | null): TimeOfDay {
+  if (phase === null) return 'day';
+  return phase < EVENING_ENDS || phase >= MORNING_BEGINS ? 'twilight' : 'night';
+}
 
 export function makeGuest(kind: GuestKind, over: Partial<Guest> = {}): Guest {
-  const { share, from } = GUESTS[kind].shy;
+  const { coats, shy, stay } = GUESTS[kind];
   return {
     kind,
-    coat: Math.floor(Math.random() * GUESTS[kind].coats),
+    coat: Math.floor(Math.random() * coats),
     x: 0,
     y: 0,
     up: 0,
     facing: 0,
     path: [],
     state: 'arrive',
-    shy: Math.random() < share ? between(from) : 0,
+    shy: Math.random() < shy.share ? between(shy.from) : 0,
     mount: null,
     hurry: 0,
     timer: 0,
-    stay: between(GUESTS[kind].stay),
+    stay: between(stay),
     moving: false,
     sings: false,
     phrase: null,
@@ -156,5 +158,5 @@ export function makeGuest(kind: GuestKind, over: Partial<Guest> = {}): Guest {
 }
 
 /** Whether it sits: on the ground, on its perch, or on a mower once it has landed there. */
-export const isResting = (a: Guest): boolean =>
-  a.state === 'sit' || a.state === 'watch' || a.state === 'sing' || (a.state === 'ride' && !a.moving);
+export const isResting = ({ state, moving }: Guest): boolean =>
+  state === 'sit' || state === 'watch' || state === 'sing' || (state === 'ride' && !moving);
