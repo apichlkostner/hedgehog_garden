@@ -1,5 +1,5 @@
 // The two views of the garden, flat and in three dimensions, and the change between them. For the rest of the page they are one GardenView.
-import type { GardenView } from '../art/view';
+import type { GardenView, Moment } from '../art/view';
 import { Renderer } from '../art/render';
 
 /** A preference like the language, not game state. Only there while the garden is shown in three dimensions. */
@@ -123,9 +123,9 @@ export class ViewSwitch implements GardenView {
     if (this.solid) this.solid.view.debug = value;
   }
 
-  draw(...what: Parameters<GardenView['draw']>): void {
+  draw(moment: Moment): void {
     this.stale = false;
-    this.active.view.draw(...what);
+    this.active.view.draw(moment);
   }
   toTile(clientX: number, clientY: number, dragging?: boolean): { x: number; y: number } {
     return this.active.view.toTile(clientX, clientY, dragging);

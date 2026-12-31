@@ -138,8 +138,17 @@ export class MainLoop {
   private draw(time: number): void {
     const { session, pointing } = this;
     const { game, night, winter, guests, selected } = session;
-    const sick = session.isDay() ? sickByDay(game) : [];
-    this.view.draw(game, night, winter, guests.list, session.mowersOut(), sick, pointing.hover, selected, time);
+    this.view.draw({
+      game,
+      night,
+      winter,
+      guests: guests.list,
+      mowers: session.mowersOut(),
+      sick: session.isDay() ? sickByDay(game) : [],
+      hover: pointing.hover,
+      selected,
+      time,
+    });
     this.host.drawn();
   }
 

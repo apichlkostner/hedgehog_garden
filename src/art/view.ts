@@ -15,6 +15,25 @@ export interface Hover {
   ok: boolean | null;
 }
 
+/** What one frame shows. */
+export interface Moment {
+  game: GameState;
+  /** Null by day. */
+  night: Night | null;
+  /** The winter between two seasons, or null. */
+  winter: Winter | null;
+  guests: readonly Guest[];
+  /** Those on the lawn. */
+  mowers: readonly Mower[];
+  /** Those that lie ill in the garden by day. */
+  sick: readonly SickHog[];
+  hover: Hover | null;
+  /** The ids of the marked hedgehogs. */
+  selected: ReadonlySet<number>;
+  /** For all that is animated, in seconds. */
+  time: number;
+}
+
 export interface GardenView {
   /** Set after every change to the garden: what stands still is then drawn anew. */
   dirty: boolean;
@@ -22,17 +41,7 @@ export interface GardenView {
   snowed: boolean;
   /** Draws over everything else at night. Only set on the dev server; see debug.ts. */
   debug: ((ctx: Ctx, night: Night) => void) | null;
-  draw(
-    game: GameState,
-    night: Night | null,
-    winter: Winter | null,
-    guests: Guest[],
-    mowers: readonly Mower[],
-    sick: readonly SickHog[],
-    hover: Hover | null,
-    selected: ReadonlySet<number>,
-    time: number,
-  ): void;
+  draw(moment: Moment): void;
   /**
    * Converts a screen position (mouse or finger) to tile coordinates (floats), which may lie outside the garden. `dragging`: a tool is
    * being dragged since the last call without it. What it has built or taken away on the way must then not change what is pointed at.

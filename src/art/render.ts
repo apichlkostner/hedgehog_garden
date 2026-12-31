@@ -18,7 +18,7 @@ import {
 } from '../model/garden';
 import { type Guest, type GuestKind, PHRASE_TIME, isResting } from '../sim/guest';
 import { MONTH_LOOKS, type SeasonLook, WINTER_LOOK, drawWhite } from './season-art';
-import type { GameState, Garden, Tile, TileRef, TileType } from '../model/types';
+import type { Garden, Tile, TileRef, TileType } from '../model/types';
 import type { Winter } from '../sim/winter';
 import { drawBlackbird } from './blackbird-art';
 import { drawCat } from './cat-art';
@@ -32,11 +32,10 @@ import { drawInsect, paintButterfly } from './insects-art';
 import { drawUndergrowth, hasUndergrowth } from './flowers-art';
 import { joins, signature } from './joins';
 import { drawDirt, drawGround, drawObject, drawPellets, drawPonds } from './items-art';
-import type { SickHog } from '../sim/illness';
 import type { Mower } from '../sim/mower';
 import { drawMower, drawMowerLamp, drawStation } from './mower-art';
 import { drawSign } from './signs-art';
-import { type GardenView, type Hover, fitScale } from './view';
+import { type GardenView, type Moment, fitScale } from './view';
 import { lawnTexture } from './lawn-art';
 import {
   BUTTERFLY_COLORS,
@@ -280,17 +279,8 @@ export class Renderer implements GardenView {
   }
 
   // oxlint-disable-next-line complexity
-  draw(
-    game: GameState,
-    night: Night | null,
-    winter: Winter | null,
-    guests: Guest[],
-    mowers: readonly Mower[],
-    sick: readonly SickHog[],
-    hover: Hover | null,
-    selected: ReadonlySet<number>,
-    time: number,
-  ): void {
+  draw(moment: Moment): void {
+    const { game, night, winter, guests, mowers, sick, hover, selected, time } = moment;
     const g = game.garden;
     const raining = !winter && !this.snowed && game.weather === 'rain';
     if (winter) this.setWinterLook(winter);

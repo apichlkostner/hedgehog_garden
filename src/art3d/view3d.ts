@@ -18,25 +18,21 @@ import {
 import { DAY_RAIN, FIREFLY_HOMES, type Flier, LOOK_FADE, WINTER_LOOKS, fliersNear, monthLook } from '../art/looks';
 import { Fireflies, Lights, lightOf } from './light3d';
 import { lawnTexture } from '../art/lawn-art';
-import { type GardenView, type Hover, fitScale } from '../art/view';
+import { type GardenView, type Moment, fitScale } from '../art/view';
 import { H, TILE as T, W } from '../model/garden';
 import { GardenCamera } from './camera';
 import { GardenModel, TileModels } from './garden3d';
 import type { GameState, Garden } from '../model/types';
-import type { Guest } from '../sim/guest';
 import { Lamps } from './lamps3d';
 import { Life } from './life3d';
-import type { Mower } from '../sim/mower';
 import { isVisible } from '../sim/actor';
 import type { Night } from '../sim/night';
 import { type SeasonLook, WINTER_LOOK } from '../art/season-art';
 import { Rain, Snowfall } from './weather3d';
 import { Pace, Picture } from './picture3d';
 import { Rockets } from './rockets3d';
-import type { SickHog } from '../sim/illness';
 import { SkyDome } from './sky3d';
 import { Water } from './water3d';
-import type { Winter } from '../sim/winter';
 import { blow } from './wind3d';
 import { driftClouds } from './clouds3d';
 import { colour } from './batch';
@@ -347,17 +343,8 @@ export class View3d implements GardenView {
   }
 
   // oxlint-disable-next-line complexity
-  draw(
-    game: GameState,
-    night: Night | null,
-    winter: Winter | null,
-    guests: Guest[],
-    mowers: readonly Mower[],
-    sick: readonly SickHog[],
-    hover: Hover | null,
-    selected: ReadonlySet<number>,
-    time: number,
-  ): void {
+  draw(moment: Moment): void {
+    const { game, night, winter, guests, mowers, sick, hover, selected, time } = moment;
     const start = performance.now();
     if (this.pace?.tooSlow(start, document.hasFocus())) this.simplify();
     const look = winter ? WINTER_LOOKS[winter.stage] : this.snowed ? WINTER_LOOK : monthLook(game);
