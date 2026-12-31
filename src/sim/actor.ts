@@ -119,8 +119,11 @@ export const isVisible = (a: Actor): boolean => a.state !== 'waiting' && a.state
 /** The drone comes for it: it had an accident tonight, or lies ill in the garden. False for hoglets that were only fetched. */
 export const hadAccident = (a: Actor): boolean => a.rescued !== null && a.rescued !== 'nest';
 
+/** A small hoglet, which follows its mother if she is here. Heavier ones go out alone. */
+export const needsMother = (a: Actor): boolean => a.rec.hoglet && a.rec.weight < INDEPENDENT_WEIGHT;
+
 /** Small hoglets never have an accident. A game rule: in nature they are the most at risk. */
-export const isSpared = (a: Actor): boolean => a.rec.hoglet && a.rec.weight < INDEPENDENT_WEIGHT;
+export const isSpared = needsMother;
 
 /** Grown and out in the garden: these avoid each other. Families are a matter of their own. */
 export const isGrownOut = (a: Actor): boolean => !a.rec.hoglet && isOut(a);

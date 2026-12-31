@@ -2,7 +2,6 @@
 // eat at feeders and move on to other gardens, or head home at dawn.
 import {
   FOOD_PORTIONS,
-  attractiveness,
   def,
   findTiles,
   holes,
@@ -17,19 +16,9 @@ import {
   walkable,
   waterSpots,
 } from '../model/garden';
-import { newcomersAreYoung } from './calendar';
-import { type SickHog, WORMY_PREY, sickByDay } from './illness';
+import { WORMY_PREY } from './illness';
 import { health, illnessOf } from '../model/health';
-import {
-  HOGLET_WEIGHT,
-  HUNGRY,
-  INDEPENDENT_WEIGHT,
-  PARCHED,
-  THIRSTY,
-  VERY_HUNGRY,
-  hungerFromWeight,
-  newHedgehog,
-} from '../model/hedgehog';
+import { HOGLET_WEIGHT, HUNGRY, INDEPENDENT_WEIGHT, PARCHED, THIRSTY, VERY_HUNGRY } from '../model/hedgehog';
 import {
   type Actor,
   type ActorState,
@@ -47,10 +36,11 @@ import {
 } from './actor';
 import { Mower } from './mower';
 import { NightInsects } from './night-insects';
+import { setupActors } from './night-setup';
 import { Quarrel } from './quarrel';
 import { ABOVE_GARDEN, DRONE_SPEED, SearchDrone, flightTime } from './search-drone';
 import { findPath, turnToward } from '../model/pathfinding';
-import { between, clamp } from '../model/numbers';
+import { clamp } from '../model/numbers';
 import { type Msg, msg } from '../model/messages';
 import type {
   DangerType,
@@ -68,7 +58,6 @@ export const NIGHT_LENGTH = 120; // simulated seconds
 export const STEP = 1 / 20; // simulated seconds per update()
 export const DAWN = 0.86; // fraction of the night when hedgehogs head home
 const SNIFF = 5; // smell radius in tiles
-const MAX_KNOWN = 16;
 /** How much thirstier hedgehogs get per second. Without water only a dry night makes them leave before dawn. */
 const THIRST_RATE: Record<Weather, number> = { mild: 0.0045, rain: 0.003, dry: 0.022 };
 // Per drink at a pond without a ramp. High on purpose for now, so that the danger is easy to see:
@@ -81,7 +70,6 @@ const MOWER_CHANCE = 0.8;
 const MOWER_REACH = 0.65; // tiles at which it touches a hedgehog
 const MOWER_CLEAR = 1.5; // tiles after which the next touch is a new meeting
 const DRONE_DELAY = 2; // seconds after the accident before the drone reaches the garden
-const SICK_WAITS = 5; // seconds after dusk before the drone comes for one that was overlooked by day
 const ADULT_SPEED = 1.5; // tiles per second on the lawn
 const HOGLET_SPEED = 1.1;
 const DROPPINGS_EVERY = 5; // seconds of walking between two droppings of one with an upset stomach
@@ -106,16 +94,6 @@ const MOTHER_GAP = 0.9;
 const NUDGE_SPEED = 0.5;
 const LEASH_SLACK = 1; // tiles beyond the leash before it gives up what it is doing
 const WAIT_SLACK = 2; // tiles beyond the leash before the mother waits
-const FAMILY_DELAY = 3; // seconds until the last hoglet has followed her out of the nest
-
-// One garden is only a part of a hedgehog's home range. Times are fractions of the night, as [least, most].
-const VISITOR_ARRIVES = [0.03, 0.68];
-const RESIDENT_WAKES = [0, 0.5];
-const MOTHER_WAKES = [0, 0.12]; // her hoglets need the time
-/** How long they stay before they move on to other gardens. */
-const VISITOR_STAY = [0.18, 0.3];
-const RESIDENT_STAY = [0.2, 0.35];
-
 /** Grown hedgehogs notice each other at this distance, in tiles, and one goes another way. */
 const NOTICE = 2.5;
 const NOTICE_AGAIN = 4; // tiles after which the next time counts as a new meeting
@@ -162,7 +140,7 @@ export class Night {
   readonly duration = NIGHT_LENGTH;
   t = 0;
   done = false;
-  actors: Actor[] = [];
+  readonly actors: Actor[];
   drones: SearchDrone[] = [];
   /** Mowers without a timer, driving all night. */
   readonly mowers: Mower[];
@@ -207,10 +185,7 @@ export class Night {
       .filter((m) => m !== null);
     this.holes = holes(this.g);
     this.prey = new NightInsects(this.g, activity);
-    this.setupActors();
-    this.takeTurns('visitor', VISITOR_ARRIVES);
-    this.takeTurns('resident', RESIDENT_WAKES);
-    this.linkFamilies();
+    this.actors = setupActors(game, this.duration);
   }
 
   get phase(): number {
@@ -225,128 +200,6 @@ export class Night {
   /** Insects eaten per habitat item, by tile key. */
   get eaten(): ReadonlyMap<string, number> {
     return this.prey.eaten;
-  }
-
-  // ------------------------------------------------------------------ setup
-
-  private setupActors(): void {
-    const game = this.game;
-    const nests = new Set(nestSites(this.g).map((n) => key(n.x, n.y)));
-    for (const r of game.hedgehogs) if (r.nest && !nests.has(r.nest)) r.nest = null;
-
-    // Overlooked by day: they still lie there, and the drone comes for them.
-    const sick = sickByDay(game);
-    for (const s of sick) this.actors.push(this.makeSick(s));
-    const lying = new Set(sick.map((s) => s.rec));
-
-    for (const r of game.hedgehogs.filter((r) => r.nest && !r.awayNights && !lying.has(r))) {
-      const [x, y] = parseKey(r.nest!);
-      this.actors.push(this.makeActor(r, x, y, between(MOTHER_WAKES) * this.duration, 'resident'));
-    }
-
-    if (!this.holes.length) return;
-    let n = Math.round((1 + attractiveness(this.g) / 12) * (0.7 + Math.random() * 0.6));
-    n = Math.min(n, 2 + this.holes.length * 2, 7);
-
-    for (const r of shuffle(game.hedgehogs.filter((r) => !r.nest && !r.awayNights && !lying.has(r)))) {
-      if (n <= 0) break;
-      if (Math.random() < 0.75) {
-        this.addVisitor(r, false);
-        n--;
-      }
-    }
-    while (n > 0 && game.hedgehogs.length < MAX_KNOWN) {
-      const r = newHedgehog(game, newcomersAreYoung(game.night) ? { winters: 0 } : {});
-      game.hedgehogs.push(r);
-      this.addVisitor(r, true);
-      n--;
-    }
-  }
-
-  /** Spread them evenly over their part of the night, in random order, so that few are out at once. Families keep their time. */
-  private takeTurns(who: 'visitor' | 'resident', [from, to]: number[]): void {
-    const group = shuffle(
-      this.actors.filter(
-        (a) => !a.rescued && (a.kind === 'resident') === (who === 'resident') && !this.hasFamily(a.rec),
-      ),
-    );
-    group.forEach((a, i) => {
-      const at = (from + ((i + Math.random()) / group.length) * (to - from)) * this.duration;
-      a.leaveAt += at - a.spawnAt;
-      a.spawnAt = at;
-    });
-  }
-
-  private hasFamily(r: HedgehogRecord): boolean {
-    return r.hoglet || this.game.hedgehogs.some((y) => y.hoglet && y.mother === r.id);
-  }
-
-  /** Small hoglets follow their mother, and leave the nest right after her. If she lies ill outside, they wait for the drone there. */
-  private linkFamilies(): void {
-    for (const a of this.actors) {
-      if (a.rescued) continue; // lies ill outside
-      const follows = a.rec.hoglet && a.rec.weight < INDEPENDENT_WEIGHT;
-      const mother = follows && this.actors.find((m) => m.rec.id === a.rec.mother);
-      if (!mother) continue;
-      a.mother = mother;
-      mother.young.push(a);
-      if (sameNest(a, mother)) a.spawnAt = mother.rescued ? Infinity : mother.spawnAt + Math.random() * FAMILY_DELAY;
-    }
-  }
-
-  private addVisitor(rec: HedgehogRecord, isNew: boolean): void {
-    const h = this.holes[Math.floor(Math.random() * this.holes.length)];
-    const a = this.makeActor(rec, h.x, h.y, between(VISITOR_ARRIVES) * this.duration, isNew ? 'new' : 'visitor');
-    a.facing = Math.atan2(this.g.h / 2 - h.y, this.g.w / 2 - h.x);
-    this.actors.push(a);
-  }
-
-  private makeActor(rec: HedgehogRecord, x: number, y: number, spawnAt: number, kind: Actor['kind']): Actor {
-    return {
-      rec,
-      kind,
-      spawnAt,
-      leaveAt: spawnAt + between(kind === 'resident' ? RESIDENT_STAY : VISITOR_STAY) * this.duration,
-      x: x + 0.5,
-      y: y + 0.5,
-      path: [],
-      state: 'waiting',
-      timer: 0,
-      thinkT: 0,
-      hunger: Math.min(1, 0.45 + Math.random() * 0.25 + hungerFromWeight(rec)),
-      thirst: Math.min(1, rec.thirst + 0.2 + Math.random() * 0.3),
-      ate: 0,
-      wormy: 0,
-      bowls: 0,
-      drank: false,
-      insect: null,
-      feeder: null,
-      drinkAt: null,
-      facing: Math.random() * Math.PI * 2,
-      moving: false,
-      curl: 0,
-      appeared: false,
-      goingHome: false,
-      leavesGarden: false,
-      leftThirsty: false,
-      elsewhere: 0,
-      leftAt: Infinity,
-      settling: false,
-      seat: null,
-      gut: 0,
-      mealLeft: 0,
-      shunned: null,
-      claimNest: null,
-      newResident: false,
-      rescued: null,
-      mother: null,
-      young: [],
-    };
-  }
-
-  private makeSick({ rec, x, y, facing }: SickHog): Actor {
-    const a = this.makeActor(rec, x, y, 0, rec.nest ? 'resident' : 'visitor');
-    return Object.assign(a, { facing, state: 'sick', rescued: 'sick', timer: SICK_WAITS + flightTime(y) });
   }
 
   // ------------------------------------------------------------------ update
@@ -1142,12 +995,4 @@ export class Night {
 /** The average distance from a point to the others; 0 if there are none. */
 function meanDistance(x: number, y: number, others: Actor[]): number {
   return others.reduce((sum, o) => sum + Math.hypot(o.x - x, o.y - y), 0) / Math.max(1, others.length);
-}
-
-function shuffle<T>(arr: T[]): T[] {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
 }

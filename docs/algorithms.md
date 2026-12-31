@@ -7,7 +7,7 @@ happens to the records in the morning. For where these parts sit in the code, se
 
 Most balance values are named here by their constant or function rather than given as numbers,
 so this document stays correct when the balance changes. The constants are at the top of
-`night.ts`, `night-insects.ts`, `game.ts` (also the coins), `calendar.ts`, `insect-population.ts`, `season-end.ts` (also the bonus), `illness.ts` and `hedgehog.ts`, those of the items in `garden.ts` (`ITEMS` and below it).
+`night.ts`, `night-setup.ts` (who comes and when), `night-insects.ts`, `search-drone.ts`, `game.ts` (also the coins), `calendar.ts`, `insect-population.ts`, `season-end.ts` (also the bonus), `illness.ts` and `hedgehog.ts`, those of the items in `garden.ts` (`ITEMS` and below it).
 
 ## Pathfinding
 
@@ -88,7 +88,7 @@ hedgehog gets there.
 
 ## Who comes tonight
 
-`setupActors()` in the `Night` constructor decides who appears.
+`setupActors()` in `night-setup.ts` decides who appears.
 
 **Residents** (records with a nest) always come out. Before that, any record whose nest tile no
 longer exists loses its nest. Families wake up early in the night, the other residents one after
