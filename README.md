@@ -27,7 +27,7 @@ npm run compare -- file.txt   # hashes of seeded years, to check that a refactor
 - **Coins** come from visits, well-fed and watered hedgehogs, new residents and hoglets.
 - A new garden comes with **dangers**: a light well and cellar stairs that hedgehogs fall into, and a robotic
   mower that runs over the lawn at night. **Make safe** puts a grille on the well, bricks on the steps and a
-  timer on the mower. **Slug pellets** kill the insects around them, a **snap trap** for rats hurts hedgehogs, and young ones eat the **rat poison** in a
+  timer on the mower. **Slug pellets** kill the insects around them, a **snap trap** for rats hurts hedgehogs, and small ones eat the **rat poison** in a
   bait box: clear them away with **Remove**.
 - **Ponds** are a trap until **Make safe** adds a ramp. After any accident the hedgehog is lifted out by a drone,
   which costs coins from the second time at the same danger on, and spends a month at the rescue centre. If it is a mother, the drone also
@@ -99,7 +99,7 @@ Some accidents to look at. A change of the balance may shift them:
 - `?demo&dangers&seed=2&night=0.1146`: the mower's victim and the drone
 - `?demo&dangers&seed=7&night=0.5429`: a hedgehog in the light well
 - `?demo&dangers&seed=23&night=0.3833`: one caught in the snap trap
-- `?demo&dangers&seed=67&night=0.5112`: a young one at the bait box
+- `?demo&dangers&seed=67&night=0.5167`: a small one at the bait box
 - `?demo&steep&seed=7&night=0.3271`: a rescue at the pond
 
 ## Debug view

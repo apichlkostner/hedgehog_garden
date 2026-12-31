@@ -53,6 +53,7 @@ import {
   fireflyAlpha,
   fliersNear,
   hogSize,
+  isEating,
   lookOf,
   lyingIll,
   nestsByDay,
@@ -823,14 +824,14 @@ const MARK_COLOR = '#ffe066';
 /** In the water, only its back shows, and in a pit it is further down: how much smaller it looks then. */
 const SUNK_SMALLER = 0.3;
 /** In these states it moves its nose to and fro. */
-const SNIFFING: readonly Walker['state'][] = ['sniff', 'avoid', 'eat', 'feed'];
+const SNIFFING: readonly Walker['state'][] = ['sniff', 'avoid'];
 
 /** The hedgehog with its shadow at the origin, facing right. */
 function drawBody(ctx: Ctx, { rec, state, moving, rescued, curl = 0 }: Walker, time: number, pxScale: number): void {
   const step = moving ? Math.sin(time * 20 + rec.id) : 0;
   /** From 0 to 1 while it rolls up all the way. */
   const ball = Math.max(0, curl - 1);
-  const sniff = SNIFFING.includes(state) ? Math.sin(time * 14) * 0.4 : 0;
+  const sniff = SNIFFING.includes(state) || isEating(state) ? Math.sin(time * 14) * 0.4 : 0;
   const cough = ball || state === 'airlift' ? null : coughing(rec, time);
   const jerk = cough === null ? 0 : -1.4 * Math.abs(Math.sin(cough * Math.PI * 2)); // back, with every cough
 

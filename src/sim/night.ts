@@ -794,7 +794,7 @@ export class Night {
         if (hedgehog.goingHome) this.goHome(hedgehog); // she has walked on
         break;
       case 'atBait':
-        hedgehog.timer = BAIT_TIME;
+        this.eatBait(hedgehog);
         break;
       default:
         hedgehog.state = 'idle';
@@ -1012,7 +1012,7 @@ export class Night {
     const box = this.baitBoxes.get(tile);
     const mayEat = box && !hedgehog.ateBait && !hedgehog.goingHome && hedgehog.rec.weight < FITS_IN_BOX;
     if (!mayEat || Math.random() >= BAIT_CHANCE) return false;
-    this.eatBait(hedgehog, box);
+    this.goToBait(hedgehog, box);
     return true;
   }
 
@@ -1026,14 +1026,18 @@ export class Night {
     this.onEvent(msg('trapHurt', { name: hedgehog.rec.name }));
   }
 
-  /** Nothing happens to it tonight: see spreadIllness(). */
-  private eatBait(hedgehog: Actor, box: TilePos): void {
+  private goToBait(hedgehog: Actor, box: TilePos): void {
     this.interrupt(hedgehog);
-    hedgehog.ateBait = true;
     hedgehog.state = 'atBait';
     const x = Math.floor(hedgehog.x);
     const y = Math.floor(hedgehog.y);
     hedgehog.path = [[x + 0.5 + (box.x - x) * TO_THE_BOX, y + 0.5 + (box.y - y) * TO_THE_BOX]];
+  }
+
+  /** Nothing happens to it tonight: see spreadIllness(). */
+  private eatBait(hedgehog: Actor): void {
+    hedgehog.ateBait = true;
+    hedgehog.timer = BAIT_TIME;
     this.onEvent(msg('ateBait', { name: hedgehog.rec.name }));
   }
 

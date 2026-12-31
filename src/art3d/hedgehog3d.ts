@@ -15,7 +15,7 @@ import {
 } from 'three';
 import { Sculpt, hedgehogSkin } from './sculpt';
 import { type Rgb, mix, rng } from '../art/draw';
-import type { Walker } from '../art/looks';
+import { type Walker, isEating } from '../art/looks';
 import { NO_MIRROR_LAYER } from './shapes';
 import { colour } from './batch';
 
@@ -268,7 +268,7 @@ export class HedgehogModel {
     const nose =
       a.state === 'sniff' || a.state === 'avoid'
         ? 0.22 + Math.sin(time * 14) * 0.1
-        : a.state === 'eat' || a.state === 'feed' || a.state === 'drink'
+        : isEating(a.state) || a.state === 'drink'
           ? -0.5 + Math.sin(time * 14) * 0.06
           : lying
             ? -0.35

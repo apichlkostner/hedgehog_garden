@@ -29,6 +29,7 @@ import { DayMowers, Mower } from '../src/sim/mower';
 import { type Actor, hadAccident } from '../src/sim/actor';
 import { callCentre, discharge, sickByDay } from '../src/sim/illness';
 import { DAWN, Night, STEP } from '../src/sim/night';
+import { health } from '../src/model/health';
 import { exportText, parseImport } from '../src/sim/saves';
 import type { FixableType, GameState, HedgehogRecord, TileType } from '../src/model/types';
 import { fakeNight, fixRandom, hog, plainGame, seedRandom } from './helpers';
@@ -600,6 +601,40 @@ describe('a bait box with rat poison', () => {
     expect(callCentre(game, rec, 3).params).toEqual({ name: 'Pip', young: [], poisoned: true });
     discharge(rec);
     expect(rec.poison).toBe(0);
+  });
+
+  it('feeds a hedgehog only once a night, and none on its way home', () => {
+    const { night, walker, told } = pastBait('ratpoison', 450);
+    const passAgain = () => {
+      walkPast(walker);
+      for (let i = 0; i < 2 / STEP; i++) night.update(STEP);
+    };
+    passAgain();
+    expect(told('ateBait')).toHaveLength(1);
+    Object.assign(walker, { ateBait: false, goingHome: true });
+    passAgain();
+    expect(told('ateBait')).toHaveLength(1);
+  });
+
+  it('does no harm if the hedgehog goes home before it has eaten', () => {
+    const { night, walker, told } = pastBait('ratpoison', 450);
+    Object.assign(walker, { ateBait: false });
+    walkPast(walker);
+    run(night, () => walker.state === 'atBait');
+    night.t = DAWN * night.duration;
+    night.update(STEP);
+    expect(walker.state).not.toBe('atBait');
+    expect(walker.ateBait).toBe(false);
+    expect(told('ateBait')).toHaveLength(1); // only the first time
+  });
+
+  it('leaves no poison in one that had an accident the same night: the rescue centre treats that too', () => {
+    const game = plainGame();
+    const rec = hog({ weight: 450 });
+    game.hedgehogs.push(rec);
+    endNight(game, fakeNight([[rec, { ateBait: true, rescued: 'mower' }]]));
+    while (rec.awayNights) endNight(game, fakeNight([]));
+    expect(health(rec)).toBe('fit');
   });
 });
 

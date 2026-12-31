@@ -169,7 +169,7 @@ them, by looking around or by a first accident, which costs no coins, and makes 
   coins; if a pond had no ramp then, only the log mentions it when it goes up later.
 - **No hedgehog dies.** The rescue drone takes it to the rescue centre for a month.
 - **Small hoglets are spared** while they follow their mother. In nature they are the most at risk.
-- **Nothing makes a trap or a bait box safe** in the game: on the ground, no snap trap is safe for hedgehogs, and young ones get into the boxes.
+- **Nothing makes a trap or a bait box safe** in the game: on the ground, no snap trap is safe for hedgehogs, and small ones get into the boxes.
 - **By day every mower runs**, where it harms nobody and only scares the birds. With a timer it stops at dusk.
 - **The mower stays on the lawn**, so wild corners also protect from it.
 - **Slug pellets don't poison hedgehogs** in the game, because the evidence for that is weak (see

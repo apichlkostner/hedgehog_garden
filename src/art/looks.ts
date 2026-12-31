@@ -60,6 +60,9 @@ export interface Walker
 export const hogSize = (r: Walker['rec']): number =>
   r.hoglet ? 0.45 + (r.weight - 150) / 900 : 0.8 + 0.35 * Math.max(0, (r.weight - 300) / (MAX_WEIGHT - 300));
 
+/** Whether it has its head down over food, also over the bait for rats. */
+export const isEating = (state: Walker['state']): boolean => state === 'eat' || state === 'feed' || state === 'atBait';
+
 /** What stands above a hedgehog. All in trouble share a sign: the tooltip says what happened. */
 export const STATE_SIGN: Partial<Record<Walker['state'], Sign>> = {
   eat: 'beetle',

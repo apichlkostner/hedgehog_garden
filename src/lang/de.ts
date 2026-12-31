@@ -42,7 +42,7 @@ const TILES: Record<TileType, { name: string; desc: string; g: Gender }> = {
   ratpoison: {
     g: 'f',
     name: 'Köderbox mit Rattengift',
-    desc: 'Junge Igel passen durch das Loch und fressen das Gift. Räume sie mit „Entfernen“ weg.',
+    desc: 'Kleine Igel passen durch das Loch und fressen das Gift. Räume die Box mit „Entfernen“ weg.',
   },
   flowers: { g: 'pl', name: 'Wild\u00ADblumen', desc: 'Heimische Blumen locken Käfer und Raupen an.' },
   shrub: { g: 'm', name: 'Wild\u00ADstrauch', desc: 'Dichtes Gebüsch, in dem sich Igel sicher fühlen.' },

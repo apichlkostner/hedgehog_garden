@@ -35,7 +35,7 @@ const TILES: Record<TileType, { name: string; desc: string }> = {
   },
   ratpoison: {
     name: 'Bait box with rat poison',
-    desc: 'Young hedgehogs fit through the hole and eat the poison. Clear it away with “Remove”.',
+    desc: 'Small hedgehogs fit through the hole and eat the poison. Clear the box away with “Remove”.',
   },
   flowers: { name: 'Wildflowers', desc: 'Native flowers attract beetles and caterpillars.' },
   shrub: { name: 'Native shrub', desc: 'Dense cover where hedgehogs feel safe.' },
