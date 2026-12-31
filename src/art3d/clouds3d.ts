@@ -19,17 +19,23 @@ export function driftClouds(time: number, dark: number): void {
 
 function picture(): { value: DataTexture } {
   if (cloudPicture) return cloudPicture;
-  const n = CLOUDS.pixels, data = new Uint8Array(n * n), at = layers(0.57, [4, 4, 0.56], [9, 9, 0.28], [21, 21, 0.16]);
+  const n = CLOUDS.pixels;
+  const data = new Uint8Array(n * n);
+  const at = layers(0.57, [4, 4, 0.56], [9, 9, 0.28], [21, 21, 0.16]);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) data[y * n + x] = Math.round(at(x / n, y / n) * 255);
   const texture = new DataTexture(data, n, n, RedFormat);
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.magFilter = texture.minFilter = LinearFilter;
   texture.needsUpdate = true;
-  return cloudPicture = { value: texture };
+  return (cloudPicture = { value: texture });
 }
 
 /** The parts of a Three.js material's shader that are changed here. */
-interface Shader { vertexShader: string; fragmentShader: string; uniforms: Record<string, { value: unknown }> }
+interface Shader {
+  vertexShader: string;
+  fragmentShader: string;
+  uniforms: Record<string, { value: unknown }>;
+}
 
 /** For a fragment shader: how much sun gets through the clouds at a place in the garden, 0 to 1. Needs `cloudUniforms()`. */
 export const SUN_THROUGH_CLOUDS = `
@@ -38,7 +44,10 @@ uniform vec3 cloudDrift;
 float sunThrough(vec2 place) {
   return 1.0 - cloudDrift.z * smoothstep(0.5, 0.64, texture2D(clouds, place / ${CLOUDS.size.toFixed(1)} - cloudDrift.xy).r);
 }`;
-export const cloudUniforms = (): Record<'clouds' | 'cloudDrift', { value: unknown }> => ({ cloudDrift, clouds: picture() });
+export const cloudUniforms = (): Record<'clouds' | 'cloudDrift', { value: unknown }> => ({
+  cloudDrift,
+  clouds: picture(),
+});
 
 /** The line of Three.js in which the light of the sun reaches a surface. */
 const SUNLIGHT = 'getDirectionalLightInfo( directionalLight, directLight );';
@@ -48,14 +57,20 @@ export function addClouds(shader: Shader): void {
   Object.assign(shader.uniforms, cloudUniforms());
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec2 vBelowClouds;')
-    .replace('#include <project_vertex>', `#include <project_vertex>
+    .replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
       vec4 below = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         below = instanceMatrix * below;
       #endif
-      vBelowClouds = (modelMatrix * below).xz;`);
+      vBelowClouds = (modelMatrix * below).xz;`,
+    );
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\nvarying vec2 vBelowClouds;${SUN_THROUGH_CLOUDS}`)
-    .replace('#include <lights_fragment_begin>', `float sunny = sunThrough(vBelowClouds);
-      ${ShaderChunk.lights_fragment_begin.replace(SUNLIGHT, `${SUNLIGHT}\n directLight.color *= sunny;`)}`);
+    .replace(
+      '#include <lights_fragment_begin>',
+      `float sunny = sunThrough(vBelowClouds);
+      ${ShaderChunk.lights_fragment_begin.replace(SUNLIGHT, `${SUNLIGHT}\n directLight.color *= sunny;`)}`,
+    );
 }

@@ -1,26 +1,56 @@
 // One night of simulation: insects spawn from habitat, hedgehogs forage, drink,
 // eat at feeders and move on to other gardens, or head home at dawn.
 import {
-  FOOD_PORTIONS, attractiveness, def, findTiles, holes, insectCapacity, key, nestSites, parseKey,
-  isSafe, pitEdges, tileAt, walkCost, walkable, waterSpots,
+  FOOD_PORTIONS,
+  attractiveness,
+  def,
+  findTiles,
+  holes,
+  insectCapacity,
+  key,
+  nestSites,
+  parseKey,
+  isSafe,
+  pitEdges,
+  tileAt,
+  walkCost,
+  walkable,
+  waterSpots,
 } from '../model/garden';
 import { newcomersAreYoung } from './game';
 import { type SickHog, WORMY_PREY, sickByDay } from './illness';
 import { health, illnessOf } from '../model/health';
 import {
-  HOGLET_WEIGHT, HUNGRY, INDEPENDENT_WEIGHT, PARCHED, THIRSTY, VERY_HUNGRY, hungerFromWeight, newHedgehog,
+  HOGLET_WEIGHT,
+  HUNGRY,
+  INDEPENDENT_WEIGHT,
+  PARCHED,
+  THIRSTY,
+  VERY_HUNGRY,
+  hungerFromWeight,
+  newHedgehog,
 } from '../model/hedgehog';
 import { Mower } from './mower';
 import { Quarrel } from './quarrel';
 import { findPath, turnToward } from '../model/pathfinding';
 import { type Msg, msg } from '../model/messages';
-import type { DangerType, GameState, Garden, HedgehogRecord, TilePos, TileRef, TileType, WaterSpot, Weather } from '../model/types';
+import type {
+  DangerType,
+  GameState,
+  Garden,
+  HedgehogRecord,
+  TilePos,
+  TileRef,
+  TileType,
+  WaterSpot,
+  Weather,
+} from '../model/types';
 
 export const NIGHT_LENGTH = 120; // simulated seconds
-export const STEP = 1 / 20;      // simulated seconds per update()
-export const DAWN = 0.86;        // fraction of the night when hedgehogs head home
-const SNIFF = 5;                 // smell radius in tiles
-const INSECT_RATE = 0.032;       // insects per second per unit of habitat
+export const STEP = 1 / 20; // simulated seconds per update()
+export const DAWN = 0.86; // fraction of the night when hedgehogs head home
+const SNIFF = 5; // smell radius in tiles
+const INSECT_RATE = 0.032; // insects per second per unit of habitat
 const MAX_INSECTS = 70;
 const INSECT_LIFE = 45;
 const MAX_KNOWN = 16;
@@ -33,63 +63,68 @@ const FALL_CHANCE = 0.25;
 const PIT_CHANCE = 0.5;
 /** Per meeting with a mower. Otherwise it turns away in time. */
 const MOWER_CHANCE = 0.8;
-const MOWER_REACH = 0.65;        // tiles at which it touches a hedgehog
-const MOWER_CLEAR = 1.5;         // tiles after which the next touch is a new meeting
+const MOWER_REACH = 0.65; // tiles at which it touches a hedgehog
+const MOWER_CLEAR = 1.5; // tiles after which the next touch is a new meeting
 /** Tiles per second. At an accident the drone is only drawn: its flight time decides how long a rescue takes. */
 export const DRONE_SPEED = 3;
-const DRONE_DELAY = 2;           // seconds after the accident before the drone reaches the garden
-const SICK_WAITS = 5;            // seconds after dusk before the drone comes for one that was overlooked by day
-export const SEARCH_TIME = 2.5;  // seconds the drone hovers over each house
-const ADULT_SPEED = 1.5;         // tiles per second on the lawn
+const DRONE_DELAY = 2; // seconds after the accident before the drone reaches the garden
+const SICK_WAITS = 5; // seconds after dusk before the drone comes for one that was overlooked by day
+export const SEARCH_TIME = 2.5; // seconds the drone hovers over each house
+const ADULT_SPEED = 1.5; // tiles per second on the lawn
 const HOGLET_SPEED = 1.1;
-const DROPPINGS_EVERY = 5;       // seconds of walking between two droppings of one with an upset stomach
-const UNWELL_SPEED = 0.75;      // how fast one with signs of an illness is, compared with the others
-const HURRY = 1.3;               // how much faster they are on the way home, or behind their mother
+const DROPPINGS_EVERY = 5; // seconds of walking between two droppings of one with an upset stomach
+const UNWELL_SPEED = 0.75; // how fast one with signs of an illness is, compared with the others
+const HURRY = 1.3; // how much faster they are on the way home, or behind their mother
 /** How far from its mother a hoglet strays, in tiles: on its first night out, and one that will soon go alone. */
 const LEASH_NEWBORN = 3;
 const LEASH_GROWN = 5.5;
-const SET_OFF = 0.6;             // share of the leash at which hoglets set off while their mother walks
+const SET_OFF = 0.6; // share of the leash at which hoglets set off while their mother walks
 /** How strongly wandering hoglets prefer spots near their mother and siblings, per tile of distance. */
 const FAMILY_PULL = 1.5;
 /** Where in a tile each hoglet of a family walks, from its centre, so that they don't end up on one spot. */
-const PLACES = [[-0.27, -0.27], [0.27, 0.27], [0.27, -0.27], [-0.27, 0.27]];
+const PLACES = [
+  [-0.27, -0.27],
+  [0.27, 0.27],
+  [0.27, -0.27],
+  [-0.27, 0.27],
+];
 /** How far apart, in tiles, hoglets keep from each other and from their mother, and how fast they make room. */
 const HOGLET_GAP = 0.6;
 const MOTHER_GAP = 0.9;
 const NUDGE_SPEED = 0.5;
-const LEASH_SLACK = 1;           // tiles beyond the leash before it gives up what it is doing
-const WAIT_SLACK = 2;            // tiles beyond the leash before the mother waits
-const FAMILY_DELAY = 3;          // seconds until the last hoglet has followed her out of the nest
+const LEASH_SLACK = 1; // tiles beyond the leash before it gives up what it is doing
+const WAIT_SLACK = 2; // tiles beyond the leash before the mother waits
+const FAMILY_DELAY = 3; // seconds until the last hoglet has followed her out of the nest
 
 // One garden is only a part of a hedgehog's home range. Times are fractions of the night, as [least, most].
 const VISITOR_ARRIVES = [0.03, 0.68];
 const RESIDENT_WAKES = [0, 0.5];
-const MOTHER_WAKES = [0, 0.12];  // her hoglets need the time
+const MOTHER_WAKES = [0, 0.12]; // her hoglets need the time
 /** How long they stay before they move on to other gardens. */
 const VISITOR_STAY = [0.18, 0.3];
 const RESIDENT_STAY = [0.2, 0.35];
 
 /** Grown hedgehogs notice each other at this distance, in tiles, and one goes another way. */
 const NOTICE = 2.5;
-const NOTICE_AGAIN = 4;          // tiles after which the next time counts as a new meeting
+const NOTICE_AGAIN = 4; // tiles after which the next time counts as a new meeting
 /** How strongly they shun spots near each other when they wander, per tile that a spot is closer than SHUN_REACH. */
 const SHUN = 1;
 const SHUN_REACH = 5;
-const OWN_PREY = 1.5;            // tiles around a hedgehog in which others leave the insects to it
+const OWN_PREY = 1.5; // tiles around a hedgehog in which others leave the insects to it
 /** Chance that one who comes to a feeder where another is eating starts a quarrel, from a study of garden videos. */
 const QUARREL_CHANCE = 0.55;
 /** Chance that two who meet anywhere else quarrel instead of going different ways. Tuned. */
 const MEETING_QUARREL_CHANCE = 0.4;
-const UNCURL_TIME = 2.5;         // seconds until the loser dares to uncurl
+const UNCURL_TIME = 2.5; // seconds until the loser dares to uncurl
 /** How much less hungry an insect and a portion make a hedgehog of average build. Large ones need more to be full. */
 const INSECT_FILLS = 0.13;
 const MEAL_FILLS = 0.4;
-const MEAL_TIME = 9;             // seconds per portion: long enough that others come along
-const CURL_TIME = 0.55;          // seconds to pull the spines over the face, and as long again to roll up. Slower than in nature, so that one can see it
-const SEAT = 0.62;               // tiles from the middle of the bowl to one who eats there: its nose is in the food
-const CHOOSE_SEAT = 1.4;         // tiles from the bowl at which it looks for a free place
-const SEAT_GAP = 1.9;            // radians around the bowl at which two eat without touching
-const SHUN_FEEDER = 30;          // seconds for which the loser keeps away from that feeder
+const MEAL_TIME = 9; // seconds per portion: long enough that others come along
+const CURL_TIME = 0.55; // seconds to pull the spines over the face, and as long again to roll up. Slower than in nature, so that one can see it
+const SEAT = 0.62; // tiles from the middle of the bowl to one who eats there: its nose is in the food
+const CHOOSE_SEAT = 1.4; // tiles from the bowl at which it looks for a free place
+const SEAT_GAP = 1.9; // radians around the bowl at which two eat without touching
+const SHUN_FEEDER = 30; // seconds for which the loser keeps away from that feeder
 
 /** How far a hoglet of this weight strays from its mother, in tiles. */
 export function leash(weight: number): number {
@@ -128,14 +163,37 @@ export interface Insect {
 }
 
 export type ActorState =
-  | 'waiting' | 'idle' | 'wander' | 'sniff'
-  | 'toInsect' | 'eat' | 'toFood' | 'feed' | 'toWater' | 'drink'
-  | 'avoid' | 'quarrel' | 'rolledUp' | 'follow' | 'toNest' | 'toHole' | 'sleeping' | 'gone'
-  | 'inPond' | 'trapped' | 'hurt' | 'sick' | 'airlift' | 'curledUp';
+  | 'waiting'
+  | 'idle'
+  | 'wander'
+  | 'sniff'
+  | 'toInsect'
+  | 'eat'
+  | 'toFood'
+  | 'feed'
+  | 'toWater'
+  | 'drink'
+  | 'avoid'
+  | 'quarrel'
+  | 'rolledUp'
+  | 'follow'
+  | 'toNest'
+  | 'toHole'
+  | 'sleeping'
+  | 'gone'
+  | 'inPond'
+  | 'trapped'
+  | 'hurt'
+  | 'sick'
+  | 'airlift'
+  | 'curledUp';
 
 /** What a hedgehog does while it waits for the drone. */
 const ACCIDENT_STATE: Record<DangerType, ActorState> = {
-  pond: 'inPond', lightwell: 'trapped', stairs: 'trapped', mower: 'hurt',
+  pond: 'inPond',
+  lightwell: 'trapped',
+  stairs: 'trapped',
+  mower: 'hurt',
 };
 
 export interface Actor {
@@ -195,7 +253,9 @@ export interface Actor {
 }
 
 /** A place the drone looks at: a house, or the spot where a hoglet without a nest has curled up. */
-interface SearchStop extends TilePos { hoglet?: Actor }
+interface SearchStop extends TilePos {
+  hoglet?: Actor;
+}
 
 /** The drone on its second flight: it looks for the hoglets of a mother it has rescued. */
 export interface SearchDrone {
@@ -264,8 +324,7 @@ const sameNest = (a: Actor, b: Actor): boolean => a.rec.nest !== null && a.rec.n
 export const distance = (a: Actor, b: Actor): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** The distance at which a hoglet starts to follow. It is shorter while its mother walks, so the young set off with her. */
-export const followFrom = (a: Actor, mother: Actor): number =>
-  leash(a.rec.weight) * (mother.path.length ? SET_OFF : 1);
+export const followFrom = (a: Actor, mother: Actor): number => leash(a.rec.weight) * (mother.path.length ? SET_OFF : 1);
 
 /** How strongly a tile produces insects now: its strength tonight, scaled by how full it is. */
 const surfacing = (h: HabitatTile): number => h.strength * (h.capacity ? h.insects / h.capacity : 1);
@@ -320,15 +379,24 @@ export class Night {
     this.water = waterSpots(this.g);
     this.pits = pitEdges(this.g);
     this.safePits = pitEdges(this.g, true);
-    this.mowers = findTiles(this.g, (t) => t.type === 'mower').filter(({ x, y }) => !isSafe(this.g, x, y))
-      .map((station) => Mower.from(this.g, station)).filter((m) => m !== null);
+    this.mowers = findTiles(this.g, (t) => t.type === 'mower')
+      .filter(({ x, y }) => !isSafe(this.g, x, y))
+      .map((station) => Mower.from(this.g, station))
+      .filter((m) => m !== null);
     this.holes = holes(this.g);
-    this.habitat = findTiles(this.g, (t) => (def(t.type).insects || 0) > 0 && def(t.type).walkable !== false)
-      .map((o) => {
+    this.habitat = findTiles(this.g, (t) => (def(t.type).insects || 0) > 0 && def(t.type).walkable !== false).map(
+      (o) => {
         const kinds = PREY[o.t.type] ?? ['beetle'];
         const active = kinds.reduce((sum, k) => sum + activity[k], 0) / kinds.length;
-        return { ...o, capacity: insectCapacity(o.t.type), insects: o.t.insects ?? 0, kinds, strength: def(o.t.type).insects! * active };
-      });
+        return {
+          ...o,
+          capacity: insectCapacity(o.t.type),
+          insects: o.t.insects ?? 0,
+          kinds,
+          strength: def(o.t.type).insects! * active,
+        };
+      },
+    );
     this.habitatTotal = this.sumSurfacing();
     this.setupActors();
     this.takeTurns('visitor', VISITOR_ARRIVES);
@@ -336,7 +404,9 @@ export class Night {
     this.linkFamilies();
   }
 
-  get phase(): number { return Math.min(1, this.t / this.duration); }
+  get phase(): number {
+    return Math.min(1, this.t / this.duration);
+  }
 
   // ------------------------------------------------------------------ setup
 
@@ -361,7 +431,10 @@ export class Night {
 
     for (const r of shuffle(game.hedgehogs.filter((r) => !r.nest && !r.awayNights && !lying.has(r)))) {
       if (n <= 0) break;
-      if (Math.random() < 0.75) { this.addVisitor(r, false); n--; }
+      if (Math.random() < 0.75) {
+        this.addVisitor(r, false);
+        n--;
+      }
     }
     while (n > 0 && game.hedgehogs.length < MAX_KNOWN) {
       const r = newHedgehog(game, newcomersAreYoung(game.night) ? { winters: 0 } : {});
@@ -373,7 +446,11 @@ export class Night {
 
   /** Spread them evenly over their part of the night, in random order, so that few are out at once. Families keep their time. */
   private takeTurns(who: 'visitor' | 'resident', [from, to]: number[]): void {
-    const group = shuffle(this.actors.filter((a) => !a.rescued && (a.kind === 'resident') === (who === 'resident') && !this.hasFamily(a.rec)));
+    const group = shuffle(
+      this.actors.filter(
+        (a) => !a.rescued && (a.kind === 'resident') === (who === 'resident') && !this.hasFamily(a.rec),
+      ),
+    );
     group.forEach((a, i) => {
       const at = (from + ((i + Math.random()) / group.length) * (to - from)) * this.duration;
       a.leaveAt += at - a.spawnAt;
@@ -407,18 +484,44 @@ export class Night {
 
   private makeActor(rec: HedgehogRecord, x: number, y: number, spawnAt: number, kind: Actor['kind']): Actor {
     return {
-      rec, kind, spawnAt,
+      rec,
+      kind,
+      spawnAt,
       leaveAt: spawnAt + between(kind === 'resident' ? RESIDENT_STAY : VISITOR_STAY) * this.duration,
-      x: x + 0.5, y: y + 0.5,
-      path: [], state: 'waiting', timer: 0, thinkT: 0,
+      x: x + 0.5,
+      y: y + 0.5,
+      path: [],
+      state: 'waiting',
+      timer: 0,
+      thinkT: 0,
       hunger: Math.min(1, 0.45 + Math.random() * 0.25 + hungerFromWeight(rec)),
       thirst: Math.min(1, rec.thirst + 0.2 + Math.random() * 0.3),
-      ate: 0, wormy: 0, bowls: 0, drank: false,
-      insect: null, feeder: null, drinkAt: null,
-      facing: Math.random() * Math.PI * 2, moving: false, curl: 0,
-      appeared: false, goingHome: false, leavesGarden: false, leftThirsty: false,
-      elsewhere: 0, leftAt: Infinity, settling: false, seat: null, gut: 0, mealLeft: 0, shunned: null, claimNest: null, newResident: false,
-      rescued: null, mother: null, young: [],
+      ate: 0,
+      wormy: 0,
+      bowls: 0,
+      drank: false,
+      insect: null,
+      feeder: null,
+      drinkAt: null,
+      facing: Math.random() * Math.PI * 2,
+      moving: false,
+      curl: 0,
+      appeared: false,
+      goingHome: false,
+      leavesGarden: false,
+      leftThirsty: false,
+      elsewhere: 0,
+      leftAt: Infinity,
+      settling: false,
+      seat: null,
+      gut: 0,
+      mealLeft: 0,
+      shunned: null,
+      claimNest: null,
+      newResident: false,
+      rescued: null,
+      mother: null,
+      young: [],
     };
   }
 
@@ -431,7 +534,8 @@ export class Night {
 
   update(dt: number): void {
     if (this.done) return;
-    if (!this.t) for (const a of this.actors) if (a.state === 'sick') this.onEvent(msg('sickFound', { name: a.rec.name }));
+    if (!this.t)
+      for (const a of this.actors) if (a.state === 'sick') this.onEvent(msg('sickFound', { name: a.rec.name }));
     this.t += dt;
     this.spawnInsects(dt);
     for (const a of this.actors) this.updateActor(a, dt);
@@ -467,14 +571,23 @@ export class Night {
       if (this.insects.length >= MAX_INSECTS) continue;
       let r = Math.random() * this.habitatTotal;
       let tile = this.habitat[0];
-      for (const h of this.habitat) { r -= surfacing(h); if (r <= 0) { tile = h; break; } }
+      for (const h of this.habitat) {
+        r -= surfacing(h);
+        if (r <= 0) {
+          tile = h;
+          break;
+        }
+      }
       this.insects.push({
         x: tile.x + 0.15 + Math.random() * 0.7,
         y: tile.y + 0.15 + Math.random() * 0.7,
         home: tile,
         kind: this.pickKind(tile.kinds),
-        age: 0, life: INSECT_LIFE * (0.6 + Math.random() * 0.8),
-        dead: false, claimed: null, phase: Math.random() * Math.PI * 2,
+        age: 0,
+        life: INSECT_LIFE * (0.6 + Math.random() * 0.8),
+        dead: false,
+        claimed: null,
+        phase: Math.random() * Math.PI * 2,
       });
     }
   }
@@ -492,7 +605,10 @@ export class Night {
     }
     if (a.state === 'gone' || a.state === 'sleeping' || a.state === 'curledUp') return;
     // Before the dawn check: a hedgehog waiting for the drone can't go home.
-    if (a.rescued) { this.updateRescue(a, dt); return; }
+    if (a.rescued) {
+      this.updateRescue(a, dt);
+      return;
+    }
 
     a.hunger = Math.min(1, a.hunger + dt * 0.0055);
     a.thirst = Math.min(1, a.thirst + dt * THIRST_RATE[this.game.weather]);
@@ -584,8 +700,10 @@ export class Night {
    * without a nest count too, if they are here tonight.
    */
   private youngOf(mother: Actor): Actor[] {
-    return this.actors.filter(({ rec, rescued, appeared, state }) =>
-      rec.hoglet && rec.mother === mother.rec.id && !rescued && (rec.nest || (appeared && state !== 'gone')));
+    return this.actors.filter(
+      ({ rec, rescued, appeared, state }) =>
+        rec.hoglet && rec.mother === mother.rec.id && !rescued && (rec.nest || (appeared && state !== 'gone')),
+    );
   }
 
   /** The drone comes back for the rescued mother's hoglets, which go home and wait there. */
@@ -599,7 +717,9 @@ export class Night {
       else if (y.state !== 'sleeping') this.goHome(y);
     }
     // Litters are only born in houses, so it need not look into other nests.
-    const houses = nestSites(this.g).filter((n) => n.quality >= 2).map(({ x, y }) => ({ x, y }));
+    const houses = nestSites(this.g)
+      .filter((n) => n.quality >= 2)
+      .map(({ x, y }) => ({ x, y }));
     this.drones.push({ x: mother.x, y: -1, houses, target: null, hover: 0, young, basket: [], leaving: false });
     this.onEvent(msg('searchYoung', { mother: mother.rec.name }));
   }
@@ -629,13 +749,23 @@ export class Night {
     if (!d.target) {
       d.target = this.nextStop(d);
       d.hover = SEARCH_TIME;
-      if (!d.target) { d.leaving = true; return; }
+      if (!d.target) {
+        d.leaving = true;
+        return;
+      }
     }
     const { target } = d;
-    const dx = target.x + 0.5 - d.x, dy = target.y + 0.5 - d.y;
-    const dist = Math.hypot(dx, dy), step = DRONE_SPEED * dt;
-    if (dist > step) { d.x += (dx / dist) * step; d.y += (dy / dist) * step; return; }
-    d.x += dx; d.y += dy;
+    const dx = target.x + 0.5 - d.x;
+    const dy = target.y + 0.5 - d.y;
+    const dist = Math.hypot(dx, dy);
+    const step = DRONE_SPEED * dt;
+    if (dist > step) {
+      d.x += (dx / dist) * step;
+      d.y += (dy / dist) * step;
+      return;
+    }
+    d.x += dx;
+    d.y += dy;
     d.hover -= dt;
     if (d.hover > 0) return;
     const here = target.hoglet ? [target.hoglet] : d.young.filter((y) => y.rec.nest === key(target.x, target.y));
@@ -643,7 +773,10 @@ export class Night {
     d.houses = d.houses.filter((h) => h !== target);
     d.target = null;
     if (!here.length) return;
-    for (const y of here) { y.rescued = 'nest'; y.state = 'airlift'; }
+    for (const y of here) {
+      y.rescued = 'nest';
+      y.state = 'airlift';
+    }
     d.young = d.young.filter((y) => !here.includes(y));
     d.basket.push(...here);
     this.onEvent(msg('foundYoung', { names: here.map((y) => y.rec.name) }));
@@ -652,7 +785,10 @@ export class Night {
   /** The nearest unchecked house while hoglets are missing from a nest, then those out in the open. */
   private nextStop(d: SearchDrone): SearchStop | null {
     if (d.young.some((y) => y.rec.nest)) return nearestOf(d, d.houses);
-    return nearestOf(d, d.young.map((hoglet) => ({ x: hoglet.x - 0.5, y: hoglet.y - 0.5, hoglet })));
+    return nearestOf(
+      d,
+      d.young.map((hoglet) => ({ x: hoglet.x - 0.5, y: hoglet.y - 0.5, hoglet })),
+    );
   }
 
   private appear(a: Actor): void {
@@ -664,7 +800,9 @@ export class Night {
     else if (r.hoglet) {
       if (!a.mother || !sameNest(a, a.mother)) this.onEvent(msg('hogletOut', { name: r.name }));
     } else if (a.young.some((y) => sameNest(y, a))) {
-      this.onEvent(msg('familyOut', { mother: r.name, names: a.young.filter((y) => sameNest(y, a)).map((y) => y.rec.name) }));
+      this.onEvent(
+        msg('familyOut', { mother: r.name, names: a.young.filter((y) => sameNest(y, a)).map((y) => y.rec.name) }),
+      );
     } else this.onEvent(msg('wakesUp', { name: r.name, item: tileAt(this.g, ...parseKey(r.nest!))!.type }));
     // A hoglet without a nest may come in after its mother was carried off: the drone returns for it.
     const mother = r.hoglet && this.actors.find((m) => m.rec.id === r.mother);
@@ -675,30 +813,61 @@ export class Night {
 
   private decide(a: Actor): void {
     this.release(a);
-    if (a.goingHome || this.phase >= DAWN) { this.goHome(a); return; }
+    if (a.goingHome || this.phase >= DAWN) {
+      this.goHome(a);
+      return;
+    }
 
     // Her young stay where they are while the drone fetches her; then searchYoung() sends them home.
-    if (this.mustWait(a) || (a.mother?.rescued && a.mother.state !== 'gone')) { this.pause(a); return; }
+    if (this.mustWait(a) || (a.mother?.rescued && a.mother.state !== 'gone')) {
+      this.pause(a);
+      return;
+    }
     const mother = this.leaderOf(a);
     if (mother && distance(a, mother) > followFrom(a, mother) && this.followMother(a, mother)) return;
 
     const inReach = this.reach(a);
     if (a.thirst > THIRSTY) {
       // Small hoglets only drink where they can't fall in, with their mother or alone.
-      const w = nearestOf(a, this.water.filter((w) => inReach(w.x + 0.5, w.y + 0.5) && !(isSpared(a) && w.pond)));
-      if (w && this.goTo(a, w.x, w.y)) { a.state = 'toWater'; a.drinkAt = w; return; }
-      if (a.thirst >= PARCHED && !isSpared(a)) { this.leaveThirsty(a); return; }
+      const w = nearestOf(
+        a,
+        this.water.filter((w) => inReach(w.x + 0.5, w.y + 0.5) && !(isSpared(a) && w.pond)),
+      );
+      if (w && this.goTo(a, w.x, w.y)) {
+        a.state = 'toWater';
+        a.drinkAt = w;
+        return;
+      }
+      if (a.thirst >= PARCHED && !isSpared(a)) {
+        this.leaveThirsty(a);
+        return;
+      }
     }
     if (a.hunger > HUNGRY) {
       if (this.huntInsect(a)) return;
       if (a.hunger > VERY_HUNGRY) {
-        const f = nearestOf(a, this.foodTiles.filter((f) =>
-          (f.t.portions ?? 0) > 0 && inReach(f.x + 0.5, f.y + 0.5) && !(a.shunned?.feeder === f && this.t < a.shunned.until)));
-        if (f && this.goTo(a, f.x, f.y)) { a.state = 'toFood'; a.feeder = f; a.seat = null; return; }
+        const f = nearestOf(
+          a,
+          this.foodTiles.filter(
+            (f) =>
+              (f.t.portions ?? 0) > 0 &&
+              inReach(f.x + 0.5, f.y + 0.5) &&
+              !(a.shunned?.feeder === f && this.t < a.shunned.until),
+          ),
+        );
+        if (f && this.goTo(a, f.x, f.y)) {
+          a.state = 'toFood';
+          a.feeder = f;
+          a.seat = null;
+          return;
+        }
       }
     }
     const dest = this.pickWander(a);
-    if (dest && this.goTo(a, dest.x, dest.y)) { a.state = 'wander'; return; }
+    if (dest && this.goTo(a, dest.x, dest.y)) {
+      a.state = 'wander';
+      return;
+    }
     this.pause(a);
   }
 
@@ -722,7 +891,8 @@ export class Night {
 
   /** Hoglets, a mother with young in the garden, and a visitor that may find a nest here at dawn. */
   private staysTonight(a: Actor): boolean {
-    if (a.rec.hoglet || this.actors.some((y) => y.rec.hoglet && y.rec.mother === a.rec.id && y.state !== 'gone')) return true;
+    if (a.rec.hoglet || this.actors.some((y) => y.rec.hoglet && y.rec.mother === a.rec.id && y.state !== 'gone'))
+      return true;
     const others = this.actors.filter((o) => o.settling && isOut(o)).length;
     a.settling = this.mayMoveIn(a) && this.freeNests().length > others;
     return a.settling;
@@ -743,7 +913,8 @@ export class Night {
     const grown = this.actors.filter(isGrownOut);
     grown.forEach((a, i) => {
       for (const b of grown.slice(0, i)) {
-        const pair = pairKey(a, b), d = distance(a, b);
+        const pair = pairKey(a, b);
+        const d = distance(a, b);
         if (d > NOTICE_AGAIN) this.noticed.delete(pair);
         if (d > NOTICE || this.noticed.has(pair)) continue;
         const giving = [a, b].filter(canGiveWay);
@@ -763,7 +934,8 @@ export class Night {
   private isOpen(a: Actor, b: Actor): boolean {
     const steps = 12;
     return Array.from({ length: steps + 1 }, (_, i) => i / steps).every((f) =>
-      walkable(this.g, Math.floor(a.x + (b.x - a.x) * f), Math.floor(a.y + (b.y - a.y) * f)));
+      walkable(this.g, Math.floor(a.x + (b.x - a.x) * f), Math.floor(a.y + (b.y - a.y) * f)),
+    );
   }
 
   private startQuarrel(a: Actor, b: Actor, feeder: TileRef | null): void {
@@ -781,8 +953,10 @@ export class Night {
     // The way is chosen now and walked after a moment of sniffing.
     const away = Math.atan2(a.y - from.y, a.x - from.x);
     for (let i = 0; i < 8; i++) {
-      const angle = away + (Math.random() - 0.5) * 2, far = 3 + Math.random() * 3;
-      const x = Math.floor(a.x + Math.cos(angle) * far), y = Math.floor(a.y + Math.sin(angle) * far);
+      const angle = away + (Math.random() - 0.5) * 2;
+      const far = 3 + Math.random() * 3;
+      const x = Math.floor(a.x + Math.cos(angle) * far);
+      const y = Math.floor(a.y + Math.sin(angle) * far);
       if (walkable(this.g, x, y) && tileAt(this.g, x, y)!.type !== 'hole' && this.goTo(a, x, y)) break;
     }
     a.state = 'avoid';
@@ -802,8 +976,10 @@ export class Night {
 
   /** A mother waits for hoglets still in the nest or far behind. Those from her nest can always reach her. */
   private mustWait(a: Actor): boolean {
-    return a.young.some((y) => sameNest(y, a) && (y.state === 'waiting'
-      || (isOut(y) && distance(y, a) > leash(y.rec.weight) + WAIT_SLACK)));
+    return a.young.some(
+      (y) =>
+        sameNest(y, a) && (y.state === 'waiting' || (isOut(y) && distance(y, a) > leash(y.rec.weight) + WAIT_SLACK)),
+    );
   }
 
   /** Which points a hedgehog may head for: a hoglet only those near its mother. Every goal it chooses must pass this. */
@@ -816,9 +992,13 @@ export class Night {
 
   /** Walk to a tile next to her, or to hers. False if there is no way: then it is on its own tonight. */
   private followMother(a: Actor, mother: Actor): boolean {
-    const x = Math.floor(mother.x), y = Math.floor(mother.y);
+    const x = Math.floor(mother.x);
+    const y = Math.floor(mother.y);
     const beside = () => Math.floor(Math.random() * 3) - 1;
-    if (this.goTo(a, x + beside(), y + beside()) || this.goTo(a, x, y)) { a.state = 'follow'; return true; }
+    if (this.goTo(a, x + beside(), y + beside()) || this.goTo(a, x, y)) {
+      a.state = 'follow';
+      return true;
+    }
     mother.young = mother.young.filter((o) => o !== a);
     a.mother = null;
     return false;
@@ -832,11 +1012,21 @@ export class Night {
   private huntInsect(a: Actor): boolean {
     let best: Insect | null = null;
     let bd = SNIFF * SNIFF;
-    const inReach = this.reach(a), others = this.othersFor(a);
+    const inReach = this.reach(a);
+    const others = this.othersFor(a);
     for (const ins of this.insects) {
-      if (ins.dead || ins.claimed || !inReach(ins.x, ins.y) || others.some((o) => Math.hypot(o.x - ins.x, o.y - ins.y) < OWN_PREY)) continue;
+      if (
+        ins.dead ||
+        ins.claimed ||
+        !inReach(ins.x, ins.y) ||
+        others.some((o) => Math.hypot(o.x - ins.x, o.y - ins.y) < OWN_PREY)
+      )
+        continue;
       const d = (ins.x - a.x) ** 2 + (ins.y - a.y) ** 2;
-      if (d < bd) { bd = d; best = ins; }
+      if (d < bd) {
+        bd = d;
+        best = ins;
+      }
     }
     if (!best) return false;
     if (!this.goTo(a, Math.floor(best.x), Math.floor(best.y), [best.x, best.y])) return false;
@@ -851,7 +1041,8 @@ export class Night {
   private pickWander(a: Actor): TilePos | null {
     let best: TilePos | null = null;
     let bestScore = -Infinity;
-    const cx = Math.floor(a.x), cy = Math.floor(a.y);
+    const cx = Math.floor(a.x);
+    const cy = Math.floor(a.y);
     const mother = this.leaderOf(a);
     const { x: mx, y: my } = mother ?? a;
     const width = mother ? 2 * leash(a.rec.weight) : 14;
@@ -864,10 +1055,17 @@ export class Night {
       const t = tileAt(this.g, x, y);
       if (!t || !walkable(this.g, x, y) || t.type === 'hole' || !inReach(x + 0.5, y + 0.5)) continue;
       const d = def(t.type);
-      const score = (d.insects || 0) * 3 + (d.cover || 0) + Math.random() * 1.5 - Math.hypot(x - cx, y - cy) * 0.05
-        - FAMILY_PULL * meanDistance(x + 0.5, y + 0.5, family)
-        - SHUN * others.reduce((sum, o) => sum + Math.max(0, SHUN_REACH - Math.hypot(o.x - x - 0.5, o.y - y - 0.5)), 0);
-      if (score > bestScore) { bestScore = score; best = { x, y }; }
+      const score =
+        (d.insects || 0) * 3 +
+        (d.cover || 0) +
+        Math.random() * 1.5 -
+        Math.hypot(x - cx, y - cy) * 0.05 -
+        FAMILY_PULL * meanDistance(x + 0.5, y + 0.5, family) -
+        SHUN * others.reduce((sum, o) => sum + Math.max(0, SHUN_REACH - Math.hypot(o.x - x - 0.5, o.y - y - 0.5)), 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = { x, y };
+      }
     }
     return best;
   }
@@ -883,13 +1081,19 @@ export class Night {
     if (mother && sameNest(a, mother) && this.followMother(a, mother)) return;
     if (r.nest && !a.leavesGarden) {
       const [x, y] = parseKey(r.nest);
-      if (this.goTo(a, x, y, [x + 0.5, y + 0.5])) { a.state = 'toNest'; return; }
-      a.x = x + 0.5; a.y = y + 0.5; a.state = 'sleeping';
+      if (this.goTo(a, x, y, [x + 0.5, y + 0.5])) {
+        a.state = 'toNest';
+        return;
+      }
+      a.x = x + 0.5;
+      a.y = y + 0.5;
+      a.state = 'sleeping';
       return;
     }
     if (!a.leavesGarden && this.mayMoveIn(a)) {
-      const free = this.freeNests().sort((p, q) =>
-        q.quality - p.quality || Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y));
+      const free = this.freeNests().sort(
+        (p, q) => q.quality - p.quality || Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y),
+      );
       for (const n of free) {
         if (this.goTo(a, n.x, n.y)) {
           a.claimNest = key(n.x, n.y);
@@ -900,8 +1104,15 @@ export class Night {
       }
     }
     const h = nearestOf(a, this.holes);
-    if (h && this.goTo(a, h.x, h.y)) { a.state = 'toHole'; return; }
-    if (r.nest) { a.leavesGarden = false; this.goHome(a); return; } // no way out: to bed, thirsty
+    if (h && this.goTo(a, h.x, h.y)) {
+      a.state = 'toHole';
+      return;
+    }
+    if (r.nest) {
+      a.leavesGarden = false;
+      this.goHome(a);
+      return;
+    } // no way out: to bed, thirsty
     a.state = 'gone';
   }
 
@@ -941,16 +1152,26 @@ export class Night {
       case 'toWater': {
         const pond = a.drinkAt?.pond;
         a.drinkAt = null;
-        if (pond && Math.random() < FALL_CHANCE) { this.fallIn(a, pond); break; }
-        a.thirst = 0; a.drank = true; a.state = 'drink'; a.timer = 2;
+        if (pond && Math.random() < FALL_CHANCE) {
+          this.fallIn(a, pond);
+          break;
+        }
+        a.thirst = 0;
+        a.drank = true;
+        a.state = 'drink';
+        a.timer = 2;
         break;
       }
       case 'wander':
-        a.state = 'sniff'; a.timer = 0.4 + Math.random() * 1.6;
+        a.state = 'sniff';
+        a.timer = 0.4 + Math.random() * 1.6;
         break;
       case 'toNest':
         a.state = 'sleeping';
-        if (a.claimNest) { a.rec.nest = a.claimNest; a.newResident = true; }
+        if (a.claimNest) {
+          a.rec.nest = a.claimNest;
+          a.newResident = true;
+        }
         break;
       case 'toHole':
         a.state = 'gone';
@@ -967,28 +1188,41 @@ export class Night {
 
   /** Close to the bowl: pick the side to eat from, away from the others there, else the nearest one. */
   private chooseSeat(a: Actor): void {
-    const f = a.feeder!, cx = f.x + 0.5, cy = f.y + 0.5;
+    const f = a.feeder!;
+    const cx = f.x + 0.5;
+    const cy = f.y + 0.5;
     if (Math.hypot(a.x - cx, a.y - cy) > CHOOSE_SEAT) return;
-    const taken = this.actors.filter((o) => o !== a && o.feeder === f && (o.state === 'feed' || o.state === 'toFood'))
+    const taken = this.actors
+      .filter((o) => o !== a && o.feeder === f && (o.state === 'feed' || o.state === 'toFood'))
       .flatMap((o) => (o.seat === null ? [] : [o.seat]));
     let best = -Infinity;
     for (let i = 0; i < 16; i++) {
-      const angle = (i / 16) * Math.PI * 2, x = cx + Math.cos(angle) * SEAT, y = cy + Math.sin(angle) * SEAT;
+      const angle = (i / 16) * Math.PI * 2;
+      const x = cx + Math.cos(angle) * SEAT;
+      const y = cy + Math.sin(angle) * SEAT;
       if (!walkable(this.g, Math.floor(x), Math.floor(y))) continue;
       const room = Math.min(SEAT_GAP, ...taken.map((t) => Math.acos(Math.cos(t - angle))));
       const score = room * 4 - Math.hypot(x - a.x, y - a.y);
-      if (score > best) { best = score; a.seat = angle; a.path = [[x, y]]; }
+      if (score > best) {
+        best = score;
+        a.seat = angle;
+        a.path = [[x, y]];
+      }
     }
   }
 
   private eatAt(a: Actor, f: TileRef): void {
-    if (a.mealLeft > 0) { // it defended its meal, and finishes it
+    if (a.mealLeft > 0) {
+      // it defended its meal, and finishes it
       a.state = 'feed';
       a.timer = a.mealLeft;
       a.mealLeft = 0;
       return;
     }
-    if (!f.t.portions) { a.state = 'idle'; return; }
+    if (!f.t.portions) {
+      a.state = 'idle';
+      return;
+    }
     f.t.portions--;
     a.bowls++;
     this.meals.push({ rec: a.rec, feeder: key(f.x, f.y) });
@@ -1020,7 +1254,12 @@ export class Night {
     if (winner && loser?.state === 'quarrel') this.turnAway(loser, winner);
     if (loser?.state === 'rolledUp') loser.timer = UNCURL_TIME;
     // Interrupted before it was decided.
-    for (const one of [q.a, q.b]) if (!winner && one.state === 'quarrel') { one.state = 'idle'; one.timer = 0; one.mealLeft = 0; }
+    for (const one of [q.a, q.b])
+      if (!winner && one.state === 'quarrel') {
+        one.state = 'idle';
+        one.timer = 0;
+        one.mealLeft = 0;
+      }
   }
 
   /** One insect fewer on this tile, so fewer surface there for the rest of the night. */
@@ -1032,10 +1271,12 @@ export class Night {
     this.habitatTotal = this.sumSurfacing();
   }
 
+  // oxlint-disable-next-line complexity
   private follow(a: Actor, dt: number): void {
     const tile = key(Math.floor(a.x), Math.floor(a.y));
     const [px, py] = a.path[0];
-    const dx = px - a.x, dy = py - a.y;
+    const dx = px - a.x;
+    const dy = py - a.y;
     const d = Math.hypot(dx, dy);
     const cost = walkCost(this.g, Math.floor(a.x), Math.floor(a.y));
     const slow = a.rec.hoglet || a.young.some(isOut); // a mother walks at her hoglets' pace
@@ -1043,19 +1284,33 @@ export class Night {
     const hurry = (a.goingHome ? HURRY : 1) * (a.state === 'follow' ? HURRY : 1);
     const speed = ((slow ? HOGLET_SPEED : ADULT_SPEED) / cost) * hurry * (health(a.rec) === 'fit' ? 1 : UNWELL_SPEED);
     const step = speed * dt;
-    if (d <= step) { a.x = px; a.y = py; a.path.shift(); }
-    else { a.x += (dx / d) * step; a.y += (dy / d) * step; }
+    if (d <= step) {
+      a.x = px;
+      a.y = py;
+      a.path.shift();
+    } else {
+      a.x += (dx / d) * step;
+      a.y += (dy / d) * step;
+    }
     if (d > 0.001) a.facing = turnToward(a.facing, Math.atan2(dy, dx), Math.min(1, dt * 8));
     a.moving = true;
     if (a.rescued) return; // sliding into the pond or pit
 
     const next = key(Math.floor(a.x), Math.floor(a.y));
     const pit = next !== tile && this.pits.get(next);
-    if (pit && !isSpared(a) && Math.random() < PIT_CHANCE) { this.fallIn(a, pit); return; }
+    if (pit && !isSpared(a) && Math.random() < PIT_CHANCE) {
+      this.fallIn(a, pit);
+      return;
+    }
     const safe = next !== tile && this.safePits.get(next);
     if (safe && !isSpared(a)) {
       this.safePits.clear();
-      this.onEvent(msg('passedSafely', { name: a.rec.name, danger: tileAt(this.g, safe.x, safe.y)!.type as 'lightwell' | 'stairs' }));
+      this.onEvent(
+        msg('passedSafely', {
+          name: a.rec.name,
+          danger: tileAt(this.g, safe.x, safe.y)!.type as 'lightwell' | 'stairs',
+        }),
+      );
     }
 
     if (health(a.rec) !== 'fit' && illnessOf(a.rec) === 'germs' && (a.gut -= dt) <= 0) {
@@ -1068,8 +1323,10 @@ export class Night {
     if (a.thinkT <= 0) {
       a.thinkT = 1;
       if (this.keepUp(a)) return;
-      if (a.state === 'toInsect' && (!a.insect || a.insect.dead)) { a.path = []; a.state = 'idle'; }
-      else if (a.state === 'wander' && a.hunger > HUNGRY) this.huntInsect(a);
+      if (a.state === 'toInsect' && (!a.insect || a.insect.dead)) {
+        a.path = [];
+        a.state = 'idle';
+      } else if (a.state === 'wander' && a.hunger > HUNGRY) this.huntInsect(a);
     }
   }
 
@@ -1085,7 +1342,10 @@ export class Night {
     const max = leash(a.rec.weight);
     if (a.state === 'follow') {
       if (mother && a.hunger > HUNGRY && this.huntInsect(a)) return true; // it eats what it finds on the way
-      if (!mother || distance(a, mother) < max / 2 || !this.followMother(a, mother)) { a.path = []; a.state = 'idle'; }
+      if (!mother || distance(a, mother) < max / 2 || !this.followMother(a, mother)) {
+        a.path = [];
+        a.state = 'idle';
+      }
       return true;
     }
     if (!mother) return false;
@@ -1113,9 +1373,11 @@ export class Night {
     // On the very same spot there is no direction between them: step to the side.
     const angle = d > 0.001 ? Math.atan2(a.y - from.y, a.x - from.x) : a.facing + Math.PI / 2;
     const step = Math.min(gap - d, NUDGE_SPEED * dt);
-    const x = a.x + Math.cos(angle) * step, y = a.y + Math.sin(angle) * step;
+    const x = a.x + Math.cos(angle) * step;
+    const y = a.y + Math.sin(angle) * step;
     if (!walkable(this.g, Math.floor(x), Math.floor(y))) return;
-    a.x = x; a.y = y;
+    a.x = x;
+    a.y = y;
     a.moving = true;
   }
 
@@ -1131,7 +1393,7 @@ export class Night {
   }
 
   private release(a: Actor): void {
-    if (a.insect && a.insect.claimed === a) a.insect.claimed = null;
+    if (a.insect?.claimed === a) a.insect.claimed = null;
     a.insect = null;
   }
 
@@ -1151,9 +1413,15 @@ export class Night {
       if (hadAccident(a)) for (const y of this.youngOf(a)) y.rescued = 'nest';
     }
     for (const a of this.actors) {
-      if (a.rescued) { a.state = 'gone'; continue; }
+      if (a.rescued) {
+        a.state = 'gone';
+        continue;
+      }
       if (a.state === 'gone' || a.state === 'sleeping' || a.state === 'waiting') continue;
-      if (a.claimNest) { a.rec.nest = a.claimNest; a.newResident = true; }
+      if (a.claimNest) {
+        a.rec.nest = a.claimNest;
+        a.newResident = true;
+      }
       a.state = a.rec.nest ? 'sleeping' : 'gone';
     }
   }
@@ -1164,7 +1432,10 @@ function nearestOf<T extends TilePos>(a: { x: number; y: number }, list: T[]): T
   let bd = Infinity;
   for (const o of list) {
     const d = (o.x + 0.5 - a.x) ** 2 + (o.y + 0.5 - a.y) ** 2;
-    if (d < bd) { bd = d; best = o; }
+    if (d < bd) {
+      bd = d;
+      best = o;
+    }
   }
   return best;
 }

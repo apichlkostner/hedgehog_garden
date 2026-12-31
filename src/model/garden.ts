@@ -11,15 +11,15 @@ export const TILE = 24;
  */
 export const ITEMS: Record<ItemType, TileDef & { cost: number }> = {
   flowers: { cost: 5, insects: 0.5, cover: 0.2, walkCost: 1.1 },
-  shrub:   { cost: 8, insects: 0.3, cover: 1, walkCost: 1.6 },
-  logs:    { cost: 6, insects: 1.0, cover: 0.6, walkCost: 1.5 },
-  leaves:  { cost: 4, insects: 0.5, cover: 0.7, nest: 1, walkCost: 1.2 },
+  shrub: { cost: 8, insects: 0.3, cover: 1, walkCost: 1.6 },
+  logs: { cost: 6, insects: 1.0, cover: 0.6, walkCost: 1.5 },
+  leaves: { cost: 4, insects: 0.5, cover: 0.7, nest: 1, walkCost: 1.2 },
   compost: { cost: 10, insects: 1.4, cover: 0.3, walkCost: 1.3 },
-  pond:    { cost: 12, water: true, walkable: false },
-  water:   { cost: 3, water: true, walkCost: 1 },
-  food:    { cost: 7, food: 4, walkCost: 1 },
-  house:   { cost: 20, nest: 2, cover: 1, walkCost: 1 },
-  hole:    { cost: 5, walkCost: 1, onFence: true },
+  pond: { cost: 12, water: true, walkable: false },
+  water: { cost: 3, water: true, walkCost: 1 },
+  food: { cost: 7, food: 4, walkCost: 1 },
+  house: { cost: 20, nest: 2, cover: 1, walkCost: 1 },
+  hole: { cost: 5, walkCost: 1, onFence: true },
 };
 
 /** Makes a danger safe: a pond's ramp, a grille, bricks on the stairs, a mower's timer. Not an item: see Tile.fixed. */
@@ -70,8 +70,7 @@ export function parseKey(k: string): [number, number] {
   return [x, y];
 }
 
-export const isCorner = (x: number, y: number): boolean =>
-  (x === 0 || x === W - 1) && (y === 0 || y === H - 1);
+export const isCorner = (x: number, y: number): boolean => (x === 0 || x === W - 1) && (y === 0 || y === H - 1);
 
 export function createGarden(): Garden {
   const tiles: Tile[] = [];
@@ -83,7 +82,17 @@ export function createGarden(): Garden {
   }
   const g: Garden = { w: W, h: H, tiles };
   tileAt(g, 0, 10)!.type = 'hole';
-  const shrubs = [[1, 1], [2, 1], [1, 2], [29, 1], [30, 1], [30, 2], [29, 18], [30, 18], [30, 17]];
+  const shrubs = [
+    [1, 1],
+    [2, 1],
+    [1, 2],
+    [29, 1],
+    [30, 1],
+    [30, 2],
+    [29, 18],
+    [30, 18],
+    [30, 17],
+  ];
   for (const [x, y] of shrubs) {
     const t = tileAt(g, x, y)!;
     t.type = 'shrub';
@@ -118,7 +127,8 @@ export function tileAt(g: Garden, x: number, y: number): Tile | null {
  * some of the tiles it crosses; this fills the gaps. The ends may lie outside the garden.
  */
 export function tilesBetween(from: TilePos, to: TilePos): TilePos[] {
-  const dx = to.x - from.x, dy = to.y - from.y;
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
   const steps = Math.max(Math.abs(dx), Math.abs(dy));
   return Array.from({ length: steps }, (_, i) => ({
     x: from.x + Math.round((dx * (i + 1)) / steps),
@@ -138,10 +148,20 @@ export function walkCost(g: Garden, x: number, y: number): number {
 
 /** Why an item cannot be placed. The UI turns the code into text. */
 export type PlaceReason =
-  | 'notOnFence' | 'cornerPost' | 'isFence' | 'occupied'
-  | 'isHouse' | 'nothingToFix' | 'needsBank' | 'alreadySafe' | 'justRemove';
+  | 'notOnFence'
+  | 'cornerPost'
+  | 'isFence'
+  | 'occupied'
+  | 'isHouse'
+  | 'nothingToFix'
+  | 'needsBank'
+  | 'alreadySafe'
+  | 'justRemove';
 
-export interface PlaceCheck { ok: boolean; reason?: PlaceReason }
+export interface PlaceCheck {
+  ok: boolean;
+  reason?: PlaceReason;
+}
 
 export function canPlace(g: Garden, x: number, y: number, type: ItemType): PlaceCheck {
   const t = tileAt(g, x, y);
@@ -203,12 +223,18 @@ export function poisonedTiles(g: Garden): Set<string> {
   return out;
 }
 
-const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const SIDES = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
 
 /** The tiles beside a pond or pit where a hedgehog can stand, and where a ramp can lead. */
 export function banks(g: Garden, x: number, y: number): TilePos[] {
-  return SIDES.map(([dx, dy]) => ({ x: x + dx, y: y + dy }))
-    .filter((p) => walkable(g, p.x, p.y) && tileAt(g, p.x, p.y)!.type !== 'hole');
+  return SIDES.map(([dx, dy]) => ({ x: x + dx, y: y + dy })).filter(
+    (p) => walkable(g, p.x, p.y) && tileAt(g, p.x, p.y)!.type !== 'hole',
+  );
 }
 
 /**
@@ -224,7 +250,8 @@ export function isSafe(g: Garden, x: number, y: number): boolean {
   for (let p = open.pop(); p; p = open.pop()) {
     if (tileAt(g, p.x, p.y)!.fixed && (type !== 'pond' || banks(g, p.x, p.y).length)) return true;
     for (const [dx, dy] of SIDES) {
-      const nx = p.x + dx, ny = p.y + dy;
+      const nx = p.x + dx;
+      const ny = p.y + dy;
       if (seen.has(key(nx, ny)) || tileAt(g, nx, ny)?.type !== type) continue;
       seen.add(key(nx, ny));
       open.push({ x: nx, y: ny });
@@ -239,14 +266,18 @@ const HOUSE_DANGERS: TileType[] = ['lightwell', 'stairs', 'mower', 'pellets'];
 /** How many of the house's dangers are dealt with. Null in a garden without a house, from before there were any. */
 export function houseDangers(g: Garden): { done: number; total: number } | null {
   if (!g.tiles.some((t) => t.type === 'wall')) return null;
-  const open = new Set(findTiles(g, (t) => HOUSE_DANGERS.includes(t.type))
-    .filter(({ x, y, t }) => t.type === 'pellets' || !isSafe(g, x, y)).map(({ t }) => t.type));
+  const open = new Set(
+    findTiles(g, (t) => HOUSE_DANGERS.includes(t.type))
+      .filter(({ x, y, t }) => t.type === 'pellets' || !isSafe(g, x, y))
+      .map(({ t }) => t.type),
+  );
   return { done: HOUSE_DANGERS.length - open.size, total: HOUSE_DANGERS.length };
 }
 
 /** The same for the whole garden: once there is a pond, ponds are one more danger, dealt with when each has its ramp. */
 export function allDangers(g: Garden): { done: number; total: number } {
-  const { done, total } = houseDangers(g) ?? { done: 0, total: 0 }, ponds = findTiles(g, (t) => t.type === 'pond');
+  const { done, total } = houseDangers(g) ?? { done: 0, total: 0 };
+  const ponds = findTiles(g, (t) => t.type === 'pond');
   if (!ponds.length) return { done, total };
   return { done: done + (ponds.every(({ x, y }) => isSafe(g, x, y)) ? 1 : 0), total: total + 1 };
 }
@@ -333,7 +364,9 @@ export function pitEdges(g: Garden, safe = false): Map<string, TilePos> {
 
 /** How appealing the garden looks to passing hedgehogs: drives visitor numbers. */
 export function attractiveness(g: Garden): number {
-  let s = 0, water = 0, food = 0;
+  let s = 0;
+  let water = 0;
+  let food = 0;
   for (const t of g.tiles) {
     if (!isItem(t.type)) continue;
     const d = def(t.type);

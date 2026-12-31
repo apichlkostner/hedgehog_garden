@@ -9,7 +9,11 @@ import type { SickHog } from '../sim/illness';
 import type { Winter } from '../sim/winter';
 
 /** The marked tile. `ok`: whether the tool can be used there, or null without a tool. */
-export interface Hover { x: number; y: number; ok: boolean | null }
+export interface Hover {
+  x: number;
+  y: number;
+  ok: boolean | null;
+}
 
 export interface GardenView {
   /** Set after every change to the garden: what stands still is then drawn anew. */
@@ -19,8 +23,15 @@ export interface GardenView {
   /** Draws over everything else at night. Only set on the dev server; see debug.ts. */
   debug: ((ctx: Ctx, night: Night) => void) | null;
   draw(
-    game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], sick: readonly SickHog[], hover: Hover | null,
-    selected: ReadonlySet<number>, time: number,
+    game: GameState,
+    night: Night | null,
+    winter: Winter | null,
+    guests: Guest[],
+    mowers: readonly Mower[],
+    sick: readonly SickHog[],
+    hover: Hover | null,
+    selected: ReadonlySet<number>,
+    time: number,
   ): void;
   /**
    * Converts a screen position (mouse or finger) to tile coordinates (floats), which may lie outside the garden. `dragging`: a tool is

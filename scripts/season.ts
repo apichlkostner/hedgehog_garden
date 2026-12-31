@@ -1,6 +1,14 @@
 // Runs whole seasons without a browser. Shared by the smoke test (tests/season.test.ts),
 // the balance report (npm run sim) and the CSV export (npm run sim:csv).
-import { endNight, newGame, NIGHTS_PER_MONTH, RESCUE_NIGHTS, SEASON_NIGHTS, preyActivity, type SeasonSummary } from '../src/sim/game';
+import {
+  endNight,
+  newGame,
+  NIGHTS_PER_MONTH,
+  RESCUE_NIGHTS,
+  SEASON_NIGHTS,
+  preyActivity,
+  type SeasonSummary,
+} from '../src/sim/game';
 import { withSeed } from '../src/dev/demo';
 import { findTiles, insectCapacity } from '../src/model/garden';
 import { hibernationWeight, isYoung } from '../src/model/hedgehog';
@@ -11,7 +19,8 @@ import type { GameState, HedgehogRecord, Weather } from '../src/model/types';
 
 /** How full the garden's habitat items are with insects, 0 to 1, all items together. */
 export function insectFill(game: GameState): number {
-  let insects = 0, capacity = 0;
+  let insects = 0;
+  let capacity = 0;
   for (const t of game.garden.tiles) {
     insects += t.insects ?? 0;
     capacity += insectCapacity(t.type);
@@ -96,11 +105,21 @@ const thirsty = (messages: Msg[]): number => count(messages, 'thirstyLeft', 'thi
 function hogLogs(before: { rec: HedgehogRecord; during: HedgehogRecord }[], season: SeasonSummary | null): HogLog[] {
   // After the last night the records hold the weight in spring; the summary has the one in November.
   const november = new Map(
-    season && [...season.ready, ...season.wintering, ...season.rescued].map((h) => [h.name, h.weight]));
+    season && [...season.ready, ...season.wintering, ...season.rescued].map((h) => [h.name, h.weight]),
+  );
   return before.map(({ rec, during }) => ({
-    id: rec.id, name: rec.name, sex: rec.sex, weight: november.get(rec.name) ?? rec.weight,
-    bornThisYear: isYoung(during), winters: during.winters, goal: hibernationWeight(during), thirst: rec.thirst, hoglet: during.hoglet, awayNights: during.awayNights,
-    ate: rec.last?.ate ?? null, delta: rec.last?.delta ?? null,
+    id: rec.id,
+    name: rec.name,
+    sex: rec.sex,
+    weight: november.get(rec.name) ?? rec.weight,
+    bornThisYear: isYoung(during),
+    winters: during.winters,
+    goal: hibernationWeight(during),
+    thirst: rec.thirst,
+    hoglet: during.hoglet,
+    awayNights: during.awayNights,
+    ate: rec.last?.ate ?? null,
+    delta: rec.last?.delta ?? null,
   }));
 }
 
@@ -110,8 +129,11 @@ function hogLogs(before: { rec: HedgehogRecord; during: HedgehogRecord }[], seas
  * `byDay` is what the player does before each night.
  */
 export function runSeason(
-  seed: number, setup: (game: GameState) => void = () => {}, onNight?: (log: NightLog) => void,
-  onStep?: (night: Night) => void, byDay: (game: GameState) => Msg[] = tend,
+  seed: number,
+  setup: (game: GameState) => void = () => {},
+  onNight?: (log: NightLog) => void,
+  onStep?: (night: Night) => void,
+  byDay: (game: GameState) => Msg[] = tend,
 ): SeasonResult {
   return withSeed(seed, () => {
     const game = newGame();
@@ -138,18 +160,31 @@ export function runSeason(
       visits += report.visitors.length;
       messages.push(...report.lines);
       const bornBefore = born.length;
-      for (const l of report.lines) if (l.key === 'litter') born.push(...l.params.names.map((name) => ({ name, night: i })));
+      for (const l of report.lines)
+        if (l.key === 'litter') born.push(...l.params.names.map((name) => ({ name, night: i })));
       onNight?.({
-        night: i + 1, temperature, weather, visits: report.visitors.length, coins: report.coins, insectFill: fill[i],
-        rescues: accidents(messages.slice(firstMessage)), thirsty: thirsty(messages.slice(firstMessage)),
+        night: i + 1,
+        temperature,
+        weather,
+        visits: report.visitors.length,
+        coins: report.coins,
+        insectFill: fill[i],
+        rescues: accidents(messages.slice(firstMessage)),
+        thirsty: thirsty(messages.slice(firstMessage)),
         births: born.length - bornBefore,
         hogs: hogLogs(before, report.seasonEnd),
       });
       if (report.seasonEnd) {
         return {
-          game, visits, messages, born, rescues: accidents(messages), thirsty: thirsty(messages),
+          game,
+          visits,
+          messages,
+          born,
+          rescues: accidents(messages),
+          thirsty: thirsty(messages),
           searches: count(messages, 'searchYoung'),
-          coinsEarned: game.coins - startCoins, insectFill: fill,
+          coinsEarned: game.coins - startCoins,
+          insectFill: fill,
           season: report.seasonEnd,
         };
       }

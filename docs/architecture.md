@@ -26,9 +26,10 @@ which uses `localStorage` inside `try` blocks.
 
 `npm run typecheck` guards this: it checks `model/` and `sim/` (without `saves.ts`) a second time with
 `tsconfig.simulation.json`, which leaves out the browser's types. If the simulation uses `document` or imports a drawing, that is
-an error. The error may be reported in the imported file, such as `draw.ts`. The check only knows the browser's types, not
-the direction of an import. So it does not notice when the model imports from the simulation, or when either of them imports a
-file of a higher layer or of `dev/` that uses no browser types, such as `pace.ts`.
+an error. The error may be reported in the imported file, such as `draw.ts`.
+
+`npm run lint` checks the direction of the imports, with the rules in `.oxlintrc.json`: the model imports from no other folder and the simulation
+only from the model, and neither uses a package. Only `main.ts` uses `dev/`, and only `ViewSwitch` loads `art3d/`. A new folder in `src/` needs its own entry there.
 
 ## Modules
 

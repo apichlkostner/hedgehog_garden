@@ -84,4 +84,9 @@ export type Msg = { [K in MsgKey]: { key: K; params: LogMessages[K] } }[MsgKey];
 export const msg = <K extends MsgKey>(key: K, params: LogMessages[K]): Msg => ({ key, params }) as Msg;
 
 /** A point in the season. `month` is an index (0 = April); `night` counts from 1. */
-export interface GameDate { year: number; month: number; night: number; nights: number }
+export interface GameDate {
+  year: number;
+  month: number;
+  night: number;
+  nights: number;
+}

@@ -12,7 +12,11 @@ const cache = new Map<string, HTMLCanvasElement>();
 let cacheScale = 0;
 
 /** A square picture with its own `id`. `pxScale` is the number of screen pixels per garden pixel. */
-export interface Picture { id: string; size: number; paint: (ctx: Ctx) => void }
+export interface Picture {
+  id: string;
+  size: number;
+  paint: (ctx: Ctx) => void;
+}
 
 function sprite({ id, size, paint }: Picture, night: boolean, pxScale: number): HTMLCanvasElement {
   if (pxScale !== cacheScale) {
@@ -60,7 +64,11 @@ export function pose(step: number, poses: number): { n: number; at: number } {
 }
 
 /** How an animal at rest looks around: how far (in radians), how often, and how fast it turns, in seconds. */
-export interface Looking { angle: number; every: number; turn: number }
+export interface Looking {
+  angle: number;
+  every: number;
+  turn: number;
+}
 
 /** Where it looks at a moment: it turns its head quickly, then watches that spot for a while. */
 export function lookAngle(t: number, { angle, every, turn }: Looking): number {

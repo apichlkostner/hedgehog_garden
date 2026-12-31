@@ -9,11 +9,26 @@ import type { Rocket } from '../src/sim/winter';
 const { garden } = newGame();
 
 /** A garden by day, unless `phase` is given. */
-function listen({ phase, temperature = 15, weather = 'mild', ...over }: Partial<Listening> & {
-  phase?: number; temperature?: number; weather?: Weather;
+function listen({
+  phase,
+  temperature = 15,
+  weather = 'mild',
+  ...over
+}: Partial<Listening> & {
+  phase?: number;
+  temperature?: number;
+  weather?: Weather;
 } = {}) {
   const night = phase === undefined ? null : { phase };
-  return soundScene({ game: { garden, temperature, weather }, night, guests: [], rockets: [], speed: 1, paused: false, ...over });
+  return soundScene({
+    game: { garden, temperature, weather },
+    night,
+    guests: [],
+    rockets: [],
+    speed: 1,
+    paused: false,
+    ...over,
+  });
 }
 
 describe('the background', () => {
@@ -41,7 +56,8 @@ describe('the background', () => {
 });
 
 describe('the singing blackbird', () => {
-  const singer = (phrase: number | null) => makeGuest('blackbird', { x: 8, y: 0.5, up: PERCH, state: 'sing', sings: true, phrase });
+  const singer = (phrase: number | null) =>
+    makeGuest('blackbird', { x: 8, y: 0.5, up: PERCH, state: 'sing', sings: true, phrase });
 
   it('is heard during a phrase, not in the pause', () => {
     expect(listen({ phase: 0.1, guests: [singer(5)] }).song).toMatchObject({ phrase: 5, pan: -0.5 });
@@ -49,7 +65,10 @@ describe('the singing blackbird', () => {
   });
 });
 
-it.each([['at 4×', { speed: 4 }], ['while the game stands still', { paused: true }]])('leaves only the background %s', (_, over) => {
+it.each([
+  ['at 4×', { speed: 4 }],
+  ['while the game stands still', { paused: true }],
+])('leaves only the background %s', (_, over) => {
   const guests = [makeGuest('blackbird', { state: 'sing', sings: true, phrase: 1 })];
   const scene = listen({ phase: 0.15, guests, ...over });
   expect(scene.song).toBeNull();
@@ -69,7 +88,11 @@ it('hears a rocket when it bursts, not while it rises or glows, and not behind a
 
 describe('playing', () => {
   /** A stand-in for the browser's audio, which notes what is played. */
-  interface Played { loop: boolean; offset: number; stopped: boolean }
+  interface Played {
+    loop: boolean;
+    offset: number;
+    stopped: boolean;
+  }
   let played: Played[];
   let cricketsVolume: () => number;
 
@@ -82,8 +105,12 @@ describe('playing', () => {
         connect: (to: unknown) => to,
         gain: {
           value: 0,
-          setTargetAtTime(v: number) { this.value = v; },
-          setValueAtTime(v: number) { this.value = v; },
+          setTargetAtTime(v: number) {
+            this.value = v;
+          },
+          setValueAtTime(v: number) {
+            this.value = v;
+          },
           cancelScheduledValues() {},
         },
         pan: { value: 0 },
@@ -102,13 +129,24 @@ describe('playing', () => {
       const entry: Played = { loop: false, offset: 0, stopped: false };
       return {
         connect: (to: unknown) => to,
-        set loop(v: boolean) { entry.loop = v; },
-        start(_: number, offset = 0) { entry.offset = offset; played.push(entry); },
-        stop() { entry.stopped = true; },
+        set loop(v: boolean) {
+          entry.loop = v;
+        },
+        start(_: number, offset = 0) {
+          entry.offset = offset;
+          played.push(entry);
+        },
+        stop() {
+          entry.stopped = true;
+        },
       };
     };
-    suspend = async () => { this.state = 'suspended'; };
-    resume = async () => { this.state = 'running'; };
+    suspend = async () => {
+      this.state = 'suspended';
+    };
+    resume = async () => {
+      this.state = 'running';
+    };
   }
 
   beforeEach(() => {
@@ -119,13 +157,24 @@ describe('playing', () => {
     vi.stubGlobal('document', { hidden: false, addEventListener() {} });
     vi.stubGlobal('localStorage', { getItem: () => null, setItem() {}, removeItem() {} });
   });
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   const songs = (): Played[] => played.filter((p) => !p.loop);
-  const now = (guests: Guest[], over: Partial<Listening> = {}): Listening =>
-    ({ game: { garden, temperature: 15, weather: 'mild' }, night: { phase: 0.15 }, guests, rockets: [], speed: 1, paused: false, ...over });
+  const now = (guests: Guest[], over: Partial<Listening> = {}): Listening => ({
+    game: { garden, temperature: 15, weather: 'mild' },
+    night: { phase: 0.15 },
+    guests,
+    rockets: [],
+    speed: 1,
+    paused: false,
+    ...over,
+  });
   /** Someone who is `elapsed` seconds into a phrase. */
-  const singing = (elapsed: number) => makeGuest('blackbird', { state: 'sing', sings: true, phrase: 1, timer: PHRASE_TIME - elapsed });
+  const singing = (elapsed: number) =>
+    makeGuest('blackbird', { state: 'sing', sings: true, phrase: 1, timer: PHRASE_TIME - elapsed });
   const switchedOn = (): Sound => {
     const sound = new Sound();
     sound.toggle();
@@ -133,15 +182,20 @@ describe('playing', () => {
   };
 
   it('plays a phrase once, and lets it ring out while the bird pauses', () => {
-    const sound = switchedOn(), bird = singing(0.05);
+    const sound = switchedOn();
+    const bird = singing(0.05);
     for (let i = 0; i < 5; i++) sound.update(now([bird]));
     bird.phrase = null;
     sound.update(now([bird]));
     expect(songs()).toEqual([{ loop: false, offset: 0, stopped: false }]);
   });
 
-  it.each([['a pause', { paused: true }], ['4×', { speed: 4 }]])('goes on in the middle of the phrase after %s', (_, over) => {
-    const sound = switchedOn(), bird = singing(0);
+  it.each([
+    ['a pause', { paused: true }],
+    ['4×', { speed: 4 }],
+  ])('goes on in the middle of the phrase after %s', (_, over) => {
+    const sound = switchedOn();
+    const bird = singing(0);
     sound.update(now([bird]));
     sound.update(now([bird], over));
     expect(songs()[0].stopped).toBe(true);
@@ -152,7 +206,8 @@ describe('playing', () => {
   });
 
   it('falls silent when the bird flies off, or in another garden', () => {
-    const sound = switchedOn(), bird = singing(0);
+    const sound = switchedOn();
+    const bird = singing(0);
     sound.update(now([bird]));
     Object.assign(bird, { state: 'leave', phrase: null });
     sound.update(now([bird]));

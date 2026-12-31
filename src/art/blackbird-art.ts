@@ -13,7 +13,13 @@ export const LOOKING: Looking = { angle: 0.9, every: 0.8, turn: 0.12 };
 export const PECK_EVERY = 3.3;
 export const PECK_TIME = 0.7;
 
-export interface Plumage { fur: Rgb; dark: Rgb; light: Rgb; bill: string; ring: string }
+export interface Plumage {
+  fur: Rgb;
+  dark: Rgb;
+  light: Rgb;
+  bill: string;
+  ring: string;
+}
 
 /** As many as `coats` of the blackbird in guests.ts: male and female. */
 export const PLUMAGES: Plumage[] = [
@@ -103,7 +109,8 @@ function paintBody(ctx: Ctx, p: Plumage): void {
   blob(ctx, -0.8, 0, 6.3, 3.7, back);
   ctx.globalAlpha = 0.4;
   for (let i = 0; i < 50; i++) {
-    const ang = r() * Math.PI * 2, d = Math.sqrt(r());
+    const ang = r() * Math.PI * 2;
+    const d = Math.sqrt(r());
     hair(ctx, -0.8 + Math.cos(ang) * d * 5.4, Math.sin(ang) * d * 3.2, Math.PI, 0.9, 0.25, shade(p.light));
   }
   ctx.globalAlpha = 1;

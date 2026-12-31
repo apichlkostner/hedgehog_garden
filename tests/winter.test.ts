@@ -7,13 +7,20 @@ import type { Garden } from '../src/model/types';
 import { ROCKET_RISE, type Sleeper, WINTER_LENGTH, Winter, type WinterNote } from '../src/sim/winter';
 import { seedRandom } from './helpers';
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const { garden } = demoGame({ seed: 1, steep: false, dangers: true, family: false });
 
 /** Plays a winter to its end, and returns the notes in order. */
-function play(g: Garden, sleepers: readonly Sleeper[], onStep: (w: Winter) => void = () => {}): { winter: Winter; notes: WinterNote[] } {
-  const winter = new Winter(g, sleepers), notes: WinterNote[] = [];
+function play(
+  g: Garden,
+  sleepers: readonly Sleeper[],
+  onStep: (w: Winter) => void = () => {},
+): { winter: Winter; notes: WinterNote[] } {
+  const winter = new Winter(g, sleepers);
+  const notes: WinterNote[] = [];
   for (let i = 0; !winter.done; i++) {
     if (i > (WINTER_LENGTH + 1) / STEP) throw new Error('the winter does not end');
     winter.update(STEP);
@@ -48,14 +55,19 @@ describe.each([1, 2, 3, 4, 5])('a winter with seed %i', (seed) => {
 
   it('never leads a hedgehog through a wall, a pond or a pit', () => {
     play(garden, demoSleepers, (w) => {
-      for (const h of w.hogs) if (h.state !== 'airlift') expect(walkable(garden, Math.floor(h.x), Math.floor(h.y))).toBe(true);
+      for (const h of w.hogs)
+        if (h.state !== 'airlift') expect(walkable(garden, Math.floor(h.x), Math.floor(h.y))).toBe(true);
     });
   });
 
   it('has two strangers fetched by the drone, by day', () => {
     const fetched = new Set<number>();
     play(garden, demoSleepers, (w) => {
-      for (const h of w.hogs) if (h.state === 'airlift') { expect(h.rec.name).toBe(''); fetched.add(h.rec.id); }
+      for (const h of w.hogs)
+        if (h.state === 'airlift') {
+          expect(h.rec.name).toBe('');
+          fetched.add(h.rec.id);
+        }
       if (w.hogs.some((h) => h.state === 'weak')) expect(w.dark).toBe(0);
     });
     expect(fetched.size).toBe(2);
@@ -76,7 +88,9 @@ describe('gardens with little in them', () => {
   it('lets strangers in through the hole if nobody sleeps there', () => {
     const from = new Set<string>();
     const g = empty(true);
-    play(g, [], (w) => { for (const h of w.hogs) from.add(tileAt(g, h.home.x, h.home.y)!.type); });
+    play(g, [], (w) => {
+      for (const h of w.hogs) from.add(tileAt(g, h.home.x, h.home.y)!.type);
+    });
     expect([...from]).toEqual(['hole']);
   });
 
@@ -88,7 +102,13 @@ describe('gardens with little in them', () => {
   it('copes with a nest that nobody can leave', () => {
     const g = empty(true);
     tileAt(g, 5, 5)!.type = 'house';
-    for (const [x, y] of [[4, 5], [6, 5], [5, 4], [5, 6]]) tileAt(g, x, y)!.type = 'pond';
+    for (const [x, y] of [
+      [4, 5],
+      [6, 5],
+      [5, 4],
+      [5, 6],
+    ])
+      tileAt(g, x, y)!.type = 'pond';
     expect(play(g, [{ name: 'Moss', nest: '5,5' }]).winter.hogs).toEqual([]);
   });
 });
@@ -99,7 +119,7 @@ it('changes the look only in the dark', () => {
   const seen = [stage];
   play(garden, [], (w) => {
     if (w.stage === stage) return;
-    seen.push(stage = w.stage);
+    seen.push((stage = w.stage));
     expect(w.dark).toBeGreaterThan(0.9);
   });
   expect(seen).toEqual(['frost', 'snow', 'thaw']);
@@ -114,13 +134,17 @@ it.each([false, true])('wakes nobody before the first rocket has burst (calm: %s
   }
 });
 
-it('fires rockets only on New Year\'s Eve, and fewer for those who want less motion', () => {
+it("fires rockets only on New Year's Eve, and fewer for those who want less motion", () => {
   const count = (calm: boolean): number => {
     seedRandom(1);
-    const winter = new Winter(garden, [], calm), ids = new Set<number>();
+    const winter = new Winter(garden, [], calm);
+    const ids = new Set<number>();
     while (!winter.done) {
       winter.update(STEP);
-      for (const r of winter.rockets) { expect(winter.month).toBe('newYearsEve'); ids.add(r.id); }
+      for (const r of winter.rockets) {
+        expect(winter.month).toBe('newYearsEve');
+        ids.add(r.id);
+      }
     }
     return ids.size;
   };

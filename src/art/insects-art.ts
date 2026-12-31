@@ -23,7 +23,8 @@ const PREY_ART: Record<PreyKind, (ctx: Ctx, wave: number) => void> = {
   beetle: (ctx, wave) => paintBeetle(ctx, wave, '#3a4a34'),
   caterpillar(ctx, wave) {
     for (let i = 0; i < 6; i++) {
-      const x = -3 + i * 1.15, y = Math.sin(i * 1.1 + wave * 1.5) * 0.45;
+      const x = -3 + i * 1.15;
+      const y = Math.sin(i * 1.1 + wave * 1.5) * 0.45;
       blob(ctx, x, y, 0.95, 1.05, i % 2 ? '#c3d06a' : '#a2b850');
       blob(ctx, x, y - 0.3, 0.35, 0.3, '#eaf0a8');
     }
@@ -32,13 +33,13 @@ const PREY_ART: Record<PreyKind, (ctx: Ctx, wave: number) => void> = {
   slug(ctx, wave) {
     blob(ctx, -0.6, 0, 3 + wave * 0.25, 1.05, '#a07c54');
     blob(ctx, -0.5, -0.15, 2.5 + wave * 0.25, 0.7, '#cfa878');
-    blob(ctx, 0.9, 0, 1.2, 0.95, '#b98e60');                 // the mantle
+    blob(ctx, 0.9, 0, 1.2, 0.95, '#b98e60'); // the mantle
     antennae(ctx, 2.2, 1.5, '#cfa878');
   },
   woodlouse(ctx, wave) {
     legs(ctx, 1.2, 1.7, wave, '#6c727c');
     blob(ctx, 0, 0, 2.2, 1.4, '#8b929e');
-    ctx.strokeStyle = '#c4cad4';                             // the plates
+    ctx.strokeStyle = '#c4cad4'; // the plates
     ctx.lineWidth = 0.3;
     for (const x of [-1.3, -0.6, 0.1, 0.8]) {
       ctx.beginPath();
@@ -52,7 +53,7 @@ const PREY_ART: Record<PreyKind, (ctx: Ctx, wave: number) => void> = {
     blob(ctx, -0.8, 0, 2, 0.8, '#9c5c32');
     blob(ctx, 1, 0, 0.9, 0.75, '#c98a4e');
     blob(ctx, 2.1, 0, 0.7, 0.65, '#b06c3c');
-    ctx.strokeStyle = '#dca468';                             // pincers at the tail
+    ctx.strokeStyle = '#dca468'; // pincers at the tail
     ctx.lineWidth = 0.4;
     for (const side of [-1, 1]) {
       ctx.beginPath();
@@ -68,7 +69,7 @@ function paintBeetle(ctx: Ctx, wave: number, legColor: string): void {
   legs(ctx, 1.1, 1.9, wave, legColor);
   blob(ctx, 2, 0, 0.8, 0.8, '#54704a');
   blob(ctx, -0.3, 0, 2.1, 1.45, '#6f9a5c');
-  blob(ctx, -0.5, -0.5, 1.2, 0.45, '#b4d49a');            // shine on the wing cases
+  blob(ctx, -0.5, -0.5, 1.2, 0.45, '#b4d49a'); // shine on the wing cases
   hair(ctx, -2.3, 0, 0, 3.4, 0.25, '#34482e');
   antennae(ctx, 2.6, 1.3, '#8fae80');
 }
@@ -76,7 +77,8 @@ function paintBeetle(ctx: Ctx, wave: number, legColor: string): void {
 /** Three pairs of legs that wriggle a little. */
 function legs(ctx: Ctx, spread: number, len: number, wave: number, color: string): void {
   for (const side of [-1, 1]) {
-    for (const i of [-1, 0, 1]) hair(ctx, i * spread, 0, side * (Math.PI / 2 - i * 0.4 + wave * 0.12), len, 0.35, color);
+    for (const i of [-1, 0, 1])
+      hair(ctx, i * spread, 0, side * (Math.PI / 2 - i * 0.4 + wave * 0.12), len, 0.35, color);
   }
 }
 
@@ -110,10 +112,10 @@ export function paintButterfly(ctx: Ctx, color: Rgb, flap: number): void {
     ctx.scale(side * flap, 1);
     const wing = (grow: number, fill: string): void => {
       ctx.fillStyle = fill;
-      ctx.beginPath();                                        // hind wing
+      ctx.beginPath(); // hind wing
       ctx.ellipse(1.5, 1.2, 1.3 * grow, 1.25 * grow, 0.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.beginPath();                                        // fore wing, pointing forwards
+      ctx.beginPath(); // fore wing, pointing forwards
       ctx.moveTo(0.2, 0.3);
       ctx.quadraticCurveTo(1.2, -2.6 * grow, 3.7 * grow, -2.5 * grow);
       ctx.quadraticCurveTo(4 * grow, -0.2, 0.2, 0.5);

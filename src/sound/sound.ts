@@ -61,7 +61,9 @@ export function soundScene({ game, night, guests, rockets, speed, paused }: List
   const scene: Scene = { crickets: 0, rain: 0, song: null, singer: false, bangs: [] };
   if (night) {
     const { phase } = night;
-    const dark = clamp(Math.min((phase - CRICKETS_BEGIN) / (CRICKETS_FULL - CRICKETS_BEGIN), (DAWN + 0.06 - phase) / 0.08));
+    const dark = clamp(
+      Math.min((phase - CRICKETS_BEGIN) / (CRICKETS_FULL - CRICKETS_BEGIN), (DAWN + 0.06 - phase) / 0.08),
+    );
     const warm = game.temperature < COOL ? 0 : 0.35 + 0.65 * clamp((game.temperature - COOL) / (WARM - COOL));
     if (game.weather === 'rain') scene.rain = RAIN * clamp(Math.min(phase, 1 - phase) / RAIN_FADE);
     else scene.crickets = CRICKETS * dark * warm;
@@ -77,7 +79,10 @@ export function soundScene({ game, night, guests, rockets, speed, paused }: List
   scene.singer = !!singer;
   if (singer && singer.phrase !== null) {
     scene.song = {
-      phrase: singer.phrase, elapsed: PHRASE_TIME - singer.timer, volume: SONG, pan: pan(singer.x),
+      phrase: singer.phrase,
+      elapsed: PHRASE_TIME - singer.timer,
+      volume: SONG,
+      pan: pan(singer.x),
     };
   }
   return scene;
@@ -131,8 +136,13 @@ export class Sound {
     try {
       if (this.on) localStorage.setItem(SOUND_KEY, 'on');
       else localStorage.removeItem(SOUND_KEY);
-    } catch { /* storage disabled */ }
-    if (this.on) { this.wake(); return; }
+    } catch {
+      /* storage disabled */
+    }
+    if (this.on) {
+      this.wake();
+      return;
+    }
     if (!this.player) return;
     const { ctx, master } = this.player;
     this.stopSong();
@@ -195,7 +205,9 @@ export class Sound {
 
   private bang({ id, volume, pan }: Scene['bangs'][number]): void {
     const { ctx, master } = this.player!;
-    const source = ctx.createBufferSource(), gain = ctx.createGain(), side = ctx.createStereoPanner();
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    const side = ctx.createStereoPanner();
     source.buffer = this.buffer(ctx, 'firework', firework, id % BANGS);
     gain.gain.value = volume;
     side.pan.value = pan * WIDTH;
@@ -206,7 +218,9 @@ export class Sound {
   /** Plays a phrase once, from where the bird is in it. */
   private sing({ phrase, elapsed, volume, pan }: NonNullable<Scene['song']>): void {
     const { ctx, master } = this.player!;
-    const source = ctx.createBufferSource(), gain = ctx.createGain(), side = ctx.createStereoPanner();
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    const side = ctx.createStereoPanner();
     const late = elapsed > LATE;
     source.buffer = this.buffer(ctx, 'song', blackbirdPhrase, phrase);
     gain.gain.value = late ? 0 : volume;
@@ -257,7 +271,9 @@ export function loop(ctx: AudioContext, buffer: AudioBuffer, to: AudioNode, wide
     source.start(0, side === 1 ? LOOP / 2 : 0);
     return source;
   });
-  return () => { for (const s of sources) s.stop(); };
+  return () => {
+    for (const s of sources) s.stop();
+  };
 }
 
 const fade = (ctx: AudioContext, node: GainNode, volume: number, seconds: number): void => {
@@ -265,5 +281,9 @@ const fade = (ctx: AudioContext, node: GainNode, volume: number, seconds: number
 };
 
 function readPreference(): boolean {
-  try { return localStorage.getItem(SOUND_KEY) === 'on'; } catch { return false; }
+  try {
+    return localStorage.getItem(SOUND_KEY) === 'on';
+  } catch {
+    return false;
+  }
 }

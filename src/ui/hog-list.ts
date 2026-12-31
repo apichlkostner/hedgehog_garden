@@ -36,8 +36,10 @@ const GLIDE = 250;
  * The blocks in the upper part of the list: those that are out. Who comes goes to the end, so that the cards
  * above stay where they are. `before` is the last result.
  */
-export const outInOrder = <B>(blocks: readonly B[], isOut: (b: B) => boolean, before: readonly B[]): B[] =>
-  [...before.filter(isOut), ...blocks.filter((b) => isOut(b) && !before.includes(b))];
+export const outInOrder = <B>(blocks: readonly B[], isOut: (b: B) => boolean, before: readonly B[]): B[] => [
+  ...before.filter(isOut),
+  ...blocks.filter((b) => isOut(b) && !before.includes(b)),
+];
 
 export class HogList {
   private entries: Entry[] = [];
@@ -53,10 +55,18 @@ export class HogList {
   private night: Night | null = null;
 
   /** `onPick` gets the ids behind the clicked entry: one hedgehog, or a family. */
-  constructor(private readonly el: HTMLElement, private readonly onPick: (ids: number[]) => void) {
+  constructor(
+    private readonly el: HTMLElement,
+    private readonly onPick: (ids: number[]) => void,
+  ) {
     // A finger enters when it touches and leaves when it is lifted, or is cancelled when it starts to scroll.
-    el.addEventListener('pointerenter', () => { this.held = true; });
-    for (const end of ['pointerleave', 'pointercancel']) el.addEventListener(end, () => { this.held = false; });
+    el.addEventListener('pointerenter', () => {
+      this.held = true;
+    });
+    for (const end of ['pointerleave', 'pointercancel'])
+      el.addEventListener(end, () => {
+        this.held = false;
+      });
   }
 
   refresh(game: GameState, night: Night | null, selected: ReadonlySet<number>): void {
@@ -64,12 +74,16 @@ export class HogList {
     const fresh = !night || night !== this.night;
     if (fresh) this.arrange(hogGroups(game.hedgehogs));
     this.night = night;
-    if (!this.entries.length) { this.el.innerHTML = `<p class="help">${tr().hogs.none}</p>`; return; }
+    if (!this.entries.length) {
+      this.el.innerHTML = `<p class="help">${tr().hogs.none}</p>`;
+      return;
+    }
 
     const records = new Map(game.hedgehogs.map((r) => [r.id, r]));
     const actors = new Map(night?.actors.map((a) => [a.rec.id, a]));
     for (const e of this.entries) {
-      const r = records.get(e.ids[0])!, a = actors.get(r.id);
+      const r = records.get(e.ids[0])!;
+      const a = actors.get(r.id);
       const isFamily = e.ids.length > 1;
       const html = isFamily ? tr().hogs.family({ name: r.name }) : cardHtml(game, r, night, a);
       if (html !== e.html) e.button.innerHTML = e.html = html;
@@ -83,7 +97,11 @@ export class HogList {
     setText(this.restHeading, tr().hogs.notOut);
     // A button also loses its click if it is moved while a key presses it.
     if (!fresh && (this.held || this.el.querySelector('button:active'))) return;
-    const isOut = (b: Block): boolean => b.ids.some((id) => { const a = actors.get(id); return !!a && isVisible(a); });
+    const isOut = (b: Block): boolean =>
+      b.ids.some((id) => {
+        const a = actors.get(id);
+        return !!a && isVisible(a);
+      });
     const out = outInOrder(this.blocks, isOut, fresh ? [] : this.out);
     if (!fresh && out.length === this.out.length && out.every((b, i) => b === this.out[i])) return;
     this.out = out;
@@ -113,7 +131,9 @@ export class HogList {
     const { children } = this.el;
     const from = new Map((glide ? [...children] : []).map((c) => [c, c.getBoundingClientRect().top]));
     const focused = document.activeElement;
-    nodes.forEach((n, i) => { if (children[i] !== n) this.el.insertBefore(n, children[i] ?? null); });
+    nodes.forEach((n, i) => {
+      if (children[i] !== n) this.el.insertBefore(n, children[i] ?? null);
+    });
     while (children.length > nodes.length) children[nodes.length].remove();
     // A button that is moved loses the focus.
     if (focused instanceof HTMLElement && focused !== document.activeElement && this.el.contains(focused)) {
@@ -125,7 +145,11 @@ export class HogList {
     const to = nodes.map((n) => n.getBoundingClientRect().top);
     nodes.forEach((n, i) => {
       const dy = (from.get(n) ?? to[i]) - to[i];
-      if (dy) n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: GLIDE, easing: 'ease-out' });
+      if (dy)
+        n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], {
+          duration: GLIDE,
+          easing: 'ease-out',
+        });
     });
   }
 
@@ -153,11 +177,16 @@ export class HogList {
   }
 }
 
-const setText = (el: HTMLElement, text: string): void => { if (el.textContent !== text) el.textContent = text; };
-const stopGliding = (el: HTMLElement): void => { for (const a of el.getAnimations()) a.cancel(); };
+const setText = (el: HTMLElement, text: string): void => {
+  if (el.textContent !== text) el.textContent = text;
+};
+const stopGliding = (el: HTMLElement): void => {
+  for (const a of el.getAnimations()) a.cancel();
+};
 
 /** With U+FE0E, which asks for a plain character: some phones would show an emoji. */
-const FEMALE = '♀\uFE0E', MALE = '♂\uFE0E';
+const FEMALE = '♀\uFE0E';
+const MALE = '♂\uFE0E';
 
 /** The weight bar ends at this many times the winter goal, so the mark for the goal is in the same place on every card. */
 const BAR_END = 1.4;
@@ -171,17 +200,30 @@ export function needsHtml(hunger: number | null, thirst: number): string {
   const m = tr().hogs;
   const meter = (name: 'beetle' | 'drop', label: string, lack: number, need: Need, words: readonly string[]): string =>
     `<span class="need">${icon(name, label)}<span class="bar"><span class="fill need${need}" style="width:${Math.round((1 - lack) * 100)}%"></span></span>${words[need]}</span>`;
-  return `<span class="needs">${hunger === null ? '' : meter('beetle', m.food, hunger, foodNeed(hunger), m.foodNeeds)}${
-    meter('drop', m.water, thirst, waterNeed(thirst), m.waterNeeds)}</span>`;
+  return `<span class="needs">${hunger === null ? '' : meter('beetle', m.food, hunger, foodNeed(hunger), m.foodNeeds)}${meter(
+    'drop',
+    m.water,
+    thirst,
+    waterNeed(thirst),
+    m.waterNeeds,
+  )}</span>`;
 }
 
 function cardHtml(game: GameState, r: HedgehogRecord, night: Night | null, a: Actor | undefined): string {
   const m = tr().hogs;
-  const role = r.hoglet ? `${icon('hoglet')} ${m.hoglet}` : r.nest ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type }) : m.visitor;
+  const role = r.hoglet
+    ? `${icon('hoglet')} ${m.hoglet}`
+    : r.nest
+      ? m.livesIn({ item: tileAt(game.garden, ...parseKey(r.nest))!.type })
+      : m.visitor;
   // Only what could be seen last night: a sick one elsewhere looks like any other.
   const state = r.last && !r.awayNights && !(a?.rescued && a.state === 'gone') ? health(r) : 'fit';
-  const status = night || r.awayNights ? statusTonight(r, a, night?.actors ?? [])
-    : state === 'sick' ? `${icon('warning')} ${m.lyingIll}` : m.visits({ n: r.visits });
+  const status =
+    night || r.awayNights
+      ? statusTonight(r, a, night?.actors ?? [])
+      : state === 'sick'
+        ? `${icon('warning')} ${m.lyingIll}`
+        : m.visits({ n: r.visits });
   const signs = state === 'fit' ? '' : ` · ${m.signs[illnessOf(r)]}`;
   const goal = hibernationWeight(r);
   const pct = Math.min(1, r.weight / (goal * BAR_END)) * 100;
@@ -189,8 +231,12 @@ function cardHtml(game: GameState, r: HedgehogRecord, night: Night | null, a: Ac
   const size = build === 'medium' ? '' : `, ${m.build[build]}`;
   const about = r.hoglet ? `${role}${size}` : `${m.age({ winters: r.winters })}${size} · ${role}`;
   // By day only a thirst that is left from the night.
-  const needs = a?.appeared && isVisible(a) ? needsHtml(a.hunger, a.thirst)
-    : !night && r.last && !r.awayNights && waterNeed(r.thirst) ? needsHtml(null, r.thirst) : '';
+  const needs =
+    a?.appeared && isVisible(a)
+      ? needsHtml(a.hunger, a.thirst)
+      : !night && r.last && !r.awayNights && waterNeed(r.thirst)
+        ? needsHtml(null, r.thirst)
+        : '';
   return `<span class="top"><span class="name">${r.sex === 'f' ? FEMALE : MALE} ${r.name}</span><span class="grams">${m.weight({ weight: r.weight, goal })}</span></span>
     <span class="meta">${about} · ${status}${signs}</span>${needs}
     <span class="bar"><span class="fill${r.weight >= goal ? ' ok' : ''}" style="width:${pct}%"></span><span class="mark" style="left:${100 / BAR_END}%"></span></span>`;

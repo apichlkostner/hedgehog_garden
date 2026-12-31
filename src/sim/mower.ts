@@ -4,13 +4,18 @@ import { findTiles, key, tileAt } from '../model/garden';
 import { turnToward } from '../model/pathfinding';
 import type { Garden, TilePos } from '../model/types';
 
-const SPEED = 1;        // tiles per second, a little slower than a hedgehog
-const TURN_SPEED = 3;   // radians per second
-const RADIUS = 0.42;    // half its size, in tiles
+const SPEED = 1; // tiles per second, a little slower than a hedgehog
+const TURN_SPEED = 3; // radians per second
+const RADIUS = 0.42; // half its size, in tiles
 const TRIES = 12;
-const KEEP_OFF = 1.1;   // tiles between it and what it avoids
+const KEEP_OFF = 1.1; // tiles between it and what it avoids
 
-const SIDES = [[0, 1], [1, 0], [-1, 0], [0, -1]];
+const SIDES = [
+  [0, 1],
+  [1, 0],
+  [-1, 0],
+  [0, -1],
+];
 const FULL_TURN = Math.PI * 2;
 
 /** What it drives on. Everything else stops it, so wild corners are safe from it. */
@@ -29,7 +34,11 @@ export class Mower {
   private leaving = 1;
 
   /** `heading` is where it wants to go. It turns on the spot until it faces that way. */
-  private constructor(private g: Garden, readonly station: TilePos, private heading: number) {
+  private constructor(
+    private g: Garden,
+    readonly station: TilePos,
+    private heading: number,
+  ) {
     this.x = station.x + 0.5;
     this.y = station.y + 0.5;
     this.facing = heading + Math.PI;
@@ -66,7 +75,9 @@ export class Mower {
   }
 
   /** Something was built where it is. This can only happen by day. */
-  get isBuiltOver(): boolean { return this.leaving <= 0 && !isLawn(this.g, this.x, this.y); }
+  get isBuiltOver(): boolean {
+    return this.leaving <= 0 && !isLawn(this.g, this.x, this.y);
+  }
 
   private pickHeading(draw: () => number): number {
     for (let i = 0; i < TRIES; i++) {
@@ -78,10 +89,17 @@ export class Mower {
 
   /** Whether there is lawn in front of it, across its whole width. */
   private isFree(heading: number): boolean {
-    const nx = this.x + Math.cos(heading) * 0.1, ny = this.y + Math.sin(heading) * 0.1;
-    if (this.avoid.some((p) => Math.hypot(p.x - nx, p.y - ny) < Math.min(KEEP_OFF, Math.hypot(p.x - this.x, p.y - this.y)))) return false;
+    const nx = this.x + Math.cos(heading) * 0.1;
+    const ny = this.y + Math.sin(heading) * 0.1;
+    if (
+      this.avoid.some(
+        (p) => Math.hypot(p.x - nx, p.y - ny) < Math.min(KEEP_OFF, Math.hypot(p.x - this.x, p.y - this.y)),
+      )
+    )
+      return false;
     return [-0.7, 0, 0.7].every((a) =>
-      isLawn(this.g, this.x + Math.cos(heading + a) * RADIUS, this.y + Math.sin(heading + a) * RADIUS));
+      isLawn(this.g, this.x + Math.cos(heading + a) * RADIUS, this.y + Math.sin(heading + a) * RADIUS),
+    );
   }
 }
 
@@ -89,7 +107,9 @@ export class Mower {
 export class DayMowers {
   private byStation = new Map<string, Mower>();
 
-  get list(): Mower[] { return [...this.byStation.values()]; }
+  get list(): Mower[] {
+    return [...this.byStation.values()];
+  }
 
   /** The garden may change around them: one that was built over starts again from its station. `avoid` as in Mower. */
   update(g: Garden, dt: number, avoid: Mower['avoid'] = []): void {
@@ -97,7 +117,10 @@ export class DayMowers {
       const k = key(x, y);
       let mower = this.byStation.get(k) ?? null;
       if (!mower || mower.isBuiltOver) mower = Mower.from(g, { x, y });
-      if (!mower) { this.byStation.delete(k); continue; }
+      if (!mower) {
+        this.byStation.delete(k);
+        continue;
+      }
       mower.avoid = avoid;
       mower.update(dt);
       this.byStation.set(k, mower);

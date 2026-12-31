@@ -12,13 +12,41 @@ import { signature } from '../art/joins';
 
 /** Null: it has no model beyond what ground3d.ts makes of it. */
 const BUILDERS: Record<TileType, Builder | null> = {
-  grass, fence, hole: fence, shrub, flowers, logs, leaves, compost, pond: null, water, food, house, pellets, wall, lightwell, stairs, mower: station,
+  grass,
+  fence,
+  hole: fence,
+  shrub,
+  flowers,
+  logs,
+  leaves,
+  compost,
+  pond: null,
+  water,
+  food,
+  house,
+  pellets,
+  wall,
+  lightwell,
+  stairs,
+  mower: station,
 };
 
 /** Everything that the model of a tile depends on, besides the look. */
 function dependsOn(g: Garden, x: number, y: number): string {
   const { before, tiles } = flight(g, x, y);
-  return JSON.stringify([tileAt(g, x, y), signature(g, x, y), [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => tileAt(g, x + dx, y + dy)?.type), isSafe(g, x, y), before, tiles]);
+  return JSON.stringify([
+    tileAt(g, x, y),
+    signature(g, x, y),
+    [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ].map(([dx, dy]) => tileAt(g, x + dx, y + dy)?.type),
+    isSafe(g, x, y),
+    before,
+    tiles,
+  ]);
 }
 
 /** Keeps the model of each tile until something changes that it depends on. So building one thing doesn't make the whole garden anew. */
@@ -30,10 +58,11 @@ export class TileModels {
     if (look !== this.look) this.kept.clear();
     this.look = look;
     for (const { x, y, t } of findTiles(g, () => true)) {
-      const k = key(x, y), shows = dependsOn(g, x, y);
+      const k = key(x, y);
+      const shows = dependsOn(g, x, y);
       let model = this.kept.get(k);
       if (model?.shows !== shows) {
-        this.kept.set(k, model = { shows, batch: new Batch() });
+        this.kept.set(k, (model = { shows, batch: new Batch() }));
         BUILDERS[t.type]?.(model.batch, g, x, y, rng(t.seed), look);
         if (t.dirt && (t.type === 'food' || t.type === 'grass')) dirt(model.batch, x, y, t.dirt, t.seed);
       }

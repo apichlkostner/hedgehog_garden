@@ -37,12 +37,17 @@ class Filter {
   private s1 = 0;
   private s2 = 0;
 
-  constructor(private rate: number, private ring: number) {}
+  constructor(
+    private rate: number,
+    private ring: number,
+  ) {}
 
   run(input: number, frequency: number): this {
-    const g = Math.tan((Math.PI * Math.min(frequency, this.rate * 0.45)) / this.rate), k = 1 / this.ring;
+    const g = Math.tan((Math.PI * Math.min(frequency, this.rate * 0.45)) / this.rate);
+    const k = 1 / this.ring;
     this.high = (input - (g + k) * this.s1 - this.s2) / (1 + g * (g + k));
-    const v1 = g * this.high, v2 = g * (this.band = v1 + this.s1);
+    const v1 = g * this.high;
+    const v2 = g * (this.band = v1 + this.s1);
     this.s1 = this.band + v1;
     this.low = v2 + this.s2;
     this.s2 = this.low + v2;
@@ -67,7 +72,8 @@ function level(out: Samples, rate: number): Samples {
 /** The average level of its loudest moment. */
 export function loudness(out: Samples, rate: number): number {
   const n = Math.min(out.length, Math.round(LOUDNESS_WINDOW * rate));
-  let sum = 0, most = 0;
+  let sum = 0;
+  let most = 0;
   for (let i = 0; i < out.length; i++) {
     sum += out[i] ** 2 - (i >= n ? out[i - n] ** 2 : 0);
     most = Math.max(most, sum);
@@ -79,7 +85,14 @@ export function loudness(out: Samples, rate: number): number {
 function echo(out: Samples, rate: number, strength: number): Samples {
   const dull = new Filter(rate, 0.7);
   const wet = samples(out.length / rate, rate);
-  for (const [seconds, gain] of [[0.031, 0.5], [0.053, 0.42], [0.083, 0.34], [0.127, 0.26], [0.181, 0.18], [0.257, 0.12]]) {
+  for (const [seconds, gain] of [
+    [0.031, 0.5],
+    [0.053, 0.42],
+    [0.083, 0.34],
+    [0.127, 0.26],
+    [0.181, 0.18],
+    [0.257, 0.12],
+  ]) {
     const d = Math.round(seconds * rate);
     for (let i = d; i < out.length; i++) wet[i] += out[i - d] * gain * strength;
   }
@@ -101,7 +114,8 @@ export function crickets(rate: number, seed: number): Samples {
       if (r() < 0.12) continue; // a short rest
       const at = start + ((c + r() * 0.12) / chirps) * LOOP;
       for (let p = 0; p < pulses; p++) {
-        const begin = Math.round((at + p * 0.034) * rate), n = Math.round(0.02 * rate);
+        const begin = Math.round((at + p * 0.034) * rate);
+        const n = Math.round(0.02 * rate);
         for (let i = 0; i < n; i++) {
           const f = i / n;
           // Each pulse falls a little in pitch, and the first one of a chirp is the quietest.
@@ -119,30 +133,39 @@ export function crickets(rate: number, seed: number): Samples {
  * drops, and in it some near ones that stand out a little. Each of these is a tiny burst of noise, not a tone. A loop like the crickets.
  */
 export function rain(rate: number, seed: number): Samples {
-  const r = random(seed), noise = (): number => r() * 2 - 1;
+  const r = random(seed);
+  const noise = (): number => r() * 2 - 1;
   const out = samples(LOOP, rate);
   // The end of the hiss is blended into its start, so that the loop closes.
-  const floor = new Filter(rate, 0.6), top = new Filter(rate, 0.5), blend = Math.round(0.5 * rate);
+  const floor = new Filter(rate, 0.6);
+  const top = new Filter(rate, 0.5);
+  const blend = Math.round(0.5 * rate);
   for (let i = 0; i < out.length + blend; i++) {
     const v = top.run(floor.run(noise(), 480).high, 9000).low;
     if (i < out.length) out[i] = v * Math.sqrt(Math.min(1, i / blend));
     else out[i - out.length] += v * Math.sqrt(1 - (i - out.length) / blend);
   }
   for (let d = 0; d < LOOP * 220; d++) {
-    const near = 0.6 + 3 * r() ** 4, dull = r() < 0.25; // some fall on leaves and wood
+    const near = 0.6 + 3 * r() ** 4;
+    const dull = r() < 0.25; // some fall on leaves and wood
     const pitch = dull ? 500 + r() * 700 : 2000 + r() * 8000;
-    const fade = (dull ? 0.002 + r() * 0.003 : 0.0006 + r() * 0.002) * rate, n = Math.round(fade * 6);
-    const begin = Math.floor(r() * out.length), body = new Filter(rate, dull ? 2 : 0.8);
+    const fade = (dull ? 0.002 + r() * 0.003 : 0.0006 + r() * 0.002) * rate;
+    const n = Math.round(fade * 6);
+    const begin = Math.floor(r() * out.length);
+    const body = new Filter(rate, dull ? 2 : 0.8);
     for (let i = 0; i < n; i++) {
       out[(begin + i) % out.length] += body.run(noise(), pitch).band * Math.exp(-i / fade) * smooth(1 - i / n) * near;
     }
   }
   // It swells and eases a little. Whole numbers of waves, so that these close as well.
   const [p, q] = [r() * TAU, r() * TAU];
-  return level(out.map((v, i) => {
-    const turn = (TAU * i) / out.length;
-    return v * (1 + 0.1 * Math.sin(2 * turn + p) + 0.07 * Math.sin(5 * turn + q));
-  }), rate);
+  return level(
+    out.map((v, i) => {
+      const turn = (TAU * i) / out.length;
+      return v * (1 + 0.1 * Math.sin(2 * turn + p) + 0.07 * Math.sin(5 * turn + q));
+    }),
+    rate,
+  );
 }
 
 // ---------------------------------------------------------------- fireworks
@@ -151,12 +174,15 @@ export function rain(rate: number, seed: number): Samples {
 export function firework(rate: number, seed: number): Samples {
   const r = random(seed);
   const out = samples(1.6, rate);
-  const thud = new Filter(rate, 0.8), crackle = new Filter(rate, 1.2);
+  const thud = new Filter(rate, 0.8);
+  const crackle = new Filter(rate, 1.2);
   const deep = 260 + r() * 160;
   let spark = 0;
   for (let i = 0; i < out.length; i++) {
-    const t = i / rate, f = i / out.length;
-    const boom = thud.run(r() * 2 - 1, 70 + deep * Math.exp(-t * 7)).low * Math.exp(-t * 5) * smooth(Math.min(1, t / 0.012));
+    const t = i / rate;
+    const f = i / out.length;
+    const boom =
+      thud.run(r() * 2 - 1, 70 + deep * Math.exp(-t * 7)).low * Math.exp(-t * 5) * smooth(Math.min(1, t / 0.012));
     if (r() < (24 / rate) * envelope((t - 0.2) / 1.2, 0.2, 0.7)) spark = 0.5 + r() * 0.5;
     spark *= Math.exp(-1 / (0.006 * rate));
     out[i] = (boom + crackle.run((r() * 2 - 1) * spark, 1500).band * 0.1) * smooth(Math.min(1, (1 - f) * 6));
@@ -171,14 +197,20 @@ export function blackbirdPhrase(rate: number, seed: number): Samples {
   const r = random(seed);
   const out = samples(MAX_PHRASE, rate);
   const notes = 4 + Math.floor(r() * 3);
-  let at = 0.02, pitch = 1900 + r() * 500;
+  let at = 0.02;
+  let pitch = 1900 + r() * 500;
   for (let n = 0; n < notes; n++) {
     const length = 0.12 + r() ** 1.5 * 0.2;
     // Steps of two to seven semitones, turning back towards the middle of its range.
     const up = r() < 0.5 + (2150 - pitch) / 1100;
     const next = Math.max(1650, Math.min(2850, pitch * 2 ** (((up ? 1 : -1) * (2 + r() * 5)) / 12)));
     whistle(out, rate, {
-      at, length, from: pitch, to: r() < 0.45 ? next : pitch * (0.97 + r() * 0.06), bend: (r() - 0.4) * 0.09, loud: 0.75 + r() * 0.25,
+      at,
+      length,
+      from: pitch,
+      to: r() < 0.45 ? next : pitch * (0.97 + r() * 0.06),
+      bend: (r() - 0.4) * 0.09,
+      loud: 0.75 + r() * 0.25,
     });
     // Some notes run into the next one, others stand alone.
     at += length + (r() < 0.45 ? -0.015 : 0.03 + r() * 0.06);
@@ -187,7 +219,8 @@ export function blackbirdPhrase(rate: number, seed: number): Samples {
   at += 0.02;
   const chirps = 4 + Math.floor(r() * 5);
   for (let c = 0; c < chirps; c++) {
-    const length = 0.025 + r() * 0.035, from = 3600 + r() * 2600;
+    const length = 0.025 + r() * 0.035;
+    const from = 3600 + r() * 2600;
     whistle(out, rate, { at, length, from, to: from * (0.7 + r() * 0.7), bend: 0, loud: 0.1 + r() * 0.14 });
     at += length + 0.008 + r() * 0.02;
   }
@@ -196,14 +229,24 @@ export function blackbirdPhrase(rate: number, seed: number): Samples {
 }
 
 /** A whistled note in Hz, gliding `from` one pitch `to` another; `bend` arches it upwards in the middle. */
-interface Whistle { at: number; length: number; from: number; to: number; bend: number; loud: number }
+interface Whistle {
+  at: number;
+  length: number;
+  from: number;
+  to: number;
+  bend: number;
+  loud: number;
+}
 
 function whistle(out: Samples, rate: number, { at, length, from, to, bend, loud }: Whistle): void {
-  const begin = Math.round(at * rate), n = Math.round(length * rate);
+  const begin = Math.round(at * rate);
+  const n = Math.round(length * rate);
   let turn = 0;
   for (let i = 0; i < n && begin + i < out.length; i++) {
-    const f = i / n, t = i / rate;
-    const pitch = (from + (to - from) * smooth(f)) * (1 + bend * Math.sin(f * Math.PI)) * (1 + 0.004 * Math.sin(t * TAU * 27));
+    const f = i / n;
+    const t = i / rate;
+    const pitch =
+      (from + (to - from) * smooth(f)) * (1 + bend * Math.sin(f * Math.PI)) * (1 + 0.004 * Math.sin(t * TAU * 27));
     turn += (pitch / rate) * TAU;
     const tone = Math.sin(turn) + 0.1 * Math.sin(2 * turn + 0.5) + 0.03 * Math.sin(3 * turn);
     out[begin + i] += tone * envelope(f, 0.22, 0.4) * loud * (1 - 0.12 * Math.sin(t * TAU * 19) ** 2);

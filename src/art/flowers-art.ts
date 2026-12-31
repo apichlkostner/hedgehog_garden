@@ -38,23 +38,29 @@ const crocus: Head = (ctx, x, y, s, r) => {
 const cowslip: Head = (ctx, x, y, s, r) => {
   const turn = r() * 6;
   for (let i = 0; i < 6; i++) {
-    const a = turn + i * 1.257, d = i < 5 ? 1.55 * s : 0;     // five around one
-    const cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d;
+    const a = turn + i * 1.257;
+    const d = i < 5 ? 1.55 * s : 0; // five around one
+    const cx = x + Math.cos(a) * d;
+    const cy = y + Math.sin(a) * d;
     blob(ctx, cx, cy, 0.95 * s, 0.95 * s, lit([242, 204, 62], a));
     blob(ctx, cx, cy, 0.35 * s, 0.35 * s, '#d08a24');
   }
 };
 
 /** Several open blossoms of five petals. */
-const cluster = (color: Rgb, size: number, middle: string, count: number): Head => (ctx, x, y, s, r) => {
-  const turn = r() * 6;
-  for (let i = 0; i < count; i++) {
-    const a = turn + (i / count) * Math.PI * 2, d = size * 0.95 * s;
-    const cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d;
-    rays(ctx, cx, cy, 5, size * s, size * 0.42 * s, color, r() * 6);
-    blob(ctx, cx, cy, size * 0.22 * s, size * 0.22 * s, middle);
-  }
-};
+const cluster =
+  (color: Rgb, size: number, middle: string, count: number): Head =>
+  (ctx, x, y, s, r) => {
+    const turn = r() * 6;
+    for (let i = 0; i < count; i++) {
+      const a = turn + (i / count) * Math.PI * 2;
+      const d = size * 0.95 * s;
+      const cx = x + Math.cos(a) * d;
+      const cy = y + Math.sin(a) * d;
+      rays(ctx, cx, cy, 5, size * s, size * 0.42 * s, color, r() * 6);
+      blob(ctx, cx, cy, size * 0.22 * s, size * 0.22 * s, middle);
+    }
+  };
 
 const daisy: Head = (ctx, x, y, s, r) => {
   rays(ctx, x, y, 12, 3 * s, 0.55 * s, [240, 238, 226], r());
@@ -64,11 +70,22 @@ const daisy: Head = (ctx, x, y, s, r) => {
 
 const poppy: Head = (ctx, x, y, s, r) => {
   const turn = r() * 6;
-  for (let i = 0; i < 4; i++) {                               // two petals below, two above, each with its own shadow
-    const a = turn + (i % 2) * Math.PI + (i > 1 ? Math.PI / 2 : 0), above = i > 1;
-    const cx = x + Math.cos(a) * 1.55 * s, cy = y + Math.sin(a) * 1.55 * s;
+  for (let i = 0; i < 4; i++) {
+    // two petals below, two above, each with its own shadow
+    const a = turn + (i % 2) * Math.PI + (i > 1 ? Math.PI / 2 : 0);
+    const above = i > 1;
+    const cx = x + Math.cos(a) * 1.55 * s;
+    const cy = y + Math.sin(a) * 1.55 * s;
     if (above) blob(ctx, cx + 0.25, cy + 0.3, 1.35 * s, 1.75 * s, 'rgba(90,10,8,0.5)', a);
-    blob(ctx, cx, cy, (above ? 1.35 : 1.6) * s, (above ? 1.7 : 2.1) * s, lit(above ? [226, 66, 46] : [178, 46, 36], a), a);
+    blob(
+      ctx,
+      cx,
+      cy,
+      (above ? 1.35 : 1.6) * s,
+      (above ? 1.7 : 2.1) * s,
+      lit(above ? [226, 66, 46] : [178, 46, 36], a),
+      a,
+    );
   }
   blob(ctx, x, y, 0.7 * s, 0.7 * s, '#2a1512');
 };
@@ -91,15 +108,21 @@ const aster: Head = (ctx, x, y, s, r) => {
 };
 
 /** A round plate of tiny blossoms or seeds in small bunches, on ribs that show between them. */
-const umbel = (color: Rgb, width: number, rib: Rgb): Head => (ctx, x, y, s, r) => {
-  const turn = r() * 6, w = width * s;
-  for (let i = 0; i < 8; i++) hair(ctx, x, y, turn + i * 0.785, w * 0.8, 0.4, shade(rib));
-  for (let i = 0; i < 11; i++) {
-    const a = turn + (i < 8 ? i * 0.785 : i * 2.1), d = w * (i < 8 ? 0.8 : 0.32);
-    const cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d;
-    for (let k = 0; k < 4; k++) blob(ctx, cx + (r() - 0.5) * 1.1 * s, cy + (r() - 0.5) * 1.1 * s, 0.42 * s, 0.42 * s, lit(color, a, 0.08));
-  }
-};
+const umbel =
+  (color: Rgb, width: number, rib: Rgb): Head =>
+  (ctx, x, y, s, r) => {
+    const turn = r() * 6;
+    const w = width * s;
+    for (let i = 0; i < 8; i++) hair(ctx, x, y, turn + i * 0.785, w * 0.8, 0.4, shade(rib));
+    for (let i = 0; i < 11; i++) {
+      const a = turn + (i < 8 ? i * 0.785 : i * 2.1);
+      const d = w * (i < 8 ? 0.8 : 0.32);
+      const cx = x + Math.cos(a) * d;
+      const cy = y + Math.sin(a) * d;
+      for (let k = 0; k < 4; k++)
+        blob(ctx, cx + (r() - 0.5) * 1.1 * s, cy + (r() - 0.5) * 1.1 * s, 0.42 * s, 0.42 * s, lit(color, a, 0.08));
+    }
+  };
 
 const poppySeeds: Head = (ctx, x, y, s, r) => {
   blob(ctx, x, y, 1.55 * s, 1.55 * s, '#74603c');
@@ -113,7 +136,8 @@ const knapweedSeeds: Head = (ctx, x, y, s, r) => {
   blob(ctx, x, y, 0.85 * s, 0.85 * s, '#5e4730');
 };
 
-const DRY: Rgb = [142, 112, 74], GREEN_RIB: Rgb = [122, 146, 88];
+const DRY: Rgb = [142, 112, 74];
+const GREEN_RIB: Rgb = [122, 146, 88];
 
 /** The head of each plant, and how far it stands above the leaves, in garden pixels: so far falls its shadow. */
 const PLANTS: Record<Plant, { head: Head; height: number }> = {
@@ -143,8 +167,15 @@ export function drawFlowers(ctx: Ctx, px: number, py: number, r: () => number, l
   const turn = r() * Math.PI * 2;
   const places = Array.from({ length: PLACES }, (_, i) => {
     // In a spiral like the seeds of a sunflower: evenly spread, but never in rows.
-    const a = turn + i * 2.4, d = Math.sqrt((i + 0.4) / PLACES) * 11;
-    return place(px + 12 + Math.cos(a) * d + (r() - 0.5) * 2.5, py + 12 + Math.sin(a) * d + (r() - 0.5) * 2.5, first + i, r, look);
+    const a = turn + i * 2.4;
+    const d = Math.sqrt((i + 0.4) / PLACES) * 11;
+    return place(
+      px + 12 + Math.cos(a) * d + (r() - 0.5) * 2.5,
+      py + 12 + Math.sin(a) * d + (r() - 0.5) * 2.5,
+      first + i,
+      r,
+      look,
+    );
   });
   drawFoliage(ctx, places, look);
   drawHeads(ctx, places, look);
@@ -160,12 +191,24 @@ function drawPatch(ctx: Ctx, x: number, y: number, size: number, look: SeasonLoo
 }
 
 /** Where a plant stands, and how. `plant` is null in months in which it has only leaves. */
-interface Place { x: number; y: number; size: number; way: number; lean: number; own: () => number; plant: Plant | null }
+interface Place {
+  x: number;
+  y: number;
+  size: number;
+  way: number;
+  lean: number;
+  own: () => number;
+  plant: Plant | null;
+}
 
 /** `kind` is its place in the list of plants. */
 function place(x: number, y: number, kind: number, r: () => number, look: SeasonLook): Place {
   return {
-    x, y, size: 0.82 + r() * 0.34, way: r() * Math.PI * 2, lean: 2.5 + r() * 2,
+    x,
+    y,
+    size: 0.82 + r() * 0.34,
+    way: r() * Math.PI * 2,
+    lean: 2.5 + r() * 2,
     own: rng((r() * 997) % 1), // rng(r()) would only continue r(), and the rosettes would be alike
     plant: look.plants[kind % look.plants.length],
   };
@@ -175,7 +218,8 @@ function place(x: number, y: number, kind: number, r: () => number, look: Season
 function placesAt(j: Join, r: () => number, look: SeasonLook): Place[] {
   const first = Math.floor(r() * look.plants.length);
   return (j.dx || j.dy ? [-0.7, 0, 0.7] : [0]).map((along, i) =>
-    place(j.x + along * j.dx + (r() - 0.5) * 3, j.y + along * j.dy + (r() - 0.5) * 3, first + i, r, look));
+    place(j.x + along * j.dx + (r() - 0.5) * 3, j.y + along * j.dy + (r() - 0.5) * 3, first + i, r, look),
+  );
 }
 
 const PLANTED: readonly TileType[] = ['shrub', 'flowers'];
@@ -184,7 +228,9 @@ const OVERGROWN: readonly TileType[] = [...PLANTED, 'logs', 'leaves', 'compost',
 
 /** Not where only shrubs meet: the hedge would hide it, and painting it takes long. */
 const undergrowthJoins = (g: Garden, x: number, y: number): Join[] =>
-  joins(g, x, y, OVERGROWN).filter(({ tiles }) => tiles.some((t) => PLANTED.includes(t.type)) && tiles.some((t) => t.type !== 'shrub'));
+  joins(g, x, y, OVERGROWN).filter(
+    ({ tiles }) => tiles.some((t) => PLANTED.includes(t.type)) && tiles.some((t) => t.type !== 'shrub'),
+  );
 
 export const hasUndergrowth = (g: Garden, x: number, y: number): boolean => undergrowthJoins(g, x, y).length > 0;
 
@@ -192,25 +238,35 @@ export const hasUndergrowth = (g: Garden, x: number, y: number): boolean => unde
 export function drawUndergrowth(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
   const r = rng((tileAt(g, x, y)!.seed + 0.9) % 1);
   const spots = undergrowthJoins(g, x, y).map((j) => ({
-    places: placesAt(j, r, look), blooms: j.tiles.some((t) => t.type === 'flowers') && j.tiles.some((t) => t.type !== 'flowers'),
+    places: placesAt(j, r, look),
+    blooms: j.tiles.some((t) => t.type === 'flowers') && j.tiles.some((t) => t.type !== 'flowers'),
   }));
   const places = spots.flatMap((s) => s.places);
   for (const p of places) drawPatch(ctx, p.x, p.y, 8, look);
   drawFoliage(ctx, places, look, 10); // most of it lies below other plants, and leaves take long to paint
-  drawHeads(ctx, spots.flatMap((s) => (s.blooms ? s.places : [])), look);
+  drawHeads(
+    ctx,
+    spots.flatMap((s) => (s.blooms ? s.places : [])),
+    look,
+  );
 }
 
 /** Flowers where beds meet, on top of the leaves of both. */
 export function drawMeadow(ctx: Ctx, g: Garden, x: number, y: number, look: SeasonLook): void {
   const r = rng((tileAt(g, x, y)!.seed + 0.95) % 1);
-  drawHeads(ctx, joins(g, x, y, ['flowers']).flatMap((j) => placesAt(j, r, look)), look);
+  drawHeads(
+    ctx,
+    joins(g, x, y, ['flowers']).flatMap((j) => placesAt(j, r, look)),
+    look,
+  );
 }
 
 /** `leaves` is for each plant. */
 function drawFoliage(ctx: Ctx, places: Place[], look: SeasonLook, leaves = 24): void {
   const [dark, light] = look.foliage;
   for (const { x, y, own } of places) rosette(ctx, x, y, leaves, dark, light, look.growth, own);
-  if (look.white > 0.5) for (const { x, y, way } of places) blob(ctx, x + 1 + Math.cos(way), y + 1 + Math.sin(way), 3.2, 2.7, SNOW);
+  if (look.white > 0.5)
+    for (const { x, y, way } of places) blob(ctx, x + 1 + Math.cos(way), y + 1 + Math.sin(way), 3.2, 2.7, SNOW);
 }
 
 function drawHeads(ctx: Ctx, places: Place[], look: SeasonLook): void {
@@ -220,7 +276,8 @@ function drawHeads(ctx: Ctx, places: Place[], look: SeasonLook): void {
     const { head, height } = PLANTS[plant];
     // A dry stem leans, so that some of it shows from above.
     const off = isDry(plant) ? lean : 0;
-    const hx = x + Math.cos(way) * off, hy = y + Math.sin(way) * off;
+    const hx = x + Math.cos(way) * off;
+    const hy = y + Math.sin(way) * off;
     if (off) hair(ctx, x, y, way, off, 0.7, shade(DRY));
     blob(ctx, hx + height, hy + height, 2.3 * size, 2.3 * size, snow ? 'rgba(70,90,130,0.3)' : 'rgba(14,32,12,0.38)');
     head(ctx, hx, hy, size, own);
@@ -231,11 +288,27 @@ function drawHeads(ctx: Ctx, places: Place[], look: SeasonLook): void {
 const SNOW = 'rgb(244,248,253)';
 
 /** Narrow leaves in all directions from one foot, the dark ones first; those towards the top left lie in the light. */
-function rosette(ctx: Ctx, x: number, y: number, n: number, dark: Rgb, light: Rgb, growth: number, r: () => number): void {
+function rosette(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  n: number,
+  dark: Rgb,
+  light: Rgb,
+  growth: number,
+  r: () => number,
+): void {
   for (let i = 0; i < n; i++) {
     const a = r() * Math.PI * 2;
     const tone = (i / n) * 0.6 + r() * 0.3 - (Math.cos(a) + Math.sin(a)) * 0.14;
-    leaf(ctx, x + Math.cos(a) * 0.6, y + Math.sin(a) * 0.6, a, (3.4 + r() * 3.8) * growth, 1.1,
-      shade(mix(dark, light, Math.min(1, Math.max(0, tone)))));
+    leaf(
+      ctx,
+      x + Math.cos(a) * 0.6,
+      y + Math.sin(a) * 0.6,
+      a,
+      (3.4 + r() * 3.8) * growth,
+      1.1,
+      shade(mix(dark, light, Math.min(1, Math.max(0, tone)))),
+    );
   }
 }

@@ -8,7 +8,11 @@ const dialog = document.getElementById('about') as HTMLDialogElement;
 export const aboutOpen = (): boolean => dialog.open;
 
 export function setupAbout(): void {
-  document.getElementById('aboutBtn')!.addEventListener('click', () => { fill(); dialog.showModal(); dialog.scrollTop = 0; });
+  document.getElementById('aboutBtn')!.addEventListener('click', () => {
+    fill();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  });
   document.getElementById('aboutClose')!.addEventListener('click', () => dialog.close());
 }
 
@@ -22,16 +26,18 @@ function fill(): void {
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
   }
-  document.getElementById('aboutBody')!.replaceChildren(
-    ...section(m.maker, `${m.contact} `, link(`mailto:${CONTACT.email}`, CONTACT.email)),
-    ...section(m.ai),
-    ...section(m.software, licence),
-    ...section(m.storage),
-    ...section(m.hosting, github),
-    ...section(m.mail),
-    ...section(m.rights, m.rights.others),
-    paragraph(m.asOf),
-  );
+  document
+    .getElementById('aboutBody')!
+    .replaceChildren(
+      ...section(m.maker, `${m.contact} `, link(`mailto:${CONTACT.email}`, CONTACT.email)),
+      ...section(m.ai),
+      ...section(m.software, licence),
+      ...section(m.storage),
+      ...section(m.hosting, github),
+      ...section(m.mail),
+      ...section(m.rights, m.rights.others),
+      paragraph(m.asOf),
+    );
 }
 
 /** A heading and its text, and a last line if there is one. */

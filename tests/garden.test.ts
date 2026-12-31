@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attractiveness, canPlace, canFix, createGarden, FOOD_PORTIONS, insectCapacity, insectsLeft, ITEMS, placeItem,
-  fix, isSafe, removeItem, removeRamp, tileAt, tilesBetween,
+  attractiveness,
+  canPlace,
+  canFix,
+  createGarden,
+  FOOD_PORTIONS,
+  insectCapacity,
+  insectsLeft,
+  ITEMS,
+  placeItem,
+  fix,
+  isSafe,
+  removeItem,
+  removeRamp,
+  tileAt,
+  tilesBetween,
   waterSpots,
 } from '../src/model/garden';
 import type { Garden } from '../src/model/types';
@@ -154,7 +167,9 @@ describe('waterSpots', () => {
     const g = createGarden();
     placeItem(g, 5, 5, 'pond');
     placeItem(g, 6, 5, 'pond');
-    const spots = waterSpots(g).map(({ x, y }) => `${x},${y}`).sort();
+    const spots = waterSpots(g)
+      .map(({ x, y }) => `${x},${y}`)
+      .sort();
     expect(spots).toEqual(['4,5', '5,4', '5,6', '6,4', '6,6', '7,5'].sort());
   });
 
@@ -173,7 +188,10 @@ describe('waterSpots', () => {
   });
 
   // Both orders, since the tiles are read from left to right.
-  it.each([[4, 6], [6, 4]])('is safe between a steep pond at x=%i and safe water at x=%i', (steep, safe) => {
+  it.each([
+    [4, 6],
+    [6, 4],
+  ])('is safe between a steep pond at x=%i and safe water at x=%i', (steep, safe) => {
     for (const water of ['pond', 'water'] as const) {
       const g = createGarden();
       pond(g, [steep, 5]);
@@ -250,15 +268,23 @@ function pond(g: Garden, ...tiles: [number, number][]): void {
 
 describe('tilesBetween', () => {
   it('fills a straight line, without the first tile', () => {
-    expect(tilesBetween({ x: 2, y: 5 }, { x: 5, y: 5 })).toEqual([{ x: 3, y: 5 }, { x: 4, y: 5 }, { x: 5, y: 5 }]);
+    expect(tilesBetween({ x: 2, y: 5 }, { x: 5, y: 5 })).toEqual([
+      { x: 3, y: 5 },
+      { x: 4, y: 5 },
+      { x: 5, y: 5 },
+    ]);
   });
 
   it('works backwards and upwards', () => {
-    expect(tilesBetween({ x: 3, y: 3 }, { x: 1, y: 1 })).toEqual([{ x: 2, y: 2 }, { x: 1, y: 1 }]);
+    expect(tilesBetween({ x: 3, y: 3 }, { x: 1, y: 1 })).toEqual([
+      { x: 2, y: 2 },
+      { x: 1, y: 1 },
+    ]);
   });
 
   it('leaves no gap on a slanted line', () => {
-    const from = { x: 1, y: 2 }, to = { x: 12, y: 6 };
+    const from = { x: 1, y: 2 };
+    const to = { x: 12, y: 6 };
     const line = [from, ...tilesBetween(from, to)];
     expect(line.at(-1)).toEqual(to);
     for (let i = 1; i < line.length; i++) {

@@ -16,8 +16,12 @@ export interface CrowdFigures {
 
 export function crowdRecorder(): { onStep: (night: Night) => void; figures: () => CrowdFigures } {
   let last: Night | null = null;
-  let nights = 0, peaks = 0, peak = 0, meetings = 0;
-  let steps = 0, total = 0;
+  let nights = 0;
+  let peaks = 0;
+  let peak = 0;
+  let meetings = 0;
+  let steps = 0;
+  let total = 0;
   let near = new Set<string>();
   return {
     onStep: (night) => {
@@ -30,13 +34,20 @@ export function crowdRecorder(): { onStep: (night: Night) => void; figures: () =
       }
       const out = night.actors.filter((a) => isOut(a) && !a.mother);
       peak = Math.max(peak, out.length);
-      if (night.phase < DAWN) { steps++; total += out.length; }
+      if (night.phase < DAWN) {
+        steps++;
+        total += out.length;
+      }
       const grown = out.filter((a: Actor) => !a.rec.hoglet);
       grown.forEach((a, i) => {
         for (const b of grown.slice(0, i)) {
-          const pair = `${a.rec.id} ${b.rec.id}`, d = distance(a, b);
+          const pair = `${a.rec.id} ${b.rec.id}`;
+          const d = distance(a, b);
           if (d > APART) near.delete(pair);
-          else if (d < MET && !near.has(pair)) { near.add(pair); meetings++; }
+          else if (d < MET && !near.has(pair)) {
+            near.add(pair);
+            meetings++;
+          }
         }
       });
     },

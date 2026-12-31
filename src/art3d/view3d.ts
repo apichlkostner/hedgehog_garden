@@ -1,7 +1,18 @@
 // The garden in three dimensions, the other view beside Renderer (render.ts). Like it, it only looks at the simulation, and it is only
 // loaded when the player wants it: see ViewSwitch. This file holds the stage together: garden, light, camera, all that moves, and the weather.
 import {
-  BufferGeometry, CanvasTexture, Float32BufferAttribute, Fog, type Group, Mesh, MeshBasicMaterial, MirroredRepeatWrapping, PCFShadowMap, PlaneGeometry, SRGBColorSpace, Scene,
+  BufferGeometry,
+  CanvasTexture,
+  Float32BufferAttribute,
+  Fog,
+  type Group,
+  Mesh,
+  MeshBasicMaterial,
+  MirroredRepeatWrapping,
+  PCFShadowMap,
+  PlaneGeometry,
+  SRGBColorSpace,
+  Scene,
   WebGLRenderer,
 } from 'three';
 import { DAY_RAIN, FIREFLY_HOMES, type Flier, LOOK_FADE, WINTER_LOOKS, fliersNear, monthLook } from '../art/looks';
@@ -52,7 +63,10 @@ const DRAG = 0.25;
 /** Degrees for each press of an arrow key, and what it does: the same as dragging in its direction. */
 const KEY_STEP = 4;
 const KEYS: Readonly<Record<string, readonly [turn: number, tilt: number]>> = {
-  ArrowLeft: [KEY_STEP, 0], ArrowRight: [-KEY_STEP, 0], ArrowUp: [0, -KEY_STEP], ArrowDown: [0, KEY_STEP],
+  ArrowLeft: [KEY_STEP, 0],
+  ArrowRight: [-KEY_STEP, 0],
+  ArrowUp: [0, -KEY_STEP],
+  ArrowDown: [0, KEY_STEP],
 };
 
 export class View3d implements GardenView {
@@ -62,8 +76,12 @@ export class View3d implements GardenView {
   private fine = true;
   /** Only the picture must be drawn again. */
   private resized = false;
-  get dirty(): boolean { return this.changed || this.resized; }
-  set dirty(value: boolean) { this.changed = value; }
+  get dirty(): boolean {
+    return this.changed || this.resized;
+  }
+  set dirty(value: boolean) {
+    this.changed = value;
+  }
   snowed = false;
   /** Only shows the frame rate in this view. */
   debug: GardenView['debug'] = null;
@@ -93,7 +111,10 @@ export class View3d implements GardenView {
   private lawn = new Lawn();
   private around = new Mesh(surroundings(), lawnMaterial(this.lawn.texture, true, AROUND));
   private turf = lawnMaterial(this.lawn.texture, true);
-  private marker = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 0.35 }));
+  private marker = new Mesh(
+    new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, opacity: 0.35 }),
+  );
   /** Only on the dev server. */
   private meter = import.meta.env.DEV ? new Meter() : null;
   /** The garden that is shown. */
@@ -122,8 +143,19 @@ export class View3d implements GardenView {
     this.around.receiveShadow = true;
     this.marker.renderOrder = 2;
     this.scene.fog = this.haze;
-    this.scene.add(this.around, this.marker, this.lights.group, this.fireflies.points, this.life.group, this.rain.group, this.snowfall.points, this.rockets.group,
-      this.lamps.group, this.sky.mesh, this.water.group);
+    this.scene.add(
+      this.around,
+      this.marker,
+      this.lights.group,
+      this.fireflies.points,
+      this.life.group,
+      this.rain.group,
+      this.snowfall.points,
+      this.rockets.group,
+      this.lamps.group,
+      this.sky.mesh,
+      this.water.group,
+    );
     // For looking at it, and for screenshots: ?quality=high or ?quality=low instead of finding out what the device can do.
     const quality = new URLSearchParams(location.search).get('quality');
     if (quality) this.pace = null;
@@ -136,13 +168,18 @@ export class View3d implements GardenView {
   }
 
   /** What takes long and can be done before the view is shown, while the page goes on. */
-  async prepare(): Promise<void> { if (this.fine) await prepareRelief(); }
+  async prepare(): Promise<void> {
+    if (this.fine) await prepareRelief();
+  }
 
   private resize(): void {
-    const s = fitScale(this.canvas), ratio = Math.min(2, window.devicePixelRatio || 1), size = `${s} ${ratio}`;
+    const s = fitScale(this.canvas);
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const size = `${s} ${ratio}`;
     if (size === this.size) return;
     this.size = size;
-    const width = Math.round(W * T * s), height = Math.round(H * T * s);
+    const width = Math.round(W * T * s);
+    const height = Math.round(H * T * s);
     this.picture.resize(width, height, ratio);
     this.water.resize(width * ratio, height * ratio);
     this.resized = true;
@@ -159,8 +196,16 @@ export class View3d implements GardenView {
     for (const material of [this.around.material, this.turf]) material.dispose();
     this.around.material = lawnMaterial(this.lawn.texture, false, AROUND);
     this.turf = lawnMaterial(this.lawn.texture, false);
-    if (this.village) { this.scene.remove(this.village); disposeVillage(this.village); this.village = null; }
-    if (this.garden) { this.scene.remove(this.garden.group); this.garden.dispose(); this.garden = null; }
+    if (this.village) {
+      this.scene.remove(this.village);
+      disposeVillage(this.village);
+      this.village = null;
+    }
+    if (this.garden) {
+      this.scene.remove(this.garden.group);
+      this.garden.dispose();
+      this.garden = null;
+    }
     freeSurfaces();
     this.changed = true; // all models are made anew
   }
@@ -173,27 +218,44 @@ export class View3d implements GardenView {
    */
   private listen(): void {
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    this.canvas.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      const { x, y } = this.inPicture(e.clientX, e.clientY);
-      this.view.zoomAt(Math.exp(-e.deltaY * 0.0015), x, y);
-    }, { passive: false });
+    this.canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const { x, y } = this.inPicture(e.clientX, e.clientY);
+        this.view.zoomAt(Math.exp(-e.deltaY * 0.0015), x, y);
+      },
+      { passive: false },
+    );
     window.addEventListener('keydown', (e) => {
       const change = KEYS[e.key];
-      if (!change || this.canvas.hidden || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open], #modal:not([hidden])')) return;
+      if (
+        !change ||
+        this.canvas.hidden ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        document.querySelector('dialog[open], #modal:not([hidden])')
+      )
+        return;
       if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
       e.preventDefault(); // or the page would scroll
       this.view.orbit(...change);
     });
-    this.canvas.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); }); // or the page would scroll by itself
+    this.canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 1) e.preventDefault();
+    }); // or the page would scroll by itself
     let last = { x: 0, y: 0 }; // not movementX, whose unit differs between browsers
-    this.canvas.addEventListener('pointerenter', (e) => { last = { x: e.clientX, y: e.clientY }; });
+    this.canvas.addEventListener('pointerenter', (e) => {
+      last = { x: e.clientX, y: e.clientY };
+    });
     this.canvas.addEventListener('pointerdown', (e) => {
       last = { x: e.clientX, y: e.clientY };
       if (e.button) this.canvas.setPointerCapture(e.pointerId);
     });
     this.canvas.addEventListener('pointermove', (e) => {
-      const { x, y } = last, middle = !!(e.buttons & 4);
+      const { x, y } = last;
+      const middle = !!(e.buttons & 4);
       last = { x: e.clientX, y: e.clientY };
       const turning = e.shiftKey && !e.buttons && e.pointerType === 'mouse'; // a touchpad is a mouse too
       if (middle || e.buttons & 2 || turning) this.drag(x, y, e.clientX, e.clientY, middle || e.ctrlKey);
@@ -201,22 +263,39 @@ export class View3d implements GardenView {
     this.canvas.classList.add('view3d'); // see style.css
     this.canvas.addEventListener('touchstart', (e) => this.twoFingers(e), { passive: false });
     this.canvas.addEventListener('touchmove', (e) => this.twoFingers(e), { passive: false });
-    for (const end of ['touchend', 'touchcancel'] as const) this.canvas.addEventListener(end, () => { this.fingers = null; });
+    for (const end of ['touchend', 'touchcancel'] as const)
+      this.canvas.addEventListener(end, () => {
+        this.fingers = null;
+      });
   }
 
   private drag(fromX: number, fromY: number, toX: number, toY: number, move: boolean): void {
-    if (!move) { this.view.orbit((fromX - toX) * DRAG, (toY - fromY) * DRAG); return; }
-    const from = this.inPicture(fromX, fromY), to = this.inPicture(toX, toY);
+    if (!move) {
+      this.view.orbit((fromX - toX) * DRAG, (toY - fromY) * DRAG);
+      return;
+    }
+    const from = this.inPicture(fromX, fromY);
+    const to = this.inPicture(toX, toY);
     this.view.pan(from.x, from.y, to.x, to.y);
     if (this.view.close) this.leftAlone = this.followed; // who looks elsewhere doesn't want to be pulled back
   }
 
   /** Two fingers zoom, turn and move the garden; if all of it is seen, moving them tilts it. One finger belongs to main.ts. */
   private twoFingers(e: TouchEvent): void {
-    if (e.targetTouches.length !== 2) { this.fingers = null; return; }
+    if (e.targetTouches.length !== 2) {
+      this.fingers = null;
+      return;
+    }
     if (e.cancelable) e.preventDefault(); // the browser would scroll or zoom the page
-    const [a, b] = e.targetTouches, dx = b.clientX - a.clientX, dy = b.clientY - a.clientY;
-    const now = { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, apart: Math.max(20, Math.hypot(dx, dy)), angle: Math.atan2(dy, dx) };
+    const [a, b] = e.targetTouches;
+    const dx = b.clientX - a.clientX;
+    const dy = b.clientY - a.clientY;
+    const now = {
+      x: (a.clientX + b.clientX) / 2,
+      y: (a.clientY + b.clientY) / 2,
+      apart: Math.max(20, Math.hypot(dx, dy)),
+      angle: Math.atan2(dy, dx),
+    };
     const before = this.fingers;
     this.fingers = now;
     if (!before) return;
@@ -230,7 +309,8 @@ export class View3d implements GardenView {
 
   /** Zoomed in, the view goes along with a hedgehog that is marked on its own. */
   private follow(night: Night | null, selected: ReadonlySet<number>, time: number): void {
-    const [id] = selected, seconds = Math.min(0.1, Math.max(0, time - this.lastTime));
+    const [id] = selected;
+    const seconds = Math.min(0.1, Math.max(0, time - this.lastTime));
     this.lastTime = time;
     this.followed = night && selected.size === 1 ? id : null;
     if (this.followed === null) this.leftAlone = null;
@@ -248,7 +328,9 @@ export class View3d implements GardenView {
   toTile(clientX: number, clientY: number, dragging = false): { x: number; y: number } {
     const { x, y } = this.inPicture(clientX, clientY);
     // A tool stays at the height where it began: once a shrub is gone, the same point would show the tile behind it.
-    const at = dragging ? this.view.groundAt(x, y, this.grabbed) : this.view.placeAt(x, y, (tx, tz) => (this.shown ? standingAt(this.shown, tx, tz) : 0));
+    const at = dragging
+      ? this.view.groundAt(x, y, this.grabbed)
+      : this.view.placeAt(x, y, (tx, tz) => (this.shown ? standingAt(this.shown, tx, tz) : 0));
     if (!dragging) this.grabbed = at?.y ?? 0;
     if (!at) return { x: -1, y: -1 };
     // The house goes on behind the garden, but all of it belongs to its tiles in the first row.
@@ -256,26 +338,42 @@ export class View3d implements GardenView {
     return { x: at.x, y: onRoof ? 0.5 : at.z };
   }
 
-  sparkle(x: number, y: number, reach: number): void { this.life.sparkle(x, y, reach); }
-  clearSparkles(): void { this.life.clearSparkles(); }
+  sparkle(x: number, y: number, reach: number): void {
+    this.life.sparkle(x, y, reach);
+  }
+  clearSparkles(): void {
+    this.life.clearSparkles();
+  }
 
+  // oxlint-disable-next-line complexity
   draw(
-    game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], sick: readonly SickHog[], hover: Hover | null,
-    selected: ReadonlySet<number>, time: number,
+    game: GameState,
+    night: Night | null,
+    winter: Winter | null,
+    guests: Guest[],
+    mowers: readonly Mower[],
+    sick: readonly SickHog[],
+    hover: Hover | null,
+    selected: ReadonlySet<number>,
+    time: number,
   ): void {
     const start = performance.now();
     if (this.pace?.tooSlow(start, document.hasFocus())) this.simplify();
-    const look = winter ? WINTER_LOOKS[winter.stage] : this.snowed ? WINTER_LOOK : monthLook(game), rebuilt = this.changed || look !== this.look;
+    const look = winter ? WINTER_LOOKS[winter.stage] : this.snowed ? WINTER_LOOK : monthLook(game);
+    const rebuilt = this.changed || look !== this.look;
     if (rebuilt) this.build(game, look);
     this.resized = false;
     // Snow comes and goes softly between two stages of the winter.
     const white = this.lawn.fade(winter ? winter.stageAge / LOOK_FADE : 1);
     snowCover.value = white;
-    const phase = night?.phase ?? null, raining = !winter && !this.snowed && game.weather === 'rain', snowing = winter?.snowing ?? 0;
+    const phase = night?.phase ?? null;
+    const raining = !winter && !this.snowed && game.weather === 'rain';
+    const snowing = winter?.snowing ?? 0;
     const dark = winter ? winter.dark : night ? 1 : 0;
     // The new year is already counted in winter: until the thaw, which begins in the dark, the sun is as low as in November.
     const month = winter && winter.stage !== 'thaw' ? SEASON_MONTHS - 1 : monthIndex(game);
-    const sky = { month, phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.75) : snowing * 0.6 }, light = lightOf(sky);
+    const sky = { month, phase, dark: winter && dark, white, clouds: raining ? (night ? 1 : 0.75) : snowing * 0.6 };
+    const light = lightOf(sky);
     this.lights.update(light);
     hedgehogGlow.value = HEDGEHOG_GLOW * this.lamps.update(sky);
     this.sky.update(light, sky.clouds, time);
@@ -290,7 +388,17 @@ export class View3d implements GardenView {
     this.fireflies.update(raining ? [] : this.flies, time, phase);
     dimPoison(1 - 0.7 * dark);
     this.scene.background = this.haze.color.copy(colour(light.haze));
-    const moved = this.life.update({ game, night, winter, guests, mowers, sick, selected, time, flies: raining ? [] : this.butterflies });
+    const moved = this.life.update({
+      game,
+      night,
+      winter,
+      guests,
+      mowers,
+      sick,
+      selected,
+      time,
+      flies: raining ? [] : this.butterflies,
+    });
 
     this.marker.visible = !!hover && hover.ok !== null;
     if (hover) {
@@ -310,10 +418,16 @@ export class View3d implements GardenView {
   private build(game: GameState, look: SeasonLook): void {
     if (look !== this.look) this.lawn.show(look);
     if (look !== this.look || !this.village) {
-      if (this.village) { this.scene.remove(this.village); disposeVillage(this.village); }
-      this.scene.add(this.village = buildVillage(look, this.fine));
+      if (this.village) {
+        this.scene.remove(this.village);
+        disposeVillage(this.village);
+      }
+      this.scene.add((this.village = buildVillage(look, this.fine)));
     }
-    if (this.garden) { this.scene.remove(this.garden.group); this.garden.dispose(); }
+    if (this.garden) {
+      this.scene.remove(this.garden.group);
+      this.garden.dispose();
+    }
     this.garden = new GardenModel(game.garden, look, this.turf, this.fine, this.tiles);
     this.scene.add(this.garden.group);
     this.water.show(game.garden, look.ice);
@@ -326,7 +440,10 @@ export class View3d implements GardenView {
   }
 }
 
-interface Lawned { look: SeasonLook; picture: HTMLCanvasElement }
+interface Lawned {
+  look: SeasonLook;
+  picture: HTMLCanvasElement;
+}
 
 /** The picture of the lawn, which fades from one look into the next. */
 class Lawn {
@@ -350,11 +467,16 @@ class Lawn {
 
   /** `f`: how far the new look has come, 1 for all of it. Returns how white it is. */
   fade(f: number): number {
-    const { before, now, canvas } = this, share = before ? Math.min(1, f) : 1;
+    const { before, now, canvas } = this;
+    const share = before ? Math.min(1, f) : 1;
     if (!now) return 0;
     if (share !== this.shown) {
-      const { picture } = now, ctx = canvas.getContext('2d')!;
-      if (canvas.width !== picture.width || canvas.height !== picture.height) { canvas.width = picture.width; canvas.height = picture.height; }
+      const { picture } = now;
+      const ctx = canvas.getContext('2d')!;
+      if (canvas.width !== picture.width || canvas.height !== picture.height) {
+        canvas.width = picture.width;
+        canvas.height = picture.height;
+      }
       ctx.globalAlpha = 1;
       if (before && share < 1) ctx.drawImage(before.picture, 0, 0);
       ctx.globalAlpha = share;
@@ -371,15 +493,25 @@ class Lawn {
 
 /** The ground outside the garden: a frame, because the garden has pits. */
 function surroundings(): BufferGeometry {
-  const far = 100, points: number[] = [];
+  const far = 100;
+  const points: number[] = [];
   for (const [x0, z0, x1, z1] of [
-    [-far, -far, W + far, RIM], [-far, H - RIM, W + far, H + far], [-far, RIM, RIM, H - RIM], [W - RIM, RIM, W + far, H - RIM],
+    [-far, -far, W + far, RIM],
+    [-far, H - RIM, W + far, H + far],
+    [-far, RIM, RIM, H - RIM],
+    [W - RIM, RIM, W + far, H - RIM],
   ]) {
     points.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0);
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
-  geometry.setAttribute('uv', new Float32BufferAttribute(points.flatMap((v, i) => (i % 3 === 0 ? [v / W] : i % 3 === 2 ? [1 - v / H] : [])), 2));
+  geometry.setAttribute(
+    'uv',
+    new Float32BufferAttribute(
+      points.flatMap((v, i) => (i % 3 === 0 ? [v / W] : i % 3 === 2 ? [1 - v / H] : [])),
+      2,
+    ),
+  );
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -397,12 +529,14 @@ class Meter {
   constructor() {
     this.element.hidden = true;
     this.element.className = 'meter'; // hidden with the canvas: see style.css
-    this.element.style.cssText = 'position:absolute;left:24px;top:8px;padding:2px 8px;border-radius:6px;background:#0008;color:#fff;font:12px monospace;pointer-events:none';
+    this.element.style.cssText =
+      'position:absolute;left:24px;top:8px;padding:2px 8px;border-radius:6px;background:#0008;color:#fff;font:12px monospace;pointer-events:none';
   }
 
   /** `start`: when the work on this frame began. */
   count(start: number, gl: WebGLRenderer): void {
-    const now = performance.now(), seconds = (now - this.since) / 1000;
+    const now = performance.now();
+    const seconds = (now - this.since) / 1000;
     this.frames++;
     this.work += now - start;
     if (seconds < 1) return;

@@ -1,6 +1,17 @@
 // Models put together from simple shapes into one, with a colour for each part. One shape is one call to the graphics card, however
 // many parts it has. Units and directions are those of hedgehog-art.ts: garden pixels, standing on y = 0 and looking along +x.
-import { BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, InstancedMesh, MeshLambertMaterial, BoxGeometry } from 'three';
+import {
+  BufferGeometry,
+  Color,
+  ConeGeometry,
+  CylinderGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  IcosahedronGeometry,
+  InstancedMesh,
+  MeshLambertMaterial,
+  BoxGeometry,
+} from 'three';
 import { type Place, colour, matrixOf } from './batch';
 import { addClouds } from './clouds3d';
 import type { Rgb } from '../art/draw';
@@ -25,7 +36,10 @@ hedgehogSkin.onBeforeCompile = (shader) => {
   shader.uniforms.hedgehogGlow = hedgehogGlow;
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float hedgehogGlow;')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * hedgehogGlow;');
+    .replace(
+      '#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * hedgehogGlow;',
+    );
 };
 
 export class Sculpt {
@@ -33,13 +47,17 @@ export class Sculpt {
   private normals: number[] = [];
   private colours: number[] = [];
 
-  add(part: keyof typeof PARTS, place: Place, rgb: Rgb, light = 1): this { return this.shape(PARTS[part], place, rgb, light); }
+  add(part: keyof typeof PARTS, place: Place, rgb: Rgb, light = 1): this {
+    return this.shape(PARTS[part], place, rgb, light);
+  }
 
   /** Any other shape. */
   shape(geometry: BufferGeometry, place: Place, rgb: Rgb, light = 1): this {
-    const shape = geometry.index ? geometry.toNonIndexed() : geometry.clone(), c = colour(rgb, light);
+    const shape = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    const c = colour(rgb, light);
     shape.applyMatrix4(matrixOf(place));
-    const p = shape.getAttribute('position'), n = shape.getAttribute('normal');
+    const p = shape.getAttribute('position');
+    const n = shape.getAttribute('normal');
     for (let i = 0; i < p.count; i++) {
       this.positions.push(p.getX(i), p.getY(i), p.getZ(i));
       this.normals.push(n.getX(i), n.getY(i), n.getZ(i));
@@ -50,7 +68,8 @@ export class Sculpt {
 
   /** The same on the left and on the right (z and -z). */
   pair(part: keyof typeof PARTS, place: Place, rgb: Rgb, light = 1): this {
-    const [x, y, z] = place.at, [rx, ry, rz] = place.turn ?? [0, 0, 0];
+    const [x, y, z] = place.at;
+    const [rx, ry, rz] = place.turn ?? [0, 0, 0];
     this.add(part, place, rgb, light);
     return this.add(part, { ...place, at: [x, y, -z], turn: [-rx, -ry, rz] }, rgb, light);
   }
@@ -70,7 +89,11 @@ const WHITE = new Color(1, 1, 1);
 export class Swarm {
   readonly mesh: InstancedMesh;
 
-  constructor(geometry: BufferGeometry, private max: number, castShadow = false) {
+  constructor(
+    geometry: BufferGeometry,
+    private max: number,
+    castShadow = false,
+  ) {
     this.mesh = new InstancedMesh(geometry, sculpted, max);
     this.mesh.setColorAt(0, WHITE); // before the first picture, or its colours would never be used
     this.mesh.castShadow = castShadow;
@@ -78,7 +101,10 @@ export class Swarm {
     this.clear();
   }
 
-  clear(): void { this.mesh.count = 0; this.mesh.visible = false; }
+  clear(): void {
+    this.mesh.count = 0;
+    this.mesh.visible = false;
+  }
 
   put(place: Place, tint = WHITE): void {
     const { mesh } = this;

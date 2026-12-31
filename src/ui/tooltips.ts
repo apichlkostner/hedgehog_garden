@@ -1,5 +1,16 @@
 // The tooltips of the garden: what a tile, a hedgehog, a passing animal or a mower is and does. Both views use them.
-import { FOOD_PORTIONS, def, insectCapacity, insectsLeft, isDanger, isHedgehogFriendly, isSafe, key, poisonedTiles, tileAt } from '../model/garden';
+import {
+  FOOD_PORTIONS,
+  def,
+  insectCapacity,
+  insectsLeft,
+  isDanger,
+  isHedgehogFriendly,
+  isSafe,
+  key,
+  poisonedTiles,
+  tileAt,
+} from '../model/garden';
 import type { DangerType, GameState, Tile } from '../model/types';
 import type { Winter, WinterHog } from '../sim/winter';
 import type { Guest } from '../sim/guests';
@@ -37,7 +48,8 @@ export function describeWinterHog({ rec, state }: WinterHog): string {
 
 /** The tooltip of a tile in winter: who sleeps there, or what the cold does to it. */
 export function describeWinterTile(game: GameState, x: number, y: number, winter: Winter): string {
-  const { type } = tileAt(game.garden, x, y)!, m = tr();
+  const { type } = tileAt(game.garden, x, y)!;
+  const m = tr();
   const names = winter.asleepIn(key(x, y)).map((s) => s.name);
   const text = names.length ? m.winter.asleep({ names: names.join(', ') }) : m.winter.tiles[type];
   return `<b>${m.tiles[type].name}</b>${text ? `<br>${text}` : ''}`;
@@ -52,11 +64,13 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
   let s = `<b>${text.name}</b><br>${text.desc}`;
   if (def(t.type).nest) {
     const k = `${x},${y}`;
-    const who = game.hedgehogs.filter((r) => r.nest === k).map((r) => r.name + (r.hoglet ? ` ${m.tooltip.hoglet}` : ''));
+    const who = game.hedgehogs
+      .filter((r) => r.nest === k)
+      .map((r) => r.name + (r.hoglet ? ` ${m.tooltip.hoglet}` : ''));
     s += `<br><i>${who.length ? m.tooltip.homeOf({ names: who.join(', ') }) : m.tooltip.emptyNest}</i>`;
   }
   if (t.type === 'food') {
-    s += `<br><i>${m.tooltip.portions({ left: night ? t.portions ?? 0 : FOOD_PORTIONS, total: FOOD_PORTIONS })}</i>`;
+    s += `<br><i>${m.tooltip.portions({ left: night ? (t.portions ?? 0) : FOOD_PORTIONS, total: FOOD_PORTIONS })}</i>`;
     if (isDirty(t)) s += `<br><i>${icon('warning')} ${m.tooltip.dirty}${night ? '' : ` ${m.tooltip.clickToClean}`}</i>`;
   }
   if (t.type === 'wall' && isHedgehogFriendly(game.garden)) s += `<br><i>${icon('plaque')} ${m.tooltip.plaque}</i>`;

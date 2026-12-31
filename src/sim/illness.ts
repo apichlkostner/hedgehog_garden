@@ -54,17 +54,23 @@ const constitution = (r: HedgehogRecord): number => 1 + CONSTITUTION * (((r.id *
 
 /** How well it fights off worms and germs. A thin or thirsty one does badly, which makes it thinner still. Milk protects hoglets. */
 export const fitness = (r: HedgehogRecord): number =>
-  constitution(r) * (1 - THIRST_WEAKENS * dehydration(r)) * (r.hoglet ? 1 : clamp(r.weight / hibernationWeight(r), FITNESS[0], FITNESS[1]));
+  constitution(r) *
+  (1 - THIRST_WEAKENS * dehydration(r)) *
+  (r.hoglet ? 1 : clamp(r.weight / hibernationWeight(r), FITNESS[0], FITNESS[1]));
 
 /** Grams an illness costs in a night, on top of nightlyLoss(). */
 export const illnessLoss = (r: HedgehogRecord): number =>
   ILLNESS_LOSS * clamp((r[illnessOf(r)] - HARMLESS) / (1 - HARMLESS), 0, 1);
 
 /** How many germs a meal at this place brings. */
-const germsPerMeal = (dirt: number): number => GERMS_PER_MEAL * Math.max(0, dirt - DIRTY) / (1 - DIRTY);
+const germsPerMeal = (dirt: number): number => (GERMS_PER_MEAL * Math.max(0, dirt - DIRTY)) / (1 - DIRTY);
 
 /** What a hedgehog met tonight. `elsewhere` is the share of the night it spent in other gardens. */
-interface Exposure { wormy: number; elsewhere: number; feeders: string[] }
+interface Exposure {
+  wormy: number;
+  elsewhere: number;
+  feeders: string[];
+}
 
 function infect(garden: Garden, r: HedgehogRecord, { wormy, elsewhere, feeders }: Exposure): void {
   const f = fitness(r);
@@ -87,17 +93,23 @@ const next = (load: number, defence: number, caught: number): number =>
  * fallen ill elsewhere, and it lies here now.
  */
 export function spreadIllness(game: GameState, night: Pick<Night, 'actors' | 'meals'>): Msg[] {
-  const lines: Msg[] = [], { garden } = game;
+  const lines: Msg[] = [];
+  const { garden } = game;
   const actors = new Map(night.actors.filter((a) => a.appeared).map((a) => [a.rec.id, a]));
   const eaters = new Map<number, string[]>();
   for (const { rec, feeder } of night.meals) eaters.set(rec.id, [...(eaters.get(rec.id) ?? []), feeder]);
 
   for (const r of game.hedgehogs) {
     if (r.awayNights) continue;
-    const a = actors.get(r.id), before = health(r);
-    infect(garden, r, a
-      ? { wormy: a.wormy, elsewhere: a.elsewhere, feeders: eaters.get(r.id) ?? [] }
-      : { wormy: 0, elsewhere: r.hoglet ? 0 : 1, feeders: [] });
+    const a = actors.get(r.id);
+    const before = health(r);
+    infect(
+      garden,
+      r,
+      a
+        ? { wormy: a.wormy, elsewhere: a.elsewhere, feeders: eaters.get(r.id) ?? [] }
+        : { wormy: 0, elsewhere: r.hoglet ? 0 : 1, feeders: [] },
+    );
     const now = health(r);
     if (!a) continue;
     if (now === 'sick') lines.push(msg('fellIll', { name: r.name, illness: illnessOf(r) }));
@@ -113,7 +125,8 @@ function soil(garden: Garden, meals: Night['meals']): boolean {
   const added = new Map<string, number>();
   for (const { rec, feeder } of meals) added.set(feeder, (added.get(feeder) ?? 0) + DIRT_PER_MEAL * (1 + rec.germs));
   for (const { x, y, t } of findTiles(garden, (t) => t.type === 'food' || t.dirt !== undefined)) {
-    const before = t.dirt ?? 0, dirt = Math.min(1, before * (1 - DIRT_FADES) + (added.get(key(x, y)) ?? 0));
+    const before = t.dirt ?? 0;
+    const dirt = Math.min(1, before * (1 - DIRT_FADES) + (added.get(key(x, y)) ?? 0));
     if (dirt < 0.01) delete t.dirt;
     else t.dirt = dirt;
     worse ||= before < VERY_DIRTY && dirt >= VERY_DIRTY;
@@ -130,8 +143,10 @@ export function cleanFeeder(garden: Garden, x: number, y: number): boolean {
 }
 
 /** The loads a newborn starts with. */
-export const inherited = (mother: HedgehogRecord): Pick<HedgehogRecord, 'worms' | 'germs'> =>
-  ({ worms: mother.worms * FROM_MOTHER, germs: mother.germs * FROM_MOTHER });
+export const inherited = (mother: HedgehogRecord): Pick<HedgehogRecord, 'worms' | 'germs'> => ({
+  worms: mother.worms * FROM_MOTHER,
+  germs: mother.germs * FROM_MOTHER,
+});
 
 /** Comes home from the rescue centre: without parasites, and one that was ill is well fed again. */
 export function discharge(r: HedgehogRecord): void {
@@ -151,7 +166,10 @@ export function overwinter(r: HedgehogRecord): void {
 // ---------------------------------------------------------------- by day
 
 /** A hedgehog that lies in the garden by day, in the middle of tile (x, y). */
-export interface SickHog extends TilePos { rec: HedgehogRecord; facing: number }
+export interface SickHog extends TilePos {
+  rec: HedgehogRecord;
+  facing: number;
+}
 
 /** How far from its nest a resident gets, in tiles. */
 const NEAR_NEST = 3;
@@ -161,21 +179,28 @@ const NEAR_NEST = 3;
  * nothing needs to be saved: the free piece of lawn next to a random spot, for a resident near its nest.
  */
 export function sickByDay(game: GameState): SickHog[] {
-  const { garden } = game, taken = new Set<string>(), out: SickHog[] = [];
+  const { garden } = game;
+  const taken = new Set<string>();
+  const out: SickHog[] = [];
   const ill = game.hedgehogs.filter((r) => r.last && !r.awayNights && health(r) === 'sick');
   if (!ill.length) return out;
   const stations = findTiles(garden, (t) => t.type === 'mower');
-  const lawn = findTiles(garden, (t) => t.type === 'grass')
-    .filter((p) => !stations.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < 2)); // a mower would drive out over it
+  const lawn = findTiles(garden, (t) => t.type === 'grass').filter(
+    (p) => !stations.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < 2),
+  ); // a mower would drive out over it
   for (const rec of ill) {
-    const [a, b, c] = [1, 2, 3].map((n) => ((rec.id * 0.754877 + game.night * 0.569840 + n * 0.324718) * n) % 1);
+    const [a, b, c] = [1, 2, 3].map((n) => ((rec.id * 0.754877 + game.night * 0.56984 + n * 0.324718) * n) % 1);
     const [nx, ny] = rec.nest ? parseKey(rec.nest) : [0, 0];
     const x = rec.nest ? nx + (a * 2 - 1) * NEAR_NEST : 3 + a * (garden.w - 6);
     const y = rec.nest ? ny + (b * 2 - 1) * NEAR_NEST : 3 + b * (garden.h - 6);
-    let best: TilePos | null = null, nearest = Infinity;
+    let best: TilePos | null = null;
+    let nearest = Infinity;
     for (const p of lawn) {
       const d = (p.x - x) ** 2 + (p.y - y) ** 2;
-      if (d < nearest && !taken.has(key(p.x, p.y))) { nearest = d; best = p; }
+      if (d < nearest && !taken.has(key(p.x, p.y))) {
+        nearest = d;
+        best = p;
+      }
     }
     if (!best) continue; // no lawn left: it hides, and is up again tonight
     taken.add(key(best.x, best.y));

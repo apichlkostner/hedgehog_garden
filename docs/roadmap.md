@@ -2,35 +2,7 @@
 
 What we are working on, what comes next, and ideas worth remembering. Keep it short: the
 detailed design of a feature goes into [concept.md](concept.md) or
-[algorithms.md](algorithms.md) once it is built, and the feature moves to [changelog.md](changelog.md).
-
-## Now
-
-Nothing at the moment.
-
-## Next
-
-**More for the 3D view** (why both views stay: decision 25 in [design-decisions.md](design-decisions.md)):
-
-- Look at the frame rate and at both qualities on a phone.
-- Just for fun, not for playing: the world seen from a hedgehog's height, with stars in the sky.
-
-Making the game more realistic, based on [hedgehog-facts.md](hedgehog-facts.md). In the suggested
-order; the design of each is still to be agreed.
-
-1. **Search for the hoglets of a sick mother.** A female, also a visitor, can have a litter that the game doesn't mention until the young leave
-   the nest. If she falls ill before that, the rescue centre says that she may be nursing. The player looks for the nest by day with the
-   magnifying glass, in a few places only; whoever watched where she came from has an advantage. The centre takes young that are found for
-   free. If they are not found, the drone searches the next night (`searchYoung()` in `night.ts`), also in other gardens, and costs coins if
-   there are any.
-   Idea: a trained search dog helps, and also finds sick hedgehogs that hide in the garden.
-2. **Through the logs, around the compost.** So far hedgehogs walk over both. On a branch of its own, in this order:
-   - **Log pile:** they creep through the gaps between the logs, as slowly as now, and eat there. Only the drawing changes: in 3D they stay on the
-     ground (`CLIMBED` in `heights.ts`) and the pile gets gaps that show; the flat view draws them under the upper logs.
-   - **Compost heap:** closed and dense, so only burrowing animals get in. It becomes an obstacle, and its worms and beetles come out at its edge, on
-     a free tile beside it, where the hedgehogs look for them. If it has no free tile around it, it gives no insects, and the tooltip says why. It
-     must not block a fence hole, also not in old saves. Then check the balance with `npm run sim`.
-   - Leaf piles stay as they are: hedgehogs nest in them.
+[algorithms.md](algorithms.md) once it is built.
 
 ## Ideas
 
@@ -60,12 +32,23 @@ Undecided. No order, no promise.
   entrance too small for cats, or simply more food.
 - **Better sim statistics.** `npm run sim` reports averages only. Add how often a season
   goes badly, the spread between seeds, and later sweeps of one parameter over a range.
-
 - **Bog bed.** A new item beside the pond that stays moist in a dry spell and still sends up worms and slugs, so that it matters what
   the player builds and where. The lawn around it could stay green. Making the tiles next to every pond moist instead was considered: the lawn there would
   give under 2 % more food in dry nights, and a pond with a liner hardly wets the ground.
-
 - **Ringworm.** Spreads through quarrels, mating and old nests, so it could build on `quarrel.ts` once there is illness.
+- **Search for the hoglets of a sick mother.** A female, also a visitor, can have a litter that the game doesn't mention until the young leave
+   the nest. If she falls ill before that, the rescue centre says that she may be nursing. The player looks for the nest by day with the
+   magnifying glass, in a few places only; whoever watched where she came from has an advantage. The centre takes young that are found for
+   free. If they are not found, the drone searches the next night (`searchYoung()` in `night.ts`), also in other gardens, and costs coins if
+   there are any.
+   Idea: a trained search dog helps, and also finds sick hedgehogs that hide in the garden.
+- **Through the logs, around the compost.** So far hedgehogs walk over both. On a branch of its own, in this order:
+   - **Log pile:** they creep through the gaps between the logs, as slowly as now, and eat there. Only the drawing changes: in 3D they stay on the
+     ground (`CLIMBED` in `heights.ts`) and the pile gets gaps that show; the flat view draws them under the upper logs.
+   - **Compost heap:** closed and dense, so only burrowing animals get in. It becomes an obstacle, and its worms and beetles come out at its edge, on
+     a free tile beside it, where the hedgehogs look for them. If it has no free tile around it, it gives no insects, and the tooltip says why. It
+     must not block a fence hole, also not in old saves. Then check the balance with `npm run sim`.
+   - Leaf piles stay as they are: hedgehogs nest in them.
 
 ### Modes and fun
 
@@ -88,6 +71,9 @@ Undecided. No order, no promise.
 
 ### Graphics
 
+- **More for the 3D view** 
+  Look at the frame rate and at both qualities on a phone.
+  Just for fun, not for playing: the world seen from a hedgehog's height, with stars in the sky.
 - **Hedgehogs under cover.** At night, hide hedgehogs partly under shrubs and leaf piles,
   which shows that these give cover.
 - **Swaying grass.** Needs grass outside the cached layer, or a few animated tufts on top.
@@ -110,20 +96,6 @@ Undecided. No order, no promise.
 - **Wind by day.** The day is silent now. Computed wind was annoying in every version: a low rumble sounds like a storm, regular gusts
   like a machine, bright rustling like foil, and a wave out of complete silence unnatural. Best was faint, steady air
   with a slow wave every 16 to 28 s, but still not good enough. Try a recording, or birds in the distance instead.
-
-### Tooling and cloud agents
-
-- **Screenshot script.** `npm run shot` finds an installed Chrome (`$CHROME_PATH`,
-  `google-chrome` or `chromium`) and saves the standard views (day, dusk, night) at 2× to a
-  folder, on this PC and in the cloud. The skill `check-visuals` then uses it.
-  No automatic image comparison: hand-drawn graphics change on purpose too often.
-- **Cloud sessions.** Claude Code cloud sessions run while the PC is off
-  and are steered from the Claude mobile app. They clone from GitHub, so push first, and
-  connect GitHub once (claude.ai/code or `/web-setup`). The cloud VM has Node 22 and Chrome
-  for Testing at `/usr/bin/google-chrome`; ImageMagick needs `apt install imagemagick` in
-  the environment's setup script. Good first tasks are small and clearly defined: a
-  step of an agreed design, a graphics step once demo mode and the screenshot script exist.
-  They count toward the same usage limits as local sessions.
 
 ### Game and project
 

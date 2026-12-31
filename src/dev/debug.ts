@@ -41,10 +41,12 @@ export function updateDebugTable(game: GameState, night: Night | null): void {
   const lines: [string, string][] = [];
   if (night) lines.push([`t ${night.t.toFixed(2)} s (${(night.phase * 100).toFixed(1)} %)`, OTHERS]);
   lines.push([HOG_HEADER, OTHERS]);
-  const hogs = hogGroups(game.hedgehogs).flat().map((r) => {
-    const a = night?.actors.find((o) => o.rec === r);
-    return { r, a, out: !!a && isOut(a) };
-  });
+  const hogs = hogGroups(game.hedgehogs)
+    .flat()
+    .map((r) => {
+      const a = night?.actors.find((o) => o.rec === r);
+      return { r, a, out: !!a && isOut(a) };
+    });
   for (const { r, a, out } of [...hogs.filter((h) => h.out), ...hogs.filter((h) => !h.out)]) {
     const bad = health(r) === 'sick' || dehydration(a ? { thirst: a.thirst } : r) > 0;
     lines.push([hogLine(r, a), bad ? WARNING : night && !out ? AWAY : OTHERS]);
@@ -69,17 +71,21 @@ function hogLine(r: HedgehogRecord, a: Actor | undefined): string {
   const two = (v: number | undefined): string => (v === undefined ? '-' : v.toFixed(2)).padStart(4);
   const count = (v: number | undefined, width: number): string => String(v ?? '-').padStart(width);
   const leaves = a && Number.isFinite(a.leaveAt) ? a.leaveAt.toFixed(0) : '-';
-  const state = r.awayNights ? `centre, ${r.awayNights} nights` : a?.state ?? (r.nest ? `nest ${r.nest}` : '-');
-  return `${r.name.slice(0, 10).padEnd(10)} ${r.sex}${count(r.winters, 2)}  ${`${r.weight}/${hibernationWeight(r)}`.padStart(11)}  `
-    + ` ${two(r.frame)}  ${two(a?.hunger)} ${two(a?.thirst ?? r.thirst)}  ${two(r.worms)} ${two(r.germs)}  ${two(fitness(r))}  `
-    + `${count(a?.ate, 3)} ${count(a?.wormy, 5)} ${count(a?.bowls, 5)}  ${leaves.padStart(6)}  ${state}`;
+  const state = r.awayNights ? `centre, ${r.awayNights} nights` : (a?.state ?? (r.nest ? `nest ${r.nest}` : '-'));
+  return (
+    `${r.name.slice(0, 10).padEnd(10)} ${r.sex}${count(r.winters, 2)}  ${`${r.weight}/${hibernationWeight(r)}`.padStart(11)}  ` +
+    ` ${two(r.frame)}  ${two(a?.hunger)} ${two(a?.thirst ?? r.thirst)}  ${two(r.worms)} ${two(r.germs)}  ${two(fitness(r))}  ` +
+    `${count(a?.ate, 3)} ${count(a?.wormy, 5)} ${count(a?.bowls, 5)}  ${leaves.padStart(6)}  ${state}`
+  );
 }
 
 /** "1 Pip  follow    3.2/3.0  1.1": state, distance to the mother / where it follows, nearest sibling. */
 function hogletLine({ hoglet, toMother, followFrom, toSiblings }: HogletFigures, i: number): string {
   const sibling = toSiblings.length ? Math.min(...toSiblings).toFixed(1) : '-';
-  return `${i + 1} ${hoglet.rec.name.slice(0, 8).padEnd(8)} ${hoglet.state.padEnd(8)} `
-    + `mum ${toMother.toFixed(1)}/${followFrom.toFixed(1)}  sib ${sibling}`;
+  return (
+    `${i + 1} ${hoglet.rec.name.slice(0, 8).padEnd(8)} ${hoglet.state.padEnd(8)} ` +
+    `mum ${toMother.toFixed(1)}/${followFrom.toFixed(1)}  sib ${sibling}`
+  );
 }
 
 function drawHoglet(ctx: Ctx, mother: Actor, f: HogletFigures, i: number, colour: string): void {
@@ -128,10 +134,16 @@ let tableWindow: Window | null = null;
 
 /** Opens or closes it. Browsers only allow this right after a key press or a click. */
 export function toggleDebugTable(): void {
-  if (tableWindow && !tableWindow.closed) { tableWindow.close(); return; }
+  if (tableWindow && !tableWindow.closed) {
+    tableWindow.close();
+    return;
+  }
   // With a name, a window that is left over from before a reload is used again.
   tableWindow = window.open('', 'hedgehog-debug', 'popup,width=780,height=420');
-  if (!tableWindow) { alert('The browser blocked the window with the debug table. Allow pop-ups for this page.'); return; }
+  if (!tableWindow) {
+    alert('The browser blocked the window with the debug table. Allow pop-ups for this page.');
+    return;
+  }
   const { document: doc } = tableWindow;
   doc.title = 'Hedgehogs';
   doc.body.replaceChildren();

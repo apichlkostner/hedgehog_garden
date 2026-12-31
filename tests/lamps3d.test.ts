@@ -24,13 +24,14 @@ describe('the lamps', () => {
     expect(at(0.7)).toEqual({ park: 1, wall: 0, early: 0, late: 0 });
   });
 
-  it('are all lit on New Year\'s Eve', () => {
+  it("are all lit on New Year's Eve", () => {
     expect(litLamps({ phase: null, dark: 1 })).toEqual({ park: 1, wall: 1, early: 1, late: 1 });
     expect(litLamps({ phase: null, dark: 0 })).toEqual({ park: 0, wall: 0, early: 0, late: 0 });
   });
 
   it('hang on the wall where there is room, and not at all without a house', () => {
-    const g = garden(), place = lampPlace(g)!;
+    const g = garden();
+    const place = lampPlace(g)!;
     expect(tileAt(g, place.x, place.y)!.type).toBe('wall');
     expect(['lightwell', 'stairs']).not.toContain(tileAt(g, place.x, place.y + 1)!.type);
     for (const { t } of findTiles(g, (tile) => tile.type === 'wall')) t.type = 'fence';
@@ -41,11 +42,27 @@ describe('the lamps', () => {
 describe('the water', () => {
   it('covers all ponds, faces up, and knows how far the shore is', () => {
     const g = garden();
-    for (const [x, y] of [[8, 8], [9, 8], [10, 8], [8, 9], [9, 9], [10, 9], [8, 10], [9, 10], [10, 10]]) tileAt(g, x, y)!.type = 'pond';
-    const surface = waterSurface(g)!, p = surface.getAttribute('position'), shore = surface.getAttribute('shore');
-    let area = 0, middle = 0;
+    for (const [x, y] of [
+      [8, 8],
+      [9, 8],
+      [10, 8],
+      [8, 9],
+      [9, 9],
+      [10, 9],
+      [8, 10],
+      [9, 10],
+      [10, 10],
+    ])
+      tileAt(g, x, y)!.type = 'pond';
+    const surface = waterSurface(g)!;
+    const p = surface.getAttribute('position');
+    const shore = surface.getAttribute('shore');
+    let area = 0;
+    let middle = 0;
     for (let i = 0; i < p.count; i += 3) {
-      const twice = (p.getX(i + 1) - p.getX(i)) * (p.getY(i + 2) - p.getY(i)) - (p.getX(i + 2) - p.getX(i)) * (p.getY(i + 1) - p.getY(i));
+      const twice =
+        (p.getX(i + 1) - p.getX(i)) * (p.getY(i + 2) - p.getY(i)) -
+        (p.getX(i + 2) - p.getX(i)) * (p.getY(i + 1) - p.getY(i));
       expect(twice).toBeGreaterThan(0);
       area += twice / 2;
     }
@@ -56,11 +73,20 @@ describe('the water', () => {
   });
 
   it('fills every dish and faces up', () => {
-    const g = garden(), dishes = findTiles(g, (t) => t.type === 'water'), p = dishSurface(g)!.getAttribute('position');
+    const g = garden();
+    const dishes = findTiles(g, (t) => t.type === 'water');
+    const p = dishSurface(g)!.getAttribute('position');
     expect(dishes.length).toBeGreaterThan(0);
     for (let i = 0; i < p.count; i += 3) {
-      expect((p.getX(i + 1) - p.getX(i)) * (p.getY(i + 2) - p.getY(i)) - (p.getX(i + 2) - p.getX(i)) * (p.getY(i + 1) - p.getY(i))).toBeGreaterThan(0);
-      expect(dishes.some(({ x, y }) => Math.hypot(p.getX(i + 1) - x - 0.5, p.getY(i + 1) + y + 0.5) < DISH_WATER.radius + 1e-6)).toBe(true);
+      expect(
+        (p.getX(i + 1) - p.getX(i)) * (p.getY(i + 2) - p.getY(i)) -
+          (p.getX(i + 2) - p.getX(i)) * (p.getY(i + 1) - p.getY(i)),
+      ).toBeGreaterThan(0);
+      expect(
+        dishes.some(
+          ({ x, y }) => Math.hypot(p.getX(i + 1) - x - 0.5, p.getY(i + 1) + y + 0.5) < DISH_WATER.radius + 1e-6,
+        ),
+      ).toBe(true);
     }
     for (const { t } of dishes) t.type = 'grass';
     expect(dishSurface(g)).toBeNull();
@@ -89,8 +115,9 @@ describe('the quality of the picture', () => {
   it('goes down within half a minute, however slow the device is', () => {
     for (const took of [100, 599, 601, 800, 2000]) {
       const pace = new Pace();
-      let now = 1000, slowAt = 0;
-      for (let i = 0; i < 300 && !slowAt; i++) if (pace.tooSlow(now += took, true)) slowAt = now;
+      let now = 1000;
+      let slowAt = 0;
+      for (let i = 0; i < 300 && !slowAt; i++) if (pace.tooSlow((now += took), true)) slowAt = now;
       expect(slowAt, `${took} ms`).toBeGreaterThan(0);
       expect(slowAt, `${took} ms`).toBeLessThan(30_000);
     }
@@ -99,6 +126,6 @@ describe('the quality of the picture', () => {
   it('is not judged by pauses, such as an open window', () => {
     const pace = new Pace();
     let now = 0;
-    for (let i = 0; i < 600; i++) expect(pace.tooSlow(now += i % 50 ? 33 : 5000, true)).toBe(false);
+    for (let i = 0; i < 600; i++) expect(pace.tooSlow((now += i % 50 ? 33 : 5000), true)).toBe(false);
   });
 });

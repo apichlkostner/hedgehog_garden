@@ -32,7 +32,9 @@ export class GardenCamera {
   private turn = TURN;
   private zoom = 1;
 
-  constructor() { this.place(); }
+  constructor() {
+    this.place();
+  }
 
   /** Turns and tilts the view, in degrees. */
   orbit(turn: number, tilt: number): void {
@@ -53,17 +55,22 @@ export class GardenCamera {
 
   /** Moves the garden with the finger: what lay under the first point then lies under the second one, as far as the garden's edge allows. */
   pan(fromX: number, fromY: number, toX: number, toY: number): void {
-    const from = this.groundAt(fromX, fromY), to = this.groundAt(toX, toY);
+    const from = this.groundAt(fromX, fromY);
+    const to = this.groundAt(toX, toY);
     if (!from || !to) return;
     this.target.add(from.sub(to));
     this.place();
   }
 
   /** Whether only a part of the garden is seen. */
-  get close(): boolean { return this.zoom > 1.02; }
+  get close(): boolean {
+    return this.zoom > 1.02;
+  }
 
   /** How deep in the picture the farthest corner of the garden lies. Behind it the haze begins. */
-  get depth(): number { return Math.max(...CORNERS.map((c) => -c.clone().applyMatrix4(this.camera.matrixWorldInverse).z)); }
+  get depth(): number {
+    return Math.max(...CORNERS.map((c) => -c.clone().applyMatrix4(this.camera.matrixWorldInverse).z));
+  }
 
   /** Moves softly towards a place in the garden. Zoomed out, everything is seen anyway. */
   follow(x: number, z: number, seconds: number): void {
@@ -79,7 +86,8 @@ export class GardenCamera {
   placeAt(x: number, y: number, heightAt: (x: number, z: number) => number): Vector3 | null {
     const ground = this.groundAt(x, y);
     if (!ground) return null;
-    const { position } = this.camera, step = position.clone().sub(ground).divideScalar(position.y);
+    const { position } = this.camera;
+    const step = position.clone().sub(ground).divideScalar(position.y);
     step.multiplyScalar(Math.min(LOOK_STEP, LOOK_ALONG / Math.hypot(step.x, step.z)));
     const at = ground.clone().addScaledVector(step, Math.ceil(HIGHEST / step.y));
     for (; at.y > step.y / 2; at.sub(step)) if (heightAt(at.x, at.z) >= at.y) return at;
@@ -100,7 +108,8 @@ export class GardenCamera {
     this.target.z = clamp(this.target.z, (H / 2) * (1 - free), (H / 2) * (1 + free));
     const middle = new Vector3(W / 2, 0, H / 2);
     // The shortest distance from which all corners are in the picture, halved until it is close enough.
-    let near = 5, far = 150;
+    let near = 5;
+    let far = 150;
     for (let i = 0; i < 24; i++) {
       const distance = (near + far) / 2;
       this.look(middle, distance);
@@ -108,15 +117,19 @@ export class GardenCamera {
         const p = c.clone().project(this.camera);
         return Math.max(Math.abs(p.x), Math.abs(p.y)) <= 1 - MARGIN;
       });
-      if (all) far = distance; else near = distance;
+      if (all) far = distance;
+      else near = distance;
     }
     this.look(this.target, far / this.zoom);
   }
 
   private look(at: Vector3, distance: number): void {
-    const tilt = rad(this.tilt), turn = rad(this.turn);
+    const tilt = rad(this.tilt);
+    const turn = rad(this.turn);
     this.camera.position.set(
-      at.x + Math.sin(turn) * Math.cos(tilt) * distance, Math.sin(tilt) * distance, at.z + Math.cos(turn) * Math.cos(tilt) * distance,
+      at.x + Math.sin(turn) * Math.cos(tilt) * distance,
+      Math.sin(tilt) * distance,
+      at.z + Math.cos(turn) * Math.cos(tilt) * distance,
     );
     this.camera.lookAt(at);
     this.camera.updateMatrixWorld();

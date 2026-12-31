@@ -5,8 +5,16 @@ import { beforeEach, expect, it, vi } from 'vitest';
 let trouble: 'connection' | 'webgl' | null = null;
 const stored = new Map<string, string>();
 
-class FakeView { dirty = false; snowed = false; debug = null; draw = vi.fn(); clearSparkles = vi.fn(); prepare = vi.fn(async () => {}); }
-const flat = new FakeView(), solid = new FakeView();
+class FakeView {
+  dirty = false;
+  snowed = false;
+  debug = null;
+  draw = vi.fn();
+  clearSparkles = vi.fn();
+  prepare = vi.fn(async () => {});
+}
+const flat = new FakeView();
+const solid = new FakeView();
 
 const fakeCanvas = () => ({ hidden: false, after: vi.fn(), remove: vi.fn() }) as unknown as HTMLCanvasElement;
 
@@ -16,13 +24,24 @@ beforeEach(() => {
   stored.clear();
   vi.stubGlobal('document', { createElement: fakeCanvas });
   vi.stubGlobal('localStorage', {
-    getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k),
+    getItem: (k: string) => stored.get(k) ?? null,
+    setItem: (k: string, v: string) => stored.set(k, v),
+    removeItem: (k: string) => stored.delete(k),
   });
   vi.spyOn(console, 'warn').mockImplementation(() => {});
-  vi.doMock('../src/art/render', () => ({ Renderer: function () { return flat; } }));
+  vi.doMock('../src/art/render', () => ({
+    Renderer: function () {
+      return flat;
+    },
+  }));
   vi.doMock('../src/art3d/view3d', () => {
     if (trouble === 'connection') throw new Error('not loaded');
-    return { View3d: function () { if (trouble === 'webgl') throw new Error('no WebGL'); return solid; } };
+    return {
+      View3d: function () {
+        if (trouble === 'webgl') throw new Error('no WebGL');
+        return solid;
+      },
+    };
   });
 });
 
@@ -32,10 +51,17 @@ async function open(remember = true) {
 }
 
 it('changes to three dimensions and back, and remembers it', async () => {
-  const views = await open(), first = views.canvas;
+  const views = await open();
+  const first = views.canvas;
   expect(views.wants3d()).toBe(false);
   expect(await views.change()).toBe(true);
-  expect([views.is3d, first.hidden, views.canvas.hidden, views.dirty, views.wants3d()]).toEqual([true, true, false, true, true]);
+  expect([views.is3d, first.hidden, views.canvas.hidden, views.dirty, views.wants3d()]).toEqual([
+    true,
+    true,
+    false,
+    true,
+    true,
+  ]);
   expect(await views.change()).toBe(true);
   expect([views.is3d, first.hidden, views.wants3d()]).toEqual([false, false, false]);
 });

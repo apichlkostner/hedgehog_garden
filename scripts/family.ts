@@ -15,26 +15,35 @@ export interface FamilyFigures {
 }
 
 export function familyRecorder(): { onStep: (night: Night) => void; figures: () => FamilyFigures } {
-  let hoglets = 0, toMother = 0, withSiblings = 0, toNearest = 0, pairs = 0, together = 0, overlapping = 0;
+  let hoglets = 0;
+  let toMother = 0;
+  let withSiblings = 0;
+  let toNearest = 0;
+  let pairs = 0;
+  let together = 0;
+  let overlapping = 0;
   return {
     onStep: (night) => {
-      for (const [, young] of familiesOut(night)) for (const f of young) {
-        hoglets++;
-        toMother += f.toMother;
-        if (!f.toSiblings.length) continue;
-        withSiblings++;
-        toNearest += Math.min(...f.toSiblings);
-        // Every pair is seen from both sides, which doesn't change its share.
-        for (const d of f.toSiblings) {
-          pairs++;
-          if (d < TOGETHER) together++;
-          if (d < OVERLAP) overlapping++;
+      for (const [, young] of familiesOut(night))
+        for (const f of young) {
+          hoglets++;
+          toMother += f.toMother;
+          if (!f.toSiblings.length) continue;
+          withSiblings++;
+          toNearest += Math.min(...f.toSiblings);
+          // Every pair is seen from both sides, which doesn't change its share.
+          for (const d of f.toSiblings) {
+            pairs++;
+            if (d < TOGETHER) together++;
+            if (d < OVERLAP) overlapping++;
+          }
         }
-      }
     },
     figures: () => ({
-      toMother: toMother / hoglets, toNearestSibling: toNearest / withSiblings,
-      together: together / pairs, overlapping: overlapping / pairs,
+      toMother: toMother / hoglets,
+      toNearestSibling: toNearest / withSiblings,
+      together: together / pairs,
+      overlapping: overlapping / pairs,
     }),
   };
 }

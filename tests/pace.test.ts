@@ -6,7 +6,8 @@ const SCREENS = [60, 75, 90, 100, 120, 144, 165, 240];
 
 /** Frames in ten seconds, per second, on a screen with that many pictures per second. */
 function framesPerSecond(hz: number, focused: boolean): number {
-  let last = 0, frames = 0;
+  let last = 0;
+  let frames = 0;
   for (let i = 1; i <= hz * 10; i++) {
     const now = (i * 1000) / hz;
     if (!frameDue(now - last, focused)) continue;

@@ -17,7 +17,9 @@ const CELLS = 6;
 function toShore(x: number, z: number, shore: readonly Line[]): number {
   let nearest = Infinity;
   for (const [x0, z0, x1, z1] of shore) {
-    const dx = x1 - x0, dz = z1 - z0, long = dx * dx + dz * dz;
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const long = dx * dx + dz * dz;
     const f = long ? Math.min(1, Math.max(0, ((x - x0) * dx + (z - z0) * dz) / long)) : 0;
     nearest = Math.min(nearest, Math.hypot(x - x0 - f * dx, z - z0 - f * dz));
   }
@@ -28,16 +30,31 @@ function toShore(x: number, z: number, shore: readonly Line[]): number {
 export function waterSurface(g: Garden): BufferGeometry | null {
   const ponds = findTiles(g, (t) => t.type === 'pond');
   if (!ponds.length) return null;
-  const all = shoreOf(g), points: number[] = [], shore: number[] = [];
+  const all = shoreOf(g);
+  const points: number[] = [];
+  const shore: number[] = [];
   for (const { x, y } of ponds) {
-    const near = all.filter(([x0, z0, x1, z1]) => Math.max(x0, x1) > x - 1 && Math.min(x0, x1) < x + 2 && Math.max(z0, z1) > y - 1 && Math.min(z0, z1) < y + 2);
-    const away = Array.from({ length: (CELLS + 1) ** 2 }, (_, i) => Math.min(1, toShore(x + (i % (CELLS + 1)) / CELLS, y + Math.floor(i / (CELLS + 1)) / CELLS, near)));
-    for (let j = 0; j < CELLS; j++) for (let i = 0; i < CELLS; i++) {
-      for (const [u, v] of [[i, j], [i, j + 1], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i + 1, j]]) {
-        points.push(x + u / CELLS, -(y + v / CELLS), 0);
-        shore.push(away[v * (CELLS + 1) + u]);
+    const near = all.filter(
+      ([x0, z0, x1, z1]) =>
+        Math.max(x0, x1) > x - 1 && Math.min(x0, x1) < x + 2 && Math.max(z0, z1) > y - 1 && Math.min(z0, z1) < y + 2,
+    );
+    const away = Array.from({ length: (CELLS + 1) ** 2 }, (_, i) =>
+      Math.min(1, toShore(x + (i % (CELLS + 1)) / CELLS, y + Math.floor(i / (CELLS + 1)) / CELLS, near)),
+    );
+    for (let j = 0; j < CELLS; j++)
+      for (let i = 0; i < CELLS; i++) {
+        for (const [u, v] of [
+          [i, j],
+          [i, j + 1],
+          [i + 1, j + 1],
+          [i, j],
+          [i + 1, j + 1],
+          [i + 1, j],
+        ]) {
+          points.push(x + u / CELLS, -(y + v / CELLS), 0);
+          shore.push(away[v * (CELLS + 1) + u]);
+        }
       }
-    }
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
@@ -50,16 +67,21 @@ export const DISH_WATER = { radius: 0.25, height: 0.075 } as const;
 
 /** The water in all dishes, or null without any, in the same directions as that of the ponds. */
 export function dishSurface(g: Garden): BufferGeometry | null {
-  const dishes = findTiles(g, (t) => t.type === 'water'), points: number[] = [], shore: number[] = [], around = 24, { radius } = DISH_WATER;
+  const dishes = findTiles(g, (t) => t.type === 'water');
+  const points: number[] = [];
+  const shore: number[] = [];
+  const around = 24;
+  const { radius } = DISH_WATER;
   if (!dishes.length) return null;
-  for (const { x, y } of dishes) for (let i = 0; i < around; i++) {
-    points.push(x + 0.5, -(y + 0.5), 0);
-    for (const k of [i, i + 1]) {
-      const a = (k / around) * Math.PI * 2;
-      points.push(x + 0.5 + Math.cos(a) * radius, -(y + 0.5) + Math.sin(a) * radius, 0);
+  for (const { x, y } of dishes)
+    for (let i = 0; i < around; i++) {
+      points.push(x + 0.5, -(y + 0.5), 0);
+      for (const k of [i, i + 1]) {
+        const a = (k / around) * Math.PI * 2;
+        points.push(x + 0.5 + Math.cos(a) * radius, -(y + 0.5) + Math.sin(a) * radius, 0);
+      }
+      shore.push(radius, 0, 0);
     }
-    shore.push(radius, 0, 0);
-  }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
   geometry.setAttribute('shore', new Float32BufferAttribute(shore, 1));
@@ -69,9 +91,18 @@ export function dishSurface(g: Garden): BufferGeometry | null {
 const SHADER = {
   name: 'Water',
   uniforms: {
-    color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, // these three belong to Reflector
-    mirror: { value: 1 }, time: { value: 0 }, rain: { value: 0 }, light: { value: new Color() }, sunlight: { value: new Color() }, sun: { value: new Color() },
-    horizon: { value: new Color() }, zenith: { value: new Color() }, toSun: { value: GLITTER },
+    color: { value: null },
+    tDiffuse: { value: null },
+    textureMatrix: { value: null }, // these three belong to Reflector
+    mirror: { value: 1 },
+    time: { value: 0 },
+    rain: { value: 0 },
+    light: { value: new Color() },
+    sunlight: { value: new Color() },
+    sun: { value: new Color() },
+    horizon: { value: new Color() },
+    zenith: { value: new Color() },
+    toSun: { value: GLITTER },
     dish: { value: 0 }, // 1 for the water of a dish: calmer, clearer, and with smaller rings
   },
   vertexShader: `
@@ -160,7 +191,8 @@ export class Water {
   private mirrors = true;
 
   constructor() {
-    const mesh = this.mesh = new Reflector(new BufferGeometry(), { shader: SHADER, multisample: 0 }), material = mesh.material as ShaderMaterial;
+    const mesh = (this.mesh = new Reflector(new BufferGeometry(), { shader: SHADER, multisample: 0 }));
+    const material = mesh.material as ShaderMaterial;
     this.uniforms = material.uniforms as typeof SHADER.uniforms;
     Object.assign(material.uniforms, cloudUniforms()); // only here: Reflector copies the uniforms, and these are shared
     material.transparent = true;
@@ -170,16 +202,27 @@ export class Water {
     mesh.renderOrder = WATER_ORDER;
     mesh.visible = false;
     // Too small for a mirror image, so they only mirror the sky. All other values are those of the ponds.
-    this.dishes = new Mesh(new BufferGeometry(), new ShaderMaterial({
-      name: 'Dishes', vertexShader: SHADER.vertexShader, fragmentShader: SHADER.fragmentShader, transparent: true,
-      uniforms: { ...material.uniforms, mirror: { value: 0 }, tDiffuse: { value: null }, dish: { value: 1 } },
-    }));
+    this.dishes = new Mesh(
+      new BufferGeometry(),
+      new ShaderMaterial({
+        name: 'Dishes',
+        vertexShader: SHADER.vertexShader,
+        fragmentShader: SHADER.fragmentShader,
+        transparent: true,
+        uniforms: { ...material.uniforms, mirror: { value: 0 }, tDiffuse: { value: null }, dish: { value: 1 } },
+      }),
+    );
     this.dishes.rotation.x = -Math.PI / 2;
     this.dishes.position.y = DISH_WATER.height;
     this.dishes.renderOrder = WATER_ORDER;
     this.group.add(mesh, this.dishes);
-    const draw = mesh.onBeforeRender, cameraOf = mesh.getReflectionCamera;
-    mesh.onBeforeRender = (...all) => { if (this.mirrors) draw.apply(mesh, all); };
+    // Both are called on the mesh below.
+    // oxlint-disable-next-line typescript/unbound-method
+    const draw = mesh.onBeforeRender;
+    const cameraOf = mesh.getReflectionCamera;
+    mesh.onBeforeRender = (...all) => {
+      if (this.mirrors) draw.apply(mesh, all);
+    };
     mesh.getReflectionCamera = (camera: Camera): Camera => {
       const mirrored = cameraOf.call(mesh, camera);
       mirrored.layers.set(0); // the garden, but neither the village, which lies too low to be seen in a pond, nor signs and names
@@ -197,7 +240,10 @@ export class Water {
 
   /** The ponds and dishes of this garden, or none if they are frozen. */
   show(g: Garden, frozen: boolean): void {
-    for (const [mesh, surface] of [[this.mesh, frozen ? null : waterSurface(g)], [this.dishes, frozen ? null : dishSurface(g)]] as const) {
+    for (const [mesh, surface] of [
+      [this.mesh, frozen ? null : waterSurface(g)],
+      [this.dishes, frozen ? null : dishSurface(g)],
+    ] as const) {
       mesh.geometry.dispose();
       mesh.geometry = surface ?? new BufferGeometry();
       mesh.visible = !!surface;
@@ -208,18 +254,21 @@ export class Water {
   resize(width: number, height: number): void {
     if (width === this.width && height === this.height) return;
     [this.width, this.height] = [width, height];
-    this.mesh.getRenderTarget().setSize(Math.max(1, Math.round(width * SCALE)), Math.max(1, Math.round(height * SCALE)));
+    this.mesh
+      .getRenderTarget()
+      .setSize(Math.max(1, Math.round(width * SCALE)), Math.max(1, Math.round(height * SCALE)));
   }
 
   /** `rain` and `clouds` are from 0 to 1. */
   update(light: Light, rain: number, clouds: number, time: number): void {
-    const u = this.uniforms, sun = colour(light.sun);
+    const u = this.uniforms;
+    const sun = colour(light.sun);
     u.mirror.value = this.mirrors ? 1 : 0;
     u.time.value = time;
     u.rain.value = rain;
     u.sun.value.copy(sun).multiplyScalar(Math.min(1.2, light.strength) * Math.max(0, 1 - 2.5 * clouds));
     u.light.value.copy(colour(light.sky)).multiplyScalar(light.glow / Math.PI);
-    u.sunlight.value.copy(sun).multiplyScalar(light.strength * 0.7 / Math.PI);
+    u.sunlight.value.copy(sun).multiplyScalar((light.strength * 0.7) / Math.PI);
     u.horizon.value.copy(colour(light.haze));
     u.zenith.value.copy(colour(light.zenith));
   }

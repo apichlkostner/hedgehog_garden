@@ -3,8 +3,28 @@
 // part of the garden: see `wall` in house3d.ts. What lies beside the garden and in front of it stays low, because the view turns, and it
 // would hide the hedgehogs.
 import {
-  BOX, CLAY_BOX, CONCRETE_BOX, CONCRETE_FLAT, DRY_LEAF, EARTH_DISC, EARTH_FLAT, FAR_BUNCH, FLAT, FLAT_PANE, GRAVEL_DISC, GRAVEL_FLAT, LEAF, LEAFY_CORE, NO_MIRROR_LAYER, PLASTER_BOX, PLASTER_GABLE,
-  ROOF_FLAT, TRUNK, TUFT, WOOD_BOX, shade as patch,
+  BOX,
+  CLAY_BOX,
+  CONCRETE_BOX,
+  CONCRETE_FLAT,
+  DRY_LEAF,
+  EARTH_DISC,
+  EARTH_FLAT,
+  FAR_BUNCH,
+  FLAT,
+  FLAT_PANE,
+  GRAVEL_DISC,
+  GRAVEL_FLAT,
+  LEAF,
+  LEAFY_CORE,
+  NO_MIRROR_LAYER,
+  PLASTER_BOX,
+  PLASTER_GABLE,
+  ROOF_FLAT,
+  TRUNK,
+  TUFT,
+  WOOD_BOX,
+  shade as patch,
 } from './shapes';
 import { Batch, type Shape, disposeBatch } from './batch';
 import { FENCE_HEIGHT, FENCE_WOOD, FRAME, GLASS, HOUSE_DEPTH, WALL_HEIGHT, windowOf } from './house3d';
@@ -40,7 +60,10 @@ const ASPHALT: Rgb = [122, 122, 124];
 const PAVEMENT: Rgb = [176, 172, 162];
 
 /** A piece of hedge: half a ball of radius 1 that stands on the ground. */
-const MOUND: Shape = { geometry: new SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), material: LEAFY_CORE.material };
+const MOUND: Shape = {
+  geometry: new SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2),
+  material: LEAFY_CORE.material,
+};
 /** A board of a fence: a box of which only front, back and top are drawn, for there are hundreds. */
 const BOARD: Shape = { geometry: new BoxGeometry(1, 1, 1), material: BOX.material };
 {
@@ -71,30 +94,54 @@ function plot(batch: Batch, shape: Shape, [x0, z0, x1, z1]: Area, rgb: Rgb, h: n
 function roads(batch: Batch): void {
   plot(batch, CONCRETE_FLAT, [-FAR, STREET.back - 0.6, W + FAR, STREET.front + 0.6], PAVEMENT, 0.02);
   plot(batch, CONCRETE_FLAT, [-FAR, STREET.back, W + FAR, STREET.front], ASPHALT, 0.04);
-  for (const side of [-1, 1]) plot(batch, GRAVEL_FLAT, [-FAR, TRACK + side * RUT - 0.24, W + FAR, TRACK + side * RUT + 0.24], GRAVEL, 0.03);
+  for (const side of [-1, 1])
+    plot(batch, GRAVEL_FLAT, [-FAR, TRACK + side * RUT - 0.24, W + FAR, TRACK + side * RUT + 0.24], GRAVEL, 0.03);
 }
 
 function tuft(batch: Batch, x: number, z: number, height: number, rgb: Rgb, r: () => number): void {
-  batch.add(TUFT, { at: [x, 0, z], size: [0.4, height * (0.7 + r() * 0.6), 0.4], turn: [0, (r() - 0.5) * 1.6, 0] }, rgb, 0.82 + r() * 0.36);
+  batch.add(
+    TUFT,
+    { at: [x, 0, z], size: [0.4, height * (0.7 + r() * 0.6), 0.4], turn: [0, (r() - 0.5) * 1.6, 0] },
+    rgb,
+    0.82 + r() * 0.36,
+  );
 }
 
 /** Longer grass where no mower goes: along the fence in front, between the ruts, and on the meadow behind the track. */
 function wildGrass(batch: Batch, look: SeasonLook): void {
-  const r = rng(0.37), blade = mix(look.reeds, [150, 196, 84], 0.35); // see Crop
+  const r = rng(0.37);
+  const blade = mix(look.reeds, [150, 196, 84], 0.35); // see Crop
   for (let i = 0; i < 130; i++) tuft(batch, -PLOT + r() * (W + 2 * PLOT), H - 0.4 + r() * 0.9, 0.18, blade, r);
   for (let i = 0; i < 90; i++) tuft(batch, -8 + r() * (W + 16), TRACK + (r() - 0.5) * 0.3, 0.1, blade, r);
   for (let i = 0; i < 320; i++) {
-    const x = -10 + r() * (W + 20), z = TRACK + 1 + r() * 7;
+    const x = -10 + r() * (W + 20);
+    const z = TRACK + 1 + r() * 7;
     tuft(batch, x, z, 0.1 + 0.2 * look.growth, blade, r);
-    if (r() < look.daisies * 2) batch.add(DRY_LEAF, { at: [x, 0.12 + 0.16 * look.growth, z], size: 0.16, turn: [1.3, r() * 6, 0] }, r() < 0.5 ? [250, 250, 240] : [240, 208, 84]);
+    if (r() < look.daisies * 2)
+      batch.add(
+        DRY_LEAF,
+        { at: [x, 0.12 + 0.16 * look.growth, z], size: 0.16, turn: [1.3, r() * 6, 0] },
+        r() < 0.5 ? [250, 250, 240] : [240, 208, 84],
+      );
   }
 }
 
 /** From one end to the other. `gates`: where on a fence from left to right there is a gap for a path. `boards` per tile. */
-interface Fence { from: Spot; to: Spot; gates?: readonly number[]; boards: number }
+interface Fence {
+  from: Spot;
+  to: Spot;
+  gates?: readonly number[];
+  boards: number;
+}
 
 /** Its ridge runs along the street. `at` is its middle. */
-interface House { at: Spot; wide: number; walls: Rgb; roof: Rgb; floors: 1 | 2 }
+interface House {
+  at: Spot;
+  wide: number;
+  walls: Rgb;
+  roof: Rgb;
+  floors: 1 | 2;
+}
 /** On our side of the street the houses stand in a line with ours, with their gardens in front of them, as we see it. */
 const LINE = 1 - HOUSE_DEPTH / 2;
 const ACROSS = -18.4;
@@ -119,7 +166,11 @@ const HOME = 16;
 const PARK: Spot = [17.8, -19.6];
 const PLACE = 2.7;
 /** The lamps beside its path: the middle of their light. */
-export const PARK_LAMPS: readonly [number, number, number][] = [-1, 1].map((side) => [PARK[0] + side, 2.1, PARK[1] + 4.2]);
+export const PARK_LAMPS: readonly [number, number, number][] = [-1, 1].map((side) => [
+  PARK[0] + side,
+  2.1,
+  PARK[1] + 4.2,
+]);
 
 const gatesOf = (row: number): number[] => HOUSES.filter(({ at }) => Math.abs(at[1] - row) < 1).map(({ at }) => at[0]);
 const [LEFT, RIGHT] = [RIM - PLOT, W - RIM + PLOT];
@@ -138,14 +189,24 @@ const WOOD: readonly Fence[] = [
 ];
 
 function fence(batch: Batch, { from, to, gates = [], boards }: Fence, r: () => number): void {
-  const along = to[0] !== from[0], long = along ? to[0] - from[0] : to[1] - from[1], angle = along ? 0 : Math.PI / 2;
-  const at = (u: number, h: number): [number, number, number] => (along ? [from[0] + u, h, from[1]] : [from[0], h, from[1] + u]);
+  const along = to[0] !== from[0];
+  const long = along ? to[0] - from[0] : to[1] - from[1];
+  const angle = along ? 0 : Math.PI / 2;
+  const at = (u: number, h: number): [number, number, number] =>
+    along ? [from[0] + u, h, from[1]] : [from[0], h, from[1] + u];
   const open = (u: number): boolean => gates.some((x) => Math.abs(from[0] + u - x) < 0.8);
-  const n = Math.round(long * boards), step = long / n;
+  const n = Math.round(long * boards);
+  const step = long / n;
   for (let i = 0; i < n; i++) {
-    const u = (i + 0.5) * step, top = FENCE_HEIGHT - 0.05 + r() * 0.05;
+    const u = (i + 0.5) * step;
+    const top = FENCE_HEIGHT - 0.05 + r() * 0.05;
     if (open(u)) continue;
-    batch.add(WOOD_BOARD, { at: at(u, top / 2), size: [step * 0.94, top, 0.05], turn: [0, angle, 0] }, mix(...FENCE_WOOD, r()), 0.9 + r() * 0.25);
+    batch.add(
+      WOOD_BOARD,
+      { at: at(u, top / 2), size: [step * 0.94, top, 0.05], turn: [0, angle, 0] },
+      mix(...FENCE_WOOD, r()),
+      0.9 + r() * 0.25,
+    );
   }
   for (const u of [0, long, ...gates.flatMap((x) => [x - from[0] - 0.85, x - from[0] + 0.85])]) {
     batch.add(WOOD_BOX, { at: at(u, 0.41), size: [0.2, 0.82, 0.2] }, FENCE_WOOD[0]);
@@ -153,7 +214,12 @@ function fence(batch: Batch, { from, to, gates = [], boards }: Fence, r: () => n
 }
 
 /** From one end to the other, how high, and which of the three colours of shrubs it has. A short one is a shrub. */
-interface Hedge { from: Spot; to: Spot; height: number; kind: 0 | 1 | 2 }
+interface Hedge {
+  from: Spot;
+  to: Spot;
+  height: number;
+  kind: 0 | 1 | 2;
+}
 const HEDGES: readonly Hedge[] = [
   { from: [-26, -28], to: [12, -28], height: 1.2, kind: 0 },
   { from: [23.6, -28], to: [49, -28], height: 1.2, kind: 1 },
@@ -169,7 +235,12 @@ const HEDGES: readonly Hedge[] = [
 ];
 
 /** `size` is about its height in tiles. */
-interface Tree { at: Spot; size: number; kind: 0 | 1 | 2; fruit?: boolean }
+interface Tree {
+  at: Spot;
+  size: number;
+  kind: 0 | 1 | 2;
+  fruit?: boolean;
+}
 const TREES: readonly Tree[] = [
   { at: [4.6, -4.6], size: 3, kind: 0, fruit: true },
   { at: [27, -4.4], size: 3.2, kind: 2, fruit: true },
@@ -182,10 +253,22 @@ const TREES: readonly Tree[] = [
 ];
 
 /** Beds for vegetables, and patios of stone, in the gardens beside ours. */
-const BEDS: readonly Area[] = [[-12.6, 13, -8.6, 14.4], [-12.6, 15.4, -8.6, 16.8], [38, 10.4, 42.4, 11.8], [38, 12.8, 42.4, 14.2], [38, 15.2, 42.4, 16.6]];
-const PATIOS: readonly Area[] = [[-9.4, 1, -5, 3.4], [37, 1, 42, 3.2]];
+const BEDS: readonly Area[] = [
+  [-12.6, 13, -8.6, 14.4],
+  [-12.6, 15.4, -8.6, 16.8],
+  [38, 10.4, 42.4, 11.8],
+  [38, 12.8, 42.4, 14.2],
+  [38, 15.2, 42.4, 16.6],
+];
+const PATIOS: readonly Area[] = [
+  [-9.4, 1, -5, 3.4],
+  [37, 1, 42, 3.2],
+];
 /** Garden paths that lead from the patios to the beds. */
-const PATHS: readonly Area[] = [[-7.6, 3.4, -6.8, 17], [36.4, 3.2, 37.2, 17]];
+const PATHS: readonly Area[] = [
+  [-7.6, 3.4, -6.8, 17],
+  [36.4, 3.2, 37.2, 17],
+];
 
 function beds(batch: Batch, look: SeasonLook): void {
   const r = rng(0.53);
@@ -193,48 +276,100 @@ function beds(batch: Batch, look: SeasonLook): void {
   for (const area of PATHS) plot(batch, GRAVEL_FLAT, area, GRAVEL, 0.02);
   for (const [x0, z0, x1, z1] of BEDS) {
     plot(batch, EARTH_FLAT, [x0, z0, x1, z1], EARTH, 0.03, 0.85);
-    for (let x = x0 + 0.35; x < x1; x += 0.5) for (const z of [z0 + 0.4, z1 - 0.4]) for (let k = 0; k < 5; k++) {
-      batch.add(LEAF, { at: [x, 0.03, z], size: (0.3 + r() * 0.12) * look.growth, turn: [0.75 + r() * 0.3, k * 1.26 + r() * 0.4, 0] }, mix(...look.foliage, 0.3 + r() * 0.7));
-    }
+    for (let x = x0 + 0.35; x < x1; x += 0.5)
+      for (const z of [z0 + 0.4, z1 - 0.4])
+        for (let k = 0; k < 5; k++) {
+          batch.add(
+            LEAF,
+            {
+              at: [x, 0.03, z],
+              size: (0.3 + r() * 0.12) * look.growth,
+              turn: [0.75 + r() * 0.3, k * 1.26 + r() * 0.4, 0],
+            },
+            mix(...look.foliage, 0.3 + r() * 0.7),
+          );
+        }
   }
 }
 
 const BARK: Rgb = [98, 78, 60];
-const BLOSSOM: Range = [[206, 160, 176], [255, 246, 248]];
-const APPLE: Range = [[150, 40, 34], [214, 74, 52]];
+const BLOSSOM: Range = [
+  [206, 160, 176],
+  [255, 246, 248],
+];
+const APPLE: Range = [
+  [150, 40, 34],
+  [214, 74, 52],
+];
 
 /** In place of a real shadow. Higher than the street and the paths. */
-const shade = (batch: Batch, x: number, z: number, width: number, depth: number): void => patch(batch, x, z, width, depth, 0.06);
+const shade = (batch: Batch, x: number, z: number, width: number, depth: number): void =>
+  patch(batch, x, z, width, depth, 0.06);
 
 /** On each piece of a hedge. */
 const HEDGE_LEAVES = 10;
 
 function hedge(batch: Batch, { from, to, height, kind }: Hedge, r: () => number, look: SeasonLook): void {
-  const long = Math.hypot(to[0] - from[0], to[1] - from[1]), n = Math.round(long / 0.9);
-  shade(batch, (from[0] + to[0]) / 2 + 0.2, (from[1] + to[1]) / 2 + 0.1, Math.abs(to[0] - from[0]) + 1.8, Math.abs(to[1] - from[1]) + 1.8);
+  const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const n = Math.round(long / 0.9);
+  shade(
+    batch,
+    (from[0] + to[0]) / 2 + 0.2,
+    (from[1] + to[1]) / 2 + 0.1,
+    Math.abs(to[0] - from[0]) + 1.8,
+    Math.abs(to[1] - from[1]) + 1.8,
+  );
   for (let i = 0; i <= n; i++) {
-    const f = i / n, tall = height * (0.85 + r() * 0.25), wide = 0.6 + r() * 0.12;
-    const x = from[0] + (to[0] - from[0]) * f + (r() - 0.5) * 0.2, z = from[1] + (to[1] - from[1]) * f + (r() - 0.5) * 0.2;
-    batch.add(MOUND, { at: [x, 0, z], size: [wide, tall, wide], turn: [0, r() * 3, 0] }, mix(...look.shrubs[kind], 0.2 + r() * 0.15));
+    const f = i / n;
+    const tall = height * (0.85 + r() * 0.25);
+    const wide = 0.6 + r() * 0.12;
+    const x = from[0] + (to[0] - from[0]) * f + (r() - 0.5) * 0.2;
+    const z = from[1] + (to[1] - from[1]) * f + (r() - 0.5) * 0.2;
+    batch.add(
+      MOUND,
+      { at: [x, 0, z], size: [wide, tall, wide], turn: [0, r() * 3, 0] },
+      mix(...look.shrubs[kind], 0.2 + r() * 0.15),
+    );
     for (let k = 0; k < HEDGE_LEAVES; k++) {
-      const up = 0.95 - 0.8 * (k / HEDGE_LEAVES), a = k * 2.4 + r(), out = Math.sqrt(1 - up * up) * wide * 0.95;
-      batch.add(FAR_BUNCH, {
-        at: [x + Math.cos(a) * out * 0.94, up * tall * 0.92, z + Math.sin(a) * out * 0.94], size: 0.28 + r() * 0.08, turn: [Math.acos(up) + (r() - 0.5) * 0.5, Math.PI / 2 - a, 0],
-      }, mix(...look.shrubs[kind], 0.2 + up * 0.3 + r() * 0.3));
+      const up = 0.95 - 0.8 * (k / HEDGE_LEAVES);
+      const a = k * 2.4 + r();
+      const out = Math.sqrt(1 - up * up) * wide * 0.95;
+      batch.add(
+        FAR_BUNCH,
+        {
+          at: [x + Math.cos(a) * out * 0.94, up * tall * 0.92, z + Math.sin(a) * out * 0.94],
+          size: 0.28 + r() * 0.08,
+          turn: [Math.acos(up) + (r() - 0.5) * 0.5, Math.PI / 2 - a, 0],
+        },
+        mix(...look.shrubs[kind], 0.2 + up * 0.3 + r() * 0.3),
+      );
     }
   }
 }
 
 /** Branches that reach out from the top of the trunk, each with a few twigs. */
 function branches(batch: Batch, x: number, z: number, size: number, r: () => number): void {
-  const limb = (at: readonly [number, number, number], long: number, thick: number, lean: number, yaw: number): [number, number, number] => {
+  const limb = (
+    at: readonly [number, number, number],
+    long: number,
+    thick: number,
+    lean: number,
+    yaw: number,
+  ): [number, number, number] => {
     batch.add(TRUNK, { at: [...at], size: [thick, long, thick], turn: [lean, yaw, 0] }, BARK, 0.85 + r() * 0.3);
-    return [at[0] + Math.sin(lean) * Math.sin(yaw) * long, at[1] + Math.cos(lean) * long, at[2] + Math.sin(lean) * Math.cos(yaw) * long];
+    return [
+      at[0] + Math.sin(lean) * Math.sin(yaw) * long,
+      at[1] + Math.cos(lean) * long,
+      at[2] + Math.sin(lean) * Math.cos(yaw) * long,
+    ];
   };
   for (let i = 0; i < 9; i++) {
-    const yaw = i * 2.4 + r() * 0.5, lean = 0.2 + (i / 9) * 0.8, from = size * (0.42 - (i / 9) * 0.1);
+    const yaw = i * 2.4 + r() * 0.5;
+    const lean = 0.2 + (i / 9) * 0.8;
+    const from = size * (0.42 - (i / 9) * 0.1);
     const end = limb([x, from, z], size * (0.34 + r() * 0.1), size * 0.018, lean, yaw);
-    for (let k = 0; k < 4; k++) limb(end, size * (0.14 + r() * 0.1), size * 0.009, lean * (0.3 + r() * 1.1), yaw + (r() - 0.5) * 2.4);
+    for (let k = 0; k < 4; k++)
+      limb(end, size * (0.14 + r() * 0.1), size * 0.009, lean * (0.3 + r() * 1.1), yaw + (r() - 0.5) * 2.4);
   }
 }
 
@@ -242,7 +377,10 @@ function tree(batch: Batch, { at: [x, z], size, kind, fruit }: Tree, r: () => nu
   shade(batch, x + 0.3, z, size * 1.05, size * 0.9);
   batch.add(TRUNK, { at: [x, 0, z], size: [size * 0.04, size * 0.45, size * 0.04] }, BARK);
   // All winter long, shrubs have the same colours: those of twigs.
-  if (look.shrubs === WINTER_LOOK.shrubs) { branches(batch, x, z, size, r); return; }
+  if (look.shrubs === WINTER_LOOK.shrubs) {
+    branches(batch, x, z, size, r);
+    return;
+  }
   const leaves = (): Range => {
     const chance = r();
     if (fruit && look.blossom && chance < 0.55) return BLOSSOM;
@@ -250,10 +388,21 @@ function tree(batch: Batch, { at: [x, z], size, kind, fruit }: Tree, r: () => nu
   };
   const around = z < STREET.back ? 3 : 5; // far away, less is enough
   for (let i = 0; i <= around; i++) {
-    const top = i === around, a = (i / around) * Math.PI * 2 + r() * 0.6, out = top ? 0 : size * 0.2;
-    leafyLump(batch, {
-      x: x + Math.cos(a) * out, y: size * (top ? 0.76 : 0.52 + r() * 0.08), z: z + Math.sin(a) * out, s: size * (top ? 0.24 : 0.2 + r() * 0.03), far: true,
-    }, leaves, r);
+    const top = i === around;
+    const a = (i / around) * Math.PI * 2 + r() * 0.6;
+    const out = top ? 0 : size * 0.2;
+    leafyLump(
+      batch,
+      {
+        x: x + Math.cos(a) * out,
+        y: size * (top ? 0.76 : 0.52 + r() * 0.08),
+        z: z + Math.sin(a) * out,
+        s: size * (top ? 0.24 : 0.2 + r() * 0.03),
+        far: true,
+      },
+      leaves,
+      r,
+    );
   }
 }
 
@@ -261,7 +410,9 @@ const DOOR: Rgb = [92, 74, 58];
 const FLOOR = 1.15;
 
 function house(batch: Batch, { at: [x, z], wide, walls, roof, floors }: House, r: () => number): void {
-  const deep = HOUSE_DEPTH, high = WALL_HEIGHT + (floors - 1) * FLOOR, across = z < STREET.back;
+  const deep = HOUSE_DEPTH;
+  const high = WALL_HEIGHT + (floors - 1) * FLOOR;
+  const across = z < STREET.back;
   shade(batch, x + 0.4, z - 0.2, wide * 1.35, deep * 1.6);
   batch.add(PLASTER_BOX, { at: [x, high / 2, z], size: [wide, high, deep] }, walls);
   batch.add(CONCRETE_BOX, { at: [x, 0.14, z], size: [wide + 0.06, 0.28, deep + 0.06] }, PLINTH);
@@ -270,28 +421,70 @@ function house(batch: Batch, { at: [x, z], wide, walls, roof, floors }: House, r
   const window = (u: number, h: number): void => {
     const glass = FLAT_PANE[windowOf(x + u * 3.7 + h)];
     batch.add(BOX, { at: [x + u, h, z + deep / 2], size: [0.86, 0.74, 0.06] }, FRAME);
-    for (const s of [-1, 1]) batch.add(glass, { at: [x + u + s * 0.19, h, z + deep / 2 + 0.04], size: [0.33, 0.6, 1] }, GLASS);
+    for (const s of [-1, 1])
+      batch.add(glass, { at: [x + u + s * 0.19, h, z + deep / 2 + 0.04], size: [0.33, 0.6, 1] }, GLASS);
   };
-  for (let floor = 0; floor < floors; floor++) for (const u of [-0.36, -0.14, 0.14, 0.36]) window(u * wide, 0.86 + floor * FLOOR);
-  for (const side of [-1, 1]) for (const v of [-1.2, 1.2]) {
-    batch.add(BOX, { at: [x + (side * wide) / 2, 0.86, z + v], size: [0.06, 0.74, 0.86] }, FRAME);
-    batch.add(FLAT_PANE[windowOf(x + side + v)], { at: [x + side * (wide / 2 + 0.04), 0.86, z + v], size: [0.7, 0.6, 1], turn: [0, (side * Math.PI) / 2, 0] }, GLASS);
-  }
+  for (let floor = 0; floor < floors; floor++)
+    for (const u of [-0.36, -0.14, 0.14, 0.36]) window(u * wide, 0.86 + floor * FLOOR);
+  for (const side of [-1, 1])
+    for (const v of [-1.2, 1.2]) {
+      batch.add(BOX, { at: [x + (side * wide) / 2, 0.86, z + v], size: [0.06, 0.74, 0.86] }, FRAME);
+      batch.add(
+        FLAT_PANE[windowOf(x + side + v)],
+        { at: [x + side * (wide / 2 + 0.04), 0.86, z + v], size: [0.7, 0.6, 1], turn: [0, (side * Math.PI) / 2, 0] },
+        GLASS,
+      );
+    }
   // A door on the side that we see. The path to the street begins there, or at the back.
   batch.add(WOOD_BOX, { at: [x, 0.62, z + deep / 2], size: [0.7, 1.2, 0.08] }, DOOR);
-  plot(batch, CONCRETE_FLAT, across ? [x - 0.5, z + deep / 2, x + 0.5, STREET.back - 0.6] : [x - 0.5, STREET.front + 0.6, x + 0.5, z - deep / 2], PAVEMENT, 0.03);
+  plot(
+    batch,
+    CONCRETE_FLAT,
+    across ? [x - 0.5, z + deep / 2, x + 0.5, STREET.back - 0.6] : [x - 0.5, STREET.front + 0.6, x + 0.5, z - deep / 2],
+    PAVEMENT,
+    0.03,
+  );
 }
 
 /** Gables on the left and right, and tiles in strips from the ridge down to the eaves, a little beyond the walls. Each strip has two rows of tiles. */
-function roofed(batch: Batch, x: number, z: number, wide: number, deep: number, high: number, walls: Rgb, roof: Rgb, r: () => number): void {
-  const rise = deep * 0.357, slope = Math.atan2(rise, deep / 2), long = Math.hypot(rise, deep / 2) + 0.3, strip = 2 * ROOF_ROW, rows = Math.ceil(long / strip), columns = 3;
+function roofed(
+  batch: Batch,
+  x: number,
+  z: number,
+  wide: number,
+  deep: number,
+  high: number,
+  walls: Rgb,
+  roof: Rgb,
+  r: () => number,
+): void {
+  const rise = deep * 0.357;
+  const slope = Math.atan2(rise, deep / 2);
+  const long = Math.hypot(rise, deep / 2) + 0.3;
+  const strip = 2 * ROOF_ROW;
+  const rows = Math.ceil(long / strip);
+  const columns = 3;
   batch.add(PLASTER_GABLE, { at: [x, high, z], size: [deep, rise, wide], turn: [0, Math.PI / 2, 0] }, walls);
-  for (const side of [-1, 1]) for (let i = 0; i < rows; i++) for (let k = 0; k < columns; k++) {
-    const down = (i + 0.5) * strip, w = (wide + 0.4) / columns;
-    batch.add(ROOF_FLAT, {
-      at: [x + (k - (columns - 1) / 2) * w, high + rise + 0.05 - Math.sin(slope) * down, z + side * Math.cos(slope) * down], size: [w, 1, strip * 1.03], turn: [slope, side < 0 ? Math.PI : 0, 0],
-    }, roof, 0.86 + r() * 0.24);
-  }
+  for (const side of [-1, 1])
+    for (let i = 0; i < rows; i++)
+      for (let k = 0; k < columns; k++) {
+        const down = (i + 0.5) * strip;
+        const w = (wide + 0.4) / columns;
+        batch.add(
+          ROOF_FLAT,
+          {
+            at: [
+              x + (k - (columns - 1) / 2) * w,
+              high + rise + 0.05 - Math.sin(slope) * down,
+              z + side * Math.cos(slope) * down,
+            ],
+            size: [w, 1, strip * 1.03],
+            turn: [slope, side < 0 ? Math.PI : 0, 0],
+          },
+          roof,
+          0.86 + r() * 0.24,
+        );
+      }
 }
 
 const BENCH: Rgb = [150, 104, 62];
@@ -305,24 +498,47 @@ function park(batch: Batch, look: SeasonLook, r: () => number): void {
   batch.add(GRAVEL_DISC, { at: [x, 0.04, z], size: PLACE }, GRAVEL);
   batch.add(EARTH_DISC, { at: [x, 0.06, z], size: 1.05 }, EARTH, 0.85);
   for (let i = 0; i < 60; i++) {
-    const a = i * 2.4, out = Math.sqrt(i / 60), flower = i % 3 === 0 && look.daisies > 0.01;
+    const a = i * 2.4;
+    const out = Math.sqrt(i / 60);
+    const flower = i % 3 === 0 && look.daisies > 0.01;
     const rgb: Rgb = flower ? PETALS[i % PETALS.length] : mix(...look.foliage, 0.3 + r() * 0.7);
-    batch.add(flower ? DRY_LEAF : LEAF, { at: [x + Math.cos(a) * out, flower ? 0.34 : 0.06, z + Math.sin(a) * out], size: flower ? 0.24 : 0.42 * look.growth, turn: [flower ? 1.2 : 0.5 + r() * 0.4, r() * 6, 0] }, rgb);
+    batch.add(
+      flower ? DRY_LEAF : LEAF,
+      {
+        at: [x + Math.cos(a) * out, flower ? 0.34 : 0.06, z + Math.sin(a) * out],
+        size: flower ? 0.24 : 0.42 * look.growth,
+        turn: [flower ? 1.2 : 0.5 + r() * 0.4, r() * 6, 0],
+      },
+      rgb,
+    );
   }
-  for (const angle of [0.9, 2.24, 4.04, 5.38]) bench(batch, x + Math.sin(angle) * (PLACE - 0.4), z + Math.cos(angle) * (PLACE - 0.4), angle + Math.PI);
+  for (const angle of [0.9, 2.24, 4.04, 5.38])
+    bench(batch, x + Math.sin(angle) * (PLACE - 0.4), z + Math.cos(angle) * (PLACE - 0.4), angle + Math.PI);
   for (const [lx, h, lz] of PARK_LAMPS) {
     batch.add(BOX, { at: [lx, 1, lz], size: [0.08, 2, 0.08] }, IRON);
     batch.add(BOX, { at: [lx, h, lz], size: [0.26, 0.32, 0.26] }, [236, 226, 196]);
     batch.add(BOX, { at: [lx, h + 0.19, lz], size: [0.36, 0.06, 0.36] }, IRON);
   }
 }
-const PETALS: readonly Rgb[] = [[222, 92, 142], [250, 244, 232], [240, 190, 60], [160, 124, 218]];
+const PETALS: readonly Rgb[] = [
+  [222, 92, 142],
+  [250, 244, 232],
+  [240, 190, 60],
+  [160, 124, 218],
+];
 
 /** Whoever sits on it looks along `turn`: 0 is to the front. */
 function bench(batch: Batch, x: number, z: number, turn: number): void {
-  const part = (u: number, h: number, v: number, size: [number, number, number], rgb: Rgb, lean = 0): void => batch.add(rgb === BENCH ? WOOD_BOX : BOX, {
-    at: [x + u * Math.cos(turn) + v * Math.sin(turn), h, z - u * Math.sin(turn) + v * Math.cos(turn)], size, turn: [lean, turn, 0],
-  }, rgb);
+  const part = (u: number, h: number, v: number, size: [number, number, number], rgb: Rgb, lean = 0): void =>
+    batch.add(
+      rgb === BENCH ? WOOD_BOX : BOX,
+      {
+        at: [x + u * Math.cos(turn) + v * Math.sin(turn), h, z - u * Math.sin(turn) + v * Math.cos(turn)],
+        size,
+        turn: [lean, turn, 0],
+      },
+      rgb,
+    );
   for (const v of [-0.1, 0.12]) part(0, 0.4, v, [1.5, 0.06, 0.19], BENCH);
   for (const h of [0.56, 0.76]) part(0, h, -0.27 - (h - 0.56) * 0.25, [1.5, 0.15, 0.05], BENCH, -0.25);
   for (const u of [-0.6, 0.6]) part(u, 0.2, 0, [0.07, 0.4, 0.4], IRON);
@@ -331,7 +547,8 @@ function bench(batch: Batch, x: number, z: number, turn: number): void {
 /** The models of the surroundings. They depend only on the look. `fine`: see Batch.build(). */
 export function buildVillage(look: SeasonLook, fine: boolean): Group {
   const batch = new Batch();
-  for (const { area, crop } of FIELDS) plot(batch, crop === 'ploughed' ? EARTH_FLAT : FLAT, area, cropColour(crop, look), 0.02);
+  for (const { area, crop } of FIELDS)
+    plot(batch, crop === 'ploughed' ? EARTH_FLAT : FLAT, area, cropColour(crop, look), 0.02);
   roads(batch);
   wildGrass(batch, look);
   beds(batch, look);
@@ -342,7 +559,10 @@ export function buildVillage(look: SeasonLook, fine: boolean): Group {
   park(batch, look, rng(0.71));
   const group = batch.build(fine);
   // Shadows are half of the work of a frame, and most of the village lies outside the light that casts them.
-  for (const mesh of group.children) { mesh.castShadow = false; mesh.layers.set(NO_MIRROR_LAYER); }
+  for (const mesh of group.children) {
+    mesh.castShadow = false;
+    mesh.layers.set(NO_MIRROR_LAYER);
+  }
   return group;
 }
 

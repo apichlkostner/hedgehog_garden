@@ -1,6 +1,16 @@
 // The computed sounds: what can be checked without ears.
 import { describe, expect, it } from 'vitest';
-import { LOUDNESS, MAX_PHRASE, type Recipe, type Samples, blackbirdPhrase, crickets, firework, loudness, rain } from '../src/sound/synth';
+import {
+  LOUDNESS,
+  MAX_PHRASE,
+  type Recipe,
+  type Samples,
+  blackbirdPhrase,
+  crickets,
+  firework,
+  loudness,
+  rain,
+} from '../src/sound/synth';
 
 const RATE = 24000;
 const ALL: [string, Recipe][] = Object.entries({ crickets, rain, blackbirdPhrase, firework });
@@ -11,7 +21,8 @@ const peak = (s: Samples): number => s.reduce((m, v) => Math.max(m, Math.abs(v))
 /** How strong one pitch is in a sound (Goertzel's algorithm: a Fourier sum without a sine per sample). */
 function strength(s: Samples, hz: number): number {
   const c = 2 * Math.cos((hz / RATE) * Math.PI * 2);
-  let a = 0, b = 0;
+  let a = 0;
+  let b = 0;
   for (let i = 0; i < s.length; i++) {
     const next = s[i] + c * a - b;
     b = a;
@@ -22,7 +33,8 @@ function strength(s: Samples, hz: number): number {
 
 /** The share of the sound between two pitches. */
 function share(s: Samples, from: number, to: number): number {
-  let inside = 0, all = 0;
+  let inside = 0;
+  let all = 0;
   for (let hz = 100; hz < 10000; hz += 20) {
     const v = strength(s, hz);
     all += v;
@@ -48,14 +60,20 @@ describe.each(ALL)('%s', (_, recipe) => {
   });
 });
 
-it.each([['crickets', crickets], ['rain', rain]])('the %s repeat without a jump', (_, recipe) => {
+it.each([
+  ['crickets', crickets],
+  ['rain', rain],
+])('the %s repeat without a jump', (_, recipe) => {
   const s = recipe(RATE, 0);
   let step = 0;
   for (let i = 1; i < s.length; i++) step = Math.max(step, Math.abs(s[i] - s[i - 1]));
   expect(Math.abs(s[0] - s[s.length - 1])).toBeLessThanOrEqual(step);
 });
 
-it.each([['the blackbird', blackbirdPhrase], ['a firework', firework]])('%s starts and ends quietly', (_, recipe) => {
+it.each([
+  ['the blackbird', blackbirdPhrase],
+  ['a firework', firework],
+])('%s starts and ends quietly', (_, recipe) => {
   for (const seed of SEEDS) {
     const s = recipe(RATE, seed);
     expect(Math.abs(s[0])).toBeLessThan(0.01);
@@ -81,7 +99,8 @@ it('crickets chirp far above the blackbird', () => {
 });
 
 it('rain is a bright, steady hiss like in a real recording, not a series of clicks', () => {
-  const s = rain(RATE, 0), part = s.slice(0, RATE);
+  const s = rain(RATE, 0);
+  const part = s.slice(0, RATE);
   expect(share(part, 100, 1000)).toBeLessThan(0.2);
   expect(share(part, 4000, 10000)).toBeGreaterThan(0.35);
   // Kurtosis: 3 for pure noise, 4 to 7 in the recording, above 14 for the clicks of the first version.

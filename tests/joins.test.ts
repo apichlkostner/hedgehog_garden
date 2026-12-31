@@ -16,14 +16,20 @@ const full = (type: TileType, seed?: number): Garden => garden(Array<TileType>(9
 
 /** Collects the points a drawing reaches, among them the tips and feet of leaves, the dry stems by their line width, and the middles of blobs. */
 function record(draw: (ctx: Ctx) => void): Record<'points' | 'leaves' | 'stems' | 'blobs', number[][]> {
-  const points: number[][] = [], leaves: number[][] = [], stems: number[][] = [], blobs: number[][] = [];
+  const points: number[][] = [];
+  const leaves: number[][] = [];
+  const stems: number[][] = [];
+  const blobs: number[][] = [];
   const ctx: Record<string, unknown> = { createRadialGradient: () => ({ addColorStop: () => {} }) };
   for (const name of ['beginPath', 'fill', 'stroke', 'save', 'restore']) ctx[name] = () => {};
   ctx.moveTo = ctx.lineTo = (x: number, y: number) => {
     points.push([x, y]);
     if (ctx.lineWidth === 0.7) stems.push([x, y]);
   };
-  ctx.quadraticCurveTo = (_cx: number, _cy: number, x: number, y: number) => { points.push([x, y]); leaves.push([x, y]); };
+  ctx.quadraticCurveTo = (_cx: number, _cy: number, x: number, y: number) => {
+    points.push([x, y]);
+    leaves.push([x, y]);
+  };
   ctx.ellipse = (x: number, y: number, rx: number, ry: number) => {
     const r = Math.max(rx, ry);
     points.push([x - r, y - r], [x + r, y + r]);
@@ -48,14 +54,23 @@ describe('joins', () => {
   });
 
   it('change the pictures of four tiles when one changes', () => {
-    const before = full('shrub'), after = full('shrub');
+    const before = full('shrub');
+    const after = full('shrub');
     after.tiles[0].type = 'grass';
-    const changed = after.tiles.map((_, i) => [i % 3, Math.floor(i / 3)]).filter(([x, y]) => signature(before, x, y) !== signature(after, x, y));
-    expect(changed).toEqual([[0, 0], [1, 0], [0, 1], [1, 1]]);
+    const changed = after.tiles
+      .map((_, i) => [i % 3, Math.floor(i / 3)])
+      .filter(([x, y]) => signature(before, x, y) !== signature(after, x, y));
+    expect(changed).toEqual([
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ]);
   });
 
   it('change the pictures too when another plant of the same kind stands there', () => {
-    const before = full('shrub'), after = full('shrub');
+    const before = full('shrub');
+    const after = full('shrub');
     after.tiles[0].seed = 0.99;
     expect(signature(after, 1, 1)).not.toBe(signature(before, 1, 1));
     expect(signature(after, 2, 2)).toBe(signature(before, 2, 2));
@@ -69,7 +84,8 @@ describe('undergrowth', () => {
     expect(beside('shrub', 'flowers')).toBe(true);
     expect(beside('logs', 'shrub')).toBe(true);
     expect(beside('flowers', 'house')).toBe(true);
-    for (const other of ['grass', 'pond', 'water', 'food', 'fence', 'mower'] as const) expect(beside('shrub', other)).toBe(false);
+    for (const other of ['grass', 'pond', 'water', 'food', 'fence', 'mower'] as const)
+      expect(beside('shrub', other)).toBe(false);
     expect(beside('logs', 'leaves')).toBe(false);
     expect(beside('shrub', 'shrub')).toBe(false); // there the hedge covers the ground
   });
@@ -88,21 +104,23 @@ describe('undergrowth', () => {
 describe('grown together', () => {
   const REACH = 10; // TILE_MARGIN in render.ts, which would cut off anything beyond it
   it.each(['shrub', 'flowers'] as const)('%s stay within the margin of their picture', (type) => {
-    for (const look of [...MONTH_LOOKS, WINTER_LOOK]) for (let seed = 0; seed < 1; seed += 0.09) {
-      const g = full(type, seed);
-      for (const paint of [drawObject, drawUndergrowth]) {
-        const reached = record((ctx) => paint(ctx, g, 1, 1, look)).points.flat();
-        expect(Math.min(...reached)).toBeGreaterThanOrEqual(TILE - REACH);
-        expect(Math.max(...reached)).toBeLessThanOrEqual(2 * TILE + REACH);
+    for (const look of [...MONTH_LOOKS, WINTER_LOOK])
+      for (let seed = 0; seed < 1; seed += 0.09) {
+        const g = full(type, seed);
+        for (const paint of [drawObject, drawUndergrowth]) {
+          const reached = record((ctx) => paint(ctx, g, 1, 1, look)).points.flat();
+          expect(Math.min(...reached)).toBeGreaterThanOrEqual(TILE - REACH);
+          expect(Math.max(...reached)).toBeLessThanOrEqual(2 * TILE + REACH);
+        }
       }
-    }
   });
 
   it.each(['shrub', 'flowers'] as const)('%s fill the border to the tiles before them', (type) => {
     const alone = garden(['grass', 'grass', 'grass', 'grass', type, 'grass', 'grass', 'grass', 'grass']);
     alone.tiles[4].seed = full(type).tiles[4].seed;
     const beyond = (g: Garden): number =>
-      record((ctx) => drawObject(ctx, g, 1, 1, MONTH_LOOKS[2])).blobs.filter(([x, y]) => x < TILE + 2 || y < TILE + 2).length;
+      record((ctx) => drawObject(ctx, g, 1, 1, MONTH_LOOKS[2])).blobs.filter(([x, y]) => x < TILE + 2 || y < TILE + 2)
+        .length;
     expect(beyond(full(type))).toBeGreaterThan(beyond(alone) + 4);
   });
 
@@ -124,7 +142,10 @@ describe('grown together', () => {
   it('keep their place when the snow falls', () => {
     const edge = full('flowers');
     edge.tiles[1].type = edge.tiles[3].type = 'shrub';
-    for (const [paint, g] of [[drawMeadow, full('flowers')], [drawUndergrowth, edge]] as const) {
+    for (const [paint, g] of [
+      [drawMeadow, full('flowers')],
+      [drawUndergrowth, edge],
+    ] as const) {
       const stems = (look: SeasonLook): number[][] => record((ctx) => paint(ctx, g, 1, 1, look)).stems;
       expect(stems(MONTH_LOOKS[7]).length).toBeGreaterThan(0);
       expect(stems(WINTER_LOOK)).toEqual(stems(MONTH_LOOKS[7]));

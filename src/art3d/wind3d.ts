@@ -2,12 +2,16 @@
 // so all of it must depend softly on the place in the garden: then leaves, core and berries of a shrub lean as one.
 
 /** The parts of a Three.js material's shader that are changed here. */
-interface Shader { vertexShader: string; uniforms: Record<string, { value: unknown }> }
+interface Shader {
+  vertexShader: string;
+  uniforms: Record<string, { value: unknown }>;
+}
 
 /** Where the wind blows to, along x and z. The clouds follow it. */
 export const WIND_WAY = [0.93, 0.36] as const;
 
-const windTime = { value: 0 }, windForce = { value: 0 };
+const windTime = { value: 0 };
+const windForce = { value: 0 };
 /** `time` in seconds. `force`: 1 on a usual day, 0 for none. */
 export function blow(time: number, force: number): void {
   windTime.value = time;
@@ -22,7 +26,9 @@ export function addWind(shader: Shader): void {
   Object.assign(shader.uniforms, { windTime, windForce });
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nuniform float windTime, windForce;')
-    .replace('#include <project_vertex>', `#include <project_vertex>
+    .replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
       mat4 stand = modelMatrix;
       #ifdef USE_INSTANCING
         stand = modelMatrix * instanceMatrix;
@@ -33,5 +39,6 @@ export function addWind(shader: Shader): void {
       float high = max(windAt.y, 0.0), reach = high * high / (high + 0.5); // slowly at first, as a stem bends
       vec3 blown = vec3(${WIND_WAY[0]}, 0.0, ${WIND_WAY[1]}) * gust * reach * 0.18;
       mvPosition.xyz += mat3(viewMatrix) * blown * windForce;
-      gl_Position = projectionMatrix * mvPosition;`);
+      gl_Position = projectionMatrix * mvPosition;`,
+    );
 }

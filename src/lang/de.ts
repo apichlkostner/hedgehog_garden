@@ -11,29 +11,53 @@ type Gender = 'm' | 'f' | 'n' | 'pl';
 
 // \u00AD is a soft hyphen: invisible, but lets long compound words break at the join in narrow buttons.
 const TILES: Record<TileType, { name: string; desc: string; g: Gender }> = {
-  grass:   { g: 'm', name: 'Rasen', desc: 'Kurzes Gras mit ein paar Würmern.' },
-  fence:   { g: 'm', name: 'Zaun', desc: 'Ein fester Zaun. Igel kommen nur durch Löcher hindurch.' },
-  wall:    { g: 'n', name: 'Dein Haus', desc: 'Hier wohnst du. Ein Zaunloch passt hier nicht hin.' },
-  lightwell: { g: 'm', name: 'Lichtschacht', desc: 'Ein Schacht vor einem Kellerfenster. Sein Rost liegt nur auf dem Boden: Igel fallen durch die Lücke an der Wand.' },
-  stairs:  { g: 'f', name: 'Kellertreppe', desc: 'Steile Stufen in den Keller. Igel, die vorbeilaufen, können hinunterfallen.' },
-  mower:   { g: 'm', name: 'Mähroboter', desc: 'Seine Ladestation. Er mäht den Rasen, bemerkt Igel aber erst, wenn er sie berührt.' },
-  pellets: { g: 'n', name: 'Schneckenkorn', desc: 'Es tötet die Beute der Igel im Umkreis. Räume es mit „Entfernen“ weg.' },
+  grass: { g: 'm', name: 'Rasen', desc: 'Kurzes Gras mit ein paar Würmern.' },
+  fence: { g: 'm', name: 'Zaun', desc: 'Ein fester Zaun. Igel kommen nur durch Löcher hindurch.' },
+  wall: { g: 'n', name: 'Dein Haus', desc: 'Hier wohnst du. Ein Zaunloch passt hier nicht hin.' },
+  lightwell: {
+    g: 'm',
+    name: 'Lichtschacht',
+    desc: 'Ein Schacht vor einem Kellerfenster. Sein Rost liegt nur auf dem Boden: Igel fallen durch die Lücke an der Wand.',
+  },
+  stairs: {
+    g: 'f',
+    name: 'Kellertreppe',
+    desc: 'Steile Stufen in den Keller. Igel, die vorbeilaufen, können hinunterfallen.',
+  },
+  mower: {
+    g: 'm',
+    name: 'Mähroboter',
+    desc: 'Seine Ladestation. Er mäht den Rasen, bemerkt Igel aber erst, wenn er sie berührt.',
+  },
+  pellets: {
+    g: 'n',
+    name: 'Schneckenkorn',
+    desc: 'Es tötet die Beute der Igel im Umkreis. Räume es mit „Entfernen“ weg.',
+  },
   flowers: { g: 'pl', name: 'Wild\u00ADblumen', desc: 'Heimische Blumen locken Käfer und Raupen an.' },
-  shrub:   { g: 'm', name: 'Wild\u00ADstrauch', desc: 'Dichtes Gebüsch, in dem sich Igel sicher fühlen.' },
-  logs:    { g: 'm', name: 'Totholz\u00ADhaufen', desc: 'Morsches Holz voller Käfer und Asseln.' },
-  leaves:  { g: 'm', name: 'Laub\u00ADhaufen', desc: 'Insekten und ein einfacher Nistplatz für einen Igel.' },
+  shrub: { g: 'm', name: 'Wild\u00ADstrauch', desc: 'Dichtes Gebüsch, in dem sich Igel sicher fühlen.' },
+  logs: { g: 'm', name: 'Totholz\u00ADhaufen', desc: 'Morsches Holz voller Käfer und Asseln.' },
+  leaves: { g: 'm', name: 'Laub\u00ADhaufen', desc: 'Insekten und ein einfacher Nistplatz für einen Igel.' },
   compost: { g: 'm', name: 'Kompost\u00ADhaufen', desc: 'Würmer, Schnecken, Käfer und Asseln: ein Igel-Büfett.' },
-  pond:    { g: 'm', name: 'Teich', desc: 'Igel trinken am Ufer. Nur mit einer Rampe als Ausstieg ist er sicher.' },
-  water:   { g: 'f', name: 'Wasser\u00ADschale', desc: 'Eine flache Schale mit frischem Wasser. Niemals Milch geben!' },
-  food:    { g: 'f', name: 'Futter\u00ADstelle', desc: 'Wird jeden Abend mit 4 Portionen Igelfutter aufgefüllt. Je mehr Igel hier fressen, desto eher muss sie gereinigt werden.' },
-  house:   { g: 'n', name: 'Igel\u00ADhaus', desc: 'Der beste Nistplatz. Hier ziehen Igelmütter ihre Jungen groß.' },
-  hole:    { g: 'n', name: 'Zaun\u00ADloch', desc: 'Eine 13 cm große Lücke, durch die Igel hereinkommen. Gehört in den Zaun.' },
+  pond: { g: 'm', name: 'Teich', desc: 'Igel trinken am Ufer. Nur mit einer Rampe als Ausstieg ist er sicher.' },
+  water: { g: 'f', name: 'Wasser\u00ADschale', desc: 'Eine flache Schale mit frischem Wasser. Niemals Milch geben!' },
+  food: {
+    g: 'f',
+    name: 'Futter\u00ADstelle',
+    desc: 'Wird jeden Abend mit 4 Portionen Igelfutter aufgefüllt. Je mehr Igel hier fressen, desto eher muss sie gereinigt werden.',
+  },
+  house: { g: 'n', name: 'Igel\u00ADhaus', desc: 'Der beste Nistplatz. Hier ziehen Igelmütter ihre Jungen groß.' },
+  hole: {
+    g: 'n',
+    name: 'Zaun\u00ADloch',
+    desc: 'Eine 13 cm große Lücke, durch die Igel hereinkommen. Gehört in den Zaun.',
+  },
 };
 
 const ARTICLES: Record<Gender, { inDat: string; acc: string; yourAcc: string }> = {
-  m:  { inDat: 'im', acc: 'den', yourAcc: 'deinen' },
-  f:  { inDat: 'in der', acc: 'die', yourAcc: 'deine' },
-  n:  { inDat: 'im', acc: 'das', yourAcc: 'dein' },
+  m: { inDat: 'im', acc: 'den', yourAcc: 'deinen' },
+  f: { inDat: 'in der', acc: 'die', yourAcc: 'deine' },
+  n: { inDat: 'im', acc: 'das', yourAcc: 'dein' },
   pl: { inDat: 'in den', acc: 'die', yourAcc: 'deine' },
 };
 
@@ -66,8 +90,10 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 const coins = (n: number): string => `${icon('coin', 'Münzen')}\u00a0${n}`;
 
 const SIGNS: Record<Illness, (name: string) => string> = {
-  worms: (name) => `${name} hustet: zu viele Würmer. Sie kommen mit Schnecken und Regenwürmern, und ein Igel wird davon mit der Zeit dünner. Wo es reichlich Insekten gibt, erholt er sich oft von selbst.`,
-  germs: (name) => `${name} hat Durchfall und hinterlässt grünen Kot. Solche Keime verbreiten sich, wo viele Igel an einer schmutzigen Futterstelle fressen.`,
+  worms: (name) =>
+    `${name} hustet: zu viele Würmer. Sie kommen mit Schnecken und Regenwürmern, und ein Igel wird davon mit der Zeit dünner. Wo es reichlich Insekten gibt, erholt er sich oft von selbst.`,
+  germs: (name) =>
+    `${name} hat Durchfall und hinterlässt grünen Kot. Solche Keime verbreiten sich, wo viele Igel an einer schmutzigen Futterstelle fressen.`,
 };
 
 const FORECAST = {
@@ -85,23 +111,32 @@ const log: LogTexts = {
   thirstyHome: (p) => `${p.name} findet hier nichts zu trinken und geht früher nach Hause.`,
   quarrel: (p) => `${p.winner} und ${p.loser} streiten sich ums Futter. ${p.loser} gibt nach.`,
   quarrelMet: (p) => `${p.winner} und ${p.loser} begegnen sich und streiten. ${p.loser} gibt nach.`,
-  quarrels: (p) => `${p.count} Streitereien an den Futterstellen. Igel fressen lieber allein. Damit sie sich seltener treffen, helfen mehrere Futterstellen mit viel Abstand und vor allem viel natürliche Nahrung: Insekten leben in Totholz, Laub, Kompost, Wildblumen und unter Sträuchern.`,
+  quarrels: (p) =>
+    `${p.count} Streitereien an den Futterstellen. Igel fressen lieber allein. Damit sie sich seltener treffen, helfen mehrere Futterstellen mit viel Abstand und vor allem viel natürliche Nahrung: Insekten leben in Totholz, Laub, Kompost, Wildblumen und unter Sträuchern.`,
   movedIn: (p) => `${p.name} ist in ${yourAcc(p.item)} eingezogen!`,
   grownUp: (p) => `${p.name} ist erwachsen (${p.weight} g) und hat das Nest verlassen.`,
   litter: (p) => `${p.mother} hat ${p.names.length} Igelbabys bekommen: ${list(p.names)}!`,
-  fellIn: (p) => `${p.name} ist ${FELL_INTO[p.danger ?? 'pond']} gefallen und kommt nicht heraus. Die Rettungsdrohne ist unterwegs!`,
+  fellIn: (p) =>
+    `${p.name} ist ${FELL_INTO[p.danger ?? 'pond']} gefallen und kommt nicht heraus. Die Rettungsdrohne ist unterwegs!`,
   mowerHurt: (p) => `Der Mähroboter hat ${p.name} verletzt. Die Rettungsdrohne ist unterwegs!`,
-  passedSafely: (p) => `${p.name} spaziert ${p.danger === 'stairs' ? 'an der Kellertreppe' : 'am Lichtschacht'} vorbei. Gut, dass dort ${p.danger === 'stairs' ? 'Ziegelsteine liegen' : 'ein Gitter liegt'}!`,
+  passedSafely: (p) =>
+    `${p.name} spaziert ${p.danger === 'stairs' ? 'an der Kellertreppe' : 'am Lichtschacht'} vorbei. Gut, dass dort ${p.danger === 'stairs' ? 'Ziegelsteine liegen' : 'ein Gitter liegt'}!`,
   searchYoung: (p) => `${p.mother} hat Igelbabys im Garten! Die Drohne sucht in den Häusern nach ihnen.`,
   foundYoung: (p) => `Gefunden! Die Drohne bringt ${list(p.names)} zu ihrer Mutter.`,
-  droneRescue: (p) => `Die Drohne hat ${list(p.names)} für einen Monat in die Igelstation gebracht. ${p.nextCost ? `Das hat nichts gekostet, weil es hier der erste Unfall dieser Art war. Beim nächsten kostet jeder Flug ${coins(p.nextCost)}.` : `Das hat ${coins(p.coins)} gekostet.`} ${ADVICE[p.danger ?? 'pond']}`,
-  youngRescue: (p) => `Die Drohne ist noch einmal geflogen, um ${list(p.names)} zur Mutter ${p.mother} zu bringen. ${p.free ? 'Dieser Flug hat nichts gekostet.' : `Das hat ${coins(p.coins)} gekostet.`}`,
+  droneRescue: (p) =>
+    `Die Drohne hat ${list(p.names)} für einen Monat in die Igelstation gebracht. ${p.nextCost ? `Das hat nichts gekostet, weil es hier der erste Unfall dieser Art war. Beim nächsten kostet jeder Flug ${coins(p.nextCost)}.` : `Das hat ${coins(p.coins)} gekostet.`} ${ADVICE[p.danger ?? 'pond']}`,
+  youngRescue: (p) =>
+    `Die Drohne ist noch einmal geflogen, um ${list(p.names)} zur Mutter ${p.mother} zu bringen. ${p.free ? 'Dieser Flug hat nichts gekostet.' : `Das hat ${coins(p.coins)} gekostet.`}`,
   signs: (p) => SIGNS[p.illness](p.name),
-  fellIll: (p) => `${p.name} liegt am hellen Tag im Garten, zu krank, um sich zu verstecken. Klicke oder tippe auf ${p.name}, um die Igelstation zu rufen!`,
-  centreCalled: (p) => `Die Igelstation hat ${list([p.name, ...p.young])} abgeholt und kümmert sich gut um ${p.young.length ? 'alle' : 'das Tier'}. Gut, dass du hingesehen hast!`,
+  fellIll: (p) =>
+    `${p.name} liegt am hellen Tag im Garten, zu krank, um sich zu verstecken. Klicke oder tippe auf ${p.name}, um die Igelstation zu rufen!`,
+  centreCalled: (p) =>
+    `Die Igelstation hat ${list([p.name, ...p.young])} abgeholt und kümmert sich gut um ${p.young.length ? 'alle' : 'das Tier'}. Gut, dass du hingesehen hast!`,
   sickFound: (p) => `${p.name} liegt noch immer im Garten und ist sehr krank. Die Rettungsdrohne ist unterwegs!`,
-  sickRescue: (p) => `Die Drohne hat ${list(p.names)} in die Igelstation gebracht. Nach so langer Zeit ohne Hilfe dauert die Pflege zwei Monate. Das hat ${coins(p.coins)} gekostet. Wenn du tagsüber anrufst, kommt die Station kostenlos.`,
-  feederDirty: () => 'Eine Futterstelle ist sehr schmutzig, und dort verbreiten sich Keime. Klicke oder tippe mit „Ansehen“ darauf, um sie zu reinigen.',
+  sickRescue: (p) =>
+    `Die Drohne hat ${list(p.names)} in die Igelstation gebracht. Nach so langer Zeit ohne Hilfe dauert die Pflege zwei Monate. Das hat ${coins(p.coins)} gekostet. Wenn du tagsüber anrufst, kommt die Station kostenlos.`,
+  feederDirty: () =>
+    'Eine Futterstelle ist sehr schmutzig, und dort verbreiten sich Keime. Klicke oder tippe mit „Ansehen“ darauf, um sie zu reinigen.',
   feederCleaned: () => 'Die Futterstelle ist wieder sauber.',
   backAgain: (p) => `${p.name} ist wieder gesund und zurück aus der Igelstation.`,
   allBackAgain: (p) => `${list(p.names)} sind wieder gesund und zurück aus der Igelstation.`,
@@ -110,15 +145,19 @@ const log: LogTexts = {
   quiet: () => '…im Garten ist es still. Ohne Zaunloch kann kein Igel herein.',
   morning: (p) => `Morgen: Du hast ${coins(p.coins)} verdient.`,
   forecast: (p) => FORECAST[p.weather],
-  freshGarden: () => 'Ein neuer Garten. Schaffe Lebensraum und beginne dann die Nacht, um deine ersten Igel kennenzulernen.',
+  freshGarden: () =>
+    'Ein neuer Garten. Schaffe Lebensraum und beginne dann die Nacht, um deine ersten Igel kennenzulernen.',
   dangers: () => 'Noch ist hier nicht alles sicher für Igel. Sieh dich in deinem Garten um!',
-  insectsDying: (p) => `Die Insekten ${inThe(p.item)} sterben, und das liegt nicht nur an den Igeln. Sieh nach, was dort in der Nähe liegt.`,
+  insectsDying: (p) =>
+    `Die Insekten ${inThe(p.item)} sterben, und das liegt nicht nur an den Igeln. Sieh nach, was dort in der Nähe liegt.`,
   pelletsGone: () => 'Das Schneckenkorn ist weg. Die Insekten im Umkreis können sich erholen.',
-  houseSafe: (p) => `Geschafft: Rund ums Haus ist jetzt alles sicher für Igel! Dafür bekommst du ${coins(p.coins)}. ${p.plaque ? 'Am Haus hängt nun die Plakette „Igelfreundlicher Garten“.' : 'Sobald auch jeder Teich eine Rampe hat, hängt am Haus die Plakette „Igelfreundlicher Garten“.'}`,
+  houseSafe: (p) =>
+    `Geschafft: Rund ums Haus ist jetzt alles sicher für Igel! Dafür bekommst du ${coins(p.coins)}. ${p.plaque ? 'Am Haus hängt nun die Plakette „Igelfreundlicher Garten“.' : 'Sobald auch jeder Teich eine Rampe hat, hängt am Haus die Plakette „Igelfreundlicher Garten“.'}`,
   plaqueGone: () => 'Die Plakette ist abgenommen: Ein Teich hat keine Rampe, und Igel könnten hineinfallen.',
   plaqueUp: () => 'Alles sicher: Am Haus hängt die Plakette „Igelfreundlicher Garten“!',
   welcome: () => 'Willkommen! Tagsüber gestaltest du deinen Garten, nachts schaust du, wer zu Besuch kommt.',
-  tip: () => 'Igel brauchen einen Weg hinein (Zaunlöcher), Insekten (Totholz, Kompost, Laub, Blumen), Wasser und einen Platz zum Nisten.',
+  tip: () =>
+    'Igel brauchen einen Weg hinein (Zaunlöcher), Insekten (Totholz, Kompost, Laub, Blumen), Wasser und einen Platz zum Nisten.',
 };
 
 export const de: Messages = {
@@ -136,7 +175,8 @@ export const de: Messages = {
     no3d: 'Der Garten lässt sich hier nicht in 3D zeigen. Vielleicht fehlt dem Browser WebGL, oder die Verbindung war gestört.',
     dayHeading: 'Tagsüber: Pflege deinen Garten',
     startNight: 'Nacht beginnen',
-    dangerHint: 'Manches in deinem Garten schadet Igeln. Zeige auf alles, was verdächtig aussieht: Dort steht, was zu tun ist.',
+    dangerHint:
+      'Manches in deinem Garten schadet Igeln. Zeige auf alles, was verdächtig aussieht: Dort steht, was zu tun ist.',
     nightHeading: 'Nacht',
     skip: 'Bis zum Morgen vorspulen',
     winterHeading: 'Winter',
@@ -156,17 +196,36 @@ export const de: Messages = {
   tiles: TILES,
 
   states: {
-    waiting: 'noch nicht da', idle: 'schaut sich um', wander: 'erkundet', sniff: 'schnuppert',
-    toInsect: 'jagt einen Happen', eat: 'frisst', toFood: 'läuft zur Futterstelle', feed: 'an der Futterstelle',
-    toWater: 'geht trinken', drink: 'trinkt', avoid: 'geht aus dem Weg', quarrel: 'streitet sich', rolledUp: 'hat sich eingerollt', follow: 'folgt der Mutter', toNest: 'geht schlafen', toHole: 'macht sich auf den Weg',
-    sleeping: 'schläft', gone: 'hat den Garten verlassen',
-    inPond: 'im Teich, wartet auf die Drohne', trapped: 'gefangen, wartet auf die Drohne', hurt: 'verletzt, wartet auf die Drohne',
-    sick: 'krank, wartet auf die Drohne', airlift: 'fliegt zur Igelstation', curledUp: 'eingerollt, wartet',
+    waiting: 'noch nicht da',
+    idle: 'schaut sich um',
+    wander: 'erkundet',
+    sniff: 'schnuppert',
+    toInsect: 'jagt einen Happen',
+    eat: 'frisst',
+    toFood: 'läuft zur Futterstelle',
+    feed: 'an der Futterstelle',
+    toWater: 'geht trinken',
+    drink: 'trinkt',
+    avoid: 'geht aus dem Weg',
+    quarrel: 'streitet sich',
+    rolledUp: 'hat sich eingerollt',
+    follow: 'folgt der Mutter',
+    toNest: 'geht schlafen',
+    toHole: 'macht sich auf den Weg',
+    sleeping: 'schläft',
+    gone: 'hat den Garten verlassen',
+    inPond: 'im Teich, wartet auf die Drohne',
+    trapped: 'gefangen, wartet auf die Drohne',
+    hurt: 'verletzt, wartet auf die Drohne',
+    sick: 'krank, wartet auf die Drohne',
+    airlift: 'fliegt zur Igelstation',
+    curledUp: 'eingerollt, wartet',
   },
 
   date,
   temperature: (p) => `${p.degrees} °C`,
-  temperatureHint: 'Die Temperatur dieser Nacht. Je kälter die Nacht, desto mehr Gewicht kostet sie die Igel und desto weniger Insekten sind unterwegs.',
+  temperatureHint:
+    'Die Temperatur dieser Nacht. Je kälter die Nacht, desto mehr Gewicht kostet sie die Igel und desto weniger Insekten sind unterwegs.',
   weather: { rain: 'Regen', dry: 'Trocken' },
   weatherHint: FORECAST,
 
@@ -186,13 +245,24 @@ export const de: Messages = {
     cat: {
       name: 'Katze',
       states: {
-        arrive: 'kommt über den Zaun', walk: 'erkundet den Garten', sit: 'sitzt und schaut',
-        watch: 'traut dem Igel nicht', ride: 'fährt auf dem Mähroboter mit', leave: 'macht sich davon',
+        arrive: 'kommt über den Zaun',
+        walk: 'erkundet den Garten',
+        sit: 'sitzt und schaut',
+        watch: 'traut dem Igel nicht',
+        ride: 'fährt auf dem Mähroboter mit',
+        leave: 'macht sich davon',
       },
     },
     blackbird: {
       name: 'Amsel',
-      states: { arrive: 'kommt angeflogen', walk: 'hüpft umher', sit: 'lauscht nach Würmern', watch: 'passt auf', ride: 'fährt mit', leave: 'fliegt davon' },
+      states: {
+        arrive: 'kommt angeflogen',
+        walk: 'hüpft umher',
+        sit: 'lauscht nach Würmern',
+        watch: 'passt auf',
+        ride: 'fährt mit',
+        leave: 'fliegt davon',
+      },
     },
   },
   singing: 'singt',
@@ -212,8 +282,10 @@ export const de: Messages = {
     },
     unsafe: {
       pond: 'Steile Wände: Ein Igel, der hineinfällt, kommt nicht mehr heraus. Baue mit „Absichern“ eine Rampe.',
-      lightwell: 'An der Wand offen: Ein Igel, der hineinfällt, kommt nicht mehr heraus. Schließe die Lücke mit „Absichern“.',
-      stairs: 'Zu hohe Stufen: Ein Igel, der hinunterfällt, kommt nicht mehr herauf. Lege mit „Absichern“ Ziegelsteine hin.',
+      lightwell:
+        'An der Wand offen: Ein Igel, der hineinfällt, kommt nicht mehr heraus. Schließe die Lücke mit „Absichern“.',
+      stairs:
+        'Zu hohe Stufen: Ein Igel, der hinunterfällt, kommt nicht mehr herauf. Lege mit „Absichern“ Ziegelsteine hin.',
       mower: 'Er fährt auch nachts und verletzt Igel. Gib ihm mit „Absichern“ eine Zeitschaltung.',
     },
     plaque: 'Igelfreundlicher Garten: Hier lauert keine Gefahr mehr auf Igel.',
@@ -222,15 +294,22 @@ export const de: Messages = {
   },
 
   tools: {
-    inspect: { name: 'Ansehen', desc: 'Zeige oder tippe auf etwas, um mehr zu erfahren. Ein Klick auf eine schmutzige Futterstelle reinigt sie.' },
+    inspect: {
+      name: 'Ansehen',
+      desc: 'Zeige oder tippe auf etwas, um mehr zu erfahren. Ein Klick auf eine schmutzige Futterstelle reinigt sie.',
+    },
     remove: { name: 'Entfernen', desc: 'Räumt ein Feld. Für Gekauftes bekommst du die Hälfte der Kosten zurück.' },
-    fix: { name: 'Absichern', desc: 'Macht eine Gefahr für Igel sicher. Zeige auf etwas, um zu erfahren, ob es gefährlich ist.' },
+    fix: {
+      name: 'Absichern',
+      desc: 'Macht eine Gefahr für Igel sicher. Zeige auf etwas, um zu erfahren, ob es gefährlich ist.',
+    },
   },
   dangerCount: (p) => `Gefahren beseitigt: ${p.done} von ${p.total}`,
   notEnoughCoins: 'Nicht genug Münzen.',
 
   gardens: {
-    coins: 'Münzen', hedgehogs: 'Igel',
+    coins: 'Münzen',
+    hedgehogs: 'Igel',
     unnamed: (p) => `Garten ${p.id}`,
     copyOf: (p) => `${p.name} (Kopie)`,
     open: 'Öffnen',
@@ -241,11 +320,15 @@ export const de: Messages = {
     remove: 'Löschen',
     newName: 'Name des Gartens:',
     confirmRemove: (p) => `„${p.name}“ löschen? Der Garten und seine Igel gehen verloren.`,
-    nightNote: 'Die Nacht ist angehalten. Wenn du jetzt einen Garten öffnest, geht sie verloren, und dieser Garten ist wieder am Abend davor.',
+    nightNote:
+      'Die Nacht ist angehalten. Wenn du jetzt einen Garten öffnest, geht sie verloren, und dieser Garten ist wieder am Abend davor.',
     unreadable: 'Dieser Garten lässt sich nicht lesen.',
-    unsaved: 'Der Garten, in dem du gerade spielst, wird nicht gespeichert. Der Browser hat keinen Platz dafür, oder er wurde in einem anderen Tab gelöscht. Lösche einen Garten, den du nicht brauchst, und speichere noch einmal, oder exportiere diesen in eine Datei.',
-    noStorage: 'In diesem Browser kann das Spiel nichts speichern. Dein Garten geht verloren, wenn du die Seite schließt, außer du exportierst ihn in eine Datei.',
-    confirmLeave: 'Der Garten, in dem du gerade spielst, konnte nicht gespeichert werden. Trotzdem verlassen und verlieren, was nicht gespeichert ist?',
+    unsaved:
+      'Der Garten, in dem du gerade spielst, wird nicht gespeichert. Der Browser hat keinen Platz dafür, oder er wurde in einem anderen Tab gelöscht. Lösche einen Garten, den du nicht brauchst, und speichere noch einmal, oder exportiere diesen in eine Datei.',
+    noStorage:
+      'In diesem Browser kann das Spiel nichts speichern. Dein Garten geht verloren, wenn du die Seite schließt, außer du exportierst ihn in eine Datei.',
+    confirmLeave:
+      'Der Garten, in dem du gerade spielst, konnte nicht gespeichert werden. Trotzdem verlassen und verlieren, was nicht gespeichert ist?',
     badFile: 'Diese Datei ist kein Garten, den das Spiel lesen kann.',
     full: 'Das hat nicht geklappt: Der Browser hat keinen Platz für einen weiteren Garten. Lösche zuerst einen.',
   },
@@ -282,7 +365,8 @@ export const de: Messages = {
     rights: {
       heading: 'Rechte bei IP-Adressen und E-Mails',
       text: 'Der Verarbeitung kann jederzeit widersprochen werden, eine kurze Mail genügt. Bei den IP-Adressen geht das am besten direkt bei GitHub.',
-      others: 'Außerdem gibt es ein Recht auf Auskunft, Berichtigung, Löschung und Einschränkung sowie auf Beschwerde bei einer Datenschutzbehörde. Rechtsgrundlage ist das berechtigte Interesse, die Seite sicher bereitzustellen und Mails zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).',
+      others:
+        'Außerdem gibt es ein Recht auf Auskunft, Berichtigung, Löschung und Einschränkung sowie auf Beschwerde bei einer Datenschutzbehörde. Rechtsgrundlage ist das berechtigte Interesse, die Seite sicher bereitzustellen und Mails zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).',
     },
     asOf: 'Stand: Dezember 2026',
   },
@@ -293,13 +377,15 @@ export const de: Messages = {
     livesIn: (p) => `wohnt ${inThe(p.item)}`,
     visitor: 'zu Besuch',
     elsewhere: 'heute Nacht woanders',
-    outNow: 'Unterwegs im Garten', notOut: 'Im Nest oder woanders',
+    outNow: 'Unterwegs im Garten',
+    notOut: 'Im Nest oder woanders',
     atCentre: (p) => `noch ${plural(p.nights, 'Nacht', 'Nächte')} in der Igelstation`,
     visits: (p) => plural(p.n, 'Besuch', 'Besuche'),
     weight: (p) => `${p.weight} von ${p.goal} g`,
     age: (p) => (p.winters ? plural(p.winters, 'Jahr alt', 'Jahre alt') : 'dieses Jahr geboren'),
     build: { small: 'zierlich', medium: 'mittelgroß', large: 'groß' },
-    food: 'Nahrung', water: 'Wasser',
+    food: 'Nahrung',
+    water: 'Wasser',
     foodNeeds: ['satt', 'hungrig', 'sehr hungrig'],
     waterNeeds: ['gut', 'durstig', 'sehr durstig'],
     family: (p) => `Familie von ${p.name}`,
@@ -325,13 +411,20 @@ export const de: Messages = {
 
   report: {
     title: (p) => `Der Morgen nach Nacht ${p.night}`,
-    hedgehog: 'Igel', bugs: 'Insekten', meals: 'Mahlzeiten', water: 'Wasser', weight: 'Gewicht',
-    noVisitors: 'Letzte Nacht kam kein Igel. Versuch es mit mehr Lebensraum, Futter, Wasser oder einem weiteren Zaunloch.',
+    hedgehog: 'Igel',
+    bugs: 'Insekten',
+    meals: 'Mahlzeiten',
+    water: 'Wasser',
+    weight: 'Gewicht',
+    noVisitors:
+      'Letzte Nacht kam kein Igel. Versuch es mit mehr Lebensraum, Futter, Wasser oder einem weiteren Zaunloch.',
     earned: (p) => `Du hast <b>${coins(p.coins)}</b> für die Pflege deiner Besucher verdient.`,
     winter: 'Der Winter naht',
-    ready: (p) => `Bereit für den Winterschlaf, jeder mit dem Gewicht, das zu Alter und Körperbau passt: <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
+    ready: (p) =>
+      `Bereit für den Winterschlaf, jeder mit dem Gewicht, das zu Alter und Körperbau passt: <b>${p.names}</b>. Bonus ${coins(p.bonus)}.`,
     noneReady: 'Dieses Jahr war kein Igel schwer genug für einen sicheren Winterschlaf.',
-    wintering: (p) => `Zu leicht oder zu krank für den Winterschlaf, aber in der Igelstation gut versorgt und im Frühling zurück: ${p.names}.`,
+    wintering: (p) =>
+      `Zu leicht oder zu krank für den Winterschlaf, aber in der Igelstation gut versorgt und im Frühling zurück: ${p.names}.`,
     rescued: (p) => `Zu leicht für den Winter, in eine Igelstation gebracht: ${p.names}.`,
     asleep: (p) => `Bis zum Frühling im Winterschlaf in deinem Garten: ${p.names}.`,
   },
@@ -350,8 +443,12 @@ export const de: Messages = {
     },
     stranger: 'Ein fremder Igel',
     states: {
-      stagger: 'Zu dünn und am Tag unterwegs', stir: 'Schaut sich kurz um', scared: 'Vom Knallen erschreckt',
-      home: 'Auf dem Weg zurück ins Bett', weak: 'Kann nicht mehr. Die Drohne kommt', airlift: 'Auf dem Weg in die Igelstation',
+      stagger: 'Zu dünn und am Tag unterwegs',
+      stir: 'Schaut sich kurz um',
+      scared: 'Vom Knallen erschreckt',
+      home: 'Auf dem Weg zurück ins Bett',
+      weak: 'Kann nicht mehr. Die Drohne kommt',
+      airlift: 'Auf dem Weg in die Igelstation',
     },
     asleep: (p) => `${p.names}: im Tiefschlaf. Bitte nicht stören.`,
     tiles: {
@@ -368,9 +465,41 @@ export const de: Messages = {
   },
 
   hogNames: [
-    'Brombeere', 'Haselnuss', 'Kastanie', 'Distel', 'Muskat', 'Gürkchen', 'Heidelbeere', 'Salbei', 'Stachel',
-    'Klee', 'Eichel', 'Pfeffer', 'Trüffel', 'Weide', 'Farn', 'Pünktchen', 'Sauerampfer', 'Wacholder',
-    'Moos', 'Krümel', 'Gerste', 'Borste', 'Hagebutte', 'Karde', 'Klette', 'Nessel', 'Malve',
-    'Weißdorn', 'Schlehe', 'Glockenblume', 'Pastinake', 'Streusel', 'Keks', 'Hopfen', 'Eberesche', 'Zwetschge',
+    'Brombeere',
+    'Haselnuss',
+    'Kastanie',
+    'Distel',
+    'Muskat',
+    'Gürkchen',
+    'Heidelbeere',
+    'Salbei',
+    'Stachel',
+    'Klee',
+    'Eichel',
+    'Pfeffer',
+    'Trüffel',
+    'Weide',
+    'Farn',
+    'Pünktchen',
+    'Sauerampfer',
+    'Wacholder',
+    'Moos',
+    'Krümel',
+    'Gerste',
+    'Borste',
+    'Hagebutte',
+    'Karde',
+    'Klette',
+    'Nessel',
+    'Malve',
+    'Weißdorn',
+    'Schlehe',
+    'Glockenblume',
+    'Pastinake',
+    'Streusel',
+    'Keks',
+    'Hopfen',
+    'Eberesche',
+    'Zwetschge',
   ],
 };

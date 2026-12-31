@@ -12,8 +12,11 @@ export function rng(seed: number): () => number {
   };
 }
 
-export const mix = (a: Rgb, b: Rgb, f: number): Rgb =>
-  [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+export const mix = (a: Rgb, b: Rgb, f: number): Rgb => [
+  a[0] + (b[0] - a[0]) * f,
+  a[1] + (b[1] - a[1]) * f,
+  a[2] + (b[2] - a[2]) * f,
+];
 
 /** A CSS colour, made lighter or darker by the factor `f`. */
 export function shade(rgb: Rgb, f = 1): string {
@@ -32,7 +35,13 @@ export function circle(ctx: Ctx, x: number, y: number, r: number): void {
 
 /** An ellipse with its own colour. */
 export function blob(
-  ctx: Ctx, x: number, y: number, rx: number, ry: number, fill: string | CanvasGradient, rot = 0,
+  ctx: Ctx,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  fill: string | CanvasGradient,
+  rot = 0,
 ): void {
   ctx.fillStyle = fill;
   ellipse(ctx, x, y, rx, ry, rot);
@@ -50,8 +59,10 @@ export function hair(ctx: Ctx, x: number, y: number, ang: number, len: number, w
 
 /** A pointed leaf with its stem end at (x, y). */
 export function leaf(ctx: Ctx, x: number, y: number, ang: number, len: number, width: number, color: string): void {
-  const c = Math.cos(ang), s = Math.sin(ang);
-  const mx = x + c * len * 0.45, my = y + s * len * 0.45;
+  const c = Math.cos(ang);
+  const s = Math.sin(ang);
+  const mx = x + c * len * 0.45;
+  const my = y + s * len * 0.45;
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(x, y);

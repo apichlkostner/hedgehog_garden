@@ -26,16 +26,29 @@ export interface GardenList {
 const gardenKey = (id: number): string => (id === 1 ? GARDEN_KEY : `${GARDEN_KEY}-${id}`);
 
 function read(key: string): string | null {
-  try { return localStorage.getItem(key); } catch { return null; } // storage disabled
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  } // storage disabled
 }
 
 /** False if the storage is full or disabled. */
 function write(key: string, text: string): boolean {
-  try { localStorage.setItem(key, text); return true; } catch { return false; }
+  try {
+    localStorage.setItem(key, text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function erase(key: string): void {
-  try { localStorage.removeItem(key); } catch { /* storage disabled */ }
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* storage disabled */
+  }
 }
 
 /** All gardens. Read again before every change, because another tab may have changed them. */
@@ -49,7 +62,9 @@ function parseList(text: string | null): GardenList | null {
   try {
     const list = JSON.parse(text ?? 'null') as GardenList | null;
     return list && Array.isArray(list.gardens) && Number.isInteger(list.nextId) ? list : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /** Without a list, look for the gardens themselves: a save from before the list, or the list got lost. */
@@ -60,7 +75,9 @@ function findGardens(): GardenList {
       const match = localStorage.key(i)!.match(new RegExp(`^${GARDEN_KEY}(?:-(\\d+))?$`));
       if (match) ids.push(Number(match[1] ?? 1));
     }
-  } catch { /* storage disabled */ }
+  } catch {
+    /* storage disabled */
+  }
   ids.sort((a, b) => a - b);
   return { current: ids[0] ?? 0, nextId: Math.max(0, ...ids) + 1, gardens: ids.map((id) => ({ id })) };
 }
@@ -119,7 +136,10 @@ export function setCurrent(id: number): void {
 }
 
 /** A garden that is being played. Without an id it can't be saved: storage disabled, or the demo. */
-export interface OpenGarden { id: number | null; game: GameState }
+export interface OpenGarden {
+  id: number | null;
+  game: GameState;
+}
 
 /** The garden to start with. One that can't be read is left alone, and a new one opens next to it. */
 export function openCurrent(): OpenGarden {
@@ -158,7 +178,9 @@ export function parseImport(text: string): { name?: string; game: GameState } | 
     // The garden's name is only ever set as textContent, so it may stay as it is.
     const name = typeof file.name === 'string' ? file.name.trim().slice(0, 60) : '';
     return { name: name || undefined, game };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /** No count in a game comes near this, and counting on from here is still exact. */
@@ -170,22 +192,45 @@ function isSound(g: GameState): boolean {
   const within = (v: unknown, min: number, max: number): boolean => typeof v === 'number' && v >= min && v <= max;
   const count = (v: unknown): boolean => Number.isInteger(v) && within(v, 0, MAX_COUNT);
   const flag = (v: unknown): boolean => typeof v === 'boolean';
-  return garden.w === W && garden.h === H && garden.tiles.length === W * H
-    && garden.tiles.every((t) =>
-      isTileType(t.type) && within(t.seed, 0, 1) && (t.fixed === undefined || flag(t.fixed))
-      && (t.insects === undefined || within(t.insects, 0, Infinity)) && (t.portions === undefined || count(t.portions))
-      && (t.dirt === undefined || within(t.dirt, 0, 1)))
-    && [g.coins, g.night, g.year, g.nextId].every(count) && g.night < SEASON_NIGHTS && within(g.temperature, -50, 50)
-    && WEATHERS.includes(g.weather) && count(g.dryNights) && g.dryNights <= MAX_DRY_NIGHTS
-    && Array.isArray(g.knownAccidents) && g.knownAccidents.every((d) => DANGERS.includes(d))
-    && new Set(g.knownAccidents).size === g.knownAccidents.length
-    && new Set(g.hedgehogs.map((r) => r.id)).size === g.hedgehogs.length
-    && g.hedgehogs.every((r) =>
-      [r.id, r.visits, r.firstSeen, r.awayNights, r.winters].every(count) && r.id < g.nextId
-      && typeof r.name === 'string' && (r.sex === 'f' || r.sex === 'm') && within(r.weight, MIN_WEIGHT, MAX_WEIGHT)
-      && within(r.worms, 0, 1) && within(r.germs, 0, 1) && within(r.thirst, 0, 1)
-      && within(r.frame, 1 - FRAME_SPREAD, 1 + FRAME_SPREAD)
-      && [r.hoglet, r.hadLitter].every(flag) && (r.mother === null || count(r.mother))
-      && (r.nest === null || !!def(tileAt(garden, ...parseKey(r.nest))!.type).nest))
-    && Array.isArray(g.log) && g.log.every((e) => typeof e === 'object' && e !== null);
+  return (
+    garden.w === W &&
+    garden.h === H &&
+    garden.tiles.length === W * H &&
+    garden.tiles.every(
+      (t) =>
+        isTileType(t.type) &&
+        within(t.seed, 0, 1) &&
+        (t.fixed === undefined || flag(t.fixed)) &&
+        (t.insects === undefined || within(t.insects, 0, Infinity)) &&
+        (t.portions === undefined || count(t.portions)) &&
+        (t.dirt === undefined || within(t.dirt, 0, 1)),
+    ) &&
+    [g.coins, g.night, g.year, g.nextId].every(count) &&
+    g.night < SEASON_NIGHTS &&
+    within(g.temperature, -50, 50) &&
+    WEATHERS.includes(g.weather) &&
+    count(g.dryNights) &&
+    g.dryNights <= MAX_DRY_NIGHTS &&
+    Array.isArray(g.knownAccidents) &&
+    g.knownAccidents.every((d) => DANGERS.includes(d)) &&
+    new Set(g.knownAccidents).size === g.knownAccidents.length &&
+    new Set(g.hedgehogs.map((r) => r.id)).size === g.hedgehogs.length &&
+    g.hedgehogs.every(
+      (r) =>
+        [r.id, r.visits, r.firstSeen, r.awayNights, r.winters].every(count) &&
+        r.id < g.nextId &&
+        typeof r.name === 'string' &&
+        (r.sex === 'f' || r.sex === 'm') &&
+        within(r.weight, MIN_WEIGHT, MAX_WEIGHT) &&
+        within(r.worms, 0, 1) &&
+        within(r.germs, 0, 1) &&
+        within(r.thirst, 0, 1) &&
+        within(r.frame, 1 - FRAME_SPREAD, 1 + FRAME_SPREAD) &&
+        [r.hoglet, r.hadLitter].every(flag) &&
+        (r.mother === null || count(r.mother)) &&
+        (r.nest === null || !!def(tileAt(garden, ...parseKey(r.nest))!.type).nest),
+    ) &&
+    Array.isArray(g.log) &&
+    g.log.every((e) => typeof e === 'object' && e !== null)
+  );
 }

@@ -7,7 +7,8 @@ import type { Garden } from '../src/model/types';
 function expectValidPath(g: Garden, sx: number, sy: number, path: [number, number][]): void {
   let [cx, cy] = [sx, sy];
   for (const [nx, ny] of path) {
-    const dx = nx - cx, dy = ny - cy;
+    const dx = nx - cx;
+    const dy = ny - cy;
     expect(Math.max(Math.abs(dx), Math.abs(dy))).toBe(1);
     expect(walkable(g, nx, ny)).toBe(true);
     if (dx && dy) {
@@ -25,7 +26,12 @@ describe('findPath', () => {
 
   it('goes straight across open grass, excluding the start', () => {
     const path = findPath(createGarden(), 5, 5, 9, 5);
-    expect(path).toEqual([[6, 5], [7, 5], [8, 5], [9, 5]]);
+    expect(path).toEqual([
+      [6, 5],
+      [7, 5],
+      [8, 5],
+      [9, 5],
+    ]);
   });
 
   it('returns null when the target is not walkable', () => {

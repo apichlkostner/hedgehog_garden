@@ -9,4 +9,5 @@ export const CONTACT: { name: string; email: string } = {
 };
 
 /** The page is hosted on GitHub Pages. */
-export const GITHUB_PRIVACY_URL = 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
+export const GITHUB_PRIVACY_URL =
+  'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
