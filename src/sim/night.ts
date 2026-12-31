@@ -51,6 +51,7 @@ import type {
   PreyActivity,
   TilePos,
   TileRef,
+  TileType,
   WaterSpot,
   Weather,
 } from '../model/types';
@@ -76,6 +77,12 @@ const HOGLET_SPEED = 1.1;
 const DROPPINGS_EVERY = 5; // seconds of walking between two droppings of one with an upset stomach
 const UNWELL_SPEED = 0.75; // how fast one with signs of an illness is, compared with the others
 const HURRY = 1.3; // how much faster they are on the way home, or behind their mother
+const WANDER_TRIES = 10; // random spots of which the best is chosen
+const WANDER_WIDTH = 14; // tiles, of the square in which they lie. Smaller for a hoglet with its mother
+/** What makes a spot appealing, compared with one unit of its cover. */
+const INSECT_APPEAL = 3; // per unit of habitat
+const WHIM = 1.5; // at most, by chance
+const DISTANCE_PENALTY = 0.05; // per tile on the way there
 /** How strongly wandering hoglets prefer spots near their mother and siblings, per tile of distance. */
 const FAMILY_PULL = 1.5;
 const LEASH_SLACK = 1; // tiles beyond the leash before it gives up what it is doing
@@ -362,64 +369,76 @@ export class Night {
 
   // ------------------------------------------------------------------ AI
 
+  /** What to do next. The wishes come in the order of their importance: the first that finds something to do counts. */
   private decide(a: Actor): void {
     this.release(a);
     if (a.goingHome || this.phase >= DAWN) {
       this.goHome(a);
       return;
     }
-
     // Her young stay where they are while the drone fetches her; then searchYoung() sends them home.
-    if (mustWait(a) || (a.mother?.rescued && a.mother.state !== 'gone')) {
+    const motherIsFetched = a.mother?.rescued && a.mother.state !== 'gone';
+    if (motherIsFetched || mustWait(a)) {
       this.pause(a);
       return;
     }
-    const mother = leaderOf(a);
-    if (mother && distance(a, mother) > followFrom(a, mother) && this.followMother(a, mother)) return;
+    const isUnderWay = this.catchUp(a) || this.seekWater(a) || this.seekFood(a) || this.wander(a);
+    if (!isUnderWay) this.pause(a);
+  }
 
+  /** A hoglet too far from its mother walks to her. */
+  private catchUp(a: Actor): boolean {
+    const mother = leaderOf(a);
+    return mother !== null && distance(a, mother) > followFrom(a, mother) && this.followMother(a, mother);
+  }
+
+  /** To the nearest water. If it finds none and can't bear the thirst any longer, it gives up on this garden. */
+  private seekWater(a: Actor): boolean {
+    if (a.thirst <= THIRSTY) return false;
     const inReach = reach(a);
-    if (a.thirst > THIRSTY) {
-      // Small hoglets only drink where they can't fall in, with their mother or alone.
-      const w = nearestOf(
-        a,
-        this.water.filter((w) => inReach(w.x + 0.5, w.y + 0.5) && !(isSpared(a) && w.pond)),
-      );
-      if (w && this.goTo(a, w.x, w.y)) {
-        a.state = 'toWater';
-        a.drinkAt = w;
-        return;
-      }
-      if (a.thirst >= PARCHED && !isSpared(a)) {
-        this.leaveThirsty(a);
-        return;
-      }
+    // Small hoglets only drink where they can't fall in, with their mother or alone.
+    const spots = this.water.filter(({ x, y, pond }) => inReach(x + 0.5, y + 0.5) && !(pond && isSpared(a)));
+    const spot = nearestOf(a, spots);
+    if (spot && this.goTo(a, spot.x, spot.y)) {
+      a.state = 'toWater';
+      a.drinkAt = spot;
+      return true;
     }
-    if (a.hunger > HUNGRY) {
-      if (this.huntInsect(a)) return;
-      if (a.hunger > VERY_HUNGRY) {
-        const f = nearestOf(
-          a,
-          this.foodTiles.filter(
-            (f) =>
-              (f.t.portions ?? 0) > 0 &&
-              inReach(f.x + 0.5, f.y + 0.5) &&
-              !(a.shunned?.feeder === f && this.t < a.shunned.until),
-          ),
-        );
-        if (f && this.goTo(a, f.x, f.y)) {
-          a.state = 'toFood';
-          a.feeder = f;
-          a.seat = null;
-          return;
-        }
-      }
-    }
-    const dest = this.pickWander(a);
-    if (dest && this.goTo(a, dest.x, dest.y)) {
-      a.state = 'wander';
-      return;
-    }
-    this.pause(a);
+    if (a.thirst < PARCHED || isSpared(a)) return false;
+    this.leaveThirsty(a);
+    return true;
+  }
+
+  /** Insects first. A feeder is only for one that is very hungry and smells none. */
+  private seekFood(a: Actor): boolean {
+    if (a.hunger <= HUNGRY) return false;
+    return this.huntInsect(a) || (a.hunger > VERY_HUNGRY && this.seekFeeder(a));
+  }
+
+  /** To the nearest feeder with something in it. */
+  private seekFeeder(a: Actor): boolean {
+    const inReach = reach(a);
+    const feeders = this.foodTiles.filter(
+      (tile) => (tile.t.portions ?? 0) > 0 && inReach(tile.x + 0.5, tile.y + 0.5) && !this.shuns(a, tile),
+    );
+    const feeder = nearestOf(a, feeders);
+    if (!feeder || !this.goTo(a, feeder.x, feeder.y)) return false;
+    a.state = 'toFood';
+    a.feeder = feeder;
+    a.seat = null;
+    return true;
+  }
+
+  /** Whether it has lost a quarrel at this feeder a short while ago. */
+  private shuns(a: Actor, feeder: TileRef): boolean {
+    return a.shunned?.feeder === feeder && this.t < a.shunned.until;
+  }
+
+  private wander(a: Actor): boolean {
+    const spot = this.pickWander(a);
+    if (!spot || !this.goTo(a, spot.x, spot.y)) return false;
+    a.state = 'wander';
+    return true;
   }
 
   /** Without water in the garden it looks for some elsewhere, and is gone for tonight. A family goes home early instead. */
@@ -539,59 +558,56 @@ export class Night {
     return a.rec.hoglet ? [] : this.actors.filter((o) => o !== a && isGrownOut(o));
   }
 
+  /** Claim the nearest insect that it smells, and walk there. */
   private huntInsect(a: Actor): boolean {
-    let best: Insect | null = null;
-    let bd = SNIFF * SNIFF;
-    const inReach = reach(a);
-    const others = this.othersFor(a);
-    for (const ins of this.insects) {
-      if (
-        ins.dead ||
-        ins.claimed ||
-        !inReach(ins.x, ins.y) ||
-        others.some((o) => Math.hypot(o.x - ins.x, o.y - ins.y) < OWN_PREY)
-      )
-        continue;
-      const d = (ins.x - a.x) ** 2 + (ins.y - a.y) ** 2;
-      if (d < bd) {
-        bd = d;
-        best = ins;
-      }
-    }
-    if (!best) return false;
-    if (!this.goTo(a, Math.floor(best.x), Math.floor(best.y), [best.x, best.y])) return false;
+    const insect = this.smellInsect(a);
+    if (!insect) return false;
+    if (!this.goTo(a, Math.floor(insect.x), Math.floor(insect.y), [insect.x, insect.y])) return false;
     this.release(a);
-    best.claimed = a;
-    a.insect = best;
+    insect.claimed = a;
+    a.insect = insect;
     a.state = 'toInsect';
     return true;
   }
 
+  /** The nearest insect within its smell that is not somebody else's. */
+  private smellInsect(a: Actor): Insect | null {
+    const inReach = reach(a);
+    const others = this.othersFor(a);
+    const isFree = ({ x, y, dead, claimed }: Insect): boolean =>
+      !dead && !claimed && inReach(x, y) && !others.some((other) => Math.hypot(other.x - x, other.y - y) < OWN_PREY);
+
+    let nearest: Insect | null = null;
+    let least = SNIFF ** 2;
+    for (const insect of this.insects) {
+      const squared = (insect.x - a.x) ** 2 + (insect.y - a.y) ** 2;
+      if (squared >= least || !isFree(insect)) continue;
+      least = squared;
+      nearest = insect;
+    }
+    return nearest;
+  }
+
   /** Pick a nearby spot, preferring insect-rich and sheltered tiles. Hoglets look around their mother. */
   private pickWander(a: Actor): TilePos | null {
+    const mother = leaderOf(a);
+    const middle = mother ?? a;
+    const width = mother ? 2 * leash(a.rec.weight) : WANDER_WIDTH;
+    const inReach = reach(a);
+    const companions = companionsOf(a);
+    const others = this.othersFor(a);
     let best: TilePos | null = null;
     let bestScore = -Infinity;
-    const cx = Math.floor(a.x);
-    const cy = Math.floor(a.y);
-    const mother = leaderOf(a);
-    const { x: mx, y: my } = mother ?? a;
-    const width = mother ? 2 * leash(a.rec.weight) : 14;
-    const inReach = reach(a);
-    const family = companionsOf(a);
-    const others = this.othersFor(a);
-    for (let i = 0; i < 10; i++) {
-      const x = Math.floor(mx) + Math.round((Math.random() - 0.5) * width);
-      const y = Math.floor(my) + Math.round((Math.random() - 0.5) * width);
-      const t = tileAt(this.g, x, y);
-      if (!t || !walkable(this.g, x, y) || t.type === 'hole' || !inReach(x + 0.5, y + 0.5)) continue;
-      const d = def(t.type);
+    for (let i = 0; i < WANDER_TRIES; i++) {
+      const x = Math.floor(middle.x) + Math.round((Math.random() - 0.5) * width);
+      const y = Math.floor(middle.y) + Math.round((Math.random() - 0.5) * width);
+      const tile = tileAt(this.g, x, y);
+      if (!tile || !walkable(this.g, x, y) || tile.type === 'hole' || !inReach(x + 0.5, y + 0.5)) continue;
       const score =
-        (d.insects || 0) * 3 +
-        (d.cover || 0) +
-        Math.random() * 1.5 -
-        Math.hypot(x - cx, y - cy) * 0.05 -
-        FAMILY_PULL * meanDistance(x + 0.5, y + 0.5, family) -
-        SHUN * others.reduce((sum, o) => sum + Math.max(0, SHUN_REACH - Math.hypot(o.x - x - 0.5, o.y - y - 0.5)), 0);
+        appealOf(tile.type) -
+        Math.hypot(x - Math.floor(a.x), y - Math.floor(a.y)) * DISTANCE_PENALTY -
+        FAMILY_PULL * meanDistance(x + 0.5, y + 0.5, companions) -
+        SHUN * crowding(x + 0.5, y + 0.5, others);
       if (score > bestScore) {
         bestScore = score;
         best = { x, y };
@@ -925,5 +941,16 @@ export class Night {
 
 /** The average distance from a point to the others; 0 if there are none. */
 function meanDistance(x: number, y: number, others: Actor[]): number {
-  return others.reduce((sum, o) => sum + Math.hypot(o.x - x, o.y - y), 0) / Math.max(1, others.length);
+  return others.reduce((sum, other) => sum + Math.hypot(other.x - x, other.y - y), 0) / Math.max(1, others.length);
+}
+
+/** How much a hedgehog likes to look around on such a tile, with a whim of the moment. */
+function appealOf(type: TileType): number {
+  const { insects = 0, cover = 0 } = def(type);
+  return insects * INSECT_APPEAL + cover + Math.random() * WHIM;
+}
+
+/** How close the others are to a point: the tiles by which each is closer than SHUN_REACH, added up. */
+function crowding(x: number, y: number, others: Actor[]): number {
+  return others.reduce((sum, other) => sum + Math.max(0, SHUN_REACH - Math.hypot(other.x - x, other.y - y)), 0);
 }
