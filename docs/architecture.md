@@ -91,7 +91,7 @@ comes from and easily lead to circular imports.
 | --- | --- |
 | `view.ts` | `GardenView`: what the page needs from a view of the garden. `fitScale()`: how large the garden is on the page |
 | `render.ts` | `Renderer`, the flat `GardenView`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
-| `looks.ts` | What both views agree on: the looks of months and weather, sizes and signs of the hedgehogs, places of fireflies and butterflies. Draws nothing |
+| `looks.ts` | What both views agree on: the looks of months, winter and weather (`lookOf()`, `rainOf()`), what is left in the feeders, in which nests someone sleeps, sizes and signs of the hedgehogs, places of fireflies and butterflies. Draws nothing |
 | `lawn-art.ts` | `lawnTexture()`: the lawn under the whole garden, for both views |
 | `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
 | `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
@@ -325,7 +325,7 @@ sequenceDiagram
     loop every animation frame
         UI->>N: update(1/20 s) × (frame time × speed)
         N-->>UI: onEvent(Msg), e.g. "Bramble is back for a visit."
-        UI->>R: draw(game, night, ...)
+        UI->>R: draw(moment)
     end
     UI->>G: endNight(game, night)
     Note over G: weight, visits, coins, new residents, illness,<br/>hoglets, litters, insects, season end
@@ -434,7 +434,7 @@ painted, so items need no winter drawing of their own; only fence holes, flowers
 each place in a flower bed its plants from March to November, so that they fade where they flowered. The stages of the winter have looks
 of their own (`WINTER_LOOKS` in `looks.ts`), and `draw()` fades from one to the next.
 
-**Weather.** `GameState.weather` is the coming night's, so its look is there on the day before. In a dry spell `setLook()` takes the
+**Weather.** `GameState.weather` is the coming night's, so its look is there on the day before. In a dry spell `lookOf()` takes the
 month from `DRY_LOOKS`, with a lawn like straw. Rain is drawn by `drawRain()` as a function of time: at night below the insects and
 hedgehogs, by day only as a drizzle. Fireflies and butterflies stay away then.
 

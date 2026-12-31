@@ -17,7 +17,7 @@
     "typescript/no-deprecated": "error",
     "typescript/no-unnecessary-type-assertion": "error",
     "typescript/prefer-optional-chain": "error",
-    // Counts every branch, also ?. and ??. Longer functions from before this rule carry a comment that switches it off.
+    // Counts every branch, also ?. and ??.
     "complexity": ["error", { "max": 25 }],
     "max-depth": ["error", 4],
     "one-var": ["error", { "initialized": "never" }]
