@@ -61,6 +61,7 @@
         "src/sim/night.ts",
         "src/sim/old-saves.ts",
         "src/sim/quarrel.ts",
+        "src/sim/saves.ts",
         "src/sim/search-drone.ts",
         "src/sim/season-end.ts",
         "src/sim/winter.ts"

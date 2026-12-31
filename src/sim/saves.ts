@@ -1,11 +1,11 @@
 // The player's gardens in localStorage: a list of them, and one entry per garden.
 // Also turns a garden into the text of a file and back.
-import { MAX_DRY_NIGHTS, WEATHERS, SEASON_NIGHTS } from './calendar';
-import { newGame } from './game';
-import { parseGame } from './old-saves';
 import { DANGERS, H, W, def, insectCapacity, isTileType, parseKey, tileAt } from '../model/garden';
 import { FRAME_SPREAD, MAX_WEIGHT, MIN_WEIGHT } from '../model/hedgehog';
-import type { GameState } from '../model/types';
+import type { DangerType, GameState, Garden, HedgehogRecord, Tile } from '../model/types';
+import { MAX_DRY_NIGHTS, SEASON_NIGHTS, WEATHERS } from './calendar';
+import { newGame } from './game';
+import { parseGame } from './old-saves';
 
 const LIST_KEY = 'hedgehog-garden-saves';
 /** Garden 1 has this key, which held the only save before there were several. Others append their id. */
@@ -31,8 +31,8 @@ function read(key: string): string | null {
   try {
     return localStorage.getItem(key);
   } catch {
-    return null;
-  } // storage disabled
+    return null; // storage disabled
+  }
 }
 
 /** False if the storage is full or disabled. */
@@ -53,10 +53,18 @@ function erase(key: string): void {
   }
 }
 
+function storageKeys(): string[] {
+  try {
+    return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '');
+  } catch {
+    return []; // storage disabled
+  }
+}
+
 /** All gardens. Read again before every change, because another tab may have changed them. */
 export function readList(): GardenList {
   const list = parseList(read(LIST_KEY)) ?? findGardens();
-  if (list.gardens.length && !list.gardens.some((g) => g.id === list.current)) list.current = list.gardens[0].id;
+  if (list.gardens.length && !list.gardens.some(({ id }) => id === list.current)) list.current = list.gardens[0].id;
   return list;
 }
 
@@ -71,16 +79,13 @@ function parseList(text: string | null): GardenList | null {
 
 /** Without a list, look for the gardens themselves: a save from before the list, or the list got lost. */
 function findGardens(): GardenList {
+  const pattern = new RegExp(`^${GARDEN_KEY}(?:-(\\d+))?$`);
   const ids: number[] = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const match = localStorage.key(i)!.match(new RegExp(`^${GARDEN_KEY}(?:-(\\d+))?$`));
-      if (match) ids.push(Number(match[1] ?? 1));
-    }
-  } catch {
-    /* storage disabled */
+  for (const storageKey of storageKeys()) {
+    const match = storageKey.match(pattern);
+    if (match) ids.push(Number(match[1] ?? 1));
   }
-  ids.sort((a, b) => a - b);
+  ids.sort((one, other) => one - other);
   return { current: ids[0] ?? 0, nextId: Math.max(0, ...ids) + 1, gardens: ids.map((id) => ({ id })) };
 }
 
@@ -93,7 +98,7 @@ export function readGarden(id: number): GameState | null {
 }
 
 /** Whether the garden is still in the list. Another tab may have deleted it. */
-export const hasGarden = (id: number): boolean => readList().gardens.some((g) => g.id === id);
+export const hasGarden = (id: number): boolean => readList().gardens.some((entry) => entry.id === id);
 
 /** False if it was not saved: the storage is full, or the garden was deleted in another tab. */
 export function saveGarden(id: number, game: GameState): boolean {
@@ -119,7 +124,7 @@ export function duplicateGarden(id: number, name: string): number | null {
 /** An empty name brings back the one made from the id. */
 export function renameGarden(id: number, name: string): void {
   const list = readList();
-  const entry = list.gardens.find((g) => g.id === id);
+  const entry = list.gardens.find((garden) => garden.id === id);
   if (!entry) return;
   entry.name = name.trim() || undefined;
   writeList(list);
@@ -127,7 +132,7 @@ export function renameGarden(id: number, name: string): void {
 
 export function deleteGarden(id: number): void {
   const list = readList();
-  list.gardens = list.gardens.filter((g) => g.id !== id);
+  list.gardens = list.gardens.filter((entry) => entry.id !== id);
   writeList(list);
   erase(gardenKey(id));
 }
@@ -160,6 +165,8 @@ export function openNew(): OpenGarden {
 // ---------------------------------------------------------------- files
 
 const APP = 'hedgehog-garden';
+/** Letters of a garden's name that are kept. */
+const MAX_NAME = 60;
 
 /** A garden as the text of a file. Not for the live game during a night, which changes it. */
 export const exportText = (game: GameState, name?: string): string => JSON.stringify({ app: APP, name, game });
@@ -173,66 +180,106 @@ export function parseImport(text: string): { name?: string; game: GameState } | 
   try {
     const file = JSON.parse(text);
     if (file?.app !== APP) return null;
-    const game = parseGame(JSON.stringify(file.game, (_, v) => (typeof v === 'string' ? v.replace(/[<>&"]/g, '') : v)));
+    const game = parseGame(JSON.stringify(file.game, withoutHtml));
     if (!game || !isSound(game)) return null;
-    // Clamped, not refused: the capacity may be smaller now than in the version that wrote the file.
-    for (const t of game.garden.tiles) if (t.insects) t.insects = Math.min(t.insects, insectCapacity(t.type));
+    limitInsects(game.garden);
     // The garden's name is only ever set as textContent, so it may stay as it is.
-    const name = typeof file.name === 'string' ? file.name.trim().slice(0, 60) : '';
+    const name = typeof file.name === 'string' ? file.name.trim().slice(0, MAX_NAME) : '';
     return { name: name || undefined, game };
   } catch {
     return null;
   }
 }
 
+/** For JSON.stringify(): leaves out of every text what could become HTML. */
+const withoutHtml = (_key: string, value: unknown): unknown =>
+  typeof value === 'string' ? value.replace(/[<>&"]/g, '') : value;
+
+/** Clamped, not refused: the capacity may be smaller now than in the version that wrote the file. */
+function limitInsects(garden: Garden): void {
+  for (const tile of garden.tiles) {
+    if (tile.insects) tile.insects = Math.min(tile.insects, insectCapacity(tile.type));
+  }
+}
+
+// ---------------------------------------------------------------- is a file sound?
+
 /** No count in a game comes near this, and counting on from here is still exact. */
 const MAX_COUNT = 1e9;
+/** °C, far beyond any night in the game. */
+const COLDEST = -50;
+const WARMEST = 50;
 
-/** Whether a game from a file has the shape and the ranges the rest of the code relies on: a huge number can freeze the night. */
-function isSound(g: GameState): boolean {
-  const { garden } = g;
-  const within = (v: unknown, min: number, max: number): boolean => typeof v === 'number' && v >= min && v <= max;
-  const count = (v: unknown): boolean => Number.isInteger(v) && within(v, 0, MAX_COUNT);
-  const flag = (v: unknown): boolean => typeof v === 'boolean';
+// The types say what a game should be like. A file may hold anything instead, so nothing is taken for granted here.
+const isWithin = (value: unknown, least: number, most: number): boolean =>
+  typeof value === 'number' && value >= least && value <= most;
+const isShare = (value: unknown): boolean => isWithin(value, 0, 1);
+const isCount = (value: unknown): boolean => Number.isInteger(value) && isWithin(value, 0, MAX_COUNT);
+const isFlag = (value: unknown): boolean => typeof value === 'boolean';
+/** For a field that may be missing. */
+const isMissingOr = (check: (value: unknown) => boolean, value: unknown): boolean =>
+  value === undefined || check(value);
+const allDiffer = (values: unknown[]): boolean => new Set(values).size === values.length;
+
+/**
+ * Whether a game from a file has the shape and the ranges the rest of the code relies on: a huge number can freeze the night.
+ * May also throw if the shape is wrong.
+ */
+function isSound(game: GameState): boolean {
+  const { garden, hedgehogs, log } = game;
   return (
-    garden.w === W &&
-    garden.h === H &&
-    garden.tiles.length === W * H &&
-    garden.tiles.every(
-      (t) =>
-        isTileType(t.type) &&
-        within(t.seed, 0, 1) &&
-        (t.fixed === undefined || flag(t.fixed)) &&
-        (t.insects === undefined || within(t.insects, 0, Infinity)) &&
-        (t.portions === undefined || count(t.portions)) &&
-        (t.dirt === undefined || within(t.dirt, 0, 1)),
-    ) &&
-    [g.coins, g.night, g.year, g.nextId].every(count) &&
-    g.night < SEASON_NIGHTS &&
-    within(g.temperature, -50, 50) &&
-    WEATHERS.includes(g.weather) &&
-    count(g.dryNights) &&
-    g.dryNights <= MAX_DRY_NIGHTS &&
-    Array.isArray(g.knownAccidents) &&
-    g.knownAccidents.every((d) => DANGERS.includes(d)) &&
-    new Set(g.knownAccidents).size === g.knownAccidents.length &&
-    new Set(g.hedgehogs.map((r) => r.id)).size === g.hedgehogs.length &&
-    g.hedgehogs.every(
-      (r) =>
-        [r.id, r.visits, r.firstSeen, r.awayNights, r.winters].every(count) &&
-        r.id < g.nextId &&
-        typeof r.name === 'string' &&
-        (r.sex === 'f' || r.sex === 'm') &&
-        within(r.weight, MIN_WEIGHT, MAX_WEIGHT) &&
-        within(r.worms, 0, 1) &&
-        within(r.germs, 0, 1) &&
-        within(r.thirst, 0, 1) &&
-        within(r.frame, 1 - FRAME_SPREAD, 1 + FRAME_SPREAD) &&
-        [r.hoglet, r.hadLitter].every(flag) &&
-        (r.mother === null || count(r.mother)) &&
-        (r.nest === null || !!def(tileAt(garden, ...parseKey(r.nest))!.type).nest),
-    ) &&
-    Array.isArray(g.log) &&
-    g.log.every((e) => typeof e === 'object' && e !== null)
+    isSoundGarden(garden) &&
+    [game.coins, game.night, game.year, game.nextId].every(isCount) &&
+    game.night < SEASON_NIGHTS &&
+    isSoundWeather(game) &&
+    isSoundAccidents(game.knownAccidents) &&
+    allDiffer(hedgehogs.map(({ id }) => id)) &&
+    hedgehogs.every((hedgehog) => isSoundHedgehog(hedgehog, game)) &&
+    Array.isArray(log) &&
+    log.every((entry) => typeof entry === 'object' && entry !== null)
   );
+}
+
+const isSoundGarden = ({ w, h, tiles }: Garden): boolean =>
+  w === W && h === H && tiles.length === W * H && tiles.every(isSoundTile);
+
+const isSoundTile = ({ type, seed, fixed, insects, portions, dirt }: Tile): boolean =>
+  isTileType(type) &&
+  isShare(seed) &&
+  isMissingOr(isFlag, fixed) &&
+  isMissingOr((value) => isWithin(value, 0, Infinity), insects) && // see limitInsects()
+  isMissingOr(isCount, portions) &&
+  isMissingOr(isShare, dirt);
+
+const isSoundWeather = ({ temperature, weather, dryNights }: GameState): boolean =>
+  isWithin(temperature, COLDEST, WARMEST) &&
+  WEATHERS.includes(weather) &&
+  isCount(dryNights) &&
+  dryNights <= MAX_DRY_NIGHTS;
+
+const isSoundAccidents = (accidents: DangerType[]): boolean =>
+  Array.isArray(accidents) && accidents.every((danger) => DANGERS.includes(danger)) && allDiffer(accidents);
+
+function isSoundHedgehog(hedgehog: HedgehogRecord, { nextId, garden }: GameState): boolean {
+  const { id, name, sex, mother, nest } = hedgehog;
+  return (
+    [id, hedgehog.visits, hedgehog.firstSeen, hedgehog.awayNights, hedgehog.winters].every(isCount) &&
+    id < nextId &&
+    typeof name === 'string' &&
+    ['f', 'm'].includes(sex) &&
+    isSoundBody(hedgehog) &&
+    [hedgehog.hoglet, hedgehog.hadLitter].every(isFlag) &&
+    (mother === null || isCount(mother)) &&
+    (nest === null || isNest(garden, nest))
+  );
+}
+
+const isSoundBody = ({ weight, frame, worms, germs, thirst }: HedgehogRecord): boolean =>
+  isWithin(weight, MIN_WEIGHT, MAX_WEIGHT) &&
+  isWithin(frame, 1 - FRAME_SPREAD, 1 + FRAME_SPREAD) &&
+  [worms, germs, thirst].every(isShare);
+
+function isNest(garden: Garden, nest: string): boolean {
+  const tile = tileAt(garden, ...parseKey(nest));
+  return !!tile && !!def(tile.type).nest;
 }

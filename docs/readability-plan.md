@@ -84,7 +84,7 @@ By far the largest file of the simulation, with the whole behaviour of the hedge
 ## 6. The rest of the simulation and the model
 
 - [x] `guests.ts`, `winter.ts`. What is typical of a guest is in `guest.ts` now, and where it goes in `guest-places.ts`
-- [ ] `illness.ts`, `quarrel.ts`, `mower.ts`, `saves.ts`
+- [x] `illness.ts`, `quarrel.ts`, `mower.ts`, `saves.ts`
 - [ ] `model/`
 
 ## 7. The page and the drawing
