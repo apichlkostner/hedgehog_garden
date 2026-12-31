@@ -9,7 +9,7 @@ import { health, illnessOf } from '../model/health';
 import { MAX_WEIGHT } from '../model/hedgehog';
 import type { Sign } from './signs-art';
 import { findTiles } from '../model/garden';
-import { monthIndex } from '../sim/game';
+import { monthIndex } from '../sim/calendar';
 
 /** Seconds in which snow comes or goes. */
 export const LOOK_FADE = 1.2;

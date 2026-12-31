@@ -137,7 +137,7 @@ const JUNE: SeasonLook = {
   fireflies: 30,
 };
 
-/** April to November, like the months in game.ts. */
+/** April to November, like the months in calendar.ts. */
 export const MONTH_LOOKS: readonly SeasonLook[] = [
   {
     ...JUNE,

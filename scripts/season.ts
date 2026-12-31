@@ -1,14 +1,8 @@
 // Runs whole seasons without a browser. Shared by the smoke test (tests/season.test.ts),
 // the balance report (npm run sim) and the CSV export (npm run sim:csv).
-import {
-  endNight,
-  newGame,
-  NIGHTS_PER_MONTH,
-  RESCUE_NIGHTS,
-  SEASON_NIGHTS,
-  preyActivity,
-  type SeasonSummary,
-} from '../src/sim/game';
+import { NIGHTS_PER_MONTH, SEASON_NIGHTS, preyActivity } from '../src/sim/calendar';
+import { endNight, newGame, RESCUE_NIGHTS } from '../src/sim/game';
+import type { SeasonSummary } from '../src/sim/season-end';
 import { withSeed } from '../src/dev/demo';
 import { findTiles, insectCapacity } from '../src/model/garden';
 import { hibernationWeight, isYoung } from '../src/model/hedgehog';

@@ -3,7 +3,8 @@
 // Usage: npm run sim [-- seeds]     (default 10 seeds; seeds 1..n, so runs are repeatable)
 import { makeSafe, stockGarden } from '../src/dev/demo';
 import type { Illness } from '../src/model/health';
-import { type HogWeight, NIGHTS_PER_MONTH, SEASON_NIGHTS } from '../src/sim/game';
+import { NIGHTS_PER_MONTH, SEASON_NIGHTS } from '../src/sim/calendar';
+import type { HogWeight } from '../src/sim/season-end';
 import type { Msg } from '../src/model/messages';
 import type { GameState } from '../src/model/types';
 import { type CrowdFigures, crowdRecorder } from './crowd';

@@ -23,17 +23,9 @@ import {
   tileAt,
   tilesBetween,
 } from './model/garden';
-import {
-  type HogWeight,
-  type NightReport,
-  RESCUE_NIGHTS,
-  endNight,
-  evictResidents,
-  gameDate,
-  monthIndex,
-  preyActivity,
-  rewardSafeHouse,
-} from './sim/game';
+import { gameDate, monthIndex, preyActivity } from './sim/calendar';
+import { type NightReport, RESCUE_NIGHTS, endNight, evictResidents, rewardSafeHouse } from './sim/game';
+import type { HogWeight } from './sim/season-end';
 import { drawPlaque } from './art/house-art';
 import { gardensOpen, setupGardens } from './ui/gardens-window';
 import { Guests } from './sim/guests';

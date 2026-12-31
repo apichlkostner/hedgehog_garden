@@ -8,7 +8,8 @@ import { writeFileSync } from 'node:fs';
 import { makeSafe, stockGarden, withSeed } from '../src/dev/demo';
 import type { Msg } from '../src/model/messages';
 import type { GameState } from '../src/model/types';
-import { SEASON_NIGHTS, endNight, newGame, preyActivity } from '../src/sim/game';
+import { SEASON_NIGHTS, preyActivity } from '../src/sim/calendar';
+import { endNight, newGame } from '../src/sim/game';
 import { type Actor, type Insect, Night, STEP } from '../src/sim/night';
 import { neglect, tend } from './season';
 

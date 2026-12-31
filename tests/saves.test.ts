@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoGame } from '../src/dev/demo';
-import { newGame, parseGame } from '../src/sim/game';
+import { newGame } from '../src/sim/game';
+import { parseGame } from '../src/sim/old-saves';
 import { insectCapacity, placeItem, tileAt } from '../src/model/garden';
 import {
   addGarden,

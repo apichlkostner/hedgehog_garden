@@ -1,6 +1,6 @@
 // The look of the garden through the year.
 import { describe, expect, it } from 'vitest';
-import { SEASON_MONTHS } from '../src/sim/game';
+import { SEASON_MONTHS } from '../src/sim/calendar';
 import { type Ctx, rng } from '../src/art/draw';
 import { drawFlowers } from '../src/art/flowers-art';
 import { MONTH_LOOKS, type SeasonLook, THAW_LOOK, WINTER_LOOK } from '../src/art/season-art';

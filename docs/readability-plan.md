@@ -40,13 +40,13 @@ and what the player clicks: these have only their tests.
 
 Only move. Each file takes its constants along.
 
-- [ ] `calendar.ts`: months, temperature, weather, `preyActivity()`, `gameDate()`
-- [ ] `old-saves.ts`: `parseGame()` and its helpers
-- [ ] `insect-population.ts`: `regrowInsects()`, `refillInsects()`
-- [ ] `season-end.ts`: `endSeason()`, `startNewYear()`
-- [ ] What stays in `game.ts`: `newGame()`, `endNight()` and its steps
+- [x] `calendar.ts`: months, temperature, weather, `preyActivity()`, `gameDate()`
+- [x] `old-saves.ts`: `parseGame()` and its helpers
+- [x] `insect-population.ts`: `regrowInsects()`, `refillInsects()`
+- [x] `season-end.ts`: `endSeason()`, `startNewYear()`
+- [x] What stays in `game.ts`: `newGame()`, `endNight()` and its steps
 
-`night.ts` then no longer needs `game.ts`, which imports types from it.
+`night.ts` no longer needs `game.ts`, which imports types from it. For the same reason `PreyKind` and `PreyActivity` are in `model/types.ts` now.
 
 ## 3. Make the rest of `game.ts` clear
 

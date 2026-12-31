@@ -17,7 +17,7 @@ import {
   walkable,
   waterSpots,
 } from '../model/garden';
-import { newcomersAreYoung } from './game';
+import { newcomersAreYoung } from './calendar';
 import { type SickHog, WORMY_PREY, sickByDay } from './illness';
 import { health, illnessOf } from '../model/health';
 import {
@@ -39,6 +39,8 @@ import type {
   GameState,
   Garden,
   HedgehogRecord,
+  PreyActivity,
+  PreyKind,
   TilePos,
   TileRef,
   TileType,
@@ -131,11 +133,6 @@ export function leash(weight: number): number {
   const grown = Math.max(0, Math.min(1, (weight - HOGLET_WEIGHT) / (INDEPENDENT_WEIGHT - HOGLET_WEIGHT)));
   return LEASH_NEWBORN + (LEASH_GROWN - LEASH_NEWBORN) * grown;
 }
-
-export type PreyKind = 'worm' | 'beetle' | 'caterpillar' | 'slug' | 'woodlouse' | 'earwig';
-
-/** How active each kind of prey is tonight; 1 is usual. See preyActivity() in game.ts. */
-export type PreyActivity = Record<PreyKind, number>;
 
 const USUAL_ACTIVITY: PreyActivity = { worm: 1, beetle: 1, caterpillar: 1, slug: 1, woodlouse: 1, earwig: 1 };
 

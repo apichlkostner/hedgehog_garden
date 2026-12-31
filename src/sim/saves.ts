@@ -1,6 +1,8 @@
 // The player's gardens in localStorage: a list of them, and one entry per garden.
 // Also turns a garden into the text of a file and back.
-import { MAX_DRY_NIGHTS, WEATHERS, SEASON_NIGHTS, newGame, parseGame } from './game';
+import { MAX_DRY_NIGHTS, WEATHERS, SEASON_NIGHTS } from './calendar';
+import { newGame } from './game';
+import { parseGame } from './old-saves';
 import { DANGERS, H, W, def, insectCapacity, isTileType, parseKey, tileAt } from '../model/garden';
 import { FRAME_SPREAD, MAX_WEIGHT, MIN_WEIGHT } from '../model/hedgehog';
 import type { GameState } from '../model/types';

@@ -4,8 +4,8 @@ import { DIRTY, health, illnessOf, isDirty } from '../model/health';
 import { WEANED_WEIGHT, dehydration, hibernationWeight } from '../model/hedgehog';
 import { findTiles, key, parseKey, tileAt } from '../model/garden';
 import { type Msg, msg } from '../model/messages';
-import type { Night, PreyKind } from './night';
-import type { GameState, Garden, HedgehogRecord, TilePos } from '../model/types';
+import type { Night } from './night';
+import type { GameState, Garden, HedgehogRecord, PreyKind, TilePos } from '../model/types';
 
 /** Prey that carries worms. The same share everywhere: a hedgehog's own droppings don't make the garden's slugs worse. */
 export const WORMY_PREY: PreyKind[] = ['worm', 'slug'];
