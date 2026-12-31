@@ -27,7 +27,8 @@ npm run compare -- file.txt   # hashes of seeded years, to check that a refactor
 - **Coins** come from visits, well-fed and watered hedgehogs, new residents and hoglets.
 - A new garden comes with **dangers**: a light well and cellar stairs that hedgehogs fall into, and a robotic
   mower that runs over the lawn at night. **Make safe** puts a grille on the well, bricks on the steps and a
-  timer on the mower. **Slug pellets** kill the insects around them: clear them away with **Remove**.
+  timer on the mower. **Slug pellets** kill the insects around them, a **snap trap** for rats hurts hedgehogs, and small ones eat the **rat poison** in a
+  bait box: clear them away with **Remove**.
 - **Ponds** are a trap until **Make safe** adds a ramp. After any accident the hedgehog is lifted out by a drone,
   which costs coins from the second time at the same danger on, and spends a month at the rescue centre. If it is a mother, the drone also
   searches the houses for her hoglets.
@@ -95,9 +96,11 @@ that is the same on every load. Your saved gardens are not touched.
 
 Some accidents to look at. A change of the balance may shift them:
 
-- `?demo&dangers&seed=2&night=0.3675`: the mower's victim and the drone
-- `?demo&dangers&seed=8&night=0.3242`: a hedgehog in the light well
-- `?demo&steep&seed=30&night=0.6883`: a rescue at the pond
+- `?demo&dangers&seed=2&night=0.1146`: the mower's victim and the drone
+- `?demo&dangers&seed=7&night=0.5429`: a hedgehog in the light well
+- `?demo&dangers&seed=23&night=0.3833`: one caught in the snap trap
+- `?demo&dangers&seed=67&night=0.5167`: a small one at the bait box
+- `?demo&steep&seed=7&night=0.3271`: a rescue at the pond
 
 ## Debug view
 
@@ -118,7 +121,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 - **Circles** around a mother show how far each of her hoglets may stray, in the hoglet's colour. A dashed circle
   appears while she walks: from there on the hoglet follows. A circle turns red when its hoglet is too far away.
 - **The table of all hedgehogs** (`T`), with those that are out first, shows the raw numbers, also by day: sex and `age` in winters, weight and winter goal, `frame` (build), hunger and
-  thirst (0 is content, 1 is great need, the opposite of the bars in the list), the loads of worms and germs, and `fit`, how well it fights them off.
+  thirst (0 is content, 1 is great need, the opposite of the bars in the list), the loads of worms and germs, rat poison (`pois`), and `fit`, how well it fights them off.
   At night also what it has eaten, the second at which it moves on (`leaves`) and its state. Red: ill, or thirsty enough to be harmed. Grey: not out.
 - **At its end** is a line per hoglet of a family that is out: its state, its distance to the mother / the distance from which it follows,
   and to the nearest sibling. The line is red while it overlaps with a sibling.

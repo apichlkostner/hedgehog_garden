@@ -207,8 +207,10 @@ stateDiagram-v2
     toFood --> idle: feeder empty
     toWater --> drink: arrived
     toWater --> inPond: arrived, pond without ramp, bad luck
+    wander --> atBait: beside a bait box, small enough
+    atBait --> idle: has eaten, timer
     wander --> trapped: beside an open pit, bad luck
-    wander --> hurt: met the mower, bad luck
+    wander --> hurt: met the mower or a snap trap, bad luck
     inPond --> airlift: the drone is there
     trapped --> airlift
     hurt --> airlift
@@ -306,7 +308,7 @@ A small hoglet joins her once both are in the garden. If there is no way to her,
 
 ### Accidents
 
-**Is it safe?** `isSafe()` in `garden.ts` answers this for every danger (`DangerType`). It starts at one tile and
+**Is it safe?** `isSafe()` in `garden.ts` answers this for every danger that can be made safe (`FixableType`). It starts at one tile and
 searches all tiles of the same type connected to it, up, down, left and right. They are safe as soon as one of them
 is `fixed`. For a pond the fix is a ramp, which must also reach a bank: a neighbour a hedgehog can stand on. Whether a
 place is safe is never stored, so the answer stays right when ponds are joined, split or extended around their ramp. A
@@ -319,6 +321,10 @@ as if falling did not exist.
 **At a light well or stairs.** Nobody walks onto these tiles. `pitEdges()` lists the tiles beside those that are open.
 Whenever a hedgehog steps onto one of them, on whatever errand, it falls in with the probability `PIT_CHANCE`. Beside those that are safe nothing happens, but the first one
 that passes in a night is worth a message (`passedSafely`), without a random number.
+
+**At a snap trap or bait box.** Nobody walks onto these either. `baitEdges()` lists the tiles beside them, and `passBait()` runs like the check for pits. Nothing makes them
+safe (`ClearableType`); the player takes them away. The trap catches with `TRAP_CHANCE`, and then stays shut for the night. From the box only a hedgehog under
+`FITS_IN_BOX` eats, with `BAIT_CHANCE`, once a night and not on its way home. It walks up to the box in the state `atBait`, eats for `BAIT_TIME` and then goes on as before: the poison isn't an accident but an [illness](#illness).
 
 **The mower** (`mower.ts`) drives straight on until something that isn't lawn is in its way, then in a random free
 direction. It only notices a hedgehog when it touches it (`MOWER_REACH`), as in the tests with real mowers. It hurts it
@@ -512,7 +518,7 @@ insect populations are refilled (nothing hunts them over the winter), and the ne
 
 ## Illness
 
-Rules and constants are in `illness.ts`. Each hedgehog carries two loads from 0 to 1, saved in its record. No figure here has been
+Rules and constants are in `illness.ts`. Each hedgehog carries two loads from 0 to 1, saved in its record, and `poison`, which is 0 or 1. No figure here has been
 measured; see [Compared with nature](design-decisions.md#compared-with-nature).
 
 | | `worms` | `germs` |
@@ -543,6 +549,9 @@ a part of her loads (`FROM_MOTHER`).
   it began here;
 - from `SICK_FROM` on `sick`: if it was in the garden last night, it lies there by day.
 
+**Rat poison** has no tipping point. Whoever ate from a bait box (`Actor.ateBait`) gets `poison = 1` in the morning, which `health()` counts as `sick` at once. Only `discharge()` takes it
+away, so it always needs the rescue centre.
+
 **Dirty feeders.** `Tile.dirt` runs from 0 to 1. Each meal adds `DIRT_PER_MEAL`, more if the one that eats carries many germs, and each night
 takes `DIRT_FADES` away. Up to `DIRTY` it does no harm. The dirt belongs to the tile and not to the feeder, so it stays when the feeder is moved.
 The winter clears it away. `Night` only notes the meals (`night.meals`), and the dirt changes in the morning, like the insects.
@@ -552,7 +561,7 @@ resident. So nothing has to be saved. If the player calls the rescue centre (`ca
 hoglets go along. If not, `Night` puts it at the same place in the state `sick`, and the drone comes as after an accident, with a search for its young. That
 costs `DRONE_COST`, and the stay is `OVERLOOKED_NIGHTS`.
 
-**Back home** (`discharge()`) nobody carries more than `TREATED`, and one that was ill weighs at least its `hibernationWeight()`. Those at the centre keep
+**Back home** (`discharge()`) nobody carries poison or more than `TREATED`, and one that was ill weighs at least its `hibernationWeight()`. Those at the centre keep
 their loads until then, so `health()` also tells why they are there. The winter lowers all loads to `AFTER_WINTER`.
 
 ## Winter

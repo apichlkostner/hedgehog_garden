@@ -3,6 +3,7 @@
 import { TILE as T, banks, findTiles, tileAt } from '../model/garden';
 import { drawFlowers, drawMeadow } from './flowers-art';
 import { drawPellets as drawSlugPellets, drawWall } from './house-art';
+import { drawBaitBox, drawSnapTrap } from './bait-art';
 import { type Range, SNOW_COVER, type SeasonLook, whiten } from './season-art';
 import { joins } from './joins';
 import type { Garden, Tile, TileRef } from '../model/types';
@@ -23,6 +24,7 @@ export function drawGround(ctx: Ctx, g: Garden, x: number, y: number, look: Seas
   if (t.type === 'grass') drawFallenLeaves(ctx, g, x, y, look);
   if (t.type === 'pond') drawPondRim(ctx, g, x, y);
   else if (t.type === 'pellets') drawSlugPellets(ctx, px, py, r);
+  else if (t.type === 'snaptrap') drawSnapTrap(ctx, px, py, r);
 }
 
 /**
@@ -55,6 +57,8 @@ export function drawObject(ctx: Ctx, g: Garden, x: number, y: number, look: Seas
       return drawHouse(ctx, px, py, r);
     case 'wall':
       return drawWall(ctx, g, x, y, r);
+    case 'ratpoison':
+      return drawBaitBox(ctx, px, py, r);
   }
 }
 

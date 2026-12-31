@@ -1,5 +1,17 @@
 // Garden grid, item definitions and spatial queries.
-import type { DangerType, Garden, ItemType, Tile, TileDef, TilePos, TileRef, TileType, WaterSpot } from './types';
+import type {
+  ClearableType,
+  DangerType,
+  FixableType,
+  Garden,
+  ItemType,
+  Tile,
+  TileDef,
+  TilePos,
+  TileRef,
+  TileType,
+  WaterSpot,
+} from './types';
 
 export const W = 32;
 export const H = 20;
@@ -41,6 +53,8 @@ const BASE: Record<Exclude<TileType, ItemType>, TileDef> = {
   stairs: { walkable: false },
   mower: { walkable: false },
   pellets: { walkCost: 1 },
+  snaptrap: { walkable: false },
+  ratpoison: { walkable: false },
 };
 
 export const isItem = (type: TileType): type is ItemType => Object.hasOwn(ITEMS, type);
@@ -51,8 +65,13 @@ export const isTileType = (type: string): type is TileType => Object.hasOwn(ITEM
 export const def = (type: TileType): TileDef => (isItem(type) ? ITEMS[type] : BASE[type]);
 
 /** Once safe, a danger must not draw random numbers: such a garden plays exactly as if it had none. */
-export const DANGERS: DangerType[] = ['pond', 'lightwell', 'stairs', 'mower'];
-export const isDanger = (type: TileType): type is DangerType => (DANGERS as TileType[]).includes(type);
+const FIXABLE: FixableType[] = ['pond', 'lightwell', 'stairs', 'mower'];
+export const isFixable = (type: TileType): type is FixableType => (FIXABLE as TileType[]).includes(type);
+
+const CLEARABLE: ClearableType[] = ['pellets', 'snaptrap', 'ratpoison'];
+export const isClearable = (type: TileType): type is ClearableType => (CLEARABLE as TileType[]).includes(type);
+
+export const DANGERS: DangerType[] = [...FIXABLE, 'snaptrap'];
 
 /** Dangers beside which a hedgehog may fall in just by walking past. At a pond that happens when it drinks. */
 const PITS: TileType[] = ['lightwell', 'stairs'];
@@ -108,7 +127,7 @@ export function addDangers(garden: Garden): void {
   const put = (x: number, y: number, type: TileType): void => {
     const tile = tileInside(garden, x, y);
     tile.type = type;
-    if (isDanger(type)) tile.fixed = false;
+    if (isFixable(type)) tile.fixed = false;
   };
   for (let x = 11; x <= 20; x++) put(x, 0, 'wall');
   put(13, 1, 'lightwell');
@@ -117,6 +136,8 @@ export function addDangers(garden: Garden): void {
   put(20, 1, 'mower');
   put(9, 6, 'pellets');
   put(28, 17, 'pellets'); // next to the shrubs in the corner
+  put(10, 1, 'snaptrap'); // rats run along walls
+  put(1, 14, 'ratpoison'); // young hedgehogs walk along the fence
 }
 
 export function tileAt(garden: Garden, x: number, y: number): Tile | null {
@@ -192,7 +213,7 @@ export function placeItem(garden: Garden, x: number, y: number, item: ItemType):
   if (item === 'food') tile.portions = FOOD_PORTIONS;
   const capacity = insectCapacity(item);
   if (capacity) tile.insects = capacity * NEW_HABITAT_FILL;
-  if (isDanger(item)) tile.fixed = false;
+  if (isFixable(item)) tile.fixed = false;
 }
 
 /** The coins one gets back for something that is taken away: half of what it cost. */
@@ -209,12 +230,13 @@ export function removeItem(garden: Garden, x: number, y: number): { old: ItemTyp
   return { old, refund: refundFor(ITEMS[old].cost) };
 }
 
-/** Slug pellets are swept up, for free and without a refund. False if there are none here. */
-export function clearPellets(garden: Garden, x: number, y: number): boolean {
+/** Takes away a danger that can't be made safe, for free and without a refund. Returns what it was, or null if there is none here. */
+export function clearAway(garden: Garden, x: number, y: number): ClearableType | null {
   const tile = tileAt(garden, x, y);
-  if (tile?.type !== 'pellets') return false;
+  if (!tile || !isClearable(tile.type)) return null;
+  const old = tile.type;
   tile.type = 'grass';
-  return true;
+  return old;
 }
 
 /** How far slug pellets kill the prey around them, in tiles. */
@@ -251,11 +273,11 @@ export function banks(garden: Garden, x: number, y: number): TilePos[] {
 /**
  * Whether the danger on this tile is dealt with: one fix is enough for all connected tiles of its type.
  * A pond's ramp must also reach a bank. Computed on demand, so that joining and splitting ponds needs no
- * bookkeeping. Tiles that are no danger count as safe.
+ * bookkeeping. Tiles without anything to fix count as safe, also a ClearableType.
  */
 export function isSafe(garden: Garden, x: number, y: number): boolean {
   const type = tileAt(garden, x, y)?.type;
-  if (!type || !isDanger(type)) return true;
+  if (!type || !isFixable(type)) return true;
   for (const part of connectedTiles(garden, { x, y })) {
     if (part.tile.fixed && (type !== 'pond' || banks(garden, part.x, part.y).length)) return true;
   }
@@ -280,14 +302,14 @@ function* connectedTiles(garden: Garden, start: TilePos): Generator<TileRef> {
 }
 
 /** The dangers that an ordinary house comes with. The player can't buy them, so what is dealt with never comes back. */
-const HOUSE_DANGERS: TileType[] = ['lightwell', 'stairs', 'mower', 'pellets'];
+const HOUSE_DANGERS: TileType[] = ['lightwell', 'stairs', 'mower', ...CLEARABLE];
 
 /** How many of the house's dangers are dealt with. Null in a garden without a house, from before there were any. */
 export function houseDangers(garden: Garden): { done: number; total: number } | null {
   if (!garden.tiles.some((tile) => tile.type === 'wall')) return null;
   const open = new Set(
     findTiles(garden, (tile) => HOUSE_DANGERS.includes(tile.type))
-      .filter(({ x, y, tile }) => tile.type === 'pellets' || !isSafe(garden, x, y))
+      .filter(({ x, y, tile }) => isClearable(tile.type) || !isSafe(garden, x, y))
       .map(({ tile }) => tile.type),
   );
   return { done: HOUSE_DANGERS.length - open.size, total: HOUSE_DANGERS.length };
@@ -315,8 +337,8 @@ export function plaquePlace(garden: Garden): TilePos | null {
 
 export function canFix(garden: Garden, x: number, y: number): PlaceCheck {
   const tile = tileAt(garden, x, y);
-  if (tile?.type === 'pellets') return { ok: false, reason: 'justRemove' };
-  if (!tile || !isDanger(tile.type)) return { ok: false, reason: 'nothingToFix' };
+  if (tile && isClearable(tile.type)) return { ok: false, reason: 'justRemove' };
+  if (!tile || !isFixable(tile.type)) return { ok: false, reason: 'nothingToFix' };
   if (isSafe(garden, x, y)) return { ok: false, reason: 'alreadySafe' };
   if (tile.type === 'pond' && !banks(garden, x, y).length) return { ok: false, reason: 'needsBank' };
   return { ok: true };
@@ -378,10 +400,18 @@ export function waterSpots(garden: Garden): WaterSpot[] {
 
 /** The tiles beside a light well or stairs, by key, each with the tile a hedgehog can fall into from there, or could if it weren't `safe`. */
 export function pitEdges(garden: Garden, safe = false): Map<string, TilePos> {
+  return tilesBeside(garden, ({ x, y, tile }) => PITS.includes(tile.type) && isSafe(garden, x, y) === safe);
+}
+
+/** The tiles beside the bait against rats, by key, each with the snap trap or bait box that a hedgehog smells there. */
+export const baitEdges = (garden: Garden, type: 'snaptrap' | 'ratpoison'): Map<string, TilePos> =>
+  tilesBeside(garden, ({ tile }) => tile.type === type);
+
+/** Where a hedgehog can stand beside the tiles that fit, by key, each with the tile it is beside. */
+function tilesBeside(garden: Garden, fits: (place: TileRef) => boolean): Map<string, TilePos> {
   const edges = new Map<string, TilePos>();
-  for (const { x, y } of findTiles(garden, ({ type }) => PITS.includes(type))) {
-    if (isSafe(garden, x, y) !== safe) continue;
-    for (const bank of banks(garden, x, y)) edges.set(key(bank.x, bank.y), { x, y });
+  for (const place of findTiles(garden, () => true).filter(fits)) {
+    for (const bank of banks(garden, place.x, place.y)) edges.set(key(bank.x, bank.y), { x: place.x, y: place.y });
   }
   return edges;
 }

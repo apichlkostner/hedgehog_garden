@@ -1,4 +1,4 @@
-// Illness: how hedgehogs catch worms and germs, get rid of them or fall ill, how feeding places get dirty, and what the
+// Illness: how hedgehogs catch worms and germs, or eat rat poison, get rid of them or fall ill, how feeding places get dirty, and what the
 // rescue centre does. Called by endNight() in the morning, and by the player's clicks by day.
 import { DIRTY, type Illness, health, illnessOf, isDirty } from '../model/health';
 import { WEANED_WEIGHT, dehydration, hibernationWeight } from '../model/hedgehog';
@@ -122,6 +122,8 @@ export function spreadIllness(game: GameState, night: Pick<Night, 'actors' | 'me
     const actor = actors.get(hedgehog.id);
     const before = health(hedgehog);
     infect(garden, hedgehog, actor ? exposureHere(actor, night.meals) : exposureElsewhere(hedgehog));
+    // The bleeding begins days later, which is before the next night: three nights of the game are a month.
+    if (actor?.ateBait) hedgehog.poison = 1;
     const now = health(hedgehog);
     if (!actor) continue;
     if (now === 'sick' || (now === 'signs' && before === 'fit')) {
@@ -174,12 +176,13 @@ export const inherited = (mother: HedgehogRecord): Pick<HedgehogRecord, 'worms' 
   germs: mother.germs * FROM_MOTHER,
 });
 
-/** Comes home from the rescue centre: without parasites, and one that was ill is well fed again. */
+/** Comes home from the rescue centre: without parasites or poison, and one that was ill is well fed again. */
 export function discharge(hedgehog: HedgehogRecord): void {
   if (hedgehog.hoglet) hedgehog.weight = Math.max(hedgehog.weight, WEANED_WEIGHT); // not before it can do without milk
   else if (health(hedgehog) === 'sick') hedgehog.weight = Math.max(hedgehog.weight, hibernationWeight(hedgehog));
   hedgehog.worms = Math.min(hedgehog.worms, TREATED);
   hedgehog.germs = Math.min(hedgehog.germs, TREATED);
+  hedgehog.poison = 0;
   hedgehog.thirst = 0;
 }
 
@@ -254,5 +257,9 @@ export function callCentre(game: GameState, sick: HedgehogRecord, nights: number
   const young = game.hedgehogs.filter(({ hoglet, mother }) => hoglet && mother === sick.id);
   const fetched = young.filter(({ awayNights }) => !awayNights); // the others are there already, and stay until she goes home
   for (const hedgehog of [sick, ...young]) hedgehog.awayNights = Math.max(hedgehog.awayNights, nights);
-  return msg('centreCalled', { name: sick.name, young: fetched.map(({ name }) => name) });
+  return msg('centreCalled', {
+    name: sick.name,
+    young: fetched.map(({ name }) => name),
+    ...(illnessOf(sick) === 'poison' && { poisoned: true }),
+  });
 }

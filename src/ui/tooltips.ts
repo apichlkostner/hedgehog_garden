@@ -4,7 +4,7 @@ import {
   def,
   insectCapacity,
   insectsLeft,
-  isDanger,
+  isFixable,
   isHedgehogFriendly,
   isSafe,
   key,
@@ -12,7 +12,7 @@ import {
   tileAt,
 } from '../model/garden';
 import type { Actor } from '../sim/actor';
-import type { DangerType, GameState, Tile } from '../model/types';
+import type { FixableType, GameState, Tile } from '../model/types';
 import type { Winter, WinterHog } from '../sim/winter';
 import type { Guest } from '../sim/guest';
 import type { Mower } from '../sim/mower';
@@ -45,7 +45,7 @@ export function describeMower(game: GameState, { station }: Mower): string {
   return `<b>${tr().tiles.mower.name}</b><br>${dangerText('mower', isSafe(game.garden, station.x, station.y))}`;
 }
 
-const dangerText = (type: DangerType, safe: boolean): string =>
+const dangerText = (type: FixableType, safe: boolean): string =>
   safe ? tr().tooltip.safe[type] : `${icon('warning')} ${tr().tooltip.unsafe[type]}`;
 
 /** The tooltip of a hedgehog in winter. Under the drone it is also the one of the drone. */
@@ -82,7 +82,7 @@ export function describeTile(game: GameState, x: number, y: number, night: Night
     if (isDirty(t)) s += `<br><i>${icon('warning')} ${m.tooltip.dirty}${night ? '' : ` ${m.tooltip.clickToClean}`}</i>`;
   }
   if (t.type === 'wall' && isHedgehogFriendly(game.garden)) s += `<br><i>${icon('plaque')} ${m.tooltip.plaque}</i>`;
-  if (isDanger(t.type)) s += `<br><i>${dangerText(t.type, isSafe(game.garden, x, y))}</i>`;
+  if (isFixable(t.type)) s += `<br><i>${dangerText(t.type, isSafe(game.garden, x, y))}</i>`;
   const capacity = insectCapacity(t.type);
   if (capacity) {
     // The saved population changes only in the morning, so take off what was eaten tonight.

@@ -27,6 +27,7 @@ export type ActorState =
   | 'feed'
   | 'toWater'
   | 'drink'
+  | 'atBait'
   | 'avoid'
   | 'quarrel'
   | 'rolledUp'
@@ -62,6 +63,8 @@ export interface Actor {
   wormy: number;
   bowls: number;
   drank: boolean;
+  /** It has eaten from a bait box for rats. That shows only by day. */
+  ateBait: boolean;
   insect: Insect | null;
   feeder: TileRef | null;
   drinkAt: WaterSpot | null;

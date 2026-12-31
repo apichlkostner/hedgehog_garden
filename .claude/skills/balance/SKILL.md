@@ -21,7 +21,7 @@ take over two minutes. For many seeds, write a script that plays only the garden
 | First season if nothing is built | About half end with nobody ready for winter, a third once the dangers are fixed. About one hedgehog in five is ready. Many seeds needed |
 | Stocked garden without water | About 40 % fewer hedgehogs are ready for winter than with water |
 | Winter goals reached in the stocked garden | By about 90 % of the young, 80 % in their second autumn and two thirds of the older ones |
-| Accidents per season with all dangers open | About 6 in a new garden, about 25 in the stocked one, most by the mower. High on purpose, so that making a place safe pays off |
+| Accidents per season with all dangers open | About 6 in a new garden, about 30 in the stocked one, most by the mower, 1 and 4 by the snap trap. In a new garden one or two more eat rat poison, in the stocked one hardly any, because most are too heavy for the box. High on purpose, so that making a place safe pays off |
 | Illness | Rare in the stocked garden: about 3 show signs per season and one falls ill every second or third. About 5 fall ill if nobody cleans the feeders, and one or two in a bare garden |
 | Siblings in the stocked garden | Together about 98 % of the time, overlapping at most about 3 % |
 

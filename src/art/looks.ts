@@ -6,7 +6,7 @@ import { DRY_LOOKS, MONTH_LOOKS, type SeasonLook, THAW_LOOK, WINTER_LOOK } from 
 import type { Garden, HedgehogRecord, Tile, TileType } from '../model/types';
 import { type Rgb, rng } from './draw';
 import type { WinterHog, WinterStage } from '../sim/winter';
-import { health, illnessOf } from '../model/health';
+import { type Illness, health, illnessOf } from '../model/health';
 import { MAX_WEIGHT } from '../model/hedgehog';
 import type { Moment } from './view';
 import { type SickHog, lyingAt } from '../sim/illness';
@@ -51,7 +51,7 @@ export function portionsIn({ portions = 0 }: Tile, { night, winter }: Pick<Momen
 /** A hedgehog as far as it is drawn: one of the night, or one of the winter. */
 export interface Walker
   extends Pick<Actor, 'x' | 'y' | 'facing' | 'moving' | 'path' | 'timer'>, Partial<Pick<Actor, 'curl'>> {
-  rec: Pick<HedgehogRecord, 'id' | 'name' | 'weight' | 'hoglet'> & Partial<Pick<HedgehogRecord, 'worms' | 'germs'>>;
+  rec: Pick<HedgehogRecord, 'id' | 'name' | 'weight' | 'hoglet'> & Partial<Pick<HedgehogRecord, Illness>>;
   state: Actor['state'] | WinterHog['state'];
   rescued: Actor['rescued'] | WinterHog['rescued'];
 }
@@ -60,11 +60,15 @@ export interface Walker
 export const hogSize = (r: Walker['rec']): number =>
   r.hoglet ? 0.45 + (r.weight - 150) / 900 : 0.8 + 0.35 * Math.max(0, (r.weight - 300) / (MAX_WEIGHT - 300));
 
-/** What stands above a hedgehog. All that need the drone share a sign: the tooltip says what happened. */
+/** Whether it has its head down over food, also over the bait for rats. */
+export const isEating = (state: Walker['state']): boolean => state === 'eat' || state === 'feed' || state === 'atBait';
+
+/** What stands above a hedgehog. All in trouble share a sign: the tooltip says what happened. */
 export const STATE_SIGN: Partial<Record<Walker['state'], Sign>> = {
   eat: 'beetle',
   feed: 'bowl',
   drink: 'drop',
+  atBait: 'warning',
   toNest: 'house',
   quarrel: 'exclamation',
   scared: 'exclamation',
@@ -110,8 +114,8 @@ const COUGH_TIME = 1;
 
 /** How far into a fit of coughing one with too many worms is: 0 to 1, or null between them. */
 export function coughing(r: Walker['rec'], time: number): number | null {
-  if (r.worms === undefined || r.germs === undefined) return null;
-  const load = { worms: r.worms, germs: r.germs };
+  if (r.worms === undefined || r.germs === undefined || r.poison === undefined) return null;
+  const load = { worms: r.worms, germs: r.germs, poison: r.poison };
   if (health(load) === 'fit' || illnessOf(load) !== 'worms') return null;
   const t = (time + r.id * 1.9) % COUGH_EVERY;
   return t < COUGH_TIME ? t / COUGH_TIME : null;

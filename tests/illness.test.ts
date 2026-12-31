@@ -47,11 +47,11 @@ function mealsAt55(...hogs: HedgehogRecord[]): Night {
 
 describe('health', () => {
   it('follows from the heavier load', () => {
-    expect(health({ worms: 0.4, germs: 0.1 })).toBe('fit');
-    expect(health({ worms: 0.6, germs: 0.1 })).toBe('signs');
-    expect(health({ worms: 0.2, germs: 0.85 })).toBe('sick');
-    expect(illnessOf({ worms: 0.6, germs: 0.1 })).toBe('worms');
-    expect(illnessOf({ worms: 0.2, germs: 0.85 })).toBe('germs');
+    expect(health({ worms: 0.4, germs: 0.1, poison: 0 })).toBe('fit');
+    expect(health({ worms: 0.6, germs: 0.1, poison: 0 })).toBe('signs');
+    expect(health({ worms: 0.2, germs: 0.85, poison: 0 })).toBe('sick');
+    expect(illnessOf({ worms: 0.6, germs: 0.1, poison: 0 })).toBe('worms');
+    expect(illnessOf({ worms: 0.2, germs: 0.85, poison: 0 })).toBe('germs');
   });
 });
 

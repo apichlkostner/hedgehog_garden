@@ -6,11 +6,12 @@ import {
   allDangers,
   canFix,
   canPlace,
-  clearPellets,
+  clearAway,
   findTiles,
   fix,
   houseDangers,
   insectCapacity,
+  isClearable,
   isHedgehogFriendly,
   isSafe,
   pitEdges,
@@ -26,9 +27,11 @@ import { en } from '../src/lang/en';
 import type { Msg } from '../src/model/messages';
 import { DayMowers, Mower } from '../src/sim/mower';
 import { type Actor, hadAccident } from '../src/sim/actor';
+import { callCentre, discharge, sickByDay } from '../src/sim/illness';
 import { DAWN, Night, STEP } from '../src/sim/night';
+import { health } from '../src/model/health';
 import { exportText, parseImport } from '../src/sim/saves';
-import type { DangerType, GameState, TileType } from '../src/model/types';
+import type { FixableType, GameState, HedgehogRecord, TileType } from '../src/model/types';
 import { fakeNight, fixRandom, hog, plainGame, seedRandom } from './helpers';
 
 afterEach(() => {
@@ -90,7 +93,7 @@ describe('a new garden', () => {
     expect(pellets.length).toBeGreaterThan(0);
     for (const { x, y } of pellets) {
       expect(canFix(garden, x, y)).toEqual({ ok: false, reason: 'justRemove' });
-      expect(clearPellets(garden, x, y)).toBe(true);
+      expect(clearAway(garden, x, y)).toBe('pellets');
       expect(tileAt(garden, x, y)!.type).toBe('grass');
     }
   });
@@ -138,18 +141,21 @@ describe('a new garden', () => {
 it('counts the dangers of the house that are dealt with, each kind once', () => {
   const { garden } = newGame();
   const done = () => houseDangers(garden)!.done;
-  expect(houseDangers(garden)).toEqual({ done: 0, total: 4 });
+  expect(houseDangers(garden)).toEqual({ done: 0, total: 6 });
   fix(garden, 17, 1); // one of the two tiles of stairs
   expect(done()).toBe(1);
   const [first, second] = findTiles(garden, (t) => t.type === 'pellets');
-  clearPellets(garden, first.x, first.y);
+  clearAway(garden, first.x, first.y);
   expect(done()).toBe(1);
-  clearPellets(garden, second.x, second.y);
+  clearAway(garden, second.x, second.y);
   expect(done()).toBe(2);
+  for (const { x, y } of findTiles(garden, (t) => t.type === 'snaptrap' || t.type === 'ratpoison'))
+    clearAway(garden, x, y);
+  expect(done()).toBe(4);
   placeItem(garden, 15, 10, 'pond'); // bought, so it isn't one of them
   fix(garden, 13, 1);
   fix(garden, 20, 1);
-  expect(houseDangers(garden)).toEqual({ done: 4, total: 4 });
+  expect(houseDangers(garden)).toEqual({ done: 6, total: 6 });
   expect(houseDangers(plainGame().garden)).toBeNull();
 });
 
@@ -169,7 +175,7 @@ describe('a safe house', () => {
   const nearlySafe = () => {
     const game = newGame();
     const { garden } = game;
-    for (const { x, y } of findTiles(garden, (t) => t.type === 'pellets')) clearPellets(garden, x, y);
+    for (const { x, y } of findTiles(garden, (t) => isClearable(t.type))) clearAway(garden, x, y);
     fix(garden, 17, 1);
     fix(garden, 20, 1);
     return { game, garden };
@@ -192,9 +198,9 @@ describe('a safe house', () => {
     fix(garden, 13, 1);
     expect(rewardSafeHouse(game, before)).toMatchObject({ params: { plaque: false } });
     expect(isHedgehogFriendly(garden)).toBe(false);
-    expect(allDangers(garden)).toEqual({ done: 4, total: 5 });
+    expect(allDangers(garden)).toEqual({ done: 6, total: 7 });
     fix(garden, 15, 10);
-    expect(allDangers(garden)).toEqual({ done: 5, total: 5 });
+    expect(allDangers(garden)).toEqual({ done: 7, total: 7 });
     expect(isHedgehogFriendly(garden)).toBe(true);
     expect(tileAt(garden, plaquePlace(garden)!.x, plaquePlace(garden)!.y)!.type).toBe('wall');
     removeRamp(garden, 15, 10);
@@ -216,7 +222,7 @@ it.each([en, de])('nothing gives the dangers away in $langName', ({ log, tools, 
     page.dangerHint,
     ...Object.values(tools).map((t) => t.desc),
   ].join(' ');
-  expect(told).not.toMatch(/pellet|mower|stairs|well\b|Schneckenkorn|Mäh|treppe|schacht/i);
+  expect(told).not.toMatch(/pellet|mower|stairs|well\b|trap|poison|Schneckenkorn|Mäh|treppe|schacht|falle|gift/i);
 });
 
 describe('saved dangers', () => {
@@ -493,7 +499,7 @@ describe('a mower', () => {
   });
 });
 
-it.each<DangerType>(['lightwell', 'stairs', 'mower'])(
+it.each<FixableType>(['lightwell', 'stairs', 'mower'])(
   'a safe %s changes nothing about a night but its tile',
   (type) => {
     const play = (tile: TileType) => {
@@ -532,6 +538,127 @@ it('the morning report names every danger, and each flight is paid', () => {
   expect(hadAccident({ rescued: 'nest' } as Actor)).toBe(false);
 });
 
+/** One hedgehog that walks past the tile at (10,9), which is of this type, while every chance comes true. */
+function pastBait(type: TileType, weight: number, over: Partial<HedgehogRecord> = {}) {
+  const game = plainGame();
+  removeItem(game.garden, 0, 10); // no visitors
+  put(game, 10, 9, type);
+  placeItem(game.garden, 16, 10, 'house');
+  const rec = hog({ name: 'Pip', weight, nest: '16,10', ...over });
+  game.hedgehogs.push(rec);
+  const events: Msg[] = [];
+  const night = new Night(game, (m) => events.push(m));
+  const [walker] = night.actors;
+  walker.spawnAt = 0;
+  night.update(STEP);
+  fixRandom(0);
+  walkPast(walker);
+  for (let i = 0; i < 2 / STEP; i++) night.update(STEP);
+  const told = (key: Msg['key']): Msg[] => events.filter((m) => m.key === key);
+  return { game, night, rec, walker, told };
+}
+
+describe('a snap trap', () => {
+  it('hurts a hedgehog of any weight that walks past, and the drone comes', () => {
+    const { game, night, rec, walker, told } = pastBait('snaptrap', 1000);
+    expect(walker).toMatchObject({ rescued: 'snaptrap', state: 'hurt' });
+    expect(told('trapHurt')).toEqual([{ key: 'trapHurt', params: { name: 'Pip' } }]);
+    run(night, () => walker.state === 'gone');
+    const { lines } = endNight(game, night);
+    const params = { names: ['Pip'], coins: 0, danger: 'snaptrap', nextCost: 15 };
+    expect(lines).toContainEqual({ key: 'droneRescue', params });
+    expect(rec.awayNights).toBeGreaterThan(0);
+  });
+
+  it('snaps only once a night', () => {
+    const { night, walker } = pastBait('snaptrap', 1000);
+    Object.assign(walker, { rescued: null, state: 'idle' });
+    walkPast(walker);
+    for (let i = 0; i < 2 / STEP; i++) night.update(STEP);
+    expect(walker.rescued).toBeNull();
+  });
+
+  it('spares small hoglets', () => {
+    expect(pastBait('snaptrap', 200, { hoglet: true }).walker.rescued).toBeNull();
+  });
+});
+
+describe('a bait box with rat poison', () => {
+  it('lets only light hedgehogs in', () => {
+    expect(pastBait('ratpoison', 450).walker.ateBait).toBe(true);
+    expect(pastBait('ratpoison', 1000).walker.ateBait).toBe(false);
+    expect(pastBait('ratpoison', 200, { hoglet: true }).walker.ateBait).toBe(false);
+  });
+
+  it('shows its effect only by day, until the rescue centre has helped', () => {
+    const { game, night, rec, walker, told } = pastBait('ratpoison', 450);
+    expect(walker).toMatchObject({ rescued: null, state: 'atBait' });
+    run(night, () => night.done);
+    expect(told('ateBait')).toHaveLength(1);
+    const { lines } = endNight(game, night);
+    expect(lines).toContainEqual({ key: 'fellIll', params: { name: 'Pip', illness: 'poison' } });
+    expect(sickByDay(game).map((sick) => sick.rec)).toEqual([rec]);
+    expect(callCentre(game, rec, 3).params).toEqual({ name: 'Pip', young: [], poisoned: true });
+    discharge(rec);
+    expect(rec.poison).toBe(0);
+  });
+
+  it('feeds a hedgehog only once a night, and none on its way home', () => {
+    const { night, walker, told } = pastBait('ratpoison', 450);
+    const passAgain = () => {
+      walkPast(walker);
+      for (let i = 0; i < 2 / STEP; i++) night.update(STEP);
+    };
+    passAgain();
+    expect(told('ateBait')).toHaveLength(1);
+    Object.assign(walker, { ateBait: false, goingHome: true });
+    passAgain();
+    expect(told('ateBait')).toHaveLength(1);
+  });
+
+  it('does no harm if the hedgehog goes home before it has eaten', () => {
+    const { night, walker, told } = pastBait('ratpoison', 450);
+    Object.assign(walker, { ateBait: false });
+    walkPast(walker);
+    run(night, () => walker.state === 'atBait');
+    night.t = DAWN * night.duration;
+    night.update(STEP);
+    expect(walker.state).not.toBe('atBait');
+    expect(walker.ateBait).toBe(false);
+    expect(told('ateBait')).toHaveLength(1); // only the first time
+  });
+
+  it('leaves no poison in one that had an accident the same night: the rescue centre treats that too', () => {
+    const game = plainGame();
+    const rec = hog({ weight: 450 });
+    game.hedgehogs.push(rec);
+    endNight(game, fakeNight([[rec, { ateBait: true, rescued: 'mower' }]]));
+    while (rec.awayNights) endNight(game, fakeNight([]));
+    expect(health(rec)).toBe('fit');
+  });
+});
+
+it.each(['snaptrap', 'ratpoison'] as const)('nothing makes a %s safe, but it can be cleared away', (type) => {
+  const { garden } = newGame();
+  const [{ x, y }] = findTiles(garden, (t) => t.type === type);
+  expect(canFix(garden, x, y)).toEqual({ ok: false, reason: 'justRemove' });
+  expect(clearAway(garden, x, y)).toBe(type);
+  expect(tileAt(garden, x, y)!.type).toBe('grass');
+  expect(clearAway(garden, x, y)).toBeNull();
+});
+
+it('hedgehogs from before the rat poison have eaten none, and a file with half a dose is refused', () => {
+  const game = plainGame();
+  const rec = hog({ id: 0 });
+  game.hedgehogs.push(rec);
+  expect(parseImport(exportText(game))).not.toBeNull();
+  rec.poison = 0.5;
+  expect(parseImport(exportText(game))).toBeNull();
+  const old: Partial<HedgehogRecord> = rec;
+  delete old.poison;
+  expect(parseGame(JSON.stringify(game))!.hedgehogs[0].poison).toBe(0);
+});
+
 describe('slug pellets', () => {
   /** Two log piles, one within reach of the pellets. */
   const withPellets = () => {
@@ -552,7 +679,7 @@ describe('slug pellets', () => {
     nights(game, 6);
     expect(near()).toBeLessThan(start / 4);
     expect(far()).toBeGreaterThan(start);
-    clearPellets(game.garden, 10, 10);
+    clearAway(game.garden, 10, 10);
     nights(game, 12);
     expect(near()).toBeGreaterThan(insectCapacity('logs') * 0.6);
   });

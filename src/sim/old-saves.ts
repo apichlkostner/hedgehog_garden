@@ -45,6 +45,7 @@ function updateOldHedgehog(hedgehog: HedgehogRecord & { bornThisYear?: boolean }
   // Saves from before illness: everybody starts with a load that doesn't show.
   hedgehog.worms ??= OLD_SAVE_WORMS;
   hedgehog.germs ??= 0;
+  hedgehog.poison ??= 0; // saves from before the rat poison
   // Saves from before the age: some only knew who was born this year, older ones not even that.
   const young = hedgehog.bornThisYear ?? wasBornThisYear(hedgehog, night);
   hedgehog.winters ??= young ? 0 : OLD_SAVE_WINTERS;

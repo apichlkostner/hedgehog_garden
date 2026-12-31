@@ -53,6 +53,7 @@ import {
   fireflyAlpha,
   fliersNear,
   hogSize,
+  isEating,
   lookOf,
   lyingIll,
   nestsByDay,
@@ -72,7 +73,7 @@ interface TilePicture {
 /** How far a drawing may reach beyond its tile, in garden pixels. */
 const TILE_MARGIN = 10;
 /** Ground that is worth keeping. Grass is quick to draw, and a pond depends on all its neighbours. */
-const KEPT_GROUND: TileType[] = ['fence', 'hole', 'pellets'];
+const KEPT_GROUND: TileType[] = ['fence', 'hole', 'pellets', 'snaptrap'];
 
 export class Renderer implements GardenView {
   private ctx: Ctx;
@@ -412,6 +413,7 @@ const SHADOWS: Partial<Record<TileType, Footprint>> = {
   house: { kind: 'rect', x: 3, y: 6, w: 18, h: 17, height: 7 },
   water: { kind: 'ellipse', x: 12, y: 12, w: 7, h: 7, height: 1.5 },
   food: { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 1.5 },
+  ratpoison: { kind: 'rect', x: 3, y: 4, w: 18, h: 16, height: 2.5 },
   wall: { kind: 'rect', x: 0, y: 0, w: 24, h: 24, height: 6 },
 };
 
@@ -822,14 +824,14 @@ const MARK_COLOR = '#ffe066';
 /** In the water, only its back shows, and in a pit it is further down: how much smaller it looks then. */
 const SUNK_SMALLER = 0.3;
 /** In these states it moves its nose to and fro. */
-const SNIFFING: readonly Walker['state'][] = ['sniff', 'avoid', 'eat', 'feed'];
+const SNIFFING: readonly Walker['state'][] = ['sniff', 'avoid'];
 
 /** The hedgehog with its shadow at the origin, facing right. */
 function drawBody(ctx: Ctx, { rec, state, moving, rescued, curl = 0 }: Walker, time: number, pxScale: number): void {
   const step = moving ? Math.sin(time * 20 + rec.id) : 0;
   /** From 0 to 1 while it rolls up all the way. */
   const ball = Math.max(0, curl - 1);
-  const sniff = SNIFFING.includes(state) ? Math.sin(time * 14) * 0.4 : 0;
+  const sniff = SNIFFING.includes(state) || isEating(state) ? Math.sin(time * 14) * 0.4 : 0;
   const cough = ball || state === 'airlift' ? null : coughing(rec, time);
   const jerk = cough === null ? 0 : -1.4 * Math.abs(Math.sin(cough * Math.PI * 2)); // back, with every cough
 

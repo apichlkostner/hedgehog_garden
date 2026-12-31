@@ -34,6 +34,16 @@ const TILES: Record<TileType, { name: string; desc: string; g: Gender }> = {
     name: 'Schneckenkorn',
     desc: 'Es tötet die Beute der Igel im Umkreis. Räume es mit „Entfernen“ weg.',
   },
+  snaptrap: {
+    g: 'f',
+    name: 'Schlagfalle',
+    desc: 'Für Ratten gedacht, aber sie schnappt bei jedem zu, der am Köder schnuppert. Räume sie mit „Entfernen“ weg.',
+  },
+  ratpoison: {
+    g: 'f',
+    name: 'Köderbox mit Rattengift',
+    desc: 'Kleine Igel passen durch das Loch und fressen das Gift. Räume die Box mit „Entfernen“ weg.',
+  },
   flowers: { g: 'pl', name: 'Wild\u00ADblumen', desc: 'Heimische Blumen locken Käfer und Raupen an.' },
   shrub: { g: 'm', name: 'Wild\u00ADstrauch', desc: 'Dichtes Gebüsch, in dem sich Igel sicher fühlen.' },
   logs: { g: 'm', name: 'Totholz\u00ADhaufen', desc: 'Morsches Holz voller Käfer und Asseln.' },
@@ -82,6 +92,7 @@ const ADVICE: Record<DangerType, string> = {
   lightwell: 'Ein Gitter, das auch das Fenster abdeckt, macht den Lichtschacht sicher.',
   stairs: 'Ziegelsteine auf den Stufen machen die Kellertreppe sicher.',
   mower: 'Mit einer Zeitschaltung fährt der Mähroboter nur am Tag.',
+  snaptrap: 'Auf dem Boden ist eine Schlagfalle für Igel nie sicher. Räume sie weg.',
 };
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
@@ -94,6 +105,8 @@ const SIGNS: Record<Illness, (name: string) => string> = {
     `${name} hustet: zu viele Würmer. Sie kommen mit Schnecken und Regenwürmern, und ein Igel wird davon mit der Zeit dünner. Wo es reichlich Insekten gibt, erholt er sich oft von selbst.`,
   germs: (name) =>
     `${name} hat Durchfall und hinterlässt grünen Kot. Solche Keime verbreiten sich, wo viele Igel an einer schmutzigen Futterstelle fressen.`,
+  poison: (name) =>
+    `${name} hat Rattengift gefressen. Es löst innere Blutungen aus, und das zeigt sich erst nach Tagen.`,
 };
 
 const FORECAST = {
@@ -119,6 +132,8 @@ const log: LogTexts = {
   fellIn: (p) =>
     `${p.name} ist ${FELL_INTO[p.danger ?? 'pond']} gefallen und kommt nicht heraus. Die Rettungsdrohne ist unterwegs!`,
   mowerHurt: (p) => `Der Mähroboter hat ${p.name} verletzt. Die Rettungsdrohne ist unterwegs!`,
+  trapHurt: (p) => `${p.name} ist in eine Schlagfalle geraten und schwer verletzt. Die Rettungsdrohne ist unterwegs!`,
+  ateBait: (p) => `${p.name} zwängt sich in die Köderbox für Ratten und frisst davon. Noch ist nichts zu merken …`,
   passedSafely: (p) =>
     `${p.name} spaziert ${p.danger === 'stairs' ? 'an der Kellertreppe' : 'am Lichtschacht'} vorbei. Gut, dass dort ${p.danger === 'stairs' ? 'Ziegelsteine liegen' : 'ein Gitter liegt'}!`,
   searchYoung: (p) => `${p.mother} hat Igelbabys im Garten! Die Drohne sucht in den Häusern nach ihnen.`,
@@ -129,9 +144,9 @@ const log: LogTexts = {
     `Die Drohne ist noch einmal geflogen, um ${list(p.names)} zur Mutter ${p.mother} zu bringen. ${p.free ? 'Dieser Flug hat nichts gekostet.' : `Das hat ${coins(p.coins)} gekostet.`}`,
   signs: (p) => SIGNS[p.illness](p.name),
   fellIll: (p) =>
-    `${p.name} liegt am hellen Tag im Garten, zu krank, um sich zu verstecken. Klicke oder tippe auf ${p.name}, um die Igelstation zu rufen!`,
+    `${p.illness === 'poison' ? `${SIGNS.poison(p.name)} ` : ''}${p.name} liegt am hellen Tag im Garten, zu krank, um sich zu verstecken. Klicke oder tippe auf ${p.name}, um die Igelstation zu rufen!`,
   centreCalled: (p) =>
-    `Die Igelstation hat ${list([p.name, ...p.young])} abgeholt und kümmert sich gut um ${p.young.length ? 'alle' : 'das Tier'}. Gut, dass du hingesehen hast!`,
+    `Die Igelstation hat ${list([p.name, ...p.young])} abgeholt und kümmert sich gut um ${p.young.length ? 'alle' : 'das Tier'}. Gut, dass du hingesehen hast!${p.poisoned ? ` Es gibt ein Gegengift, und ${p.name} hatte Glück: Igelstationen berichten, dass für die meisten vergifteten Igel jede Hilfe zu spät kommt.` : ''}`,
   sickFound: (p) => `${p.name} liegt noch immer im Garten und ist sehr krank. Die Rettungsdrohne ist unterwegs!`,
   sickRescue: (p) =>
     `Die Drohne hat ${list(p.names)} in die Igelstation gebracht. Nach so langer Zeit ohne Hilfe dauert die Pflege zwei Monate. Das hat ${coins(p.coins)} gekostet. Wenn du tagsüber anrufst, kommt die Station kostenlos.`,
@@ -151,6 +166,8 @@ const log: LogTexts = {
   insectsDying: (p) =>
     `Die Insekten ${inThe(p.item)} sterben, und das liegt nicht nur an den Igeln. Sieh nach, was dort in der Nähe liegt.`,
   pelletsGone: () => 'Das Schneckenkorn ist weg. Die Insekten im Umkreis können sich erholen.',
+  trapGone: () => 'Die Schlagfalle ist weg. Gegen Ratten hilft am meisten, nichts Fressbares herumliegen zu lassen.',
+  ratPoisonGone: () => 'Das Rattengift ist weg. Es gehört in den Sondermüll, nicht in die Tonne.',
   houseSafe: (p) =>
     `Geschafft: Rund ums Haus ist jetzt alles sicher für Igel! Dafür bekommst du ${coins(p.coins)}. ${p.plaque ? 'Am Haus hängt nun die Plakette „Igelfreundlicher Garten“.' : 'Sobald auch jeder Teich eine Rampe hat, hängt am Haus die Plakette „Igelfreundlicher Garten“.'}`,
   plaqueGone: () => 'Die Plakette ist abgenommen: Ein Teich hat keine Rampe, und Igel könnten hineinfallen.',
@@ -206,6 +223,7 @@ export const de: Messages = {
     feed: 'an der Futterstelle',
     toWater: 'geht trinken',
     drink: 'trinkt',
+    atBait: 'frisst Rattengift',
     avoid: 'geht aus dem Weg',
     quarrel: 'streitet sich',
     rolledUp: 'hat sich eingerollt',
@@ -238,7 +256,7 @@ export const de: Messages = {
     nothingToFix: 'Hier ist keine Gefahr.',
     needsBank: 'Die Rampe muss ans Ufer reichen. Setze sie an den Rand des Teichs.',
     alreadySafe: 'Hier ist es schon sicher.',
-    justRemove: 'Schneckenkorn lässt sich nicht absichern. Entferne es.',
+    justRemove: 'Das lässt sich nicht absichern. Entferne es.',
   },
 
   guests: {
@@ -389,7 +407,7 @@ export const de: Messages = {
     foodNeeds: ['satt', 'hungrig', 'sehr hungrig'],
     waterNeeds: ['gut', 'durstig', 'sehr durstig'],
     family: (p) => `Familie von ${p.name}`,
-    signs: { worms: 'hustet', germs: 'hat Durchfall' },
+    signs: { worms: 'hustet', germs: 'hat Durchfall', poison: 'vergiftet' },
     lyingIll: 'liegt krank im Garten',
     callCentre: 'Zu krank, um sich zu verstecken. Klicke oder tippe, um die Igelstation zu rufen: Sie kommt kostenlos.',
   },

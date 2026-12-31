@@ -7,7 +7,7 @@ import {
   ITEMS,
   canFix,
   canPlace,
-  clearPellets,
+  clearAway,
   findTiles,
   fix,
   holes,
@@ -27,7 +27,7 @@ export interface Demo {
   night: number | null;
   /** Leaves out the pond's ramp, so that hedgehogs can fall in. */
   steep: boolean;
-  /** Leaves the house's dangers as they are in a new garden: open pits, a mower at night, slug pellets. */
+  /** Leaves the house's dangers as they are in a new garden: open pits, a mower at night, slug pellets, bait for rats. */
   dangers: boolean;
   /** Plants on nearly every tile, to see how they grow together. See fillGarden(). */
   full: boolean;
@@ -272,10 +272,10 @@ export function withSeed<T>(seed: number, fn: () => T): T {
   }
 }
 
-/** Fixes every danger and clears the slug pellets away. */
+/** Fixes every danger, or clears it away. */
 export function makeSafe({ garden }: GameState): void {
   for (const { x, y } of findTiles(garden, () => true)) {
-    clearPellets(garden, x, y);
+    clearAway(garden, x, y);
     if (canFix(garden, x, y).ok) fix(garden, x, y);
   }
 }

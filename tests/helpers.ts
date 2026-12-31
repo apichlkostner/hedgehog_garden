@@ -27,6 +27,7 @@ export function hog(over: Partial<HedgehogRecord> = {}): HedgehogRecord {
     awayNights: 0,
     worms: 0,
     germs: 0,
+    poison: 0,
     firstSeen: 0,
     last: null,
     ...over,
@@ -43,6 +44,7 @@ export type ActorResult = Pick<
   | 'wormy'
   | 'bowls'
   | 'drank'
+  | 'ateBait'
   | 'appeared'
   | 'hunger'
   | 'thirst'
@@ -65,6 +67,7 @@ export function fakeNight(visits: [HedgehogRecord, Partial<ActorResult>][], eate
     wormy: 0,
     bowls: 0,
     drank: false,
+    ateBait: false,
     hunger: 0.6,
     thirst: 0,
     newResident: false,

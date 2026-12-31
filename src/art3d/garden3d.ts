@@ -8,6 +8,7 @@ import { Batch, disposeBatch } from './batch';
 import type { SeasonLook } from '../art/season-art';
 import { findTiles, isSafe, key, tileAt } from '../model/garden';
 import { rng } from '../art/draw';
+import { ratpoison, snaptrap } from './bait3d';
 import { signature } from '../art/joins';
 
 /** Null: it has no model beyond what ground3d.ts makes of it. */
@@ -25,6 +26,8 @@ const BUILDERS: Record<TileType, Builder | null> = {
   food,
   house,
   pellets,
+  snaptrap,
+  ratpoison,
   wall,
   lightwell,
   stairs,

@@ -274,10 +274,11 @@ function isSoundHedgehog(hedgehog: HedgehogRecord, { nextId, garden }: GameState
   );
 }
 
-const isSoundBody = ({ weight, frame, worms, germs, thirst }: HedgehogRecord): boolean =>
+const isSoundBody = ({ weight, frame, worms, germs, poison, thirst }: HedgehogRecord): boolean =>
   isWithin(weight, MIN_WEIGHT, MAX_WEIGHT) &&
   isWithin(frame, 1 - FRAME_SPREAD, 1 + FRAME_SPREAD) &&
-  [worms, germs, thirst].every(isShare);
+  [worms, germs, thirst].every(isShare) &&
+  [0, 1].includes(poison);
 
 function isNest(garden: Garden, nest: string): boolean {
   const tile = tileAt(garden, ...parseKey(nest));

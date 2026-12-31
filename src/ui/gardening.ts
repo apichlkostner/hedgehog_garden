@@ -1,9 +1,10 @@
 // What a click or a drag does to the garden by day: the tools, help for a sick hedgehog, and cleaning a feeder.
 import {
   PELLET_REACH,
-  clearPellets,
+  clearAway,
   fix,
   houseDangers,
+  isClearable,
   isHedgehogFriendly,
   isItem,
   placeItem,
@@ -14,12 +15,12 @@ import {
 } from '../model/garden';
 import { RESCUE_NIGHTS, evictResidents, rewardSafeHouse } from '../sim/game';
 import { type SickHog, callCentre, cleanFeeder } from '../sim/illness';
-import type { TilePos, TileType } from '../model/types';
+import type { ClearableType, TilePos, TileType } from '../model/types';
 import { type Buildable, type Toolbox, costOf } from './toolbox';
 import type { GameLog } from './game-log';
 import type { GardenView } from '../art/view';
 import type { Session } from './session';
-import { msg } from '../model/messages';
+import { type Msg, msg } from '../model/messages';
 import { windowOpen } from './dom';
 
 /** What it needs from the rest of the page. */
@@ -42,7 +43,14 @@ const FIX_SPARKLE = 1.6;
 const FEEDER_SPARKLE = 1.2;
 const PLAQUE_SPARKLE = 3;
 
-export const canRemove = (type: TileType): boolean => isItem(type) || type === 'pellets';
+export const canRemove = (type: TileType): boolean => isItem(type) || isClearable(type);
+
+/** What the log says once a danger is cleared away. */
+const CLEARED: Record<ClearableType, Msg> = {
+  pellets: msg('pelletsGone', {}),
+  snaptrap: msg('trapGone', {}),
+  ratpoison: msg('ratPoisonGone', {}),
+};
 
 export class Gardening {
   constructor(
@@ -81,9 +89,10 @@ export class Gardening {
       game.coins += rampRefund;
       return true;
     }
-    if (clearPellets(garden, x, y)) {
-      log.write(msg('pelletsGone', {}));
-      view.sparkle(x, y, PELLET_REACH);
+    const cleared = clearAway(garden, x, y);
+    if (cleared) {
+      log.write(CLEARED[cleared]);
+      view.sparkle(x, y, cleared === 'pellets' ? PELLET_REACH : FIX_SPARKLE);
       return true;
     }
     const evicted = evictResidents(game, x, y);

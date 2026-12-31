@@ -161,22 +161,25 @@ them, by looking around or by a first accident, which costs no coins, and makes 
 | Cellar stairs | The same | Bricks that make the steps lower |
 | Robotic mower | Drives over the lawn, and hurts most hedgehogs that it touches | A timer: it runs only by day |
 | Slug pellets | Kill the insects around them, night after night. The pale ground gives them away | Nothing; they are cleared away with *Remove*, for free |
+| Snap trap for rats | Catches a hedgehog that walks past, whatever its size, once a night | The same |
+| Bait box with rat poison | Hedgehogs under 600 g fit in and may eat from it. By day they lie poisoned in the garden, see [Illness](#illness) | The same |
 
 - **Once the house is safe**, the player gets some coins, a little more than all its fixes cost, and a plaque hangs on the house as
   long as no pond is without a ramp. A window shows it in large together with the
   coins; if a pond had no ramp then, only the log mentions it when it goes up later.
 - **No hedgehog dies.** The rescue drone takes it to the rescue centre for a month.
 - **Small hoglets are spared** while they follow their mother. In nature they are the most at risk.
+- **Nothing makes a trap or a bait box safe** in the game: on the ground, no snap trap is safe for hedgehogs, and small ones get into the boxes.
 - **By day every mower runs**, where it harms nobody and only scares the birds. With a timer it stops at dusk.
 - **The mower stays on the lawn**, so wild corners also protect from it.
 - **Slug pellets don't poison hedgehogs** in the game, because the evidence for that is weak (see
   [hedgehog-facts.md](hedgehog-facts.md)). What is clear is the lost prey.
-- A garden saved before there were these dangers stays as it is.
+- A garden saved before there were these dangers stays as it is. In one from before the trap and the bait box, these count as dealt with.
 
 ## Illness
 
 Every hedgehog carries some parasites, and that is normal. Only when there are too many does it fall ill, and by the time it shows, it is late.
-There are two causes, and the signs tell which one it is:
+There are two causes that build up, and the signs tell which one it is:
 
 | | Worms | Germs |
 | --- | --- | --- |
@@ -187,8 +190,11 @@ There are two causes, and the signs tell which one it is:
 
 - **First nothing, then signs, then help.** With signs a hedgehog is slower and gets thinner, but may still recover by itself. If it doesn't, it lies in the
   garden in broad daylight.
+- **Rat poison** is the third cause, and works differently: nothing shows in the night, and the next day the hedgehog lies ill in the garden. A night
+  of the game stands for about ten days, and the bleeding begins within a week. It never gets well by itself.
 - **The player calls the rescue centre** with a click on it. That is free, and the hedgehog is back after a month, well and well fed. If nobody calls, the
-  drone fetches it the next night. That costs coins and takes two months. All of them come back.
+  drone fetches it the next night. That costs coins and takes two months. All of them come back, also the
+  poisoned ones. In nature that is often not so, and the log says it.
 - **No habitat makes ill.** More of it always helps. Only feeding stations need care: cleaning is free, one click, about every second night
   where many hedgehogs eat.
 
