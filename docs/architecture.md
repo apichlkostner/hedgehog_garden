@@ -353,17 +353,17 @@ to `game.hedgehogs`, and it sets `rec.nest` when a visitor moves into a free nes
 advances the simulation with a **fixed timestep** of 1/20 s, independent of the frame rate:
 
 ```ts
-acc += dt * speed;                 // real seconds × 1, 2, 4, 8 (or 200 for "skip")
-while (acc >= STEP && steps < 4000) {
+timeToPlay += seconds * speed;     // real seconds × 1, 2, 4, 8 (or 200 for "skip")
+while (timeToPlay >= STEP && steps < MOST_STEPS) {
   night.update(STEP);
-  acc -= STEP;
+  timeToPlay -= STEP;
 }
 ```
 
 The panels (hedgehog list, selected hedgehog, night progress bar) refresh only every
 0.25 s.
 
-**Pace.** Drawing costs far more than the simulation, so `frame()` skips calls of the browser (`frameDue()` in `pace.ts`): it draws
+**Pace.** Drawing costs far more than the simulation, so `MainLoop` skips calls of the browser (`frameDue()` in `pace.ts`): it draws
 about 30 frames per second, and about 15 while the player uses another window. A skipped frame
 loses no time, since the next one simulates it too. While the windows for the gardens or about the game are open, the picture
 stands still like the game. `renderer.dirty` overrides all this.
@@ -440,7 +440,7 @@ hedgehogs, by day only as a drizzle. Fireflies and butterflies stay away then.
 
 **Winter.** After a season's last night `main.ts` starts a `Winter` (`winter.ts`) behind the report; it runs once the report is
 closed. `endSeason()` has already set the game to April, and it is saved, so the winter only reads the garden and the sleepers in
-`SeasonSummary.asleep`. `frame()` updates it in steps of `STEP`, `Renderer.drawWinter()` draws it, and at its end, or when it is
+`SeasonSummary.asleep`. `MainLoop` updates it in steps of `STEP`, `Renderer.drawWinter()` draws it, and at its end, or when it is
 skipped, `finishWinter()` drops it and opens the window of the spring.
 
 **Ambient life.** Fireflies (at night, near shrubs, flowers, ponds, leaves and logs) and
@@ -449,7 +449,7 @@ them and nothing is saved. Their home tiles are picked when the layer is redrawn
 (`fliersNear()`); each frame their position and glow or wing beat are computed from the time.
 A bare lawn has none, so the view itself shows that habitat brings life.
 
-**Guests.** `Guests` in `guests.ts` lives as long as the open garden, not only for a night. `frame()` updates it
+**Guests.** `Guests` in `guests.ts` lives as long as the open garden, not only for a night. `MainLoop` updates it
 in real time by day and together with `night.update()` at night, so a cat can stay from day into night, while blackbirds
 fly off when it gets dark. The `GUESTS` table says how each kind behaves; each has its own clock, and `most` limits
 how many are there by day, in the twilight and at night. Blackbirds are busiest in the twilight (`timeOfDay()`: the first 16 %
@@ -495,7 +495,7 @@ the same seed, so a change to the grass doesn't change how a shrub looks.
 
 ## Sound
 
-`frame()` calls `sound.update()` after drawing. It has two halves, like a control loop and its driver:
+`MainLoop` calls `sound.update()` after drawing. It has two halves, like a control loop and its driver:
 
 - `soundScene()` gets the state of the game and returns what should be heard: the volume of the crickets and the rain,
   the blackbird's phrase and the bangs of New Year's Eve, both with their position from left to right. It keeps nothing.

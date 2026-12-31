@@ -88,7 +88,7 @@ function finishNight(): void {
   leaveNight();
   renderer.snowed = false; // the demo's winter ends when it is played on
   const result = endNight(session.game, night);
-  for (const l of result.lines) log.write(l);
+  for (const line of result.lines) log.write(line);
   log.write(msg('morning', { coins: result.coins }));
   if (result.forecast) log.write(result.forecast);
   renderer.dirty = true; // the feeders are dirtier now
@@ -163,8 +163,11 @@ function showDemoNight(seed: number, until: number): void {
 
 // ---------------------------------------------------------------- buttons
 
+/** Skips a night: it is over within a few frames. */
+const SKIP_SPEED = 200;
+
 $('startNightBtn').addEventListener('click', startNight);
-$('skipBtn').addEventListener('click', () => panel.setSpeed(200));
+$('skipBtn').addEventListener('click', () => panel.setSpeed(SKIP_SPEED));
 $('skipWinterBtn').addEventListener('click', finishWinter);
 // Hides the browser's own bars. iPhones can't do this for a page.
 $('fullBtn').hidden = !document.fullscreenEnabled;
@@ -176,11 +179,11 @@ $('fullBtn').addEventListener('click', () => {
 });
 
 function refreshSoundButton(): void {
-  const btn = $('soundBtn');
-  const m = tr().page;
-  btn.setAttribute('aria-pressed', String(sound.on));
-  btn.setAttribute('aria-label', m.sound);
-  btn.title = sound.on ? m.soundOff : m.soundOn;
+  const button = $('soundBtn');
+  const text = tr().page;
+  button.setAttribute('aria-pressed', String(sound.on));
+  button.setAttribute('aria-label', text.sound);
+  button.title = sound.on ? text.soundOff : text.soundOn;
 }
 $('soundBtn').addEventListener('click', () => {
   sound.toggle();
@@ -189,20 +192,20 @@ $('soundBtn').addEventListener('click', () => {
 
 /** The button names the view that it leads to. */
 function refreshViewButton(): void {
-  const btn = $('viewBtn');
-  const m = tr().page;
-  btn.textContent = renderer.is3d ? '2D' : '3D';
-  btn.title = renderer.is3d ? m.showFlat : m.show3d;
-  btn.setAttribute('aria-label', btn.title);
+  const button = $('viewBtn');
+  const text = tr().page;
+  button.textContent = renderer.is3d ? '2D' : '3D';
+  button.title = renderer.is3d ? text.showFlat : text.show3d;
+  button.setAttribute('aria-label', button.title);
 }
 
 /** Works at any time, also during a night: the views only look at the game. */
 async function changeView(): Promise<void> {
-  const btn = $('viewBtn');
-  if (btn.hasAttribute('aria-busy')) return; // still loading
-  btn.setAttribute('aria-busy', 'true');
+  const button = $('viewBtn');
+  if (button.hasAttribute('aria-busy')) return; // still loading
+  button.setAttribute('aria-busy', 'true');
   const changed = await renderer.change();
-  btn.removeAttribute('aria-busy');
+  button.removeAttribute('aria-busy');
   $('viewWarning').hidden = changed;
   if (!changed) return;
   pointing.clear(); // it belongs to the canvas that is gone
@@ -255,7 +258,7 @@ function applyLanguage(): void {
 }
 
 const langSelect = $<HTMLSelectElement>('langSelect');
-for (const l of LANGS) langSelect.add(new Option(langName(l), l));
+for (const lang of LANGS) langSelect.add(new Option(langName(lang), lang));
 langSelect.value = getLang();
 langSelect.addEventListener('change', () => setLang(langSelect.value as Lang));
 onLangChange(applyLanguage);
@@ -270,28 +273,48 @@ const loop = new MainLoop(session, renderer, panel, pointing, report, sound, {
   },
 });
 
-// Debugging on the dev server; the production build drops it. D shows or hides the debug view (?debug
-// starts with it), T a window with a table, P pauses and plays on, N pauses and runs a single step of the simulation, C calls a cat, B a blackbird,
-// M a cat that rides on the mower (by day).
+/** What the debug keys do. */
+const DEBUG_KEYS: Readonly<Record<string, () => void>> = {
+  /** Shows or hides the debug view. */
+  d: toggleDebug,
+  /** Opens or closes a window with a table. */
+  t: toggleDebugTable,
+  /** Pauses and plays on. */
+  p() {
+    session.frozen = !session.frozen;
+  },
+  /** Pauses, and runs a single step of the simulation. */
+  n() {
+    if (session.night) loop.singleStep();
+  },
+  /** Calls a cat, or a blackbird. */
+  c() {
+    if (!session.winter) session.guests.call('cat');
+  },
+  b() {
+    if (!session.winter) session.guests.call('blackbird');
+  },
+  /** By day, calls a cat that rides on the mower. */
+  m() {
+    const [mower] = session.dayMowers.list;
+    if (session.isDay() && mower) session.guests.callRider(mower);
+  },
+};
+
+function toggleDebug(): void {
+  renderer.debug = renderer.debug ? null : drawDebug;
+}
+
+function pressDebugKey(e: KeyboardEvent): void {
+  const isShortcut = e.ctrlKey || e.metaKey || e.altKey;
+  const isTyping = e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement;
+  if (!isShortcut && !isTyping && !windowOpen()) DEBUG_KEYS[e.key.toLowerCase()]?.();
+}
+
+// Only on the dev server; the production build drops it. `?debug` starts with the debug view.
 if (import.meta.env.DEV) {
-  const toggleDebug = () => {
-    renderer.debug = renderer.debug ? null : drawDebug;
-  };
   if (new URLSearchParams(location.search).has('debug')) toggleDebug();
-  window.addEventListener('keydown', (e) => {
-    const { guests, dayMowers, night, winter } = session;
-    if (e.ctrlKey || e.metaKey || e.altKey || windowOpen()) return;
-    if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
-    const key = e.key.toLowerCase();
-    if (winter && 'cbm'.includes(key)) return;
-    if (key === 'd') toggleDebug();
-    else if (key === 't') toggleDebugTable();
-    else if (key === 'p') session.frozen = !session.frozen;
-    else if (key === 'c') guests.call('cat');
-    else if (key === 'b') guests.call('blackbird');
-    else if (key === 'm' && !night && dayMowers.list.length) guests.callRider(dayMowers.list[0]);
-    else if (key === 'n' && night) loop.singleStep();
-  });
+  window.addEventListener('keydown', pressDebugKey);
 }
 
 installIcons();

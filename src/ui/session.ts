@@ -17,7 +17,7 @@ export class Session {
   selected: ReadonlySet<number> = new Set();
   speed = 1;
   /** Simulation time not yet stepped, in seconds (see MainLoop). */
-  acc = 0;
+  timeToPlay = 0;
   /** No simulation, animations stopped: how the demo opens, or paused with a debug key. Playing on ends it. */
   frozen = false;
 
@@ -38,7 +38,7 @@ export class Session {
     this.winter = null;
     this.selected = new Set();
     this.speed = 1;
-    this.acc = 0;
+    this.timeToPlay = 0;
     this.frozen = false;
   }
 }

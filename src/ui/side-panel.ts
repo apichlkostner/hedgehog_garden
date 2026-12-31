@@ -1,6 +1,7 @@
 // The header and the panel beside the garden: date and coins, the dangers left, the hedgehogs, and the progress of a night or winter.
 import { $ } from './dom';
-import type { GameState } from '../model/types';
+import type { Actor } from '../sim/actor';
+import type { GameState, HedgehogRecord } from '../model/types';
 import { HogList, statusTonight } from './hog-list';
 import type { Session } from './session';
 import type { Toolbox } from './toolbox';
@@ -10,14 +11,19 @@ import { hogGroups } from '../model/hedgehog';
 import { icon } from '../art/icons';
 import { tr } from '../lang/i18n';
 
-const dateLabel = (g: GameState): string =>
-  [
-    tr().date(gameDate(g)),
-    `${icon('thermometer')} ${tr().temperature({ degrees: g.temperature })}`,
-    ...(g.weather === 'mild' ? [] : [`${icon(g.weather)} ${tr().weather[g.weather]}`]),
-  ].join(' · ');
-const dateHint = (g: GameState): string =>
-  tr().temperatureHint + (g.weather === 'mild' ? '' : `\n${tr().weatherHint[g.weather]}`);
+/** The speeds of a night to choose from. */
+const SPEEDS = [1, 2, 4, 8];
+
+function dateLabel(game: GameState): string {
+  const { temperature, weather } = game;
+  const parts = [tr().date(gameDate(game)), `${icon('thermometer')} ${tr().temperature({ degrees: temperature })}`];
+  if (weather !== 'mild') parts.push(`${icon(weather)} ${tr().weather[weather]}`);
+  return parts.join(' · ');
+}
+
+function dateHint({ weather }: GameState): string {
+  return weather === 'mild' ? tr().temperatureHint : `${tr().temperatureHint}\n${tr().weatherHint[weather]}`;
+}
 
 export class SidePanel {
   private readonly hogList: HogList;
@@ -30,7 +36,8 @@ export class SidePanel {
     this.hogList = new HogList($('hogList'), (ids) => {
       const { night, selected } = session;
       if (!night) return;
-      this.select(ids.length === selected.size && ids.every((id) => selected.has(id)) ? [] : ids);
+      const areMarked = ids.length === selected.size && ids.every((id) => selected.has(id));
+      this.select(areMarked ? [] : ids);
     });
   }
 
@@ -56,9 +63,9 @@ export class SidePanel {
   /** Says how many dangers there are, but not which: the player is to find them. */
   private refreshDangers(): void {
     const count = allDangers(this.session.game.garden);
-    const open = count.done < count.total;
-    $('dangers').hidden = !open;
-    if (!open) return;
+    const allSafe = count.done >= count.total;
+    $('dangers').hidden = allSafe;
+    if (allSafe) return;
     $('dangerCount').innerHTML = `${icon('magnifier')} ${tr().dangerCount(count)}`;
     $('dangerBar').style.width = `${(count.done / count.total) * 100}%`;
   }
@@ -80,28 +87,26 @@ export class SidePanel {
     this.hogList.refresh(game, night, selected);
   }
 
+  /** What the marked hedgehogs do. */
   refreshSelected(): void {
     const { game, night, selected } = this.session;
-    const el = $('selectedInfo');
-    const m = tr().follow;
+    const panel = $('selectedInfo');
+    const text = tr().follow;
     const groups = hogGroups(game.hedgehogs);
     // Room for three lines, since long ones wrap, or for the largest family, so that the list below doesn't jump when they are marked.
-    el.style.minHeight = `${1.3 * Math.max(3, ...groups.map((g) => g.length))}em`;
+    const lineCount = Math.max(3, ...groups.map((group) => group.length));
+    panel.style.minHeight = `${1.3 * lineCount}em`;
     if (!selected.size || !night) {
-      el.textContent = m.hint;
+      panel.textContent = text.hint;
       return;
     }
     const { actors } = night;
-    const marked = groups
-      .flat()
-      .filter((r) => selected.has(r.id))
-      .map((r) => ({ r, a: actors.find((o) => o.rec.id === r.id) }));
-    const lines = marked.map(({ r, a }) => `<b>${r.name}</b>: ${statusTonight(r, a, actors)}`);
-    const [{ a }] = marked;
-    if (marked.length === 1 && a) {
-      lines.push(m.tonight({ bugs: a.ate, meals: a.bowls, drank: a.drank }));
-    }
-    el.innerHTML = lines.join('<br>');
+    const marked = groups.flat().filter(({ id }) => selected.has(id));
+    const actorOf = ({ id }: HedgehogRecord): Actor | undefined => actors.find(({ rec }) => rec.id === id);
+    const lines = marked.map((record) => `<b>${record.name}</b>: ${statusTonight(record, actorOf(record), actors)}`);
+    const single = marked.length === 1 && actorOf(marked[0]);
+    if (single) lines.push(text.tonight({ bugs: single.ate, meals: single.bowls, drank: single.drank }));
+    panel.innerHTML = lines.join('<br>');
   }
 
   /** What changes in the course of a night. */
@@ -124,21 +129,20 @@ export class SidePanel {
   }
 
   /** Choosing a speed also continues a night that the demo paused. */
-  setSpeed(s: number): void {
-    this.session.speed = s;
+  setSpeed(speed: number): void {
+    this.session.speed = speed;
     this.session.frozen = false;
     this.buildSpeedButtons();
   }
 
   buildSpeedButtons(): void {
-    const el = $('speedBtns');
-    el.innerHTML = '';
-    for (const s of [1, 2, 4, 8]) {
-      const b = document.createElement('button');
-      b.className = 'ghost' + (s === this.session.speed ? ' sel' : '');
-      b.textContent = `${s}×`;
-      b.addEventListener('click', () => this.setSpeed(s));
-      el.appendChild(b);
-    }
+    const buttons = SPEEDS.map((speed) => {
+      const button = document.createElement('button');
+      button.className = speed === this.session.speed ? 'ghost sel' : 'ghost';
+      button.textContent = `${speed}×`;
+      button.addEventListener('click', () => this.setSpeed(speed));
+      return button;
+    });
+    $('speedBtns').replaceChildren(...buttons);
   }
 }

@@ -3,10 +3,11 @@ import { windowOpen } from './dom';
 import type { GardenView } from '../art/view';
 import type { Pointing } from './pointing';
 import type { ReportWindow } from './report-window';
-import { STEP } from '../sim/night';
+import { type Night, STEP } from '../sim/night';
 import type { Session } from './session';
 import type { SidePanel } from './side-panel';
 import type { Sound } from '../sound/sound';
+import type { Winter } from '../sim/winter';
 import { frameDue } from './pace';
 import { isOut } from '../sim/actor';
 import { monthIndex } from '../sim/calendar';
@@ -22,10 +23,17 @@ export interface LoopHost {
 
 /** Animation time of the demo's still picture, in seconds. */
 const FROZEN_TIME = 10;
+/** The most that the game goes on with one frame, in seconds. After a longer pause, as in a hidden tab, the rest is lost. */
+const LONGEST_FRAME = 0.1;
+/** The most steps of a night in one frame, so that skipping one doesn't block the page. */
+const MOST_STEPS = 4000;
+/** Seconds from one refresh of the panels to the next. */
+const REFRESH_EVERY = 0.25;
 
 export class MainLoop {
   private last = performance.now();
-  private uiTimer = 0;
+  /** Seconds until the panels are refreshed. */
+  private untilRefresh = 0;
 
   constructor(
     private readonly session: Session,
@@ -44,85 +52,106 @@ export class MainLoop {
   /** Pauses, and runs a single step of the night with the next frame. */
   singleStep(): void {
     this.session.frozen = true;
-    this.session.acc = STEP;
-    this.uiTimer = 0;
+    this.session.timeToPlay = STEP;
+    this.untilRefresh = 0;
   }
 
-  // oxlint-disable-next-line complexity
-  private frame = (now: number): void => {
-    const { session, view, panel, pointing } = this;
+  private readonly frame = (now: number): void => {
+    const { session, view } = this;
     requestAnimationFrame(this.frame);
     // After a change of the garden or of the canvas size at once: until then the canvas may be empty.
     if (!view.dirty && !frameDue(now - this.last, document.hasFocus())) return;
-    const dt = session.frozen ? 0 : Math.min(0.1, (now - this.last) / 1000);
+    const elapsed = Math.min(LONGEST_FRAME, (now - this.last) / 1000);
     this.last = now;
-    const { game, night, winter, guests } = session;
-    if (night && !windowOpen()) {
-      session.acc += dt * session.speed;
-      let steps = 0;
-      while (session.acc >= STEP && steps < 4000) {
-        night.update(STEP);
-        guests.update(
-          game.garden,
-          STEP,
-          { phase: night.phase, month: monthIndex(game), hedgehogs: night.actors.filter(isOut) },
-          night.mowers,
-        );
-        session.acc -= STEP;
-        steps++;
-        if (night.done) break;
-      }
-      if (night.done) this.host.finishNight();
-      this.uiTimer -= dt;
-      if (session.night && this.uiTimer <= 0) {
-        this.uiTimer = 0.25;
-        panel.refreshNight();
-        pointing.update();
-      }
-    } else if (winter) {
-      if (!windowOpen() && !this.report.isOpen) session.acc += dt;
-      for (; session.acc >= STEP && !winter.done; session.acc -= STEP) winter.update(STEP);
-      if (winter.done) this.host.finishWinter();
-      else if ((this.uiTimer -= dt) <= 0) {
-        this.uiTimer = 0.25;
-        panel.refreshWinter();
-        pointing.update();
-      }
-    } else if (!night && !windowOpen()) {
-      session.dayMowers.update(
-        game.garden,
-        dt,
-        sickByDay(game).map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 })),
-      );
-      guests.update(game.garden, dt, null, session.dayMowers.list);
-      this.uiTimer -= dt;
-      if (this.uiTimer <= 0) {
-        this.uiTimer = 0.25;
-        if (pointing.pointer) pointing.update(); // a guest or mower may move under a mouse that stands still
-      }
-    }
+    this.playOn(session.frozen ? 0 : elapsed);
     // Behind a window the game stands still, and so does its picture.
-    if (view.dirty || !windowOpen()) {
-      view.draw(
-        game,
-        session.night,
-        session.winter,
-        session.guests.list,
-        session.mowersOut(),
-        session.isDay() ? sickByDay(game) : [],
-        pointing.hover,
-        session.selected,
-        session.frozen ? FROZEN_TIME : now / 1000,
-      );
-      this.host.drawn();
+    if (view.dirty || !windowOpen()) this.draw(session.frozen ? FROZEN_TIME : now / 1000);
+    this.playSound();
+  };
+
+  /** Lets the game go on by so many seconds. */
+  private playOn(seconds: number): void {
+    const { night, winter } = this.session;
+    if (winter) this.playWinter(winter, seconds);
+    else if (windowOpen()) return;
+    else if (night) this.playNight(night, seconds);
+    else this.playDay(seconds);
+  }
+
+  private playNight(night: Night, seconds: number): void {
+    const { session } = this;
+    session.timeToPlay += seconds * session.speed;
+    for (let steps = 0; steps < MOST_STEPS && session.timeToPlay >= STEP && !night.done; steps++) {
+      this.stepNight(night);
+      session.timeToPlay -= STEP;
     }
+    if (night.done) {
+      this.host.finishNight();
+      return;
+    }
+    if (!this.refreshDue(seconds)) return;
+    this.panel.refreshNight();
+    this.pointing.update();
+  }
+
+  private stepNight(night: Night): void {
+    const { game, guests } = this.session;
+    night.update(STEP);
+    const view = { phase: night.phase, month: monthIndex(game), hedgehogs: night.actors.filter(isOut) };
+    guests.update(game.garden, STEP, view, night.mowers);
+  }
+
+  /** It waits until all windows are closed, also the one with the report. */
+  private playWinter(winter: Winter, seconds: number): void {
+    const { session } = this;
+    if (!windowOpen() && !this.report.isOpen) session.timeToPlay += seconds;
+    for (; session.timeToPlay >= STEP && !winter.done; session.timeToPlay -= STEP) winter.update(STEP);
+    if (winter.done) {
+      this.host.finishWinter();
+      return;
+    }
+    if (!this.refreshDue(seconds)) return;
+    this.panel.refreshWinter();
+    this.pointing.update();
+  }
+
+  /** By day only the guests and the mowers move. */
+  private playDay(seconds: number): void {
+    const { game, guests, dayMowers } = this.session;
+    // The sick lie in the middle of their tiles.
+    const sick = sickByDay(game).map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 }));
+    dayMowers.update(game.garden, seconds, sick);
+    guests.update(game.garden, seconds, null, dayMowers.list);
+    if (!this.refreshDue(seconds)) return;
+    if (this.pointing.pointer) this.pointing.update(); // one of them may move under a mouse that stands still
+  }
+
+  /** Whether the panels and the tooltip are to be brought up to date: a few times per second is enough. */
+  private refreshDue(seconds: number): boolean {
+    this.untilRefresh -= seconds;
+    if (this.untilRefresh > 0) return false;
+    this.untilRefresh = REFRESH_EVERY;
+    return true;
+  }
+
+  /** `time`: for what is animated, in seconds. */
+  private draw(time: number): void {
+    const { session, pointing } = this;
+    const { game, night, winter, guests, selected } = session;
+    const sick = session.isDay() ? sickByDay(game) : [];
+    this.view.draw(game, night, winter, guests.list, session.mowersOut(), sick, pointing.hover, selected, time);
+    this.host.drawn();
+  }
+
+  private playSound(): void {
+    const { game, night, winter, guests, speed, frozen } = this.session;
     this.sound.update({
       game,
-      night: session.night,
-      guests: session.guests.list,
-      rockets: session.winter?.rockets ?? [],
-      speed: session.speed,
-      paused: session.frozen || windowOpen(),
+      night,
+      guests: guests.list,
+      rockets: winter?.rockets ?? [],
+      speed,
+      paused: frozen || windowOpen(),
     });
-  };
+  }
 }

@@ -1,6 +1,6 @@
 // The window that says what has happened: the morning report, the spring after the winter, and the plaque for a safe house.
 import { $ } from './dom';
-import type { HogWeight } from '../sim/season-end';
+import type { HogWeight, SeasonSummary } from '../sim/season-end';
 import type { NightReport } from '../sim/game';
 import type { Session } from './session';
 import type { Sleeper } from '../sim/winter';
@@ -9,15 +9,14 @@ import { icon } from '../art/icons';
 import { messageHtml } from './message-html';
 import { tr } from '../lang/i18n';
 
-const weights = (hogs: HogWeight[]): string => hogs.map((h) => `${h.name} (${tr().hogs.weight(h)})`).join(', ');
+/** The picture of the plaque in pixels of the page, as in style.css, and how much larger the plaque is than in the garden. */
+const PLAQUE_WIDTH = 220;
+const PLAQUE_HEIGHT = 150;
+const PLAQUE_SIZE = 10;
 
 export class ReportWindow {
-  /** The morning report while its window is open, so it can be redrawn in another language. */
-  private openReport: NightReport | null = null;
-  /** The same for the window after the winter: who woke up. */
-  private openSpring: readonly Sleeper[] | null = null;
-  /** The same for the window about the plaque: the coins that came with it. */
-  private openPlaque: number | null = null;
+  /** Shows the open window once more, in the language that is chosen by then. Null while it is closed. */
+  private showAgain: (() => void) | null = null;
 
   constructor(private readonly session: Session) {
     $('modalOk').addEventListener('click', () => this.close());
@@ -29,75 +28,95 @@ export class ReportWindow {
 
   close(): void {
     $('modal').hidden = true;
-    this.openReport = this.openSpring = this.openPlaque = null;
+    this.showAgain = null;
   }
 
   /** After a change of the language. */
   redraw(): void {
-    if (this.openReport) this.showReport(this.openReport);
-    if (this.openSpring) this.showSpring(this.openSpring);
-    if (this.openPlaque !== null) this.showPlaque(this.openPlaque);
+    this.showAgain?.();
   }
 
-  showSpring(sleepers: readonly Sleeper[]): void {
-    const m = tr().winter;
-    this.openSpring = sleepers;
-    this.openReport = this.openPlaque = null;
-    $('modalBody').innerHTML =
-      `<h2>${icon('sprout')} ${m.spring}</h2>` +
-      (sleepers.length ? `<p>${m.awake({ names: sleepers.map((s) => s.name).join(', ') })}</p>` : '') +
-      `<p>${m.newYear({ year: this.session.game.year })}</p>`;
-    $('modalOk').textContent = tr().page.goodMorning;
+  /** `button`: the text of the button that closes it. */
+  private open(html: string, button: string, showAgain: () => void): void {
+    this.showAgain = showAgain;
+    $('modalBody').innerHTML = html;
+    $('modalOk').textContent = button;
     $('modal').hidden = false;
+  }
+
+  /** After the winter: who woke up. */
+  showSpring(sleepers: readonly Sleeper[]): void {
+    const text = tr().winter;
+    const names = sleepers.map(({ name }) => name).join(', ');
+    let html = `<h2>${icon('sprout')} ${text.spring}</h2>`;
+    if (sleepers.length) html += `<p>${text.awake({ names })}</p>`;
+    html += `<p>${text.newYear({ year: this.session.game.year })}</p>`;
+    this.open(html, tr().page.goodMorning, () => this.showSpring(sleepers));
   }
 
   /** The plaque in large, together with the reward. If a pond had no ramp then, the plaque goes up later without this window. */
   showPlaque(coins: number): void {
-    const m = tr().plaque;
-    this.openPlaque = coins;
-    this.openReport = this.openSpring = null;
-    $('modalBody').innerHTML = `<h2>${icon('plaque')} ${m.title}</h2><p>${m.text}</p><p>${m.coins({ coins })}</p>`;
-    const picture = document.createElement('canvas');
-    const ctx = picture.getContext('2d')!;
-    const scale = Math.max(2, devicePixelRatio);
-    picture.className = 'plaque';
-    picture.width = 220 * scale; // its size on the page is in style.css
-    picture.height = 150 * scale;
-    drawPlaque(ctx, picture.width / 2, picture.height / 2, 10 * scale);
-    $('modalBody').querySelector('h2')!.after(picture);
-    $('modalOk').textContent = m.ok;
-    $('modal').hidden = false;
+    const text = tr().plaque;
+    const heading = `<h2>${icon('plaque')} ${text.title}</h2>`;
+    const html = `${heading}<p>${text.text}</p><p>${text.coins({ coins })}</p>`;
+    this.open(html, text.ok, () => this.showPlaque(coins));
+    $('modalBody').querySelector('h2')!.after(plaquePicture()); // the heading above
   }
 
-  showReport(rep: NightReport): void {
-    const m = tr().report;
-    let html = `<h2>${m.title({ night: rep.night })}</h2>`;
-    if (rep.visitors.length) {
-      html += `<table><tr><th>${m.hedgehog}</th><th>${m.bugs}</th><th>${m.meals}</th><th>${m.water}</th><th>${m.weight}</th></tr>`;
-      for (const v of rep.visitors) {
-        html +=
-          `<tr><td>${v.hoglet ? `${icon('hoglet', tr().hogs.hoglet)} ` : ''}${v.name}</td><td>${v.ate}</td><td>${v.bowls}</td><td>${v.drank ? icon('drop', m.water) : '–'}</td>` +
-          `<td>${v.weight} g <span class="${v.delta >= 0 ? 'pos' : 'neg'}">(${v.delta >= 0 ? '+' : ''}${v.delta})</span></td></tr>`;
-      }
-      html += '</table>';
-    } else {
-      html += `<p>${m.noVisitors}</p>`;
-    }
-    for (const l of rep.lines) html += `<p>${messageHtml(l)}</p>`;
-    html += `<p>${m.earned({ coins: rep.coins })}</p>`;
-    if (rep.forecast) html += `<p>${messageHtml(rep.forecast)}</p>`;
-    if (rep.seasonEnd) {
-      const s = rep.seasonEnd;
-      html += `<h2>${icon('snowflake')} ${m.winter}</h2>`;
-      html += `<p>${s.ready.length ? m.ready({ names: weights(s.ready), bonus: s.bonus }) : m.noneReady}</p>`;
-      if (s.wintering.length) html += `<p>${m.wintering({ names: weights(s.wintering) })}</p>`;
-      if (s.leaving.length) html += `<p>${m.leaving({ names: weights(s.leaving) })}</p>`;
-      if (s.asleep.length) html += `<p>${m.asleep({ names: s.asleep.map((h) => h.name).join(', ') })}</p>`;
-    }
-    this.openReport = rep;
-    this.openSpring = this.openPlaque = null;
-    $('modalBody').innerHTML = html;
-    $('modalOk').textContent = rep.seasonEnd ? tr().winter.enter : tr().page.goodMorning;
-    $('modal').hidden = false;
+  /** The morning report, after the season's last night with its result. */
+  showReport(report: NightReport): void {
+    const { seasonEnd, forecast } = report;
+    const text = tr().report;
+    let html = `<h2>${text.title({ night: report.night })}</h2>`;
+    html += report.visitors.length ? visitorTable(report.visitors) : `<p>${text.noVisitors}</p>`;
+    html += report.lines.map((line) => `<p>${messageHtml(line)}</p>`).join('');
+    html += `<p>${text.earned({ coins: report.coins })}</p>`;
+    if (forecast) html += `<p>${messageHtml(forecast)}</p>`;
+    if (seasonEnd) html += seasonHtml(seasonEnd);
+    const button = seasonEnd ? tr().winter.enter : tr().page.goodMorning;
+    this.open(html, button, () => this.showReport(report));
   }
 }
+
+function plaquePicture(): HTMLCanvasElement {
+  const picture = document.createElement('canvas');
+  const scale = Math.max(2, devicePixelRatio);
+  picture.className = 'plaque';
+  picture.width = PLAQUE_WIDTH * scale;
+  picture.height = PLAQUE_HEIGHT * scale;
+  drawPlaque(picture.getContext('2d')!, picture.width / 2, picture.height / 2, PLAQUE_SIZE * scale);
+  return picture;
+}
+
+/** What each hedgehog ate and drank, and its weight. */
+function visitorTable(visitors: NightReport['visitors']): string {
+  const text = tr().report;
+  const headings = [text.hedgehog, text.bugs, text.meals, text.water, text.weight];
+  const rows = visitors.map((visitor) => {
+    const { name, weight, delta } = visitor;
+    const gained = delta >= 0;
+    const change = `<span class="${gained ? 'pos' : 'neg'}">(${gained ? '+' : ''}${delta})</span>`;
+    const cells = [
+      visitor.hoglet ? `${icon('hoglet', tr().hogs.hoglet)} ${name}` : name,
+      visitor.ate,
+      visitor.bowls,
+      visitor.drank ? icon('drop', text.water) : '–',
+      `${weight} g ${change}`,
+    ];
+    return `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
+  });
+  return `<table><tr>${headings.map((heading) => `<th>${heading}</th>`).join('')}</tr>${rows.join('')}</table>`;
+}
+
+/** The result of a season: who is ready for the winter, who spends it at the centre, who leaves, and who sleeps in the garden. */
+function seasonHtml({ ready, wintering, leaving, asleep, bonus }: SeasonSummary): string {
+  const text = tr().report;
+  const lines = [ready.length ? text.ready({ names: weights(ready), bonus }) : text.noneReady];
+  if (wintering.length) lines.push(text.wintering({ names: weights(wintering) }));
+  if (leaving.length) lines.push(text.leaving({ names: weights(leaving) }));
+  if (asleep.length) lines.push(text.asleep({ names: asleep.map(({ name }) => name).join(', ') }));
+  return `<h2>${icon('snowflake')} ${text.winter}</h2>` + lines.map((line) => `<p>${line}</p>`).join('');
+}
+
+const weights = (hedgehogs: HogWeight[]): string =>
+  hedgehogs.map((hedgehog) => `${hedgehog.name} (${tr().hogs.weight(hedgehog)})`).join(', ');

@@ -7,25 +7,30 @@ import { type Tool, toolIcon } from '../art/tool-icons';
 import { tr } from '../lang/i18n';
 
 /** What the player can buy and use on a tile. */
-type Buildable = Exclude<Tool, 'inspect' | 'remove'>;
+export type Buildable = Exclude<Tool, 'inspect' | 'remove'>;
 
 /** The buttons in order. */
 const TOOLS: Tool[] = ['inspect', 'remove', 'fix', ...(Object.keys(ITEMS) as ItemType[])];
 
-const toolInfo = (t: Tool): { name: string; desc: string } =>
-  isFree(t) || t === 'fix' ? tr().tools[t] : tr().tiles[t];
+const isFree = (tool: Tool): tool is 'inspect' | 'remove' => tool === 'inspect' || tool === 'remove';
 
-export const isFree = (t: Tool): t is 'inspect' | 'remove' => t === 'inspect' || t === 'remove';
-export const costOf = (t: Tool): number => (isFree(t) ? 0 : t === 'fix' ? FIX.cost : ITEMS[t].cost);
+export function costOf(tool: Tool): number {
+  if (isFree(tool)) return 0;
+  return tool === 'fix' ? FIX.cost : ITEMS[tool].cost;
+}
+
+const toolInfo = (tool: Tool): { name: string; desc: string } =>
+  isFree(tool) || tool === 'fix' ? tr().tools[tool] : tr().tiles[tool];
 
 export class Toolbox {
   tool: Tool = 'inspect';
 
   constructor(private readonly session: Session) {}
 
-  checkPlace(t: Buildable, x: number, y: number): PlaceCheck {
+  /** Whether it can be built there, whatever it costs. */
+  checkPlace(tool: Buildable, x: number, y: number): PlaceCheck {
     const { garden } = this.session.game;
-    return t === 'fix' ? canFix(garden, x, y) : canPlace(garden, x, y, t);
+    return tool === 'fix' ? canFix(garden, x, y) : canPlace(garden, x, y, tool);
   }
 
   choose(tool: Tool): void {
@@ -35,29 +40,29 @@ export class Toolbox {
 
   /** Makes the buttons, anew after a change of the language. */
   build(): void {
-    const el = $('tools');
-    el.innerHTML = '';
-    for (const t of TOOLS) {
-      const info = toolInfo(t);
-      const btn = document.createElement('button');
-      btn.className = 'tool';
-      btn.dataset.tool = t;
-      btn.setAttribute('aria-label', isFree(t) ? info.name : `${info.name}, ${costOf(t)}`); // phones show no name
-      btn.innerHTML =
-        `<span class="nm">${info.name}</span>` + (isFree(t) ? '' : `<span class="cost">${costOf(t)}</span>`);
-      btn.prepend(toolIcon(t));
-      btn.addEventListener('click', () => this.choose(t));
-      el.appendChild(btn);
-    }
+    $('tools').replaceChildren(...TOOLS.map((tool) => this.button(tool)));
     this.refresh();
+  }
+
+  private button(tool: Tool): HTMLButtonElement {
+    const { name } = toolInfo(tool);
+    const cost = costOf(tool);
+    const button = document.createElement('button');
+    button.className = 'tool';
+    button.dataset.tool = tool;
+    button.setAttribute('aria-label', isFree(tool) ? name : `${name}, ${cost}`); // phones show no name
+    button.innerHTML = `<span class="nm">${name}</span>` + (isFree(tool) ? '' : `<span class="cost">${cost}</span>`);
+    button.prepend(toolIcon(tool));
+    button.addEventListener('click', () => this.choose(tool));
+    return button;
   }
 
   refresh(): void {
     const { coins } = this.session.game;
-    for (const btn of document.querySelectorAll<HTMLButtonElement>('.tool')) {
-      const t = btn.dataset.tool as Tool;
-      btn.classList.toggle('sel', t === this.tool);
-      btn.disabled = costOf(t) > coins;
+    for (const button of document.querySelectorAll<HTMLButtonElement>('.tool')) {
+      const tool = button.dataset.tool as Tool; // see button()
+      button.classList.toggle('sel', tool === this.tool);
+      button.disabled = costOf(tool) > coins;
     }
     if (costOf(this.tool) > coins) this.tool = 'inspect';
     const { name, desc } = toolInfo(this.tool);
