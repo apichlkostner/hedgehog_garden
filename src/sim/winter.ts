@@ -2,6 +2,7 @@
 // sight, like the guests: it runs outside Night, is never saved, and changes neither the garden nor a hedgehog.
 // When it begins, endSeason() has long set the game to April. No texts here: `note` is a code.
 import { findTiles, holes, key, parseKey, tileAt } from '../model/garden';
+import { shuffle } from '../model/numbers';
 import { findPath, turnToward } from '../model/pathfinding';
 import type { Garden, TilePos, TileType } from '../model/types';
 import { DRONE_SPEED } from './search-drone';
@@ -442,11 +443,4 @@ function firedFrom(garden: Garden, x: number, y: number): Rocket['from'] {
 function toPos(nest: string): TilePos {
   const [x, y] = parseKey(nest);
   return { x, y };
-}
-
-function shuffle<T>(list: readonly T[]): T[] {
-  return list
-    .map((v) => ({ v, r: Math.random() }))
-    .sort((a, b) => a.r - b.r)
-    .map(({ v }) => v);
 }
