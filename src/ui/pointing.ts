@@ -2,7 +2,7 @@
 import { $ } from './dom';
 import { type Actor, isVisible } from '../sim/actor';
 import type { GardenView, Hover } from '../art/view';
-import { type SickHog, sickByDay } from '../sim/illness';
+import { type SickHog, lyingAt, sickByDay } from '../sim/illness';
 import { type Toolbox, costOf } from './toolbox';
 import type { Winter, WinterHog } from '../sim/winter';
 import {
@@ -61,7 +61,7 @@ const MOUSE_GAP = 14;
 const FINGER_GAP = 28;
 /** Beside the mouse, the tooltip stays this far away from the right edge of the garden, in pixels. */
 const TOOLTIP_ROOM = 250;
-/** How far from its middle something can be pointed at, in tiles. In winter there are few hedgehogs, and they are easy to miss. */
+/** How far from its middle something can be pointed at, in tiles. */
 const HEDGEHOG_REACH = 0.8;
 const WINTER_HEDGEHOG_REACH = 0.9;
 const MOWER_REACH = 0.6;
@@ -186,8 +186,10 @@ export class Pointing {
   sickAt(x: number, y: number): SickHog | null {
     const { session } = this;
     if (!session.isDay()) return null;
-    // It lies in the middle of its tile.
-    const isThere = (sick: SickHog): boolean => Math.hypot(sick.x + 0.5 - x, sick.y + 0.5 - y) < HEDGEHOG_REACH;
+    const isThere = (sick: SickHog): boolean => {
+      const place = lyingAt(sick);
+      return Math.hypot(place.x - x, place.y - y) < HEDGEHOG_REACH;
+    };
     return sickByDay(session.game).find(isThere) ?? null;
   }
 }

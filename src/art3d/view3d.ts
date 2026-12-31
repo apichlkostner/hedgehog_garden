@@ -56,7 +56,7 @@ const CLOUD_SHADOW = { mild: 0.5, dry: 0.3 } as const;
 /** How thick the clouds are in the rain, and while it snows at its strongest, 0 to 1. */
 const RAIN_CLOUDS = { day: 0.75, night: 1 } as const;
 const SNOW_CLOUDS = 0.6;
-/** How much darker the poisoned ground is in the middle of the night. */
+/** How much darker the poisoned ground is at night, as a part of its colour. */
 const POISON_DIMMED = 0.7;
 /** The lawn outside the garden is a little darker. */
 const AROUND = 0xeaeaea;

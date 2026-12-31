@@ -89,7 +89,7 @@ comes from and easily lead to circular imports.
 
 | Module | Responsibility |
 | --- | --- |
-| `view.ts` | `GardenView`: what the page needs from a view of the garden. `fitScale()`: how large the garden is on the page |
+| `view.ts` | `Moment`: what one frame shows. `GardenView`: what the page needs from a view of the garden. `fitScale()`: how large the garden is on the page |
 | `render.ts` | `Renderer`, the flat `GardenView`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
 | `looks.ts` | What both views agree on: the looks of months, winter and weather (`lookOf()`, `rainOf()`), what is left in the feeders, in which nests someone sleeps, sizes and signs of the hedgehogs, places of fireflies and butterflies. Draws nothing |
 | `lawn-art.ts` | `lawnTexture()`: the lawn under the whole garden, for both views |

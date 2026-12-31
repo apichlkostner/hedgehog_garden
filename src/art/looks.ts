@@ -9,7 +9,7 @@ import type { WinterHog, WinterStage } from '../sim/winter';
 import { health, illnessOf } from '../model/health';
 import { MAX_WEIGHT } from '../model/hedgehog';
 import type { Moment } from './view';
-import type { SickHog } from '../sim/illness';
+import { type SickHog, lyingAt } from '../sim/illness';
 import type { Sign } from './signs-art';
 import { FOOD_PORTIONS, findTiles } from '../model/garden';
 import { monthIndex } from '../sim/calendar';
@@ -82,12 +82,11 @@ export function sinking(a: Walker): number {
   return target ? 1 - Math.min(1, Math.hypot(target[0] - a.x, target[1] - a.y)) : 1;
 }
 
-/** A hedgehog that lies ill in the garden by day, in the middle of its tile. */
-export const lyingIll = ({ rec, x, y, facing }: SickHog): Walker => ({
-  rec,
-  x: x + 0.5,
-  y: y + 0.5,
-  facing,
+/** A hedgehog that lies ill in the garden by day. */
+export const lyingIll = (sick: SickHog): Walker => ({
+  rec: sick.rec,
+  ...lyingAt(sick),
+  facing: sick.facing,
   moving: false,
   path: [],
   timer: 0,

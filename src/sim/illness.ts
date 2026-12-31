@@ -223,6 +223,9 @@ export function sickByDay(game: GameState): SickHog[] {
   return lying;
 }
 
+/** Where exactly a sick hedgehog lies: in the middle of its tile. */
+export const lyingAt = ({ x, y }: SickHog): { x: number; y: number } => ({ x: x + 0.5, y: y + 0.5 });
+
 function lawnToLieOn(garden: Garden): TilePos[] {
   const stations = findTiles(garden, ({ type }) => type === 'mower');
   const isFree = ({ x, y }: TilePos): boolean =>

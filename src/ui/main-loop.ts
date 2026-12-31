@@ -11,7 +11,7 @@ import type { Winter } from '../sim/winter';
 import { frameDue } from './pace';
 import { isOut } from '../sim/actor';
 import { monthIndex } from '../sim/calendar';
-import { sickByDay } from '../sim/illness';
+import { lyingAt, sickByDay } from '../sim/illness';
 
 /** What the loop needs from the rest of the page. */
 export interface LoopHost {
@@ -119,9 +119,7 @@ export class MainLoop {
   /** By day only the guests and the mowers move. */
   private playDay(seconds: number): void {
     const { game, guests, dayMowers } = this.session;
-    // The sick lie in the middle of their tiles.
-    const sick = sickByDay(game).map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 }));
-    dayMowers.update(game.garden, seconds, sick);
+    dayMowers.update(game.garden, seconds, sickByDay(game).map(lyingAt));
     guests.update(game.garden, seconds, null, dayMowers.list);
     if (!this.refreshDue()) return;
     if (this.pointing.pointer) this.pointing.update(); // one of them may move under a mouse that stands still
