@@ -911,12 +911,12 @@ export class Night {
   }
 
   /** One of the two was interrupted before it was decided. The other one is free again. */
-  private breakOff({ a, b }: Quarrel): void {
-    for (const one of [a, b]) {
-      if (one.state !== 'quarrel') continue;
-      one.state = 'idle';
-      one.timer = 0;
-      one.mealLeft = 0;
+  private breakOff({ one, other }: Quarrel): void {
+    for (const hedgehog of [one, other]) {
+      if (hedgehog.state !== 'quarrel') continue;
+      hedgehog.state = 'idle';
+      hedgehog.timer = 0;
+      hedgehog.mealLeft = 0;
     }
   }
 
