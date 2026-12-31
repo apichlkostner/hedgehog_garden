@@ -3,7 +3,7 @@
 
 import { type Ctx, type Rgb, blob, circle, hair, mix, rng, shade } from './draw';
 import { type Looking, lookAngle, pose, stamp } from './guest-art';
-import type { Guest } from '../sim/guests';
+import type { Guest } from '../sim/guest';
 
 const SIZE = 44;
 const WING_POSES = 7;

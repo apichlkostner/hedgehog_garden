@@ -2,126 +2,36 @@
 // again, each at its own times of the day. They have no effect on hedgehogs, food or insects, and are never saved.
 // An animal that hedgehogs react to, or that eats their food, belongs in night.ts.
 // Unlike in night.ts, the garden may change around them at any time, so nothing about it is kept.
-import { findTiles, isCorner, tileAt, walkCost, walkable } from '../model/garden';
+import { tileAt, walkCost } from '../model/garden';
 import { between, clamp } from '../model/numbers';
 import { findPath, turnToward } from '../model/pathfinding';
-import type { Garden, TilePos, TileType } from '../model/types';
-
-export type TimeOfDay = 'day' | 'twilight' | 'night';
-export type GuestKind = 'cat' | 'blackbird';
-export type GuestState = 'arrive' | 'walk' | 'sit' | 'watch' | 'ride' | 'sing' | 'leave';
-
-/** A spot in the garden, in tiles, as a float. */
-export interface Spot {
-  x: number;
-  y: number;
-}
-
-/** What an animal can ride on. */
-export interface Vehicle extends Spot {
-  facing: number;
-}
-
-export interface Guest {
-  kind: GuestKind;
-  /** Which of its kind's coats it wears. */
-  coat: number;
-  /** In tiles, as for hedgehogs. Outside the garden while it comes and goes. */
-  x: number;
-  y: number;
-  /** Height above the ground: 0 on it, 1 right above the fence, or as high as it flies. */
-  up: number;
-  facing: number;
-  /** Points still to walk to, in tiles. */
-  path: [number, number][];
-  state: GuestState;
-  /** How close a hedgehog may come, in tiles, before it stops and then goes elsewhere. 0 if it doesn't care. */
-  shy: number;
-  /** The mower it rides on, or is jumping onto. */
-  mount: Vehicle | null;
-  /** Seconds in which it doesn't stop for hedgehogs, so that it gets away from the last one. */
-  hurry: number;
-  /** Seconds until it gets up again, or has watched long enough. */
-  timer: number;
-  /** Seconds until it wants to leave. */
-  stay: number;
-  moving: boolean;
-  /** Came to sing: it flies to a perch, sings there and leaves again, without walking about. */
-  sings: boolean;
-  /** Which phrase of its song it is singing, or null in between. `timer` runs until the phrase or the pause ends. */
-  phrase: number | null;
-  /** Goes straight across everything: it flies, or found no other way out. */
-  direct: boolean;
-}
-
-type Range = [min: number, max: number];
-
-interface GuestDef {
-  coats: number;
-  /** Seconds until the first one comes, after opening the garden, and until the next, after one has left. */
-  firstWait: Range;
-  wait: Range;
-  /** How many are here at most. Where it is 0, they stay away, and those still here leave. */
-  most: Record<TimeOfDay, number>;
-  /** How much faster the wait passes in the twilight. */
-  twilightRush: number;
-  /** How fast it flies, in tiles per second. Null if it jumps over the fence instead. */
-  flies: number | null;
-  /** It flees from these. */
-  fears: (GuestKind | 'mower')[];
-  /** How likely it jumps onto a mower that comes close by day (0 to 1). Otherwise it gets out of its way. Null if it ignores mowers. */
-  rides: number | null;
-  /** How many of them are shy of hedgehogs (0 to 1), and from which distance. */
-  shy: { share: number; from: Range };
-  /** Tiles per second on the lawn. */
-  speed: number;
-  /** Seconds in the garden. */
-  stay: Range;
-  /** Seconds of one rest. */
-  rest: Range;
-  /** How far away its next resting place is, in tiles. */
-  walk: Range;
-  restsOn: TileType[];
-  /** Its males (coat 0) sing in the twilight of these months, counted from April as 0. Null if it doesn't sing. */
-  singsIn: Range | null;
-}
-
-export const GUESTS: Record<GuestKind, GuestDef> = {
-  cat: {
-    coats: 4,
-    firstWait: [60, 300],
-    wait: [180, 300],
-    most: { day: 1, twilight: 1, night: 1 },
-    twilightRush: 1,
-    flies: null,
-    fears: [],
-    rides: 0.7, // a joke, as on robot vacuums
-    shy: { share: 0.6, from: [2.5, 4.5] },
-    speed: 1.6,
-    stay: [50, 75],
-    rest: [4, 10],
-    walk: [4, 12],
-    restsOn: ['grass', 'flowers'],
-    singsIn: null,
-  },
-  blackbird: {
-    coats: 2,
-    firstWait: [20, 90],
-    wait: [60, 150],
-    most: { day: 1, twilight: 3, night: 0 },
-    twilightRush: 15, // busiest after sunset and before sunrise
-    flies: 7,
-    fears: ['cat', 'mower'],
-    rides: null,
-    shy: { share: 1, from: [1.5, 2] },
-    speed: 2.6,
-    stay: [30, 60],
-    rest: [1.5, 5],
-    walk: [1, 3],
-    restsOn: ['grass', 'leaves'], // it turns leaves over
-    singsIn: [0, 3], // until July, as in nature
-  },
-};
+import type { Garden } from '../model/types';
+import {
+  GUESTS,
+  type Guest,
+  type GuestKind,
+  PERCH,
+  PHRASE_TIME,
+  type Range,
+  type Spot,
+  type TimeOfDay,
+  type Vehicle,
+  makeGuest,
+  timeOfDay,
+} from './guest';
+import {
+  type Gate,
+  blocked,
+  canLand,
+  canRest,
+  centre,
+  gates,
+  outOfSight,
+  perches,
+  restingPlaces,
+  tileOf,
+  wayOut,
+} from './guest-places';
 
 const KINDS = Object.keys(GUESTS) as GuestKind[];
 const TRIES = 6; // resting places it looks at before it stays where it is
@@ -135,26 +45,13 @@ const MEETING = 1.3; // tiles at which a cat reacts to a mower
 const RIDE: Range = [10, 25]; // seconds it stays on it
 const LEAP = 4; // tiles per second
 const GLIDE = 4; // tiles over which a bird comes down or climbs
-/** How high a singer sits, on a house or the fence, as part of the height at which it flies. */
-export const PERCH = 0.25;
-/** Seconds of a phrase and of the pause after it, and how many phrases there are to choose from. */
-export const PHRASE_TIME = 2.4;
-const PHRASE_PAUSE: Range = [1, 2.5];
-export const PHRASES = 16;
-const OUTSIDE = 3; // tiles beyond the edge at which a flying animal is out of sight
+const PHRASE_PAUSE: Range = [1, 2.5]; // seconds
+const PHRASES = 16; // to choose from
 
 const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 const anyDirection = (): number => Math.random() * Math.PI * 2;
-const centre = (x: number, y: number): [number, number] => [x + 0.5, y + 0.5];
 
-/** The part of the night that is still twilight in the evening, and where it begins again, as fractions of the night. */
-const EVENING_ENDS = 0.16;
-const MORNING_BEGINS = 0.8;
 const BEDTIME = 2; // seconds, on average, until an animal leaves that stays away at night: not all at once
-
-/** `phase` is the fraction of the night that has passed, or null by day. */
-export const timeOfDay = (phase: number | null): TimeOfDay =>
-  phase === null ? 'day' : phase < EVENING_ENDS || phase >= MORNING_BEGINS ? 'twilight' : 'night';
 
 /** What guests get to know about the night: how far it is, the month (April is 0), and the hedgehogs that are out. */
 export interface NightView {
@@ -260,54 +157,6 @@ function jumpHeight(g: Garden, { x, y }: Guest): number {
   return Math.max(0, 1 - (fromEdge - 0.5) ** 2);
 }
 
-/** A place to jump over the fence: the tile inside, and a tile outside, just out of sight. */
-interface Gate {
-  inside: TilePos;
-  outside: TilePos;
-}
-
-function gates(g: Garden): Gate[] {
-  const out: Gate[] = [];
-  const add = (x: number, y: number, dx: number, dy: number): void => {
-    // Not over the house.
-    if (isCorner(x, y) || tileAt(g, x, y)!.type === 'wall' || !walkable(g, x + dx, y + dy)) return;
-    out.push({ inside: { x: x + dx, y: y + dy }, outside: { x: x - 3 * dx, y: y - 3 * dy } });
-  };
-  for (let x = 0; x < g.w; x++) {
-    add(x, 0, 0, 1);
-    add(x, g.h - 1, 0, -1);
-  }
-  for (let y = 0; y < g.h; y++) {
-    add(0, y, 1, 0);
-    add(g.w - 1, y, -1, 0);
-  }
-  return out;
-}
-
-export function makeGuest(kind: GuestKind, over: Partial<Guest> = {}): Guest {
-  const { share, from } = GUESTS[kind].shy;
-  return {
-    kind,
-    coat: Math.floor(Math.random() * GUESTS[kind].coats),
-    x: 0,
-    y: 0,
-    up: 0,
-    facing: 0,
-    path: [],
-    state: 'arrive',
-    shy: Math.random() < share ? between(from) : 0,
-    mount: null,
-    hurry: 0,
-    timer: 0,
-    stay: between(GUESTS[kind].stay),
-    moving: false,
-    sings: false,
-    phrase: null,
-    direct: false,
-    ...over,
-  };
-}
-
 /** Null if there is no place to come in. */
 function jumpIn(g: Garden, kind: GuestKind): Guest | null {
   const places = gates(g);
@@ -338,46 +187,6 @@ function flyIn(g: Garden, kind: GuestKind, sings: boolean): Guest | null {
     direct: true,
     ...(sings && { sings, coat: 0 }),
   });
-}
-
-/** The point just out of sight in this direction. */
-function wayOut(g: Garden, x: number, y: number, angle: number): [number, number] {
-  const dx = Math.cos(angle);
-  const dy = Math.sin(angle);
-  const toEdge = (from: number, d: number, size: number): number =>
-    d > 0 ? (size + OUTSIDE - from) / d : d < 0 ? (-OUTSIDE - from) / d : Infinity;
-  const far = Math.min(toEdge(x, dx, g.w), toEdge(y, dy, g.h));
-  return [x + dx * far, y + dy * far];
-}
-
-/** All tiles where this kind rests. */
-function restingPlaces(g: Garden, kind: GuestKind): TilePos[] {
-  const places: TilePos[] = [];
-  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (canRest(g, kind, x, y)) places.push({ x, y });
-  return places;
-}
-
-/** Where a singer sits: on a house if there is one, half of the time, or anywhere on the fence. */
-function perches(g: Garden): TilePos[] {
-  const houses = findTiles(g, (t) => t.type === 'house');
-  return houses.length && Math.random() < 0.5
-    ? houses
-    : findTiles(g, (t) => t.type === 'fence').filter(({ x, y }) => !isCorner(x, y));
-}
-
-const outOfSight = (g: Garden, { x, y }: Guest): boolean => Math.min(x, y, g.w - x, g.h - y) <= -OUTSIDE;
-
-const tileOf = (a: Guest): TilePos => ({ x: Math.floor(a.x), y: Math.floor(a.y) });
-
-function canRest(g: Garden, kind: GuestKind, x: number, y: number): boolean {
-  const t = tileAt(g, x, y);
-  return !!t && GUESTS[kind].restsOn.includes(t.type);
-}
-
-/** Whether this guest can come down here: on its perch, or where its kind rests. */
-function canLand(g: Garden, a: Guest, x: number, y: number): boolean {
-  const type = tileAt(g, x, y)?.type;
-  return a.sings ? type === 'house' || type === 'fence' : canRest(g, a.kind, x, y);
 }
 
 function updateGuest(g: Garden, a: Guest, dt: number, away: number | null, hedgehogs: readonly Spot[]): void {
@@ -453,10 +262,6 @@ function getOff(g: Garden, a: Guest, hedgehogs: readonly Spot[]): void {
   moveOn(g, a, hedgehogs);
 }
 
-/** Whether it sits: on the ground, on its perch, or on a mower once it has landed there. */
-export const isResting = (a: Guest): boolean =>
-  a.state === 'sit' || a.state === 'watch' || a.state === 'sing' || (a.state === 'ride' && !a.moving);
-
 /** Its distance to the nearest hedgehog. */
 const clearance = (from: Spot, hedgehogs: readonly Spot[]): number =>
   Math.min(...hedgehogs.map((h) => Math.hypot(h.x - from.x, h.y - from.y)));
@@ -472,14 +277,6 @@ function watch(g: Garden, a: Guest, dt: number, hedgehogs: readonly Spot[]): voi
   }
   const h = hedgehogs.find((o) => clearance(a, [o]) === distance)!;
   a.facing = turnToward(a.facing, Math.atan2(h.y - a.y, h.x - a.x), Math.min(1, dt * 5));
-}
-
-/** Something was built in its way. The fence doesn't count: it is only on the path to be jumped. */
-function blocked(g: Garden, [px, py]: [number, number]): boolean {
-  const x = Math.floor(px);
-  const y = Math.floor(py);
-  const t = tileAt(g, x, y);
-  return !!t && t.type !== 'fence' && !walkable(g, x, y);
 }
 
 function walk(g: Garden, a: Guest, dt: number): void {

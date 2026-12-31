@@ -1,6 +1,6 @@
 // What the garden sounds like at a given moment. How it sounds is in synth.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Guest, PERCH, PHRASE_TIME, makeGuest } from '../src/sim/guests';
+import { type Guest, PERCH, PHRASE_TIME, makeGuest } from '../src/sim/guest';
 import { newGame } from '../src/sim/game';
 import { type Listening, Sound, soundScene } from '../src/sound/sound';
 import type { Weather } from '../src/model/types';

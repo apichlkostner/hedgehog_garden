@@ -3,7 +3,7 @@ import { hadAccident, isVisible } from '../sim/actor';
 import type { Night } from '../sim/night';
 import { DRONE_SPEED, SEARCH_TIME } from '../sim/search-drone';
 import { type Flier, NOTES, NOTE_EVERY, NOTE_LIFE, SHAFT_OFFSET, type Walker, sinking } from '../art/looks';
-import { type Guest, PHRASE_TIME, isResting } from '../sim/guests';
+import { type Guest, PHRASE_TIME, isResting } from '../sim/guest';
 import { Batch, disposeBatch } from './batch';
 import { Butterflies, Insects } from './insects3d';
 import { Color, Group, type Mesh } from 'three';

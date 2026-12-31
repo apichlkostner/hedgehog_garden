@@ -3,7 +3,7 @@
 
 import { type Ctx, type Rgb, blob, ellipse, hair, mix, rng, shade } from './draw';
 import { type Looking, lookAngle, pose, stamp } from './guest-art';
-import { type Guest, isResting } from '../sim/guests';
+import { type Guest, isResting } from '../sim/guest';
 
 /** Side length of the square a cat sprite covers. */
 const CAT_SPRITE = 64;

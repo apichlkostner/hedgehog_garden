@@ -16,7 +16,7 @@ import {
   plaquePlace,
   tileAt,
 } from '../model/garden';
-import { type Guest, type GuestKind, PHRASE_TIME, isResting } from '../sim/guests';
+import { type Guest, type GuestKind, PHRASE_TIME, isResting } from '../sim/guest';
 import { MONTH_LOOKS, type SeasonLook, WINTER_LOOK, drawWhite } from './season-art';
 import type { GameState, Garden, Tile, TileRef, TileType } from '../model/types';
 import type { Winter } from '../sim/winter';

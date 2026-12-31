@@ -74,6 +74,8 @@ comes from and easily lead to circular imports.
 | `illness.ts` | How worms and germs spread, what they cost, dirty feeders, the sick hedgehogs that lie in the garden by day (`sickByDay()`), and the rescue centre |
 | `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `main.ts` as a mere sight |
 | `quarrel.ts` | `Quarrel`: how two hedgehogs shove each other around, and who wins. `Night` decides what follows |
+| `guest.ts` | `Guest`: an animal that passes through, and what is typical of its kind (`GUESTS`) |
+| `guest-places.ts` | Where guests come in, rest, sing and leave again |
 | `guests.ts` | `Guests`: animals that come over the fence or fly in, look around and leave. Not saved, no effect on hedgehogs, food or insects |
 | `winter.ts` | `Winter`: the minute between two seasons, only to watch. Not saved, no effect on the game |
 | `game.ts` | `newGame()`, and `endNight()`, which applies a night's results to the records. By day `rewardSafeHouse()` and `evictResidents()` |
