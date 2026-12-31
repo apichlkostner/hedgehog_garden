@@ -2,12 +2,13 @@
 // everything that happens. Run it in the old and in the new version, then compare the two files with diff. The first line that
 // differs says in which garden and night, and after how many seconds, something went another way.
 // Usage: npm run compare -- file [seed]     (default seed 1; the same seed for both versions)
-// If a refactoring renames something that is read here, adapt this file, but keep what it writes and the order.
+// If a refactoring renames something that is read here, adapt this file, but keep what it writes and the order. The order of the
+// fields in the saved game and in the report counts too: a field that only moves shows as a difference.
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { makeSafe, stockGarden, withSeed } from '../src/dev/demo';
 import type { Msg } from '../src/model/messages';
-import type { GameState } from '../src/model/types';
+import type { GameState, TilePos } from '../src/model/types';
 import { SEASON_NIGHTS, preyActivity } from '../src/sim/calendar';
 import { endNight, newGame } from '../src/sim/game';
 import { type Actor, type Insect, Night, STEP } from '../src/sim/night';
@@ -81,8 +82,11 @@ function nightHashes(night: Night, events: Msg[]): string {
   const { eaten, meals, droppings, quarrels } = night;
   const traces = [[...eaten], meals.map(({ rec, feeder }) => [rec.id, feeder]), droppings, quarrels, events];
   const machines = [
-    night.mowers.map(({ x, y }) => [x, y]),
-    night.drones.map(({ x, y, hover, basket }) => [x, y, hover, basket.map(({ rec }) => rec.id)]),
+    night.mowers.map(({ x, y, facing }) => [x, y, facing]),
+    night.drones.map(({ x, y, hover, leaving, target, houses, young, basket }) => [
+      [x, y, hover, leaving, place(target), houses.map(place)],
+      [idsOf(young), idsOf(basket)],
+    ]),
   ];
   return [
     `actors ${hash(night.actors.map(actorValues))}`,
@@ -99,12 +103,24 @@ function actorValues(actor: Actor): unknown[] {
     [actor.hunger, actor.thirst, actor.ate, actor.wormy, actor.bowls, actor.drank],
     // As text, since JSON turns Infinity into null
     [actor.spawnAt, actor.leaveAt, actor.leftAt, actor.timer].map(String),
+    [actor.thinkT, actor.gut, actor.mealLeft, actor.seat, actor.settling, actor.claimNest],
+    [place(actor.insect), place(actor.feeder), place(actor.drinkAt)],
+    [place(actor.shunned?.feeder), actor.shunned?.until, actor.mother?.rec.id, idsOf(actor.young)],
     [actor.appeared, actor.goingHome, actor.leavesGarden, actor.leftThirsty, actor.newResident, actor.elsewhere],
   ];
 }
 
-function insectValues({ x, y, kind, age, life, dead, claimed }: Insect): unknown[] {
-  return [[x, y, kind, age, life, dead], claimed?.rec.id];
+function insectValues({ x, y, home, kind, age, life, dead, claimed, phase }: Insect): unknown[] {
+  return [[x, y, place(home), kind, age, life, dead, phase], claimed?.rec.id];
+}
+
+function idsOf(actors: Actor[]): number[] {
+  return actors.map(({ rec }) => rec.id);
+}
+
+/** Only where it is: a tile or an insect may lead to other objects, and back again. */
+function place(at: TilePos | null | undefined): string {
+  return at ? `${at.x},${at.y}` : 'none';
 }
 
 /** The values without the names of their fields, so that a field with a new name is no difference. */

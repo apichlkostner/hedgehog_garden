@@ -71,7 +71,7 @@ comes from and easily lead to circular imports.
 | `quarrel.ts` | `Quarrel`: how two hedgehogs shove each other around, and who wins. `Night` decides what follows |
 | `guests.ts` | `Guests`: animals that come over the fence or fly in, look around and leave. Not saved, no effect on hedgehogs, food or insects |
 | `winter.ts` | `Winter`: the minute between two seasons, only to watch. Not saved, no effect on the game |
-| `game.ts` | `newGame()`, and `endNight()`, which applies a night's results to the records |
+| `game.ts` | `newGame()`, and `endNight()`, which applies a night's results to the records. By day `rewardSafeHouse()` and `evictResidents()` |
 | `calendar.ts` | The season calendar: months, temperature, weather, and how active the prey is (`preyActivity()`) |
 | `insect-population.ts` | How the garden's insects grow back after a night, and over the winter |
 | `season-end.ts` | `endSeason()`: who is fit for the winter, and the start of a new year |
@@ -190,7 +190,7 @@ What moves:
 
 | Module | Responsibility |
 | --- | --- |
-| `scripts/season.ts` | `runSeason()`: plays a seeded season in Node, for the tests and the two scripts below. By day a player cleans the feeders and helps the sick (`tend()`), or never looks (`neglect()`) |
+| `scripts/season.ts` | `runSeason()`: plays a seeded season in Node, for the tests, the balance report and the CSV files; `compare.ts` uses its players. By day a player cleans the feeders and helps the sick (`tend()`), or never looks (`neglect()`) |
 | `scripts/sim.ts`, `scripts/export.ts` | The balance report (`npm run sim`) and the CSV files (`npm run sim:csv`) |
 | `scripts/compare.ts` | Hashes of everything that happens in seeded years (`npm run compare`). Files from the old and the new version are equal if a change leaves the game as it was |
 | `scripts/family.ts` | Averages the figures of `family.ts` over a season |

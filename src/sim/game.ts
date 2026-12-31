@@ -1,4 +1,5 @@
-// A new game, and what a night does to it: endNight() and its steps.
+// A new game, what a night does to it (endNight() and its steps), and what follows by day when the player makes the house safe or
+// removes a nest.
 import {
   DANGERS,
   addDangers,
@@ -211,7 +212,6 @@ export function endNight(game: GameState, night: Night): NightReport {
   const visitors = night.actors.filter((actor) => actor.appeared);
   const visitorIds = new Set(visitors.map((visitor) => visitor.rec.id));
   for (const visitor of visitors) applyVisit(game, visitor, visitorIds);
-  // Before growUp(), which takes the nest from some
   lines.push(...visitors.filter(movedIn).map((visitor) => movedInMessage(game.garden, visitor.rec)));
 
   // Not only visitors: the drone also fetches hoglets that had not come out yet.

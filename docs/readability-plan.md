@@ -29,12 +29,13 @@ Delete this file when everything is done.
 Run it on the old and the new version with the same seed, and compare the two files. The first line that differs shows where it went wrong:
 
 ```bash
-npm run compare -- /tmp/before.txt     # before the change, or in a git worktree of the old version
+npm run compare -- /tmp/before.txt     # before the change, or in a git worktree of the old version, after npm ci
 npm run compare -- /tmp/after.txt      # after it
 diff /tmp/before.txt /tmp/after.txt | head
 ```
 
-It takes about half a minute. A second seed (`-- file 2`) can run at the same time. It doesn't cover guests, the winter to watch, old saves
+It takes about half a minute. A second seed (`-- file 2`) can run at the same time, and reaches a family that goes home thirsty, which seed 1 doesn't. Both versions need the same script: if it has changed, copy
+it to the old one. It doesn't cover guests, the winter to watch, old saves
 and what the player clicks: these have only their tests.
 
 ## 2. Split `game.ts` by topic

@@ -33,7 +33,7 @@ type Fate = 'ready' | 'wintering' | 'leaving';
 
 function fateOf(hedgehog: HedgehogRecord): Fate {
   const atCentre = hedgehog.awayNights > 0;
-  // One that lies ill in the garden now goes to the centre, however heavy it is.
+  // One that is ill now goes to the centre, however heavy it is.
   if (!atCentre && health(hedgehog) === 'sick') return 'wintering';
   if (hedgehog.weight >= hibernationWeight(hedgehog)) return 'ready';
   return atCentre ? 'wintering' : 'leaving';
@@ -48,7 +48,7 @@ export function endSeason(game: GameState): SeasonSummary {
   const leaving = allWith('leaving');
   // Some that are ready are still at the centre: they stay there.
   const hibernating = ready.filter((hedgehog) => !hedgehog.awayNights);
-  const atCentre = [...ready.filter((hedgehog) => hedgehog.awayNights), ...wintering];
+  const caredFor = [...ready.filter((hedgehog) => hedgehog.awayNights), ...wintering];
 
   const summary: SeasonSummary = {
     ready: ready.map(hogWeight),
@@ -60,7 +60,7 @@ export function endSeason(game: GameState): SeasonSummary {
   game.coins += summary.bonus;
 
   hibernating.forEach(hibernate);
-  atCentre.forEach(winterAtCentre);
+  caredFor.forEach(winterAtCentre);
   game.hedgehogs = game.hedgehogs.filter((hedgehog) => !leaving.includes(hedgehog));
   startNewYear(game);
   return summary;
