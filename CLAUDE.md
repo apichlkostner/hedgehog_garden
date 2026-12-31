@@ -26,7 +26,7 @@ After a change, run `npm run typecheck`, `npm run lint` and `npm test`. After a 
 - Names say what something means in the game: `hedgehog`, not `r`. Single letters only for coordinates and within a line or two. Much of the older code is denser than this: don't imitate it.
 - A long condition gets a name or a function of its own, and no `? :` stands inside another.
 - Comments say why, or what surprises, not what the line does. Correct them together with the code.
-- `!` and `as` only where the reason is visible close by. A lint rule is switched off for one line only, with the reason.
+- `!` and `as` only where the reason is visible close by. A lint rule is switched off for one line only, with the reason. Only the old `complexity` comments have none.
 - A fixed bug or a new rule of the game gets a test that fails without the change.
 
 ## This file

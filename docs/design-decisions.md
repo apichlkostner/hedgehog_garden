@@ -381,7 +381,7 @@ flowers stand still. Up to about one and a half times the strength of now looked
 ## 26. Static analysis with oxlint, formatting with oxfmt
 
 **Decision.** `npm run lint` runs oxlint, also in CI before anything is published. The rules in `.oxlintrc.json` look for mistakes,
-imports against the layers, network requests, and functions with more than 25 branches. oxfmt decides how
+imports against the layers, network requests, and functions with more than 25 branches. For files that have been made readable the limit is 12, and no `? :` stands inside another. oxfmt decides how
 the code is laid out, and lint fails if a file isn't formatted. The only rule about style is one declaration per statement.
 
 **Why.** ESLint can't check types here: typescript-eslint doesn't support TypeScript 7 yet. oxlint does, and is fast on a Raspberry Pi.
