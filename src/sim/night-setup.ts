@@ -52,10 +52,10 @@ export function setupActors(game: GameState, duration: number): Actor[] {
   }
   actors.push(...visitors(game, homeless, duration));
 
-  const alone = actors.filter((a) => !a.rescued && !hasFamily(game, a.rec));
-  const isResident = (a: Actor): boolean => a.kind === 'resident';
+  const alone = actors.filter((hedgehog) => !hedgehog.rescued && !hasFamily(game, hedgehog.rec));
+  const isResident = (hedgehog: Actor): boolean => hedgehog.kind === 'resident';
   takeTurns(
-    alone.filter((a) => !isResident(a)),
+    alone.filter((hedgehog) => !isResident(hedgehog)),
     VISITOR_ARRIVES,
     duration,
   );
@@ -102,10 +102,10 @@ function hasFamily(game: GameState, rec: HedgehogRecord): boolean {
 
 /** Spread them evenly over their part of the night, in random order, so that few are out at once. Not for families, which keep their time. */
 function takeTurns(group: Actor[], [from, to]: number[], duration: number): void {
-  shuffle(group).forEach((a, i) => {
+  shuffle(group).forEach((hedgehog, i) => {
     const spawnAt = (from + ((i + Math.random()) / group.length) * (to - from)) * duration;
-    a.leaveAt += spawnAt - a.spawnAt;
-    a.spawnAt = spawnAt;
+    hedgehog.leaveAt += spawnAt - hedgehog.spawnAt;
+    hedgehog.spawnAt = spawnAt;
   });
 }
 

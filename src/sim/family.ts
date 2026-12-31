@@ -35,15 +35,15 @@ export function followFrom(hoglet: Actor, mother: Actor): number {
 }
 
 /** The mother this hoglet follows now; null for everyone else, and if she isn't about. */
-export function leaderOf(a: Actor): Actor | null {
-  return a.mother && isOut(a.mother) ? a.mother : null;
+export function leaderOf(hedgehog: Actor): Actor | null {
+  return hedgehog.mother && isOut(hedgehog.mother) ? hedgehog.mother : null;
 }
 
 /** The mother this hoglet follows now, and its siblings that are out with her. Empty for everyone else. */
-export function companionsOf(a: Actor): Actor[] {
-  const mother = leaderOf(a);
+export function companionsOf(hedgehog: Actor): Actor[] {
+  const mother = leaderOf(hedgehog);
   if (!mother) return [];
-  return [mother, ...mother.young.filter((sibling) => sibling !== a && isOut(sibling))];
+  return [mother, ...mother.young.filter((sibling) => sibling !== hedgehog && isOut(sibling))];
 }
 
 /** A mother waits for hoglets still in the nest or far behind. Those from her nest can always reach her. */
@@ -56,16 +56,16 @@ export function mustWait(mother: Actor): boolean {
 }
 
 /** Which points a hedgehog may head for: a hoglet only those near its mother. Every goal it chooses must pass this. */
-export function reach(a: Actor): (x: number, y: number) => boolean {
-  const mother = leaderOf(a);
+export function reach(hedgehog: Actor): (x: number, y: number) => boolean {
+  const mother = leaderOf(hedgehog);
   if (!mother) return () => true;
-  const farthest = leash(a.rec.weight);
+  const farthest = leash(hedgehog.rec.weight);
   return (x, y) => Math.hypot(x - mother.x, y - mother.y) <= farthest;
 }
 
 /** Where in a tile it walks, from the centre: hoglets that follow their mother each in a place of their own. */
-export function placeInTile(a: Actor): number[] {
-  return a.mother ? PLACES[a.mother.young.indexOf(a) % PLACES.length] : [0, 0];
+export function placeInTile(hedgehog: Actor): number[] {
+  return hedgehog.mother ? PLACES[hedgehog.mother.young.indexOf(hedgehog) % PLACES.length] : [0, 0];
 }
 
 /** Members of a family that stand too close step apart. Slower than they walk, so it never stops anyone. */
