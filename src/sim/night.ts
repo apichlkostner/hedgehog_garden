@@ -1032,6 +1032,7 @@ export class Night {
     this.habitatTotal = this.sumSurfacing();
   }
 
+  // oxlint-disable-next-line complexity
   private follow(a: Actor, dt: number): void {
     const tile = key(Math.floor(a.x), Math.floor(a.y));
     const [px, py] = a.path[0];
@@ -1131,7 +1132,7 @@ export class Night {
   }
 
   private release(a: Actor): void {
-    if (a.insect && a.insect.claimed === a) a.insect.claimed = null;
+    if (a.insect?.claimed === a) a.insect.claimed = null;
     a.insect = null;
   }
 

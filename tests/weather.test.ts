@@ -41,7 +41,7 @@ describe('drawing the weather', () => {
       if (run && !cut) lengths.add(run);
       run = 0; cut = false;
     }
-    expect([...lengths].sort()).toEqual([2, 3, 4]);
+    expect([...lengths].sort((a, b) => a - b)).toEqual([2, 3, 4]);
   });
 
   it('tells the player about the next night, unless it is mild', () => {

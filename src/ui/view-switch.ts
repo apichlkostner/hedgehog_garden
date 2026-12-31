@@ -55,6 +55,8 @@ export class ViewSwitch implements GardenView {
   }
 
   private async load(): Promise<Stage> {
+    // The one place that may load it.
+    // oxlint-disable-next-line no-restricted-imports
     const { View3d } = await import('../art3d/view3d'), canvas = document.createElement('canvas');
     canvas.hidden = true;
     this.flat.canvas.after(canvas); // before the view is made, which measures the room around it

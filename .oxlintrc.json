@@ -1,0 +1,84 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Only rules that find mistakes or a broken structure, none about style. The reasons are in docs/design-decisions.md, 26.
+  "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "env": { "builtin": true, "browser": true },
+  "ignorePatterns": ["dist", "sim-output"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "eqeqeq": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "import/no-cycle": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-deprecated": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/prefer-optional-chain": "error",
+    // Counts every branch, also ?. and ??. Longer functions from before this rule carry a comment that switches it off.
+    "complexity": ["error", { "max": 25 }],
+    "max-depth": ["error", 4]
+  },
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-console": ["error", { "allow": ["warn", "error"] }],
+        // The game sends nothing. Whoever changes that must change the privacy text.
+        "no-restricted-globals": ["error", "fetch", "XMLHttpRequest", "WebSocket", "EventSource"],
+        "no-restricted-properties": ["error", { "object": "navigator", "property": "sendBeacon" }]
+      }
+    },
+    {
+      "files": ["tests/**"],
+      "rules": { "typescript/no-explicit-any": "off" } // to spoil saves on purpose
+    },
+    // The layers of docs/architecture.md: nothing imports from a higher one.
+    {
+      "files": ["src/model/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [{ "regex": "^\\.\\./", "message": "The model imports nothing from other folders." }] }]
+      }
+    },
+    {
+      // The pattern is everything but "../model/", since oxlint's regular expressions can't say "not".
+      "files": ["src/sim/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [{ "regex": "^\\.\\./([^m]|m[^o])", "message": "The simulation imports only from the model." }] }]
+      }
+    },
+    {
+      "files": ["src/art/**", "src/lang/**", "src/sound/**", "src/ui/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            { "group": ["../dev/*", "../main"], "message": "Only main.ts may use the development tools, and nothing imports main.ts." },
+            { "group": ["three", "three/*", "../art3d/*"], "allowTypeImports": true, "message": "Only ViewSwitch loads the 3D view, with import(). Otherwise it ends up in the main file of the build." }
+          ]
+        }]
+      }
+    },
+    {
+      "files": ["src/art3d/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            { "group": ["../dev/*", "../main"], "message": "Only main.ts may use the development tools, and nothing imports main.ts." }
+          ]
+        }]
+      }
+    },
+    {
+      "files": ["src/main.ts"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            { "group": ["three", "three/*", "./art3d/*"], "allowTypeImports": true, "message": "Only ViewSwitch loads the 3D view, with import(). Otherwise it ends up in the main file of the build." }
+          ]
+        }]
+      }
+    }
+  ]
+}

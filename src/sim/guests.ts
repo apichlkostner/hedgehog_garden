@@ -152,7 +152,7 @@ export class Guests {
 
   /** `night` is null by day. `mowers` are those that drive about. */
   update(g: Garden, dt: number, night: NightView | null, mowers: readonly Vehicle[] = []): void {
-    const time = timeOfDay(night && night.phase);
+    const time = timeOfDay(night?.phase ?? null);
     for (const a of this.list) {
       const hedgehogs = night?.hedgehogs ?? [];
       if (this.meetsMower(g, a, dt, mowers, time, hedgehogs)) continue;

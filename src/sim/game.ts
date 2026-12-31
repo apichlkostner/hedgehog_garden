@@ -189,10 +189,11 @@ const OLD_SAVE_WORMS = 0.2;
 const OLD_SAVE_WINTERS = 1;
 
 /** Reads a saved game and brings an old one up to date. Null if it can't be read. Storage is in saves.ts. */
+// oxlint-disable-next-line complexity
 export function parseGame(text: string): GameState | null {
   try {
     const g = JSON.parse(text) as GameState;
-    if (!g || g.version !== 1) return null;
+    if (g?.version !== 1) return null;
     // Saves from before insect populations: that habitat is established, so it is full.
     for (const t of g.garden.tiles) {
       const capacity = insectCapacity(t.type);
@@ -303,6 +304,7 @@ function thirstAtDawn(game: GameState, a: Actor): number {
 }
 
 /** Apply the results of a night and return the morning report. */
+// oxlint-disable-next-line complexity
 export function endNight(game: GameState, night: Night): NightReport {
   const lines: Msg[] = [];
   let coins = 0;
@@ -376,10 +378,12 @@ export function endNight(game: GameState, night: Night): NightReport {
   // Litters for well-fed mothers living in a hedgehog house.
   const litterChance = LITTER_CHANCE[monthIndex(game)];
   if (litterChance) {
+    // A copy, since the hoglets are added to the list meanwhile.
+    // oxlint-disable-next-line unicorn/no-useless-spread
     for (const mum of [...game.hedgehogs]) {
       if (mum.sex !== 'f' || mum.hoglet || isYoung(mum) || mum.hadLitter || !mum.nest || mum.awayNights || health(mum) === 'sick' || mum.weight < MOTHER_SHAPE * hibernationWeight(mum)) continue;
       const t = tileAt(game.garden, ...parseKey(mum.nest));
-      if (!t || t.type !== 'house' || Math.random() >= litterChance) continue;
+      if (t?.type !== 'house' || Math.random() >= litterChance) continue;
       mum.hadLitter = true;
       mum.weight -= LITTER_COST;
       const n = 2 + Math.floor(Math.random() * 3);

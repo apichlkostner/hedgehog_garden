@@ -70,6 +70,7 @@ export class Life {
   clearSparkles(): void { this.sparkles = []; }
 
   /** Whether the shadows have changed. */
+  // oxlint-disable-next-line complexity
   update(m: Moment): boolean {
     const { game: { garden: g }, night, winter, time } = m, { effects } = this;
     effects.begin();

@@ -79,6 +79,7 @@ class Cat implements GuestModel {
     this.group.add(this.body, this.head, ...this.legs.map((l) => l.mesh));
   }
 
+  // oxlint-disable-next-line complexity
   pose(a: Guest, time: number, height: number): void {
     const t = time + this.coat * 7.3, resting = isResting(a), watching = a.state === 'watch'; // not all in step
     const step = !resting && a.moving && !a.up ? Math.sin(time * 9) : 0, leap = !resting && a.up > 0;

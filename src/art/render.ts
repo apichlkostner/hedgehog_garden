@@ -227,6 +227,7 @@ export class Renderer implements GardenView {
     if (colour) drawNightOverlay(ctx, colour);
   }
 
+  // oxlint-disable-next-line complexity
   draw(
     game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], sick: readonly SickHog[], hover: Hover | null,
     selected: ReadonlySet<number>, time: number,

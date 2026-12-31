@@ -178,6 +178,8 @@ export class Water {
     this.dishes.position.y = DISH_WATER.height;
     this.dishes.renderOrder = WATER_ORDER;
     this.group.add(mesh, this.dishes);
+    // Both are called on the mesh below.
+    // oxlint-disable-next-line typescript/unbound-method
     const draw = mesh.onBeforeRender, cameraOf = mesh.getReflectionCamera;
     mesh.onBeforeRender = (...all) => { if (this.mirrors) draw.apply(mesh, all); };
     mesh.getReflectionCamera = (camera: Camera): Camera => {

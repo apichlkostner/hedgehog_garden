@@ -378,6 +378,18 @@ than the rest of the game, so the first change takes a moment.
 Tried and dropped: when whole shrubs swung they looked like jelly, and when each leaf moved, like creatures. Grass and
 flowers stand still. Up to about one and a half times the strength of now looked good, five times was too much.
 
+## 26. Static analysis with oxlint, for mistakes and structure only
+
+**Decision.** `npm run lint` runs oxlint, also in CI before anything is published. The rules in `.oxlintrc.json` look for mistakes,
+imports against the layers, network requests, and functions with more than 25 branches. There are no rules about style and no
+formatter.
+
+**Why.** ESLint can't check types here: typescript-eslint doesn't support TypeScript 7 yet. oxlint does, and is fast on a Raspberry Pi.
+Rules about style would have reported more than a thousand places without finding a bug.
+
+**Cost.** Nine long functions from before the rule are marked with a comment that switches it off, `endNight()` and the `draw()` of both
+views above all. oxlint reports such a comment once it is no longer needed.
+
 ---
 
 ## Known limitations

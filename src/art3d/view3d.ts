@@ -259,6 +259,7 @@ export class View3d implements GardenView {
   sparkle(x: number, y: number, reach: number): void { this.life.sparkle(x, y, reach); }
   clearSparkles(): void { this.life.clearSparkles(); }
 
+  // oxlint-disable-next-line complexity
   draw(
     game: GameState, night: Night | null, winter: Winter | null, guests: Guest[], mowers: readonly Mower[], sick: readonly SickHog[], hover: Hover | null,
     selected: ReadonlySet<number>, time: number,

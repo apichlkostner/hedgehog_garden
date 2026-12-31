@@ -522,6 +522,7 @@ function showDemoNight(seed: number, until: number): void {
 
 const mowersOut = (): readonly Mower[] => (winter ? [] : night?.mowers ?? dayMowers.list);
 
+// oxlint-disable-next-line complexity
 function updateHover(): void {
   if (!pointer) { hover = null; tooltip.hidden = true; return; }
   const view = $('view').getBoundingClientRect();
@@ -828,6 +829,7 @@ let uiTimer = 0;
 /** Animation time of the demo's still picture, in seconds. */
 const FROZEN_TIME = 10;
 
+// oxlint-disable-next-line complexity
 function frame(now: number): void {
   requestAnimationFrame(frame);
   // After a change of the garden or of the canvas size at once: until then the canvas may be empty.
