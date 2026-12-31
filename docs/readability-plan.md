@@ -1,0 +1,93 @@
+# Plan: readable code
+
+The code was written too densely and is hard to understand. This is the plan for changing that, one step at a time. The rules for the
+result are in [CLAUDE.md](../CLAUDE.md), the tools in [design decision 26](design-decisions.md#26-static-analysis-with-oxlint-formatting-with-oxfmt).
+
+Each step stands on its own: do one, check it, commit it, tick it off here. Stopping after any of them leaves the game in order.
+Delete this file when everything is done.
+
+## Rules for every step
+
+- The game behaves exactly as before. Whoever finds a mistake on the way notes it below and fixes it in a commit of its own.
+- Move first, rename and simplify afterwards, in separate commits. Otherwise nobody can see what has changed.
+- The order of the calls of `Math.random()` stays the same. Otherwise a comparison with the version before says nothing.
+- After each step: `npm run format`, `lint`, `typecheck`, `test`. After a step in `sim/` or `model/` also the comparison of step 1.
+- If files or functions move, update [architecture.md](architecture.md), [algorithms.md](algorithms.md) and the skill `balance`.
+
+## Done
+
+- [x] Lint, formatter, and rules for readable code
+- [x] `game.ts`: speaking names, `endNight()` in smaller functions
+- [x] Gaps in the lint rules found by a review
+
+## 1. A comparison with the version before
+
+- [ ] A script in `scripts/` that plays seeded years in several gardens (stocked, with dangers, without ramp, without water, bare) and
+      writes a hash of the game and the morning report for each night, and of the night's actors, insects and random calls in between.
+      Run it on the old and the new version, and compare the two files. The first line that differs shows where it went wrong.
+      `npm run sim` is not enough: it prints averages.
+
+## 2. Split `game.ts` by topic
+
+Only move. Each file takes its constants along.
+
+- [ ] `calendar.ts`: months, temperature, weather, `preyActivity()`, `gameDate()`
+- [ ] `old-saves.ts`: `parseGame()` and its helpers
+- [ ] `insect-population.ts`: `regrowInsects()`, `refillInsects()`
+- [ ] `season-end.ts`: `endSeason()`, `startNewYear()`
+- [ ] What stays in `game.ts`: `newGame()`, `endNight()` and its steps
+
+`night.ts` then no longer needs `game.ts`, which imports types from it.
+
+## 3. Make the rest of `game.ts` clear
+
+- [ ] `endSeason()`: `rescued` means "too light, leaves the game" here, but "fetched by the drone" in `endNight()`. Rename it. Say in one
+      place who is ready, who winters at the centre and who leaves, instead of with `isReady` and `inCare`, which overlap.
+- [ ] `endNight()`: comments where the order matters. The night's coins come before `payRescues()`, since they may pay for the drone, and
+      `admitToCentre()` before `spendNightElsewhere()`. Say in `NightReport` that `coins` leaves out the drone and the bonus.
+- [ ] The steps of `endNight()` return what happened, and only `endNight()` writes the lines of the report. Now some do one, some the other.
+- [ ] One `clamp()` and one `between()` in `model/` instead of several copies in `sim/`. Name the coins at the start in `newGame()`.
+
+## 4. Stricter rules for finished files
+
+- [ ] In `.oxlintrc.json`, a list of the files that are done, with `complexity` at 12 and `no-nested-ternary`. Every later step adds its
+      files. The limit of 25 for all others lets most of the dense code pass.
+- [ ] CLAUDE.md: say that the reason next to an exception isn't needed for the old `complexity` comments, or add it there.
+
+## 5. `night.ts`
+
+By far the largest file of the simulation, with the whole behaviour of the hedgehogs. Several commits:
+
+- [ ] Move `Actor`, `Insect` and their types with the small questions about them (`isOut()`, `isSpared()`) to `actor.ts`. The comment about the
+      feeder that a loser avoids stands above `seat`, but belongs to `shunned`.
+- [ ] Move parts with a state of their own to classes, as `Mower` and `Quarrel` are already: the insects of the night, the search drone.
+- [ ] Move the setup of a night (`setupActors()`, `takeTurns()`, `linkFamilies()`) out of the class.
+- [ ] Look whether the family (`followMother()`, `keepUp()`, `makeRoom()`) can be separated. Leave it if the parts then only pass each other everything.
+- [ ] `decide()`: a function for each wish, such as water, food and wandering, which says whether it found something to do.
+- [ ] `arrive()`: a function for each state. `follow()`: walking apart from what happens on the new tile.
+- [ ] Speaking names, and names for the bare numbers in the conditions.
+
+`decide()`, `goHome()` and `arrive()` stay together: they are how a hedgehog behaves.
+
+## 6. The rest of the simulation and the model
+
+- [ ] `guests.ts`, `winter.ts`
+- [ ] `illness.ts`, `quarrel.ts`, `mower.ts`, `saves.ts`
+- [ ] `model/`
+
+## 7. The page and the drawing
+
+Check these with the skill `check-visuals`, by comparing screenshots from before and after.
+
+- [ ] `main.ts`: over 1,000 lines. Input, side panel and main loop into files of their own; `updateHover()` and `frame()` into smaller functions
+- [ ] `render.ts`, `view3d.ts`, `life3d.ts`, `guests3d.ts`: the functions with a `complexity` comment
+- [ ] The other files in `art/` and `art3d/` only when they are changed anyway. Coordinates are easier to read there than words
+
+## Apart from this
+
+- A Content-Security-Policy in `index.html` would let the browser itself block requests to other servers. Lint only sees the usual ways.
+  Try it with the dev server and the published build.
+
+## Found on the way
+
+Nothing yet.

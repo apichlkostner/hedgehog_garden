@@ -8,6 +8,7 @@
 | [design-decisions.md](design-decisions.md) | The main choices, why they were made, what they cost, known limitations, and how the game compares with nature |
 | [hedgehog-facts.md](hedgehog-facts.md) | Facts about real European hedgehogs with sources: body, year, young, food, diseases, garden dangers and how to help. Nothing about the game |
 | [roadmap.md](roadmap.md) | What we are working on now, what comes next, and open ideas |
+| [readability-plan.md](readability-plan.md) | The steps that make the code easier to read, and how far we are |
 
 Reading order for someone new to the code: concept → architecture → algorithms. Read the
 design decisions when you wonder why something is the way it is. The roadmap shows where the
