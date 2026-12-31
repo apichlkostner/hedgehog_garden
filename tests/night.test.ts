@@ -503,7 +503,7 @@ describe('a family walk', () => {
       young: [y],
     } = family([300]);
     playUntil(night, () => y.appeared && y.state === 'follow');
-    night.insects = [];
+    night.insects.length = 0;
     Object.assign(mother, { x: 20.5, y: 12.5, hunger: 0, timer: 5, state: 'sniff', path: [] });
     Object.assign(y, { x: 14.5, y: 12.5, path: [[15.5, 12.5]] }); // behind, and following
     const home = { x: 0, y: 0, t: tileAt(night.g, 5, 5)!, capacity: 0, insects: 0, kinds: [], strength: 0 };
@@ -557,7 +557,7 @@ describe('a family walk', () => {
       claimed: null,
       phase: 0,
     };
-    night.insects = [insect];
+    night.insects.splice(0, Infinity, insect);
     // The insect lies within the leash around her, the hoglet is still well outside.
     Object.assign(mother, { x: 19.5, y: 12.5, hunger: 0, timer: 20, state: 'sniff', path: [] });
     Object.assign(y, { x: 12.5, y: 12.5, hunger: 0.9, state: 'follow', path: [[13.5, 12.5]], timer: 0, thinkT: 0 });
@@ -585,7 +585,7 @@ describe('a family walk', () => {
       claimed: y,
       phase: 0,
     };
-    night.insects = [insect];
+    night.insects.splice(0, Infinity, insect);
     Object.assign(mother, { x: 20.5, y: 12.5, hunger: 0, timer: 20, state: 'sniff', path: [] });
     // Still near her: it may fetch the insect. Too far away as well: it follows.
     Object.assign(y, { x: 17.5, y: 12.5, state: 'toInsect', insect, path: [[12.5, 12.5]], timer: 0, thinkT: 0 });

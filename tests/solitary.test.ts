@@ -308,13 +308,13 @@ describe('at the feeder', () => {
     seedRandom(1);
     for (let t = 0; t < 20; t += STEP) {
       b.hunger = 0.9;
-      night.insects = [];
+      night.insects.length = 0;
       night.update(STEP);
       expect(b.state).not.toBe('toFood');
     }
     while (b.state !== 'toFood') {
       b.hunger = 0.9;
-      night.insects = [];
+      night.insects.length = 0;
       night.update(STEP);
     }
     expect(night.t).toBeGreaterThan(b.shunned!.until - 1);

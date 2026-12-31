@@ -6,7 +6,6 @@ import {
   def,
   findTiles,
   holes,
-  insectCapacity,
   key,
   nestSites,
   parseKey,
@@ -33,7 +32,6 @@ import {
 import {
   type Actor,
   type ActorState,
-  type HabitatTile,
   type Insect,
   canGiveWay,
   distance,
@@ -47,6 +45,7 @@ import {
   sameNest,
 } from './actor';
 import { Mower } from './mower';
+import { NightInsects } from './night-insects';
 import { Quarrel } from './quarrel';
 import { findPath, turnToward } from '../model/pathfinding';
 import { between, clamp } from '../model/numbers';
@@ -57,10 +56,8 @@ import type {
   Garden,
   HedgehogRecord,
   PreyActivity,
-  PreyKind,
   TilePos,
   TileRef,
-  TileType,
   WaterSpot,
   Weather,
 } from '../model/types';
@@ -69,9 +66,6 @@ export const NIGHT_LENGTH = 120; // simulated seconds
 export const STEP = 1 / 20; // simulated seconds per update()
 export const DAWN = 0.86; // fraction of the night when hedgehogs head home
 const SNIFF = 5; // smell radius in tiles
-const INSECT_RATE = 0.032; // insects per second per unit of habitat
-const MAX_INSECTS = 70;
-const INSECT_LIFE = 45;
 const MAX_KNOWN = 16;
 /** How much thirstier hedgehogs get per second. Without water only a dry night makes them leave before dawn. */
 const THIRST_RATE: Record<Weather, number> = { mild: 0.0045, rain: 0.003, dry: 0.022 };
@@ -153,16 +147,6 @@ export function leash(weight: number): number {
 
 const USUAL_ACTIVITY: PreyActivity = { worm: 1, beetle: 1, caterpillar: 1, slug: 1, woodlouse: 1, earwig: 1 };
 
-/** What lives where. An item with `insects` needs an entry here. */
-const PREY: Partial<Record<TileType, PreyKind[]>> = {
-  grass: ['worm'],
-  flowers: ['beetle', 'caterpillar'],
-  shrub: ['caterpillar', 'slug'],
-  logs: ['beetle', 'woodlouse'],
-  leaves: ['earwig', 'beetle'],
-  compost: ['worm', 'slug', 'beetle', 'woodlouse'],
-};
-
 /** What a hedgehog does while it waits for the drone. */
 const ACCIDENT_STATE: Record<DangerType, ActorState> = {
   pond: 'inPond',
@@ -196,21 +180,15 @@ export interface SearchDrone {
 /** The distance at which a hoglet starts to follow. It is shorter while its mother walks, so the young set off with her. */
 export const followFrom = (a: Actor, mother: Actor): number => leash(a.rec.weight) * (mother.path.length ? SET_OFF : 1);
 
-/** How strongly a tile produces insects now: its strength tonight, scaled by how full it is. */
-const surfacing = (h: HabitatTile): number => h.strength * (h.capacity ? h.insects / h.capacity : 1);
-
 export class Night {
   readonly g: Garden;
   readonly duration = NIGHT_LENGTH;
   t = 0;
   done = false;
-  insects: Insect[] = [];
   actors: Actor[] = [];
   drones: SearchDrone[] = [];
   /** Mowers without a timer, driving all night. */
   readonly mowers: Mower[];
-  /** Insects eaten per habitat item, by tile key. Lawn worms are not counted. */
-  readonly eaten = new Map<string, number>();
   /** Who took a portion at which feeder (tile key), in order. */
   readonly meals: { rec: HedgehogRecord; feeder: string }[] = [];
   /** What hedgehogs with an upset stomach leave behind. Only a sign for the player. */
@@ -220,7 +198,6 @@ export class Night {
   /** Those going on. */
   private fights = new Set<Quarrel>();
 
-  private spawnAcc = 0;
   private claimedNests = new Set<string>();
   private foodTiles: TileRef[];
   private water: WaterSpot[];
@@ -233,14 +210,12 @@ export class Night {
   /** Pairs of grown hedgehogs that have just noticed each other, by their ids. */
   private noticed = new Set<string>();
   private holes: TileRef[];
-  private habitat: HabitatTile[];
-  /** Sum of surfacing() over the habitat; updated whenever an insect is eaten. */
-  private habitatTotal: number;
+  private prey: NightInsects;
 
   constructor(
     private game: GameState,
     private onEvent: (m: Msg) => void = () => {},
-    private activity: PreyActivity = USUAL_ACTIVITY,
+    activity: PreyActivity = USUAL_ACTIVITY,
   ) {
     this.g = game.garden;
     // The garden does not change during the night, so cache lookups.
@@ -254,20 +229,7 @@ export class Night {
       .map((station) => Mower.from(this.g, station))
       .filter((m) => m !== null);
     this.holes = holes(this.g);
-    this.habitat = findTiles(this.g, (t) => (def(t.type).insects || 0) > 0 && def(t.type).walkable !== false).map(
-      (o) => {
-        const kinds = PREY[o.t.type] ?? ['beetle'];
-        const active = kinds.reduce((sum, k) => sum + activity[k], 0) / kinds.length;
-        return {
-          ...o,
-          capacity: insectCapacity(o.t.type),
-          insects: o.t.insects ?? 0,
-          kinds,
-          strength: def(o.t.type).insects! * active,
-        };
-      },
-    );
-    this.habitatTotal = this.sumSurfacing();
+    this.prey = new NightInsects(this.g, activity);
     this.setupActors();
     this.takeTurns('visitor', VISITOR_ARRIVES);
     this.takeTurns('resident', RESIDENT_WAKES);
@@ -276,6 +238,16 @@ export class Night {
 
   get phase(): number {
     return Math.min(1, this.t / this.duration);
+  }
+
+  /** Those to be seen now. */
+  get insects(): Insect[] {
+    return this.prey.insects;
+  }
+
+  /** Insects eaten per habitat item, by tile key. */
+  get eaten(): ReadonlyMap<string, number> {
+    return this.prey.eaten;
   }
 
   // ------------------------------------------------------------------ setup
@@ -407,7 +379,7 @@ export class Night {
     if (!this.t)
       for (const a of this.actors) if (a.state === 'sick') this.onEvent(msg('sickFound', { name: a.rec.name }));
     this.t += dt;
-    this.spawnInsects(dt);
+    this.prey.spawn(dt);
     for (const a of this.actors) this.updateActor(a, dt);
     for (const q of this.fights) this.updateQuarrel(q, dt);
     for (const a of this.actors) this.updateCurl(a, dt);
@@ -416,10 +388,7 @@ export class Night {
     for (const m of this.mowers) this.updateMower(m, dt);
     for (const d of this.drones) this.updateSearch(d, dt);
     this.drones = this.drones.filter((d) => !d.leaving || d.y >= -1);
-    this.insects = this.insects.filter((i) => {
-      i.age += dt;
-      return !i.dead && (i.claimed !== null || i.age < i.life);
-    });
+    this.prey.age(dt);
     if (this.t >= this.duration) this.finish();
   }
 
@@ -427,45 +396,6 @@ export class Night {
     const goal = a.state === 'rolledUp' || a.state === 'curledUp' ? 2 : a.state === 'quarrel' ? 1 : 0;
     const step = dt / CURL_TIME;
     a.curl += clamp(goal - a.curl, -step, step);
-  }
-
-  private sumSurfacing(): number {
-    return this.habitat.reduce((s, h) => s + surfacing(h), 0);
-  }
-
-  private spawnInsects(dt: number): void {
-    if (!this.habitatTotal) return;
-    this.spawnAcc += this.habitatTotal * INSECT_RATE * dt;
-    while (this.spawnAcc >= 1) {
-      this.spawnAcc -= 1;
-      if (this.insects.length >= MAX_INSECTS) continue;
-      let r = Math.random() * this.habitatTotal;
-      let tile = this.habitat[0];
-      for (const h of this.habitat) {
-        r -= surfacing(h);
-        if (r <= 0) {
-          tile = h;
-          break;
-        }
-      }
-      this.insects.push({
-        x: tile.x + 0.15 + Math.random() * 0.7,
-        y: tile.y + 0.15 + Math.random() * 0.7,
-        home: tile,
-        kind: this.pickKind(tile.kinds),
-        age: 0,
-        life: INSECT_LIFE * (0.6 + Math.random() * 0.8),
-        dead: false,
-        claimed: null,
-        phase: Math.random() * Math.PI * 2,
-      });
-    }
-  }
-
-  /** One of a tile's kinds of prey, the more active ones more often. */
-  private pickKind(kinds: PreyKind[]): PreyKind {
-    let r = Math.random() * kinds.reduce((sum, k) => sum + this.activity[k], 0);
-    return kinds.find((k) => (r -= this.activity[k]) < 0) ?? kinds[kinds.length - 1];
   }
 
   private updateActor(a: Actor, dt: number): void {
@@ -1000,8 +930,7 @@ export class Night {
         const ins = a.insect;
         a.insect = null;
         if (ins && !ins.dead) {
-          ins.dead = true;
-          this.countEaten(ins.home);
+          this.prey.eat(ins);
           a.ate++;
           if (WORMY_PREY.includes(ins.kind)) a.wormy++;
           a.hunger = Math.max(0, a.hunger - INSECT_FILLS / a.rec.frame);
@@ -1130,15 +1059,6 @@ export class Night {
         one.timer = 0;
         one.mealLeft = 0;
       }
-  }
-
-  /** One insect fewer on this tile, so fewer surface there for the rest of the night. */
-  private countEaten(h: HabitatTile): void {
-    if (!h.capacity) return;
-    const k = key(h.x, h.y);
-    this.eaten.set(k, (this.eaten.get(k) ?? 0) + 1);
-    h.insects = Math.max(0, h.insects - 1);
-    this.habitatTotal = this.sumSurfacing();
   }
 
   // oxlint-disable-next-line complexity

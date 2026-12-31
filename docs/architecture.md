@@ -67,6 +67,7 @@ comes from and easily lead to circular imports.
 | --- | --- |
 | `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
 | `actor.ts` | `Actor`: a hedgehog tonight, `Insect`, and small questions about them, such as `isOut()` |
+| `night-insects.ts` | `NightInsects`: the insects of a night, which surface from their habitat and get eaten or leave |
 | `illness.ts` | How worms and germs spread, what they cost, dirty feeders, the sick hedgehogs that lie in the garden by day (`sickByDay()`), and the rescue centre |
 | `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `main.ts` as a mere sight |
 | `quarrel.ts` | `Quarrel`: how two hedgehogs shove each other around, and who wins. `Night` decides what follows |
