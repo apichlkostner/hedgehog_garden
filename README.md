@@ -15,6 +15,7 @@ npm run format     # formats the code with oxfmt
 npm test           # Vitest unit and season tests
 npm run sim        # balance report: seasons in a bare and a stocked garden, also with dangers, a steep pond or no water
 npm run sim:csv    # such seasons night by night, as CSV files for plotting
+npm run compare -- file.txt   # hashes of seeded years, to check that a refactoring changes nothing
 ```
 
 ## How to play

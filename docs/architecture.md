@@ -187,6 +187,7 @@ What moves:
 | --- | --- |
 | `scripts/season.ts` | `runSeason()`: plays a seeded season in Node, for the tests and the two scripts below. By day a player cleans the feeders and helps the sick (`tend()`), or never looks (`neglect()`) |
 | `scripts/sim.ts`, `scripts/export.ts` | The balance report (`npm run sim`) and the CSV files (`npm run sim:csv`) |
+| `scripts/compare.ts` | Hashes of everything that happens in seeded years (`npm run compare`). Files from the old and the new version are equal if a change leaves the game as it was |
 | `scripts/family.ts` | Averages the figures of `family.ts` over a season |
 | `scripts/crowd.ts` | How many hedgehogs are out at once, and how often they meet |
 | `tests/helpers.ts` | Builders for hedgehogs and finished nights, and fixed or seeded randomness |

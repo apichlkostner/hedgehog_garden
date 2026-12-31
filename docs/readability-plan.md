@@ -22,10 +22,19 @@ Delete this file when everything is done.
 
 ## 1. A comparison with the version before
 
-- [ ] A script in `scripts/` that plays seeded years in several gardens (stocked, with dangers, without ramp, without water, bare) and
-      writes a hash of the game and the morning report for each night, and of the night's actors, insects and random calls in between.
-      Run it on the old and the new version, and compare the two files. The first line that differs shows where it went wrong.
-      `npm run sim` is not enough: it prints averages.
+- [x] `scripts/compare.ts` plays seeded years in several gardens and writes a hash of the game and the morning report for each night,
+      and of the night's actors, insects and random calls every five seconds in between. `npm run sim` is not enough: it prints averages.
+
+Run it on the old and the new version with the same seed, and compare the two files. The first line that differs shows where it went wrong:
+
+```bash
+npm run compare -- /tmp/before.txt     # before the change, or in a git worktree of the old version
+npm run compare -- /tmp/after.txt      # after it
+diff /tmp/before.txt /tmp/after.txt | head
+```
+
+It takes about half a minute. A second seed (`-- file 2`) can run at the same time. It doesn't cover guests, the winter to watch, old saves
+and what the player clicks: these have only their tests.
 
 ## 2. Split `game.ts` by topic
 
