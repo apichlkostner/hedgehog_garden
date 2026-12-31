@@ -29,7 +29,12 @@
         "no-console": ["error", { "allow": ["warn", "error"] }],
         // The game sends nothing. Whoever changes that must change the privacy text.
         "no-restricted-globals": ["error", "fetch", "XMLHttpRequest", "WebSocket", "EventSource"],
-        "no-restricted-properties": ["error", { "object": "navigator", "property": "sendBeacon" }]
+        "no-restricted-properties": ["error",
+          { "object": "navigator", "property": "sendBeacon" },
+          { "object": "window", "property": "fetch" },
+          { "object": "globalThis", "property": "fetch" },
+          { "object": "self", "property": "fetch" }
+        ]
       }
     },
     {
@@ -40,14 +45,14 @@
     {
       "files": ["src/model/**"],
       "rules": {
-        "no-restricted-imports": ["error", { "patterns": [{ "regex": "^\\.\\./", "message": "The model imports nothing from other folders." }] }]
+        "no-restricted-imports": ["error", { "patterns": [{ "regex": "^(\\.\\./|[^.])", "message": "The model imports nothing from other folders, and no packages." }] }]
       }
     },
     {
       // The pattern is everything but "../model/", since oxlint's regular expressions can't say "not".
       "files": ["src/sim/**"],
       "rules": {
-        "no-restricted-imports": ["error", { "patterns": [{ "regex": "^\\.\\./([^m]|m[^o])", "message": "The simulation imports only from the model." }] }]
+        "no-restricted-imports": ["error", { "patterns": [{ "regex": "^(\\.\\./([^m]|m[^o])|[^.])", "message": "The simulation imports only from the model, and no packages." }] }]
       }
     },
     {
@@ -56,7 +61,7 @@
         "no-restricted-imports": ["error", {
           "patterns": [
             { "group": ["../dev/*", "../main"], "message": "Only main.ts may use the development tools, and nothing imports main.ts." },
-            { "group": ["three", "three/*", "../art3d/*"], "allowTypeImports": true, "message": "Only ViewSwitch loads the 3D view, with import(). Otherwise it ends up in the main file of the build." }
+            { "group": ["three", "three/**", "../art3d/*"], "allowTypeImports": true, "message": "Only ViewSwitch loads the 3D view, with import(). Otherwise it ends up in the main file of the build." }
           ]
         }]
       }
@@ -72,11 +77,21 @@
       }
     },
     {
+      "files": ["src/dev/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            { "group": ["three", "three/**", "../art3d/*", "../main"], "message": "The development tools use neither the 3D view nor main.ts." }
+          ]
+        }]
+      }
+    },
+    {
       "files": ["src/main.ts"],
       "rules": {
         "no-restricted-imports": ["error", {
           "patterns": [
-            { "group": ["three", "three/*", "./art3d/*"], "allowTypeImports": true, "message": "Only ViewSwitch loads the 3D view, with import(). Otherwise it ends up in the main file of the build." }
+            { "group": ["three", "three/**", "./art3d/*"], "allowTypeImports": true, "message": "Only ViewSwitch loads the 3D view, with import(). Otherwise it ends up in the main file of the build." }
           ]
         }]
       }

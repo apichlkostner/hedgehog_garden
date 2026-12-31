@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.simulation.json",
     "lint": "oxlint && oxfmt --check src tests scripts",
-    "format": "oxlint --fix && oxfmt src tests scripts",
+    "format": "oxfmt src tests scripts",
     "test": "vitest run",
     "test:watch": "vitest",
     "sim": "tsx scripts/sim.ts",
