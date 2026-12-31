@@ -19,7 +19,7 @@ description: Look at the game in a browser with screenshots of the demo mode. Us
 
 ## The 3D view (`&3d`)
 
-It needs WebGL. On the Raspberry Pi 4 (no screen, X11 or Wayland needed), replace `--disable-gpu` by these flags, so that the GPU draws:
+It needs WebGL. On the Raspberry Pi 4, replace `--disable-gpu` by these flags, so that the GPU draws:
 
 ```bash
 --use-gl=angle --use-angle=gles-egl --ignore-gpu-blocklist
@@ -30,7 +30,6 @@ It needs WebGL. On the Raspberry Pi 4 (no screen, X11 or Wayland needed), replac
 - Without them the processor draws, several times slower, and a full garden runs into timeouts. `--use-angle=gles` and `vulkan` give no WebGL.
 - Take the pictures before and after a change with the same flags: they change the flat view a little too.
 - Add `&quality=high`, and look at `&quality=low` too. Without it the Pi is found too slow after some seconds, and the picture changes.
-- The frame rate on the Pi says little about phones and PCs.
 
 ## Playwright scripts
 
@@ -46,7 +45,7 @@ const browser = await chromium.launch({ executablePath: '/usr/bin/chromium' }); 
 
 ## Good to know
 
-- On the PC, Chromium is a snap and can't write to `/tmp`; hence the folder in the home directory.
+- Chromium could be a snap which can't write to `/tmp`; hence the folder in the home directory.
 - To find a seed for a certain event, play `demoGame()` in a script with `npx tsx`, like `showDemoNight()` in `main.ts`. Call `setNamePool(en.hogNames)`
   first: names are drawn at random too, so without them the same seed plays another night than in the browser.
 - `requestAnimationFrame` doesn't advance in headless mode, so a running night can't be captured. Use `&night=`.
