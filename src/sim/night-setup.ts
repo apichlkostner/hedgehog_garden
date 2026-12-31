@@ -4,7 +4,7 @@ import { hungerFromWeight, newHedgehog } from '../model/hedgehog';
 import { between, shuffle } from '../model/numbers';
 import type { GameState, HedgehogRecord } from '../model/types';
 import { type Actor, needsMother, sameNest } from './actor';
-import { newcomersAreYoung } from './calendar';
+import { NIGHT_LENGTH, newcomersAreYoung } from './calendar';
 import { type SickHog, sickByDay } from './illness';
 import { flightTime } from './search-drone';
 
@@ -17,8 +17,8 @@ const RETURN_CHANCE = 0.75;
 const ATTRACTIVENESS_PER_VISITOR = 12; // see attractiveness(). One more comes to every garden
 const LEAST_LUCK = 0.7; // the number is multiplied by the luck of the night, on average 1
 const LUCK_SPREAD = 0.6;
-const VISITORS_PER_HOLE = 2; // and as many to every garden with a hole
-const MAX_VISITORS = 7;
+const MAX_VISITORS_PER_HOLE = 2; // and as many more if there is a hole at all
+const MAX_VISITORS = 7; // however many holes there are
 
 // One garden is only a part of a hedgehog's home range. Times are fractions of the night, as [least, most].
 const VISITOR_ARRIVES = [0.03, 0.68];
@@ -31,14 +31,14 @@ const RESIDENT_STAY = [0.2, 0.35];
 const FAMILY_DELAY = 3; // seconds until the last hoglet has followed her out of the nest
 const SICK_WAITS = 5; // seconds after dusk before the drone comes for one that was overlooked by day
 
-/** Hunger and thirst at dusk, before the weight and last night's thirst are added. */
+/** Hunger and thirst when it comes out, before the weight and last night's thirst are added. */
 const LEAST_HUNGER = 0.45;
 const HUNGER_SPREAD = 0.25;
 const LEAST_THIRST = 0.2;
 const THIRST_SPREAD = 0.3;
 
-/** The hedgehogs of the coming night, which takes `duration` seconds. New ones are added to the game. */
-export function setupActors(game: GameState, duration: number): Actor[] {
+/** The hedgehogs of the coming night. New ones are added to the game. */
+export function setupActors(game: GameState): Actor[] {
   forgetLostNests(game);
   // Overlooked by day: they still lie there, and the drone comes for them.
   const sick = sickByDay(game);
@@ -46,20 +46,19 @@ export function setupActors(game: GameState, duration: number): Actor[] {
   const healthy = game.hedgehogs.filter((rec) => !rec.awayNights && !lying.has(rec));
   const homeless = healthy.filter(({ nest }) => !nest);
 
-  const actors = sick.map((hedgehog) => sickActor(hedgehog, duration));
+  const actors = sick.map(sickActor);
   for (const rec of healthy) {
-    if (rec.nest) actors.push(residentActor(rec, rec.nest, duration));
+    if (rec.nest) actors.push(residentActor(rec, rec.nest));
   }
-  actors.push(...visitors(game, homeless, duration));
+  actors.push(...visitors(game, homeless));
 
   const alone = actors.filter((hedgehog) => !hedgehog.rescued && !hasFamily(game, hedgehog.rec));
   const isResident = (hedgehog: Actor): boolean => hedgehog.kind === 'resident';
   takeTurns(
     alone.filter((hedgehog) => !isResident(hedgehog)),
     VISITOR_ARRIVES,
-    duration,
   );
-  takeTurns(alone.filter(isResident), RESIDENT_WAKES, duration);
+  takeTurns(alone.filter(isResident), RESIDENT_WAKES);
   linkFamilies(actors);
   return actors;
 }
@@ -73,19 +72,19 @@ function forgetLostNests(game: GameState): void {
 }
 
 /** First known hedgehogs without a nest, then new ones, which are added to the game. */
-function visitors(game: GameState, homeless: HedgehogRecord[], duration: number): Actor[] {
+function visitors(game: GameState, homeless: HedgehogRecord[]): Actor[] {
   const entrances = holes(game.garden).length;
   if (!entrances) return [];
   const actors: Actor[] = [];
   const places = visitorCount(game, entrances);
   for (const rec of shuffle(homeless)) {
     if (actors.length >= places) break;
-    if (Math.random() < RETURN_CHANCE) actors.push(visitorActor(game, rec, 'visitor', duration));
+    if (Math.random() < RETURN_CHANCE) actors.push(visitorActor(game, rec, 'visitor'));
   }
   while (actors.length < places && game.hedgehogs.length < MAX_KNOWN) {
     const rec = newHedgehog(game, newcomersAreYoung(game.night) ? { winters: 0 } : {});
     game.hedgehogs.push(rec);
-    actors.push(visitorActor(game, rec, 'new', duration));
+    actors.push(visitorActor(game, rec, 'new'));
   }
   return actors;
 }
@@ -93,7 +92,7 @@ function visitors(game: GameState, homeless: HedgehogRecord[], duration: number)
 function visitorCount(game: GameState, entrances: number): number {
   const luck = LEAST_LUCK + Math.random() * LUCK_SPREAD;
   const count = Math.round((1 + attractiveness(game.garden) / ATTRACTIVENESS_PER_VISITOR) * luck);
-  return Math.min(count, VISITORS_PER_HOLE * (entrances + 1), MAX_VISITORS);
+  return Math.min(count, MAX_VISITORS_PER_HOLE * (entrances + 1), MAX_VISITORS);
 }
 
 function hasFamily(game: GameState, rec: HedgehogRecord): boolean {
@@ -101,9 +100,9 @@ function hasFamily(game: GameState, rec: HedgehogRecord): boolean {
 }
 
 /** Spread them evenly over their part of the night, in random order, so that few are out at once. Not for families, which keep their time. */
-function takeTurns(group: Actor[], [from, to]: number[], duration: number): void {
+function takeTurns(group: Actor[], [from, to]: number[]): void {
   shuffle(group).forEach((hedgehog, i) => {
-    const spawnAt = (from + ((i + Math.random()) / group.length) * (to - from)) * duration;
+    const spawnAt = (from + ((i + Math.random()) / group.length) * (to - from)) * NIGHT_LENGTH;
     hedgehog.leaveAt += spawnAt - hedgehog.spawnAt;
     hedgehog.spawnAt = spawnAt;
   });
@@ -122,9 +121,9 @@ function linkFamilies(actors: Actor[]): void {
   }
 }
 
-function sickActor({ rec, x, y, facing }: SickHog, duration: number): Actor {
+function sickActor({ rec, x, y, facing }: SickHog): Actor {
   return {
-    ...newActor(rec, rec.nest ? 'resident' : 'visitor', x, y, 0, duration),
+    ...newActor(rec, rec.nest ? 'resident' : 'visitor', x, y, 0),
     facing,
     state: 'sick',
     rescued: 'sick',
@@ -132,34 +131,27 @@ function sickActor({ rec, x, y, facing }: SickHog, duration: number): Actor {
   };
 }
 
-function residentActor(rec: HedgehogRecord, nest: string, duration: number): Actor {
+function residentActor(rec: HedgehogRecord, nest: string): Actor {
   const [x, y] = parseKey(nest);
-  return newActor(rec, 'resident', x, y, between(MOTHER_WAKES) * duration, duration);
+  return newActor(rec, 'resident', x, y, between(MOTHER_WAKES) * NIGHT_LENGTH);
 }
 
 /** It comes in through a random hole and looks towards the middle of the garden. */
-function visitorActor({ garden }: GameState, rec: HedgehogRecord, kind: 'visitor' | 'new', duration: number): Actor {
+function visitorActor({ garden }: GameState, rec: HedgehogRecord, kind: 'visitor' | 'new'): Actor {
   const entrances = holes(garden);
   const { x, y } = entrances[Math.floor(Math.random() * entrances.length)];
-  const actor = newActor(rec, kind, x, y, between(VISITOR_ARRIVES) * duration, duration);
+  const actor = newActor(rec, kind, x, y, between(VISITOR_ARRIVES) * NIGHT_LENGTH);
   actor.facing = Math.atan2(garden.h / 2 - y, garden.w / 2 - x);
   return actor;
 }
 
 /** On the tile `x`, `y`, where it appears after `spawnAt` seconds. */
-function newActor(
-  rec: HedgehogRecord,
-  kind: Actor['kind'],
-  x: number,
-  y: number,
-  spawnAt: number,
-  duration: number,
-): Actor {
+function newActor(rec: HedgehogRecord, kind: Actor['kind'], x: number, y: number, spawnAt: number): Actor {
   return {
     rec,
     kind,
     spawnAt,
-    leaveAt: spawnAt + between(kind === 'resident' ? RESIDENT_STAY : VISITOR_STAY) * duration,
+    leaveAt: spawnAt + between(kind === 'resident' ? RESIDENT_STAY : VISITOR_STAY) * NIGHT_LENGTH,
     x: x + 0.5,
     y: y + 0.5,
     path: [],

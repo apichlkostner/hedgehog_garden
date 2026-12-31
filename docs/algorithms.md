@@ -51,7 +51,7 @@ is constant. During the night, a habitat tile's weight is
 weight = insects value × mean activity of its kinds × population / capacity        (lawn: without the last factor)
 ```
 
-so a half-empty log pile sends up half as many insects. `Night` works on its own copy of the
+so a half-empty log pile sends up half as many insects. `NightInsects` works on its own copy of the
 counts: eating an insect lowers its home tile's count at once and is noted in `night.eaten`. An
 insect that hides again is not lost. The population is a soft limit: on a nearly empty tile,
 insects already on the surface can all be eaten even if they are more than the count, which then
@@ -108,8 +108,8 @@ Water and feeders are capped so a garden full of bowls does not beat a garden fu
 habitat. The visitor count is
 
 ```
-n = round((1 + score / 12) × random factor around 1)
-n = min(n, 2 + 2 × holes, 7)
+n = round((1 + score / ATTRACTIVENESS_PER_VISITOR) × random factor around 1)
+n = min(n, MAX_VISITORS_PER_HOLE × (holes + 1), MAX_VISITORS)
 ```
 
 so more fence holes allow more visitors, up to a fixed maximum.

@@ -1,6 +1,6 @@
 // The rescue drone. Night flies the first flight, which fetches a hedgehog after an accident, since it only counts the time.
 // This class is the second one, which looks for the hoglets of a rescued mother.
-import { key, nearestOf, nestSites } from '../model/garden';
+import { findTiles, key, nearestOf } from '../model/garden';
 import type { Garden, TilePos } from '../model/types';
 import { type Actor, hadAccident } from './actor';
 
@@ -9,7 +9,6 @@ export const DRONE_SPEED = 3;
 export const SEARCH_TIME = 2.5; // seconds the drone hovers over each house
 /** The row beyond the top edge of the garden from which it comes and to which it leaves. */
 export const ABOVE_GARDEN = -1;
-const HOUSE_QUALITY = 2; // of a nest site; litters are only born there
 
 /** Seconds from beyond the top edge to this row. */
 export const flightTime = (y: number): number => (y - ABOVE_GARDEN) / DRONE_SPEED;
@@ -37,9 +36,8 @@ export class SearchDrone {
     public x: number,
     public young: Actor[],
   ) {
-    this.houses = nestSites(garden)
-      .filter(({ quality }) => quality >= HOUSE_QUALITY)
-      .map(({ x, y }) => ({ x, y }));
+    // Litters are only born in houses, so it need not look into other nests.
+    this.houses = findTiles(garden, ({ type }) => type === 'house');
   }
 
   get isGone(): boolean {

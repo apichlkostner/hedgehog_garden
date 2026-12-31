@@ -2,6 +2,8 @@
 import type { GameDate } from '../model/messages';
 import type { GameState, PreyActivity, PreyKind, Weather } from '../model/types';
 
+export const NIGHT_LENGTH = 120; // simulated seconds
+
 /** Insect multiplier per month of the season, April to November. */
 const INSECT_SEASON = [0.7, 0.9, 1.1, 1.2, 1.2, 1.0, 0.8, 0.6];
 /** Average night temperature in °C, April to November, and how far a night can be from it. */

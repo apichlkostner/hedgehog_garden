@@ -16,6 +16,7 @@ import {
   walkable,
   waterSpots,
 } from '../model/garden';
+import { NIGHT_LENGTH } from './calendar';
 import { WORMY_PREY } from './illness';
 import { health, illnessOf } from '../model/health';
 import { HUNGRY, PARCHED, THIRSTY, VERY_HUNGRY } from '../model/hedgehog';
@@ -56,7 +57,6 @@ import type {
   Weather,
 } from '../model/types';
 
-export const NIGHT_LENGTH = 120; // simulated seconds
 export const STEP = 1 / 20; // simulated seconds per update()
 export const DAWN = 0.86; // fraction of the night when hedgehogs head home
 const SNIFF = 5; // smell radius in tiles
@@ -95,7 +95,7 @@ const LEASH_SLACK = 1; // tiles beyond the leash before it gives up what it is d
 /** Grown hedgehogs notice each other at this distance, in tiles, and one goes another way. */
 const NOTICE = 2.5;
 const NOTICE_AGAIN = 4; // tiles after which the next time counts as a new meeting
-const SIGHT_POINTS = 12; // steps from one hedgehog to the other at which something may be in the way
+const SIGHT_STEPS = 12; // steps from one hedgehog to the other at which something may be in the way
 // How the one goes another way: it sniffs, then walks roughly in the opposite direction
 const AVOID_SNIFF = 0.8; // seconds
 const AVOID_TRIES = 8;
@@ -114,7 +114,7 @@ const UNCURL_TIME = 2.5; // seconds until the loser dares to uncurl
 const INSECT_FILLS = 0.13;
 const MEAL_FILLS = 0.4;
 const EAT_TIME = 1.2; // seconds per insect
-const DRINK_TIME = 2;
+const DRINK_TIME = 2; // seconds
 const WANDER_REST = [0.4, 2]; // seconds of sniffing at the end of a walk, at least and at most
 const MEAL_TIME = 9; // seconds per portion: long enough that others come along
 const CURL_TIME = 0.55; // seconds to pull the spines over the face, and as long again to roll up. Slower than in nature, so that one can see it
@@ -189,7 +189,7 @@ export class Night {
       .filter((mower) => mower !== null);
     this.holes = holes(this.g);
     this.prey = new NightInsects(this.g, activity);
-    this.actors = setupActors(game, this.duration);
+    this.actors = setupActors(game);
   }
 
   get phase(): number {
@@ -561,8 +561,8 @@ export class Night {
 
   /** Whether nothing is in the way between two hedgehogs. */
   private isOpen(a: Actor, b: Actor): boolean {
-    for (let i = 0; i <= SIGHT_POINTS; i++) {
-      const share = i / SIGHT_POINTS;
+    for (let i = 0; i <= SIGHT_STEPS; i++) {
+      const share = i / SIGHT_STEPS;
       const x = a.x + (b.x - a.x) * share;
       const y = a.y + (b.y - a.y) * share;
       if (!walkable(this.g, Math.floor(x), Math.floor(y))) return false;
@@ -721,12 +721,14 @@ export class Night {
   private claimNest(hedgehog: Actor): boolean {
     const wayTo = ({ x, y }: TilePos): number => Math.hypot(x - hedgehog.x, y - hedgehog.y);
     const nests = this.freeNests().sort((p, q) => q.quality - p.quality || wayTo(p) - wayTo(q));
-    const nest = nests.find(({ x, y }) => this.goTo(hedgehog, x, y));
-    if (!nest) return false;
-    hedgehog.claimNest = key(nest.x, nest.y);
-    this.claimedNests.add(hedgehog.claimNest);
-    hedgehog.state = 'toNest';
-    return true;
+    for (const { x, y } of nests) {
+      if (!this.goTo(hedgehog, x, y)) continue;
+      hedgehog.claimNest = key(x, y);
+      this.claimedNests.add(hedgehog.claimNest);
+      hedgehog.state = 'toNest';
+      return true;
+    }
+    return false;
   }
 
   private goToHole(hedgehog: Actor): boolean {
@@ -898,7 +900,7 @@ export class Night {
 
   /** Nobody is hurt. The winner goes back to the food, if it was about that, and the loser, once it has uncurled, away from it. */
   private partAfterQuarrel(winner: Actor, loser: Actor, feeder: TileRef | null): void {
-    // One in another state was interrupted, such as by a mower or the dawn.
+    // If it is in another state, a mower or the dawn has interrupted it.
     if (winner.state === 'quarrel') {
       winner.timer = 0;
       winner.seat = null;
