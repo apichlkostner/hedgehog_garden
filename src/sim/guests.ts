@@ -322,9 +322,9 @@ function moveOn(guest: Guest, around: Surroundings): void {
   const { garden } = around;
   const from = tileOf(guest);
   const here = tileAt(garden, from.x, from.y);
-  // Its landing place was built over during the jump: it turns round.
-  const isOnFence = !here || here.type === 'fence';
-  if (guest.stay <= 0 || isOnFence) {
+  // Not in the garden, if its landing place was built over during the jump: it turns round.
+  const isStillOutside = !here || here.type === 'fence';
+  if (guest.stay <= 0 || isStillOutside) {
     leave(garden, guest);
     return;
   }

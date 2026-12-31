@@ -199,7 +199,7 @@ export interface SickHog extends TilePos {
 
 /** How far from its nest a resident gets, in tiles. */
 const NEAR_NEST = 3;
-/** How far from the edge of the garden all others lie at least, in tiles. */
+/** How far from the edge of the garden the random spot of all others is at least, in tiles. */
 const OFF_EDGE = 3;
 /** Tiles around a mower's station where nobody lies: it would drive out over them. */
 const STATION_GAP = 2;

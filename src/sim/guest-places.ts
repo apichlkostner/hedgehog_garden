@@ -59,7 +59,7 @@ export const restingPlaces = (garden: Garden, kind: GuestKind): TilePos[] =>
   findTiles(garden, ({ type }) => GUESTS[kind].restsOn.includes(type));
 
 /** Where a singer sits: on a house if there is one, half of the time, or anywhere on the fence. */
-export function perches(garden: Garden): TilePos[] {
+function perches(garden: Garden): TilePos[] {
   const houses = findTiles(garden, ({ type }) => type === 'house');
   if (houses.length && Math.random() < 0.5) return houses;
   return findTiles(garden, ({ type }) => type === 'fence').filter(({ x, y }) => !isCorner(x, y));

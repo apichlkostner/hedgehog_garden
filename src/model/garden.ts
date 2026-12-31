@@ -224,8 +224,11 @@ export const PELLET_REACH = 3;
 export function poisonedTiles(garden: Garden): Set<string> {
   const poisoned = new Set<string>();
   for (const pellets of findTiles(garden, ({ type }) => type === 'pellets')) {
-    for (const { x, y } of findTiles(garden, () => true)) {
-      if (Math.hypot(x - pellets.x, y - pellets.y) <= PELLET_REACH) poisoned.add(key(x, y));
+    for (let y = pellets.y - PELLET_REACH; y <= pellets.y + PELLET_REACH; y++) {
+      for (let x = pellets.x - PELLET_REACH; x <= pellets.x + PELLET_REACH; x++) {
+        const isNear = Math.hypot(x - pellets.x, y - pellets.y) <= PELLET_REACH;
+        if (isNear && tileAt(garden, x, y)) poisoned.add(key(x, y));
+      }
     }
   }
   return poisoned;
@@ -253,27 +256,27 @@ export function banks(garden: Garden, x: number, y: number): TilePos[] {
 export function isSafe(garden: Garden, x: number, y: number): boolean {
   const type = tileAt(garden, x, y)?.type;
   if (!type || !isDanger(type)) return true;
-  return connectedTiles(garden, { x, y }).some(
-    (part) => part.tile.fixed && (type !== 'pond' || banks(garden, part.x, part.y).length > 0),
-  );
+  for (const part of connectedTiles(garden, { x, y })) {
+    if (part.tile.fixed && (type !== 'pond' || banks(garden, part.x, part.y).length)) return true;
+  }
+  return false;
 }
 
-/** This tile and all of the same type that are joined to it, side by side. */
-function connectedTiles(garden: Garden, start: TilePos): TileRef[] {
-  const first = tileInside(garden, start.x, start.y);
-  const found: TileRef[] = [{ x: start.x, y: start.y, tile: first }];
+/** This tile and all of the same type that are joined to it, side by side. One by one, so that the caller can stop early. */
+function* connectedTiles(garden: Garden, start: TilePos): Generator<TileRef> {
+  const { type } = tileInside(garden, start.x, start.y);
   const seen = new Set([key(start.x, start.y)]);
-  // The list grows while it is gone through, until all neighbours are in it.
-  for (const { x, y } of found) {
+  const open: TilePos[] = [start];
+  for (let next = open.pop(); next; next = open.pop()) {
+    const { x, y } = next;
+    yield { x, y, tile: tileInside(garden, x, y) };
     for (const [dx, dy] of SIDES) {
-      const next = { x: x + dx, y: y + dy };
-      const tile = tileAt(garden, next.x, next.y);
-      if (tile?.type !== first.type || seen.has(key(next.x, next.y))) continue;
-      seen.add(key(next.x, next.y));
-      found.push({ ...next, tile });
+      const side = { x: x + dx, y: y + dy };
+      if (seen.has(key(side.x, side.y)) || tileAt(garden, side.x, side.y)?.type !== type) continue;
+      seen.add(key(side.x, side.y));
+      open.push(side);
     }
   }
-  return found;
 }
 
 /** The dangers that an ordinary house comes with. The player can't buy them, so what is dealt with never comes back. */
