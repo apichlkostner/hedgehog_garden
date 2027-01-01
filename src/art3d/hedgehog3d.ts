@@ -13,9 +13,9 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import { Sculpt, hedgehogSkin } from './sculpt';
+import { HEDGEHOG_SKINS, Sculpt } from './sculpt';
 import { type Rgb, mix, rng } from '../art/draw';
-import { type Walker, isEating } from '../art/looks';
+import { type Walker, isEating, toneOfHog } from '../art/looks';
 import { NO_MIRROR_LAYER } from './shapes';
 import { colour } from './batch';
 
@@ -228,19 +228,19 @@ const ghost = new MeshBasicMaterial({
 /** One hedgehog. It is kept from frame to frame, and `pose()` moves its parts. Where it stands is up to figures3d.ts. */
 export class HedgehogModel {
   readonly group = new Group();
-  private body = new Mesh(BELLY, hedgehogSkin);
-  private coat = new Mesh<BufferGeometry>(undefined, hedgehogSkin);
+  private body = new Mesh(BELLY, HEDGEHOG_SKINS.usual);
+  private coat = new Mesh<BufferGeometry>(undefined, HEDGEHOG_SKINS.usual);
   private shadow = new Mesh<BufferGeometry>(undefined, ghost);
   private head = new Group();
-  private legs = LEGS.map((geometry) => new Mesh(geometry, hedgehogSkin));
+  private face = new Mesh(HEAD, HEDGEHOG_SKINS.usual);
+  private legs = LEGS.map((geometry) => new Mesh(geometry, HEDGEHOG_SKINS.usual));
 
   constructor() {
-    const face = new Mesh(HEAD, hedgehogSkin);
-    this.head.add(face, new Mesh(GLINTS, GLINT));
+    this.head.add(this.face, new Mesh(GLINTS, GLINT));
     this.group.add(this.body, this.coat, this.head, ...this.legs, this.shadow);
     this.shadow.renderOrder = 1;
     this.shadow.layers.set(NO_MIRROR_LAYER);
-    for (const mesh of [this.body, this.coat, face, ...this.legs]) {
+    for (const mesh of [this.body, this.coat, this.face, ...this.legs]) {
       mesh.castShadow = true;
       mesh.renderOrder = 2;
     }
@@ -251,6 +251,8 @@ export class HedgehogModel {
   /** `cough`: how far into a fit of coughing it is, 0 to 1, or null. */
   pose(a: Walker, time: number, cough: number | null): void {
     const { rec } = a;
+    const skin = HEDGEHOG_SKINS[toneOfHog(rec)];
+    for (const mesh of [this.body, this.coat, this.face, ...this.legs]) mesh.material = skin;
     const curl = a.curl ?? 0;
     const hood = Math.min(1, curl);
     const ball = Math.max(0, curl - 1);

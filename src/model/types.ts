@@ -110,7 +110,7 @@ export interface HedgehogRecord {
   firstYear: number;
   /** Grams after each night since then; the last one belongs to the last night. Only the newest in gardens from before this field. */
   weights: number[];
-  /** What is special about its looks, 0 to 1. See lookOf() in hedgehog-look.ts. */
+  /** What is special about its looks, 0 to 1. See hedgehogLook() in hedgehog-look.ts. */
   seed: number;
   /** What it is like. Only for the player to read. */
   traits: [Trait, Trait];

@@ -64,6 +64,7 @@ const DRAWINGS = {
   house: item('house'),
   warning: mark('warning'),
   exclamation: mark('exclamation'),
+  love: mark('heart'),
   plaque: (ctx: Ctx): void => drawPlaque(ctx, 11.8, 12, 1.2),
   magnifier: drawMagnifier,
   trowel: drawTrowel,

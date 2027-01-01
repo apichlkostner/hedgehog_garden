@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { demoGame, demoGuests, demoSleepers, openDemo, readDemo, withSeed } from '../src/dev/demo';
 import { SEASON_NIGHTS, preyActivity, monthIndex } from '../src/sim/calendar';
 import { ITEMS, def, findTiles, isSafe, parseKey, tileAt } from '../src/model/garden';
+import { familyOf } from '../src/model/kinship';
+import { exportText, parseImport } from '../src/sim/saves';
 import { GUESTS } from '../src/sim/guest';
 import { Night, STEP } from '../src/sim/night';
 
@@ -20,6 +22,8 @@ describe('readDemo', () => {
       dangers: false,
       full: false,
       family: false,
+      courtship: false,
+      album: false,
       ill: false,
       guests: false,
       month: null,
@@ -36,6 +40,8 @@ describe('readDemo', () => {
       dangers: false,
       full: false,
       family: false,
+      courtship: false,
+      album: false,
       ill: false,
       guests: false,
       month: null,
@@ -49,6 +55,8 @@ describe('readDemo', () => {
       dangers: false,
       full: false,
       family: false,
+      courtship: false,
+      album: false,
       ill: false,
       guests: false,
       month: null,
@@ -65,6 +73,8 @@ describe('readDemo', () => {
       dangers: false,
       full: false,
       family: false,
+      courtship: false,
+      album: false,
       ill: false,
       guests: false,
       month: null,
@@ -207,4 +217,26 @@ describe('the family demo', () => {
     expect(openDemo('')).toBeNull();
     expect(openDemo('?demo&seed=3')).toEqual(readDemo('?demo&seed=3'));
   });
+});
+
+it('stops with &courtship where a male circles a female, whatever the seed', () => {
+  for (const seed of [1, 2]) {
+    const demo = openDemo(`?demo&courtship&seed=${seed}`)!;
+    const game = demoGame(demo);
+    const night = withSeed(demo.seed, () => {
+      const running = new Night(game, () => {}, preyActivity(game));
+      while (running.phase < demo.night!) running.update(STEP);
+      return running;
+    });
+    expect(night.actors.map(({ state }) => state).sort()).toEqual(['courted', 'courting']);
+  }
+});
+
+it('has a family of three generations for &album', () => {
+  const game = demoGame({ seed: 1, steep: false, dangers: false, family: false, album: true });
+  const grandchild = game.hedgehogs.find(({ hoglet }) => hoglet)!;
+  const { mothersSide, fathersSide, siblings } = familyOf(game, grandchild);
+  expect([mothersSide.mother, mothersSide.father, fathersSide.parent]).not.toContain(null);
+  expect(siblings.length).toBeGreaterThan(0);
+  expect(parseImport(exportText(game))).not.toBeNull();
 });

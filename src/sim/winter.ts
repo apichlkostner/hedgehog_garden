@@ -83,12 +83,14 @@ const COVER: TileType[] = ['shrub', 'leaves'];
 export interface Sleeper {
   name: string;
   nest: string;
+  /** For its looks, see HedgehogRecord. */
+  seed: number;
 }
 
 /** Shaped like an Actor where it is drawn, but its record is made up: newHedgehog() would change GameState. */
 export interface WinterHog {
   /** `name` is empty for a stranger. */
-  rec: { id: number; name: string; weight: number; hoglet: boolean };
+  rec: { id: number; name: string; weight: number; hoglet: boolean; seed?: number };
   home: TilePos;
   x: number;
   y: number;
@@ -126,6 +128,8 @@ interface WinterEvent {
 interface Bed {
   home: TilePos;
   name: string;
+  /** Missing for a stranger. */
+  seed?: number;
 }
 
 export class Winter {
@@ -259,15 +263,15 @@ export class Winter {
     const sleeper = shuffle(this.sleepers).at(0);
     const home = sleeper ? toPos(sleeper.nest) : this.strangersHome([]);
     if (!home) return;
-    this.wake({ home, name: sleeper?.name ?? '' }, 'stir', WALK).timer = STIR_TIME;
+    this.wake({ home, name: sleeper?.name ?? '', seed: sleeper?.seed }, 'stir', WALK).timer = STIR_TIME;
     this.note = 'stirs';
   }
 
   /** From where hedgehogs will run: the player's own first, one per nest, then strangers. */
   private bedsForFright(): Bed[] {
     const beds = new Map<string, Bed>();
-    for (const { name, nest } of shuffle(this.sleepers)) {
-      if (beds.size < FRIGHTENED) beds.set(nest, { home: toPos(nest), name });
+    for (const { name, nest, seed } of shuffle(this.sleepers)) {
+      if (beds.size < FRIGHTENED) beds.set(nest, { home: toPos(nest), name, seed });
     }
     while (beds.size < LEAST_FRIGHTENED) {
       const home = this.strangersHome([...beds.keys()]);
@@ -298,9 +302,9 @@ export class Winter {
     return place ? { x: place.x, y: place.y } : null;
   }
 
-  private wake({ home, name }: Bed, state: WinterHog['state'], speed: number): WinterHog {
+  private wake({ home, name, seed }: Bed, state: WinterHog['state'], speed: number): WinterHog {
     const hedgehog: WinterHog = {
-      rec: { id: this.nextId++, name, weight: USUAL_WEIGHT, hoglet: false },
+      rec: { id: this.nextId++, name, weight: USUAL_WEIGHT, hoglet: false, seed },
       home,
       x: home.x + 0.5,
       y: home.y + 0.5,

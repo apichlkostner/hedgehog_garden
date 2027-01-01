@@ -10,6 +10,7 @@ import { type Illness, health, illnessOf } from '../model/health';
 import { MAX_WEIGHT } from '../model/hedgehog';
 import type { Moment } from './view';
 import { type SickHog, lyingAt } from '../sim/illness';
+import { type Tone, hedgehogLook } from './hedgehog-look';
 import type { Sign } from './signs-art';
 import { FOOD_PORTIONS, findTiles } from '../model/garden';
 import { monthIndex } from '../sim/calendar';
@@ -51,7 +52,7 @@ export function portionsIn({ portions = 0 }: Tile, { night, winter }: Pick<Momen
 /** A hedgehog as far as it is drawn: one of the night, or one of the winter. */
 export interface Walker
   extends Pick<Actor, 'x' | 'y' | 'facing' | 'moving' | 'path' | 'timer'>, Partial<Pick<Actor, 'curl'>> {
-  rec: Pick<HedgehogRecord, 'id' | 'name' | 'weight' | 'hoglet'> & Partial<Pick<HedgehogRecord, Illness>>;
+  rec: Pick<HedgehogRecord, 'id' | 'name' | 'weight' | 'hoglet'> & Partial<Pick<HedgehogRecord, Illness | 'seed'>>;
   state: Actor['state'] | WinterHog['state'];
   rescued: Actor['rescued'] | WinterHog['rescued'];
 }
@@ -59,6 +60,9 @@ export interface Walker
 /** How large a hedgehog is drawn; 1 is a grown one of average weight. */
 export const hogSize = (r: Walker['rec']): number =>
   r.hoglet ? 0.45 + (r.weight - 150) / 900 : 0.8 + 0.35 * Math.max(0, (r.weight - 300) / (MAX_WEIGHT - 300));
+
+/** A stranger of the winter has no seed, and looks like most. */
+export const toneOfHog = ({ seed }: Walker['rec']): Tone => (seed === undefined ? 'usual' : hedgehogLook(seed).tone);
 
 /** Whether it has its head down over food, also over the bait for rats. */
 export const isEating = (state: Walker['state']): boolean => state === 'eat' || state === 'feed' || state === 'atBait';

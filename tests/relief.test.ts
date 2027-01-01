@@ -1,5 +1,5 @@
 // The relief of surfaces in the 3D view, as far as it can be checked without a picture.
-import { hedgehogSkin, sculpted } from '../src/art3d/sculpt';
+import { HEDGEHOG_SKINS, sculpted } from '../src/art3d/sculpt';
 import {
   BOX,
   BUNCH,
@@ -90,7 +90,7 @@ describe('the relief of surfaces', () => {
     ['trunks', () => TRUNK.material, [...SNOW, ...WIND, ...RELIEF, ...RAIN, ...SHINE]],
     ['the core of a shrub', () => LEAFY_CORE.material, [...SNOW, ...WIND, ...RAIN]],
     ['animals', () => sculpted, []],
-    ['hedgehogs', () => hedgehogSkin, ['uniform float hedgehogGlow;', 'diffuseColor.rgb * hedgehogGlow;']],
+    ['hedgehogs', () => HEDGEHOG_SKINS.dark, ['uniform float hedgehogGlow;', 'diffuseColor.rgb * hedgehogGlow;']],
   ])('all parts of the shader are in their places: %s', (_, material, parts) => {
     const m = material();
     const { vertexShader, fragmentShader } = m instanceof MeshStandardMaterial ? ShaderLib.standard : ShaderLib.lambert;

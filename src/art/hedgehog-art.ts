@@ -3,6 +3,7 @@
 // Units are the garden's pixels (TILE = 24) with the origin at the hedgehog's centre.
 
 import { type Ctx, blob, hair, mix, rng, shade } from './draw';
+import type { Tone } from './hedgehog-look';
 
 /** Side length of the square a hedgehog sprite covers, at size 1. */
 export const HOG_SPRITE = 34;
@@ -16,6 +17,13 @@ const OVERSAMPLE = 2;
 const SEED = 1.10629e-5;
 const SPINES = 110;
 
+/** What is laid over the picture, so that light parts change and dark ones such as the eyes hardly do. */
+const TINTS: Record<Exclude<Tone, 'usual'>, { mode: GlobalCompositeOperation; color: string }> = {
+  dark: { mode: 'multiply', color: 'rgb(178,164,156)' },
+  light: { mode: 'overlay', color: 'rgba(255,236,196,0.5)' },
+  blond: { mode: 'color-dodge', color: 'rgb(112,100,78)' },
+};
+
 const cache = new Map<string, HTMLCanvasElement>();
 let cacheScale = 0;
 
@@ -24,7 +32,13 @@ let cacheScale = 0;
  * `curl` runs from 0 (as usual) over 1 (spines pulled over the face, as in a quarrel) to 2 (rolled up).
  * `pxScale` is the number of screen pixels per garden pixel; a new value clears the cache.
  */
-export function hedgehogSprite(hoglet: boolean, step: number, curl: number, pxScale: number): HTMLCanvasElement {
+export function hedgehogSprite(
+  hoglet: boolean,
+  step: number,
+  curl: number,
+  pxScale: number,
+  tone: Tone = 'usual',
+): HTMLCanvasElement {
   if (pxScale !== cacheScale) {
     cache.clear();
     cacheScale = pxScale;
@@ -32,7 +46,7 @@ export function hedgehogSprite(hoglet: boolean, step: number, curl: number, pxSc
   const curled = Math.round(curl * CURL_STEPS) / CURL_STEPS;
   // The feet of one that rolls up are out of sight.
   const pose = Math.round((((curled > 1 ? 0 : step) + 1) / 2) * (POSES - 1));
-  const id = `${hoglet},${pose},${curled}`;
+  const id = `${hoglet},${pose},${curled},${tone}`;
   let sprite = cache.get(id);
   if (!sprite) {
     sprite = document.createElement('canvas');
@@ -51,9 +65,26 @@ export function hedgehogSprite(hoglet: boolean, step: number, curl: number, pxSc
       ctx.globalAlpha = ball;
       paintBall(ctx, hoglet);
     }
+    if (tone !== 'usual') sprite = tinted(sprite, TINTS[tone]);
     cache.set(id, sprite);
   }
   return sprite;
+}
+
+function tinted(
+  sprite: HTMLCanvasElement,
+  { mode, color }: { mode: GlobalCompositeOperation; color: string },
+): HTMLCanvasElement {
+  const result = document.createElement('canvas');
+  result.width = result.height = sprite.width;
+  const ctx = result.getContext('2d')!;
+  ctx.drawImage(sprite, 0, 0);
+  ctx.globalCompositeOperation = mode;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, sprite.width, sprite.height);
+  ctx.globalCompositeOperation = 'destination-in'; // the colour also fell beside the hedgehog
+  ctx.drawImage(sprite, 0, 0);
+  return result;
 }
 
 // ---------------------------------------------------------------- hedgehog

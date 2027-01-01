@@ -25,7 +25,7 @@ export interface SeasonSummary {
   leaving: HogWeight[];
   bonus: number;
   /** Those of `ready` that spend the winter in one of the garden's nests ("x,y" key). */
-  asleep: { name: string; nest: string }[];
+  asleep: { name: string; nest: string; seed: number }[];
 }
 
 /** What becomes of a hedgehog at the end of November: the lists of SeasonSummary. */
@@ -55,7 +55,7 @@ export function endSeason(game: GameState): SeasonSummary {
     wintering: wintering.map(hogWeight),
     leaving: leaving.map(hogWeight),
     bonus: ready.length * READY_COINS,
-    asleep: hibernating.flatMap(({ name, nest }) => (nest ? [{ name, nest }] : [])),
+    asleep: hibernating.flatMap(({ name, nest, seed }) => (nest ? [{ name, nest, seed }] : [])),
   };
   game.coins += summary.bonus;
 
