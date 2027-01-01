@@ -6,7 +6,7 @@ import { icon } from '../art/icons';
 import type { PlaceReason } from '../model/garden';
 import type { Illness } from '../model/health';
 import type { Build } from '../model/hedgehog';
-import type { GuestKind, GuestState } from '../sim/guest';
+import type { GuestAct, GuestKind, GuestState } from '../sim/guest';
 import type { GameDate, LogMessages } from '../model/messages';
 import type { ActorState } from '../sim/actor';
 import type { DangerType, FixableType, TileType, Weather } from '../model/types';
@@ -49,6 +49,10 @@ const TILES: Record<TileType, { name: string; desc: string }> = {
     desc: 'Refilled every evening with 4 portions of hedgehog food. The more hedgehogs eat here, the sooner it needs cleaning.',
   },
   house: { name: 'Hedgehog house', desc: 'The best nest site. Mothers raise hoglets here.' },
+  birdfeeder: {
+    name: 'Bird feeder',
+    desc: 'Sparrows and squirrels visit the garden more often. Hedgehogs don’t care about it.',
+  },
   hole: { name: 'Fence hole', desc: 'A 13 cm gap so hedgehogs can get in. Must go on the fence.' },
 };
 
@@ -245,9 +249,35 @@ export const en = {
         leave: 'flying away',
       },
     },
-  } satisfies Record<GuestKind, { name: string; states: Record<Exclude<GuestState, 'sing'>, string> }>,
-  /** The state of a guest that sings. */
-  singing: 'singing',
+    squirrel: {
+      name: 'Squirrel',
+      states: {
+        arrive: 'coming along the fence',
+        walk: 'scurrying through the garden',
+        sit: 'on the lookout',
+        watch: 'watching out',
+        ride: 'riding along',
+        leave: 'scurrying away',
+      },
+    },
+    sparrow: {
+      name: 'House sparrow',
+      states: {
+        arrive: 'flying in',
+        walk: 'hopping along',
+        sit: 'looking for seeds',
+        watch: 'watching out',
+        ride: 'riding along',
+        leave: 'flying away',
+      },
+    },
+  } satisfies Record<GuestKind, { name: string; states: Record<Exclude<GuestState, GuestAct>, string> }>,
+  /** What only some of them do. */
+  guestActs: {
+    sing: 'singing',
+    feed: 'eating at the bird feeder',
+    bury: 'burying a nut',
+  } satisfies Record<GuestAct, string>,
 
   date,
   temperature: (p: { degrees: number }) => `${p.degrees} °C`,

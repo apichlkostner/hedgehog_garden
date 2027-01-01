@@ -46,8 +46,11 @@
       // Files that are already readable. Add a file here once it is, also a new one. The limit for all others lets most of the older, dense code pass.
       "files": [
         "scripts/compare.ts",
+        "src/art/birdfeeder-art.ts",
         "src/art/looks.ts",
         "src/art/render.ts",
+        "src/art/roof-art.ts",
+        "src/art/squirrel-art.ts",
         "src/art/view.ts",
         "src/art3d/guests3d.ts",
         "src/art3d/life3d.ts",
@@ -58,6 +61,8 @@
         "src/sim/calendar.ts",
         "src/sim/family.ts",
         "src/sim/game.ts",
+        "src/sim/guest-feeding.ts",
+        "src/sim/guest-flock.ts",
         "src/sim/guest-places.ts",
         "src/sim/guest.ts",
         "src/sim/guests.ts",

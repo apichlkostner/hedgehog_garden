@@ -3,7 +3,7 @@ import { type Builder, compost, dirt, flowers, grass, leaves, logs, shrub } from
 import type { Garden, TileType } from '../model/types';
 import { Group, type Material } from 'three';
 import { buildGround, disposeGround, flight } from './ground3d';
-import { fence, food, house, lightwell, pellets, plaque, stairs, station, wall, water } from './house3d';
+import { birdfeeder, fence, food, house, lightwell, pellets, plaque, stairs, station, wall, water } from './house3d';
 import { Batch, disposeBatch } from './batch';
 import type { SeasonLook } from '../art/season-art';
 import { findTiles, isSafe, key, tileAt } from '../model/garden';
@@ -25,6 +25,7 @@ const BUILDERS: Record<TileType, Builder | null> = {
   water,
   food,
   house,
+  birdfeeder,
   pellets,
   snaptrap,
   ratpoison,

@@ -11,8 +11,9 @@ export const centre = ({ x, y }: TilePos): [number, number] => [x + 0.5, y + 0.5
 
 export const tileOf = ({ x, y }: Spot): TilePos => ({ x: Math.floor(x), y: Math.floor(y) });
 
-/** A place to jump over the fence: the tile inside, and a tile outside, just out of sight. */
+/** A place to jump over the fence: its tile, the one inside, and a tile outside, just out of sight. */
 export interface Gate {
+  fence: TilePos;
   inside: TilePos;
   outside: TilePos;
 }
@@ -23,7 +24,11 @@ export function gates(garden: Garden): Gate[] {
   const add = (x: number, y: number, dx: number, dy: number): void => {
     const isHouse = tileAt(garden, x, y)?.type === 'wall';
     if (isHouse || isCorner(x, y) || !walkable(garden, x + dx, y + dy)) return;
-    found.push({ inside: { x: x + dx, y: y + dy }, outside: { x: x - RUN_UP * dx, y: y - RUN_UP * dy } });
+    found.push({
+      fence: { x, y },
+      inside: { x: x + dx, y: y + dy },
+      outside: { x: x - RUN_UP * dx, y: y - RUN_UP * dy },
+    });
   };
   for (let x = 0; x < garden.w; x++) {
     add(x, 0, 0, 1);
@@ -34,6 +39,24 @@ export function gates(garden: Garden): Gate[] {
     add(garden.w - 1, y, -1, 0);
   }
   return found;
+}
+
+/**
+ * Where one comes down that gets onto the fence at `from` and runs along it for up to `length` tiles. The house and the corner posts
+ * end the run, and where something stands in the way inside, it comes down before.
+ */
+export function endOfFenceRun(garden: Garden, from: Gate, length: number, direction: 1 | -1): Gate {
+  const all = gates(garden);
+  const isUpright = from.inside.y === from.fence.y;
+  let end = from;
+  for (let i = 1; i <= length; i++) {
+    const { x, y } = from.fence;
+    const next = isUpright ? { x, y: y + i * direction } : { x: x + i * direction, y };
+    const type = tileAt(garden, next.x, next.y)?.type;
+    if (isCorner(next.x, next.y) || (type !== 'fence' && type !== 'hole')) break;
+    end = all.find(({ fence }) => fence.x === next.x && fence.y === next.y) ?? end;
+  }
+  return end;
 }
 
 /** The point just out of sight in this direction. */

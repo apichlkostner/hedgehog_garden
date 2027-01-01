@@ -1,8 +1,9 @@
 // Animals that pass through: coming, resting, leaving, and a garden that changes around them.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newGame } from '../src/sim/game';
-import { placeItem, removeItem, tileAt, walkable } from '../src/model/garden';
-import { type Guest, PERCH, type Spot, makeGuest } from '../src/sim/guest';
+import { addDangers, placeItem, removeItem, tileAt, walkable } from '../src/model/garden';
+import { type Guest, type GuestKind, PERCH, type Spot, makeGuest } from '../src/sim/guest';
+import { seatSpot } from '../src/sim/guest-feeding';
 import { Guests, type NightView } from '../src/sim/guests';
 import { demoGame, mulberry32, stockGarden, withSeed } from '../src/dev/demo';
 import { isOut } from '../src/sim/actor';
@@ -465,8 +466,278 @@ describe('a singing blackbird', () => {
   });
 });
 
+describe('sparrows', () => {
+  const call = (g: Garden): Guests => {
+    const guests = new Guests(['sparrow']);
+    guests.call('sparrow');
+    guests.update(g, DT, null);
+    return guests;
+  };
+  const withFeeder = (): Garden => {
+    const g = garden();
+    placeItem(g, 15, 10, 'birdfeeder');
+    return g;
+  };
+  /** Nobody sits where another one does. */
+  const expectOwnSeats = (flock: Guest[]): void => {
+    const seats = flock.flatMap(({ seat }) => (seat ? [seat.n] : []));
+    expect(new Set(seats).size).toBe(seats.length);
+  };
+
+  it.each([1, 2, 3, 4, 5, 6])('come as a flock, stay together and leave together (seed %i)', (seed) => {
+    seedRandom(seed);
+    const g = garden();
+    const guests = call(g);
+    const flock = [...guests.list];
+    expect(flock.length).toBeGreaterThanOrEqual(3);
+    expect(flock.length).toBeLessThanOrEqual(5);
+    runUntil(guests, g, () => flock.every(({ state }) => state !== 'arrive'), 20);
+    const [leader] = flock;
+    runUntil(
+      guests,
+      g,
+      () => leader.state === 'leave',
+      100,
+      () => {
+        for (const bird of flock) expect(Math.hypot(bird.x - leader.x, bird.y - leader.y)).toBeLessThan(9);
+      },
+    );
+    guests.update(g, DT, null);
+    for (const bird of flock) expect(bird.state).toBe('leave');
+    expect(runUntil(guests, g, () => !guests.list.length, 20)).toBeLessThan(10);
+  });
+
+  it('all flee when a cat comes close to one of them', () => {
+    const g = garden();
+    const { guests } = withCat(10, 10, { timer: 100 });
+    const leader = makeGuest('sparrow', { x: 16.5, y: 10.5, state: 'sit', timer: 100 });
+    const near = makeGuest('sparrow', { x: 12.5, y: 10.5, state: 'sit', timer: 100, leader });
+    guests.list.push(leader, near);
+    guests.update(g, DT, null);
+    expect([leader.state, near.state]).toEqual(['leave', 'leave']);
+    expect(leader.path[0][0]).toBeGreaterThan(g.w);
+  });
+
+  it('leave in the evening as one animal does, not sooner because they are many', () => {
+    const g = garden();
+    const flocks = 200;
+    let seconds = 0;
+    for (let i = 0; i < flocks; i++) {
+      const guests = new Guests([]);
+      const resting = { y: 10.5, state: 'sit', timer: 100, stay: 100 } as const;
+      const leader = makeGuest('sparrow', { x: 15.5, ...resting });
+      const others = [14.5, 16.5, 17.5, 13.5].map((x) => makeGuest('sparrow', { x, ...resting, leader }));
+      guests.list.push(leader, ...others);
+      while (leader.state !== 'leave') {
+        guests.update(g, DT, midnight());
+        seconds += DT;
+      }
+      guests.update(g, DT, midnight());
+      for (const bird of others) expect(bird.state).toBe('leave');
+    }
+    expect(seconds / flocks).toBeGreaterThan(1.5);
+    expect(seconds / flocks).toBeLessThan(2.5);
+  });
+
+  it('fly over a mower without turning back', () => {
+    const guests = new Guests([]);
+    const over = { x: 10.5, y: 10.5, up: 1, direct: true, path: [[20.5, 10.5]] as [number, number][] };
+    const bird = makeGuest('sparrow', over);
+    guests.list.push(bird);
+    guests.update(garden(), DT, null, [{ x: 10.5, y: 10.5, facing: 0 }]);
+    expect(bird.state).toBe('arrive');
+  });
+
+  it('eat at a feeder, each on a seat of its own', () => {
+    let meals = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      seedRandom(seed);
+      const g = withFeeder();
+      const guests = call(g);
+      runUntil(
+        guests,
+        g,
+        () => !guests.list.length,
+        120,
+        () => {
+          expectOwnSeats(guests.list);
+          for (const bird of guests.list.filter(({ state }) => state === 'feed')) {
+            expect(typeUnder(g, bird)).toBe('birdfeeder');
+            expect(bird.up).toBeGreaterThan(0);
+            meals++;
+          }
+        },
+      );
+    }
+    expect(meals).toBeGreaterThan(0);
+  });
+
+  it('never jump in height, also on a short flight', () => {
+    const g = withFeeder();
+    const guests = call(g);
+    const before = new Map(guests.list.map((bird) => [bird, bird.up]));
+    runUntil(
+      guests,
+      g,
+      () => !guests.list.length,
+      120,
+      () => {
+        for (const bird of guests.list) {
+          expect(Math.abs(bird.up - before.get(bird)!)).toBeLessThan(0.1);
+          before.set(bird, bird.up);
+        }
+      },
+    );
+  });
+
+  const eating = (over: Partial<Guest> = {}): Guest => {
+    const seat = { x: 15, y: 10, n: 1 };
+    const [x, y] = seatSpot(seat);
+    return makeGuest('sparrow', { x, y, up: 0.175, seat, state: 'feed', timer: 100, stay: 100, ...over });
+  };
+
+  it('make room for a squirrel', () => {
+    const g = withFeeder();
+    const guests = new Guests([]);
+    const bird = eating();
+    const squirrel = makeGuest('squirrel', {
+      x: 10.5,
+      y: 10.5,
+      state: 'walk',
+      path: [seatSpot({ x: 15, y: 10, n: 1 })],
+      seat: { x: 15, y: 10, n: 1 },
+      stay: 100,
+    });
+    guests.list.push(bird, squirrel);
+    guests.update(g, DT, null);
+    expect(bird.state).toBe('feed'); // it is still far away
+    runUntil(guests, g, () => squirrel.state === 'feed', 10);
+    expect(bird.seat).toBeNull();
+    expect(bird.state).not.toBe('leave');
+    expect(typeUnder(g, squirrel)).toBe('birdfeeder');
+  });
+
+  it('land close by when a squirrel takes the feeder during the flight', () => {
+    const g = withFeeder();
+    const seat = { x: 15, y: 10, n: 1 };
+    const goal = seatSpot(seat);
+    for (let flight = 0; flight < 30; flight++) {
+      const guests = new Guests([]);
+      const bird = makeGuest('sparrow', { x: 5.5, y: 10.5, up: 1, direct: true, seat, path: [goal] });
+      const squirrel = makeGuest('squirrel', { x: 14.5, y: 11.5, state: 'walk', seat, path: [goal], stay: 100 });
+      guests.list.push(bird, squirrel);
+      guests.update(g, DT, null);
+      expect(bird.seat).toBeNull();
+      const [x, y] = bird.path[0];
+      expect(Math.hypot(x - goal[0], y - goal[1])).toBeLessThan(5);
+    }
+  });
+
+  it('go elsewhere when the feeder is taken away', () => {
+    const g = withFeeder();
+    const guests = new Guests([]);
+    const bird = eating();
+    guests.list.push(bird);
+    removeItem(g, 15, 10);
+    guests.update(g, DT, null);
+    expect(bird.seat).toBeNull();
+    runUntil(guests, g, () => bird.state === 'sit', 10);
+    expect(bird.up).toBe(0);
+  });
+});
+
+describe('a squirrel', () => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])('comes along the fence, and never over the house (seed %i)', (seed) => {
+    seedRandom(seed);
+    const g = garden();
+    addDangers(g);
+    const guests = new Guests(['squirrel']);
+    guests.call('squirrel');
+    guests.update(g, DT, null);
+    const [squirrel] = guests.list;
+    let onFence = 0;
+    runUntil(
+      guests,
+      g,
+      () => squirrel.state !== 'arrive',
+      20,
+      () => {
+        expect(typeUnder(g, squirrel)).not.toBe('wall');
+        const type = typeUnder(g, squirrel);
+        if (type === 'fence' || type === 'hole') onFence++;
+      },
+    );
+    expect(onFence).toBeGreaterThan(0);
+    runUntil(guests, g, () => !guests.list.length, 120);
+  });
+
+  it('buries nuts on the lawn, and eats at the feeder', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 10; seed++) {
+      seedRandom(seed);
+      const g = garden();
+      placeItem(g, 15, 10, 'birdfeeder');
+      const guests = new Guests(['squirrel']);
+      guests.call('squirrel');
+      guests.update(g, DT, null);
+      runUntil(
+        guests,
+        g,
+        () => !guests.list.length,
+        150,
+        () => {
+          for (const squirrel of guests.list) {
+            seen.add(squirrel.state);
+            if (squirrel.state === 'bury') expect(typeUnder(g, squirrel)).toBe('grass');
+            if (squirrel.state === 'sit' || squirrel.state === 'bury') expect(squirrel.up).toBe(0);
+          }
+        },
+      );
+    }
+    expect(seen).toContain('bury');
+    expect(seen).toContain('feed');
+  });
+});
+
+describe('a bird feeder', () => {
+  /** Seconds until the first one comes, with the same luck. */
+  const wait = (kind: GuestKind, feeder: boolean): number => {
+    seedRandom(3);
+    const g = garden();
+    if (feeder) placeItem(g, 15, 10, 'birdfeeder');
+    const guests = new Guests([kind]);
+    return runUntil(guests, g, () => guests.list.length > 0, 301);
+  };
+
+  it('brings sparrows and squirrels sooner, but not the others', () => {
+    for (const kind of ['sparrow', 'squirrel'] as const) expect(wait(kind, true)).toBeLessThan(wait(kind, false) / 2);
+    for (const kind of ['cat', 'blackbird'] as const) expect(wait(kind, true)).toBe(wait(kind, false));
+  });
+});
+
+it.each(['sparrow', 'squirrel'] as const)('a %s stays away at night', (kind) => {
+  const g = garden();
+  const guests = new Guests([kind]);
+  guests.call(kind);
+  guests.update(g, DT, null);
+  expect(guests.list.length).toBeGreaterThan(0);
+  for (let t = 0; t < 40; t += DT) guests.update(g, DT, midnight());
+  expect(guests.list).toEqual([]);
+  guests.call(kind);
+  guests.update(g, DT, midnight());
+  expect(guests.list).toEqual([]);
+});
+
 it('is found by pointing at it', () => {
   const { guests, cat } = withCat(10, 10);
   expect(guests.at(10.9, 10.2)).toBe(cat);
   expect(guests.at(12, 10.5)).toBeNull();
+});
+
+it('of two close together, the nearer one is found', () => {
+  const { guests, cat } = withCat(10, 10);
+  const bird = makeGuest('sparrow', { x: 11.2, y: 10.5, state: 'sit' });
+  guests.list.push(bird);
+  expect(guests.at(bird.x, bird.y)).toBe(bird);
+  expect(guests.at(cat.x, cat.y)).toBe(cat);
 });

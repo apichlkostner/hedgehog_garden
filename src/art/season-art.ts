@@ -354,6 +354,7 @@ export const SNOW_COVER = 'rgba(243,247,253,0.84)';
 function drawSnow(ctx: Ctx, px: number, py: number, type: TileType, hedge: boolean, r: () => number): void {
   ctx.fillStyle = SNOW_COVER;
   if (type === 'house') return ctx.fillRect(px - 5, py - 9, T + 10, 18.5); // the roof, but not its eaves
+  if (type === 'birdfeeder') return ctx.fillRect(px - 5, py - 9, T + 10, 15.5); // likewise
   // A pixel more on each side, or the tiles' soft edges would show as lines.
   if (type === 'wall') return ctx.fillRect(px - 1, py - 1, T + 3, 6.5);
   if (type === 'fence') return ctx.fillRect(px - 1, py - 1, T + 3, T + 3);

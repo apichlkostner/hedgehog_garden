@@ -20,7 +20,6 @@ Undecided. No order, no promise.
   September and lose a little until November.
 - **Courtship.** A male circles a female for a long time, and she huffs. The hedgehogs avoid each other and quarrel at the food
   already (`keepDistance()` in `night.ts`, `quarrel.ts`). Males could also quarrel more often than females, as in nature.
-- **More passing animals.** A squirrel or a hedge sparrow by day, next to the cat and the blackbird in `guest.ts`.
 - **Cats at the feeder.** Seen in real gardens: hedgehogs aren't afraid of cats, rather the other way round.
   Shy and bold cats exist already (`Guest.shy`). Next: a cat eats portions, a shy one only
   when no hedgehog is near, and a hedgehog may bite a bold one.

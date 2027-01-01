@@ -134,6 +134,7 @@ properties, so a new item rarely needs special code.
 | Water dish | | | | ✓ | | |
 | Feeding station | | | | | ✓ | Refilled with a few portions every evening |
 | Hedgehog house | | ✓✓ | good | | | The only nest where hoglets are born |
+| Bird feeder | | | | | | Only brings squirrels and sparrows; changes nothing for hedgehogs |
 | Fence hole | | | | | | Goes on the fence; without one, no visitors can come |
 
 - **Insects** decide how much natural food there is. Each habitat item has its own population:
