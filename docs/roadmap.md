@@ -45,6 +45,8 @@ Undecided. No order, no promise.
      a free tile beside it, where the hedgehogs look for them. If it has no free tile around it, it gives no insects, and the tooltip says why. It
      must not block a fence hole, also not in old saves. Then check the balance with `npm run sim`.
    - Leaf piles stay as they are: hedgehogs nest in them.
+- **Bird bath** Birds could take a bath and drink
+- **Genetic inheritance** with genotype and corresponding phaenotype.
 
 ### Modes and fun
 
@@ -56,6 +58,7 @@ Undecided. No order, no promise.
 - **Cozy mode.** For children: a gentler parameter set and director, less detail in the
   UI. Later, gather the tuning values into one `Rules` object, store the mode in
   `GameState` (old saves load as simulation mode) and pass it to `Night` and `endNight()`.
+- **Hedgehog nursing** Hedgehog in need of help, when first treatment was done by hedgehog station, could be nursed at home in a subwindow and set free in the garden later whey they are fully recovered.
 
 ### Phones and tablets
 
@@ -94,9 +97,4 @@ Undecided. No order, no promise.
   with a slow wave every 16 to 28 s, but still not good enough. Try a recording, or birds in the distance instead.
 
 ### Game and project
-
-- **Starter shrubs refund coins.** Removing the 9 shrubs that `createGarden()` places pays
-  half their price (36 coins in total). Decide whether that is fine or whether starter
-  items should refund nothing (code review, finding 1).
-- **Licence.** None yet, so all rights are reserved. Decide before accepting the first
-  outside contribution (MIT is the simple open choice).
+- **Full item refund** Mayb full coin refund when items are removed is better to allow experiments.
