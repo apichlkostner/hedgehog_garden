@@ -43,7 +43,7 @@
       "rules": { "typescript/no-explicit-any": "off" } // to spoil saves on purpose
     },
     {
-      // Files that are already readable, see docs/readability-plan.md. The limit for all others lets most of the older, dense code pass.
+      // Files that are already readable. Add a file here once it is, also a new one. The limit for all others lets most of the older, dense code pass.
       "files": [
         "scripts/compare.ts",
         "src/art/looks.ts",
