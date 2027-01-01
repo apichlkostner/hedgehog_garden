@@ -88,7 +88,7 @@ export interface HedgehogRecord {
   hoglet: boolean;
   /** Its age: how many winters it has survived. 0 for the young of this year, also those that have left the nest. */
   winters: number;
-  /** Its build, the same for all its life: 1 is average, less is small. Partly inherited from the mother. */
+  /** Its build, the same for all its life: 1 is average, less is small. Partly inherited from its parents. */
   frame: number;
   /** Ids of its parents, also once they have left. Null if nobody knows them: it was born elsewhere. */
   mother: number | null;

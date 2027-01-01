@@ -280,7 +280,7 @@ From May to August (`isCourtingSeason()`) males look for females (`seekMate()` i
 
 - **Who suits whom** (`isPossiblePair()`): both grown, past their first winter and well; she has had neither a litter nor a mating this year; they are not
   parent and child, nor siblings, also with only one parent in common.
-- **Seeking.** He follows the nearest such female within `SCENT`, but those that live here first, because only they can have hoglets here. He courts each only
+- **Seeking.** He follows the nearest such female within `SCENT` that he can get to, but those that live here first, because only they can have hoglets here. He courts each only
   once a night, and only one male courts her at a time.
 - **The carousel** (`Courtship`). He circles her for `CIRCLE_TIME` and changes direction now and then, and wherever something is in his way. She keeps turning her nose to
   him. The two don't avoid each other or quarrel meanwhile. Dawn or a mower ends it.

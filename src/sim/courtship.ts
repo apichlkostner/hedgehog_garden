@@ -51,8 +51,8 @@ export const isPossiblePair = (male: HedgehogRecord, female: HedgehogRecord): bo
 export const isSuitor = ({ rec, hunger }: Actor): boolean =>
   rec.sex === 'm' && isReadyToMate(rec) && hunger < (1 + VERY_HUNGRY) / 2;
 
-/** The female he follows: one that lives here rather than a visitor, because only she can have her litter here. Else the nearest. */
-export function chooseFemale(male: Actor, actors: readonly Actor[], isTaken: (female: Actor) => boolean): Actor | null {
+/** The females he may follow, the best first: those that live here, because only they can have a litter here, and then the nearest. */
+export function femalesFor(male: Actor, actors: readonly Actor[], isTaken: (female: Actor) => boolean): Actor[] {
   const females = actors.filter(
     (other) =>
       isGrownOut(other) &&
@@ -62,8 +62,7 @@ export function chooseFemale(male: Actor, actors: readonly Actor[], isTaken: (fe
       !isTaken(other),
   );
   const livesHere = ({ rec }: Actor): number => Number(rec.nest !== null);
-  females.sort((one, other) => livesHere(other) - livesHere(one) || distance(male, one) - distance(male, other));
-  return females[0] ?? null;
+  return females.sort((one, other) => livesHere(other) - livesHere(one) || distance(male, one) - distance(male, other));
 }
 
 /** Whether he is close enough to begin, and she isn't busy with anything. */

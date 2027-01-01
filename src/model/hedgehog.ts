@@ -53,7 +53,7 @@ const GROWTH_COST_FROM = 500;
 export const isYoung = ({ winters }: Pick<HedgehogRecord, 'winters'>): boolean => winters === 0;
 
 /** What this hedgehog should weigh when winter begins. */
-export function hibernationWeight(hedgehog: HedgehogRecord): number {
+export function hibernationWeight(hedgehog: Pick<HedgehogRecord, 'winters' | 'frame'>): number {
   if (isYoung(hedgehog)) return HIBERNATION_WEIGHT[0];
   const age = Math.min(hedgehog.winters, HIBERNATION_WEIGHT.length - 1);
   return Math.round(HIBERNATION_WEIGHT[age] * hedgehog.frame);

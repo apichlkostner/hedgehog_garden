@@ -5,6 +5,7 @@ import { isPossiblePair } from '../src/sim/courtship';
 import { DAWN, Night, STEP } from '../src/sim/night';
 import type { Msg } from '../src/model/messages';
 import type { HedgehogRecord } from '../src/model/types';
+import { tileAt } from '../src/model/garden';
 import { hog, plainGame, seedRandom } from './helpers';
 
 afterEach(() => {
@@ -74,6 +75,19 @@ describe('courtship', () => {
       expect(night.matings).toEqual(success ? [{ mother: female.rec, father: male.rec }] : []);
       expect(events.filter(({ key }) => key === 'courting')).toHaveLength(1);
     }
+  });
+
+  it('leads him to another female if he cannot get to the nearest', () => {
+    const { game, night, male, female } = pair();
+    const nearest: Actor = { ...female, rec: hog({ name: 'Cut off', sex: 'f', weight: 900 }), x: 15.5, path: [] };
+    night.actors.push(nearest);
+    for (const x of [14, 15, 16]) {
+      for (const y of [8, 9, 10]) {
+        if (x !== 15 || y !== 9) tileAt(game.garden, x, y)!.type = 'pond';
+      }
+    }
+    night.update(STEP);
+    expect(male).toMatchObject({ state: 'toMate', courts: female });
   });
 
   it('is over at dawn', () => {

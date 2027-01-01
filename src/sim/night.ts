@@ -18,7 +18,7 @@ import {
   waterSpots,
 } from '../model/garden';
 import { NIGHT_LENGTH } from './calendar';
-import { Courtship, canBegin, chooseFemale, isCourtingSeason, isSuitor } from './courtship';
+import { Courtship, canBegin, femalesFor, isCourtingSeason, isSuitor } from './courtship';
 import { WORMY_PREY } from './illness';
 import { health, illnessOf } from '../model/health';
 import { HUNGRY, PARCHED, THIRSTY, VERY_HUNGRY } from '../model/hedgehog';
@@ -489,13 +489,15 @@ export class Night {
   /** A male follows the scent of a female until he is close to her. updateCourtships() sees to the rest. */
   private seekMate(hedgehog: Actor): boolean {
     if (!isCourtingSeason(this.game) || !isSuitor(hedgehog)) return false;
-    const female = chooseFemale(hedgehog, this.actors, (one) => this.isTaken(hedgehog, one));
-    if (!female) return false;
-    const isThere = Math.hypot(hedgehog.x - female.x, hedgehog.y - female.y) < BESIDE_HER;
-    if (isThere || !this.goTo(hedgehog, Math.floor(female.x), Math.floor(female.y))) return false;
-    hedgehog.state = 'toMate';
-    hedgehog.courts = female;
-    return true;
+    for (const female of femalesFor(hedgehog, this.actors, (one) => this.isTaken(hedgehog, one))) {
+      const isThere = Math.hypot(hedgehog.x - female.x, hedgehog.y - female.y) < BESIDE_HER;
+      if (isThere) return false; // he waits for her rather than going to another one
+      if (!this.goTo(hedgehog, Math.floor(female.x), Math.floor(female.y))) continue;
+      hedgehog.state = 'toMate';
+      hedgehog.courts = female;
+      return true;
+    }
+    return false;
   }
 
   /** Whether this female is out of the question for him tonight: another one was faster, or she doesn't want him. */

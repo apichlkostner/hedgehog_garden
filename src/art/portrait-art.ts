@@ -33,7 +33,7 @@ const FAT = 1.3;
 /** Steps of roundness that differ in the picture, so that a new photo isn't needed every night. */
 const ROUNDNESS_STEPS = 8;
 const roundness = (sitter: Sitter): number => {
-  const share = clamp((sitter.weight / hibernationWeight(sitter as HedgehogRecord) - THIN) / (FAT - THIN), 0, 1);
+  const share = clamp((sitter.weight / hibernationWeight(sitter) - THIN) / (FAT - THIN), 0, 1);
   return Math.round(share * ROUNDNESS_STEPS) / ROUNDNESS_STEPS;
 };
 
@@ -51,21 +51,25 @@ function bodyOf(sitter: Sitter): Body {
 const pictures = new Map<string, HTMLCanvasElement>();
 /** Pictures that are kept. More than an album page shows at once. */
 const MOST_PICTURES = 120;
+/** Only small ones are kept, in pixels: a large one takes over a megabyte, and a page shows a single one. */
+const WIDEST_KEPT = 300;
 
-/** The finished photo, `width` pixels wide. It is shared: copy it instead of putting it into the page. */
+/** The finished photo, `width` pixels wide. It may be shared: copy it instead of putting it into the page. */
 export function portraitOf(sitter: Sitter, width: number): HTMLCanvasElement {
   const { hoglet, seed, frame } = sitter;
   const id = [width, seed, frame, hoglet, hoglet || roundness(sitter)].join();
   let picture = pictures.get(id);
   if (!picture) {
-    if (pictures.size >= MOST_PICTURES) pictures.clear();
     picture = document.createElement('canvas');
     picture.width = width;
     picture.height = Math.round((width * PORTRAIT_HEIGHT) / PORTRAIT_WIDTH);
     const ctx = picture.getContext('2d')!;
     ctx.scale(width / PORTRAIT_WIDTH, width / PORTRAIT_WIDTH);
     paintPortrait(ctx, sitter);
-    pictures.set(id, picture);
+    if (width <= WIDEST_KEPT) {
+      if (pictures.size >= MOST_PICTURES) pictures.clear();
+      pictures.set(id, picture);
+    }
   }
   return picture;
 }
@@ -91,7 +95,7 @@ function paintPortrait(ctx: Ctx, sitter: Sitter): void {
 
 // ---------------------------------------------------------------- the place
 
-/** Evening, morning, and a day in autumn: the sky or hedge behind, and the lawn. */
+/** Where and when the photo was taken, by the colours of what is far behind, of what is near, and of the lawn. */
 const PLACES: readonly { far: Rgb; near: Rgb; lawn: Rgb; spots: Rgb[] }[] = [
   {
     far: [126, 158, 128],
