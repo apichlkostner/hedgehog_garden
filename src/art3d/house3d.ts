@@ -169,26 +169,39 @@ export const water: Builder = (batch, _g, x, y, _r, look) => {
 /** How high the board of a bird feeder is. Its guests stand on it: `feeds.up` in guest.ts says the same in the units of Guest.up. */
 export const FEEDER_BOARD = 0.515;
 
-/** A board with grains on a post. Its roof is at the back, so that the guests at the front edge are seen. */
+/** A board with grains on a post, open on all sides, below a gable roof. The gable looks to the front, as in the 2D drawing. */
 export const birdfeeder: Builder = (batch, _g, x, y, r) => {
   const cx = x + 0.5;
   const cz = y + 0.55;
-  shade(batch, cx, cz, 0.9, 0.8);
+  const wide = 0.84;
+  const deep = 0.56;
+  const eaves = FEEDER_BOARD + 0.46; // a squirrel fits below
+  shade(batch, cx, cz, 0.95, 0.85);
   batch.add(WOOD_BOX, { at: [cx, FEEDER_BOARD / 2, cz], size: [0.09, FEEDER_BOARD, 0.09] }, FEEDER_WOOD, 0.75);
-  batch.add(WOOD_BOX, { at: [cx, FEEDER_BOARD - 0.02, cz], size: [0.84, 0.04, 0.56] }, FEEDER_WOOD);
+  batch.add(WOOD_BOX, { at: [cx, FEEDER_BOARD - 0.02, cz], size: [wide, 0.04, deep] }, FEEDER_WOOD);
   for (const side of [-1, 1]) {
-    const edge = cx + side * 0.41;
-    batch.add(WOOD_BOX, { at: [edge, FEEDER_BOARD + 0.02, cz], size: [0.03, 0.05, 0.56] }, FEEDER_WOOD, 0.9);
-    batch.add(WOOD_BOX, { at: [edge, FEEDER_BOARD + 0.16, y + 0.34], size: [0.04, 0.32, 0.04] }, FEEDER_WOOD, 0.85);
+    const edge = cx + side * (wide / 2 - 0.02);
+    batch.add(WOOD_BOX, { at: [edge, FEEDER_BOARD + 0.02, cz], size: [0.03, 0.05, deep] }, FEEDER_WOOD, 0.9);
+    for (const end of [-1, 1]) {
+      const at: Point = [edge, (FEEDER_BOARD + eaves) / 2, cz + end * (deep / 2 - 0.03)];
+      batch.add(WOOD_BOX, { at, size: [0.04, eaves - FEEDER_BOARD, 0.04] }, FEEDER_WOOD, 0.85);
+    }
   }
   for (let i = 0; i < 45; i++) {
-    const at: Point = [cx + (r() - 0.5) * 0.72, FEEDER_BOARD + 0.006, y + 0.34 + r() * 0.44];
+    const at: Point = [cx + (r() - 0.5) * 0.72, FEEDER_BOARD + 0.006, cz + (r() - 0.5) * 0.48];
     const grain = GRAINS[Math.floor(r() * GRAINS.length)];
     batch.add(BALL, { at, size: [0.018, 0.012, 0.013], turn: [0, r() * 3, 0] }, grain);
   }
+  const rise = 0.3;
+  const slope = Math.atan2(rise, wide / 2);
+  const length = Math.hypot(rise, wide / 2) + 0.08;
   for (const side of [-1, 1]) {
-    const at: Point = [cx, FEEDER_BOARD + 0.37, y + 0.34 + side * 0.12];
-    batch.add(SHINGLE_BOX, { at, size: [0.96, 0.03, 0.3], turn: [side * 0.55, 0, 0] }, FEEDER_ROOF);
+    const at: Point = [
+      cx + (side * Math.cos(slope) * length) / 2,
+      eaves + rise - (Math.sin(slope) * length) / 2 + 0.015,
+      cz,
+    ];
+    batch.add(SHINGLE_BOX, { at, size: [length, 0.03, deep + 0.1], turn: [0, 0, -side * slope] }, FEEDER_ROOF);
   }
 };
 

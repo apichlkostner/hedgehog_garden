@@ -15,7 +15,7 @@ import {
   removeItem,
   tileAt,
 } from '../model/garden';
-import { FACING_BOARD, seatSpot } from '../sim/guest-feeding';
+import { facingAtFeeder, seatSpot } from '../sim/guest-feeding';
 import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from '../sim/guest';
 import { newHedgehog } from '../model/hedgehog';
 import { Night, STEP } from '../sim/night';
@@ -204,7 +204,7 @@ function demoFeederGuests(): Guest[] {
     const seat = { ...FEEDERS[kind], n };
     const [x, y] = seatSpot(seat);
     const up = GUESTS[kind].feeds?.up;
-    return makeGuest(kind, { coat, x, y, up, seat, facing: FACING_BOARD, state: 'feed', timer: 5, stay: 30 });
+    return makeGuest(kind, { coat, x, y, up, seat, facing: facingAtFeeder(kind), state: 'feed', timer: 5, stay: 30 });
   };
   const resting = { timer: 5, stay: 30 } as const;
   return [

@@ -49,6 +49,7 @@
         "src/art/birdfeeder-art.ts",
         "src/art/looks.ts",
         "src/art/render.ts",
+        "src/art/roof-art.ts",
         "src/art/squirrel-art.ts",
         "src/art/view.ts",
         "src/art3d/guests3d.ts",

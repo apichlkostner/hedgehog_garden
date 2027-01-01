@@ -3,7 +3,7 @@ import { findTiles, tileAt } from '../model/garden';
 import type { Garden, TilePos } from '../model/types';
 import { GUESTS, type Guest, type GuestKind, type Seat, type Spot } from './guest';
 
-/** Where they sit on the board, in tiles from the corner of the feeder's tile: side by side at its front edge, below the roof in the picture. */
+/** Where they sit on the board, in tiles from the corner of the feeder's tile: side by side at its front edge, where the roof doesn't hide them. */
 export const FEEDER_SEATS: readonly Spot[] = [
   { x: 0.2, y: 0.7 },
   { x: 0.5, y: 0.7 },
@@ -12,7 +12,9 @@ export const FEEDER_SEATS: readonly Spot[] = [
 /** In the middle, for one that has the feeder for itself. */
 const MIDDLE = 1;
 /** They look at the grains, away from the viewer. */
-export const FACING_BOARD = -Math.PI / 2;
+const FACING_BOARD = -Math.PI / 2;
+/** One that has the board for itself sits along it: its tail would hide it from the viewer. */
+const ALONG_BOARD = 0;
 
 /** Tiles from the feeder at which the others make room for one that wants it for itself. */
 const MAKE_ROOM = 2.5;
@@ -22,6 +24,8 @@ export const feedersIn = (garden: Garden): TilePos[] => findTiles(garden, ({ typ
 export const seatSpot = ({ x, y, n }: Seat): [number, number] => [x + FEEDER_SEATS[n].x, y + FEEDER_SEATS[n].y];
 
 const wantsItAlone = ({ kind }: { kind: GuestKind }): boolean => GUESTS[kind].feeds?.alone === true;
+
+export const facingAtFeeder = (kind: GuestKind): number => (GUESTS[kind].feeds?.alone ? ALONG_BOARD : FACING_BOARD);
 
 /** Another guest that has the feeder on this tile for itself, or is on its way there. */
 const ownerOf = (feeder: TilePos, guest: Guest, guests: readonly Guest[]): Guest | undefined =>

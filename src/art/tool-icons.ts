@@ -28,7 +28,7 @@ const VIEWS: Record<ItemType, { side: number; up?: number }> = {
   water: { side: 17 }, // small in the garden, so closer up
   food: { side: 22 },
   house: { side: 29, up: 3 }, // its roof rises above the tile
-  birdfeeder: { side: 26 },
+  birdfeeder: { side: 31, up: 3 },
   hole: { side: T }, // no more than the fence, or the earth in front of it is cut off
 };
 

@@ -2,13 +2,16 @@
 import { type BufferGeometry, Group, Mesh } from 'three';
 import { COATS, type Coat, LOOKING as CAT_LOOKS } from '../art/cat-art';
 import {
+  BIRD_SHAPES,
   type BirdKind,
+  type BirdShape,
   LOOKING as BIRD_LOOKS,
   PLUMAGES,
   type Plumage,
   isFlying,
   looksAround,
   peckDepth,
+  wingBeat,
 } from '../art/bird-art';
 import { FURS, type Fur, PACE, LOOKING as SQUIRREL_LOOKS } from '../art/squirrel-art';
 import { Sculpt, sculpted } from './sculpt';
@@ -187,22 +190,31 @@ function tailColour(c: Coat, i: number): Rgb {
   return i % 2 && c.stripes ? c.dark : c.fur;
 }
 
-const birdBody = (p: Plumage) => (): Sculpt => {
-  const tail = 6.4 * p.tailLength;
+const birdBody =
+  (p: Plumage, { body, tail: tailSize, streaks }: BirdShape) =>
+  (): Sculpt => {
+    const tail = 6.4 * tailSize;
+    const { length, width } = body;
+    const s = new Sculpt()
+      .add('ball', { at: [-0.4, 0, 0], size: [length * 0.86, width * 0.81, width * 0.81], turn: [0, 0, 0.25] }, p.fur)
+      .add('ball', { at: [2.6, 0.2, 0], size: [2.9, 2.8, 2.6] }, mix(p.fur, p.light, 0.25))
+      .add('box', { at: [2.1 - length - tail / 2, -1.6, 0], size: [tail, 0.5, 2.6], turn: [0, 0, 0.22] }, p.dark);
+    if (!streaks) return s;
+    for (const z of [-1.5, -0.5, 0.5, 1.5]) {
+      s.add('ball', { at: [-0.8, 3.1 - Math.abs(z) * 0.35, z], size: [3, 0.35, 0.28], turn: [0, 0, 0.25] }, p.dark);
+    }
+    return s.add('ball', { at: [0.6, -0.8, 0], size: [4.1, 3, 3.2], turn: [0, 0, 0.25] }, p.cheek);
+  };
+const birdHead = (p: Plumage, billLength: number, bill: Rgb, ring: Rgb) => (): Sculpt => {
   const s = new Sculpt()
-    .add('ball', { at: [-0.4, 0, 0], size: [5.4, 3, 3], turn: [0, 0, 0.25] }, p.fur)
-    .add('ball', { at: [2.6, 0.2, 0], size: [2.9, 2.8, 2.6] }, mix(p.fur, p.light, 0.25))
-    .add('box', { at: [-4.2 - tail / 2, -1.6, 0], size: [tail, 0.5, 2.6], turn: [0, 0, 0.22] }, p.dark);
-  if (p.streaks) s.add('ball', { at: [0.4, -0.7, 0], size: [4.9, 2.7, 2.8], turn: [0, 0, 0.25] }, p.light);
-  return s;
-};
-const birdHead = (p: Plumage, bill: Rgb, ring: Rgb) => (): Sculpt =>
-  new Sculpt()
     .add('ball', { at: [0.6, 0.6, 0], size: [2.4, 2.25, 2.1] }, p.cheek)
-    .add('ball', { at: [0.45, 1.05, 0], size: [2.4, 1.95, 2] }, p.crown)
-    .add('cone', { at: [2.6, 0.5, 0], size: [0.7, 3.1 * p.billLength, 0.6], turn: [0, 0, -1.65] }, bill)
+    .add('ball', { at: [0.3, 0.95, 0], size: [2.4, 1.95, 2.05] }, p.brow)
+    .add('ball', { at: [0.5, 1.2, 0], size: [2.35, 1.85, 1.6] }, p.crown)
+    .add('cone', { at: [2.6, 0.5, 0], size: [0.7, 3.1 * billLength, 0.6], turn: [0, 0, -1.65] }, bill)
     .pair('ball', { at: [1.5, 1, 1.6], size: [0.8, 0.8, 0.5] }, ring)
     .pair('ball', { at: [1.6, 1, 1.85], size: [0.52, 0.52, 0.4] }, [12, 10, 12]);
+  return p.bib ? s.add('ball', { at: [1.7, -0.7, 0], size: [1.3, 1.5, 1.2] }, p.bib) : s;
+};
 const birdLegs = (bill: Rgb): Sculpt =>
   new Sculpt()
     .pair('rod', { at: [0.3, 0, 1.2], size: [0.24, 3.6, 0.24] }, bill, 0.8)
@@ -215,7 +227,7 @@ const birdWing = (p: Plumage) => (): Sculpt =>
 const css = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
 
 /** Compared with its picture in the 2D view. */
-const BIRD_SIZE: Record<BirdKind, number> = { blackbird: 1.15, sparrow: 0.78 };
+const BIRD_SIZE: Record<BirdKind, number> = { blackbird: 1.15, sparrow: 0.85 };
 
 class Bird implements GuestModel {
   readonly group = new Group();
@@ -230,8 +242,10 @@ class Bird implements GuestModel {
   ) {
     const p = PLUMAGES[kind][coat];
     const id = (part: string): string => `${kind},${coat},${part}`;
+    const s = BIRD_SHAPES[kind];
     const bill = css(p.bill);
-    this.head = mesh(shape(id('head'), birdHead(p, bill, css(p.ring))));
+    this.head = mesh(shape(id('head'), birdHead(p, s.bill, bill, css(p.ring))));
+    this.head.scale.setScalar(s.head);
     this.legs = mesh(shape(id('legs'), () => birdLegs(bill)));
     this.wings = [1, -1].map((side) => {
       const wing = mesh(shape(id('wing'), birdWing(p)));
@@ -239,7 +253,7 @@ class Bird implements GuestModel {
       wing.scale.z = side;
       return wing;
     });
-    this.body.add(mesh(shape(id('body'), birdBody(p))), this.head, ...this.wings);
+    this.body.add(mesh(shape(id('body'), birdBody(p, s))), this.head, ...this.wings);
     this.group.add(this.body, this.legs);
   }
 
@@ -264,19 +278,20 @@ class Bird implements GuestModel {
   }
 
   private poseWings(time: number, flying: boolean): void {
-    const beat = Math.sin(time * 24);
+    const beat = flying ? wingBeat(this.kind, time) : null;
+    const { span } = BIRD_SHAPES[this.kind];
     this.wings.forEach((wing, i) => {
       const side = i ? -1 : 1;
-      if (flying) wing.rotation.set(-side * beat * 0.8, 0, 0);
+      if (beat !== null) wing.rotation.set(-side * beat * 0.8, 0, 0);
       else wing.rotation.set(side * 0.35, -side * 1.35, 0); // folded over its back
-      wing.scale.set(1, 1, side * (flying ? 1.25 : 0.72));
+      wing.scale.set(1, 1, side * span * (beat !== null ? 1.25 : 0.72));
     });
   }
 
   /** Sitting still and between two phrases it looks around. While it sings, its throat trembles. */
   private turnHead(a: Guest, time: number): void {
     const tremble = a.phrase !== null ? 0.25 + Math.sin(time * 40) * 0.06 : 0;
-    this.head.position.set(4.4, 2.4, 0);
+    this.head.position.set(BIRD_SHAPES[this.kind].neck - 0.2, 2.4, 0);
     this.head.rotation.set(0, looksAround(a, time) ? -lookAngle(time, BIRD_LOOKS) : 0, tremble);
   }
 }
@@ -305,8 +320,18 @@ const squirrelTail = (f: Fur) => (): Sculpt =>
     .add('ball', { at: [-1.6, 0.25, 0], size: [4.1, 2.5, 1.9] }, mix(f.fur, f.light, 0.25));
 
 const SQUIRREL_SIZE = 1.05;
-/** Joints of its tail, and how far each is bent: almost straight while it runs, in an S behind its back when it sits. */
-const BUSH = { joints: 6, running: [0.1, -0.1, -0.1, 0, 0.1, 0.1], sitting: [-1.1, -0.45, -0.35, 0, 0.6, 0.7] };
+/** Joints of its tail, how thick each is, and how far it is bent: almost straight while it runs, in an S behind its back when it sits, and hanging over the edge of the board at a feeder, under whose roof it wouldn't fit. */
+const BUSH = {
+  thick: [0.75, 1.05, 1.35, 1.5, 1.35, 0.95],
+  running: [0.1, -0.1, -0.1, 0, 0.1, 0.1],
+  sitting: [-1.1, -0.45, -0.35, 0, 0.6, 0.7],
+  feeding: [0, 0.1, 0.4, 0.4, 0.1, -0.4],
+};
+
+function tailBends(a: Guest): number[] {
+  if (a.state === 'feed') return BUSH.feeding;
+  return isResting(a) ? BUSH.sitting : BUSH.running;
+}
 
 class Squirrel implements GuestModel {
   readonly group = new Group();
@@ -325,10 +350,12 @@ class Squirrel implements GuestModel {
       [1, -1].map((side) => ({ mesh: mesh(shape(id('leg'), squirrelLeg(f))), front, side })),
     );
     let parent = this.group;
-    for (let i = 0; i < BUSH.joints; i++) {
+    for (const thick of BUSH.thick) {
       const joint = new Group();
-      joint.add(mesh(shape(id('tail'), squirrelTail(f))));
-      if (i) joint.position.x = -2.8;
+      const hair = mesh(shape(id('tail'), squirrelTail(f)));
+      hair.scale.set(1, thick, thick);
+      joint.add(hair);
+      if (this.tail.length) joint.position.x = -2.8;
       parent.add(joint);
       this.tail.push(joint);
       parent = joint;
@@ -342,9 +369,10 @@ class Squirrel implements GuestModel {
     this.group.rotation.set(0, -a.facing, 0);
     this.group.scale.setScalar(SQUIRREL_SIZE / T);
     if (a.state === 'bury') this.dig(ownTime);
-    else if (isResting(a)) this.sit(ownTime, a.state === 'feed');
+    else if (a.state === 'feed') this.eat(ownTime);
+    else if (isResting(a)) this.sit(ownTime);
     else this.run(a.moving ? Math.sin(ownTime * PACE.run) : 0);
-    this.bendTail(isResting(a) ? BUSH.sitting : BUSH.running, ownTime);
+    this.bendTail(tailBends(a), ownTime);
   }
 
   /** Bounding: front and hind legs swing against each other. `step` runs from -1 to 1. */
@@ -360,18 +388,30 @@ class Squirrel implements GuestModel {
     this.tail[0].position.set(-6, 6, 0);
   }
 
-  /** Upright, the front paws at its mouth when it eats. */
-  private sit(time: number, eating: boolean): void {
+  /** Upright, looking around. */
+  private sit(time: number): void {
     this.body.position.set(-0.6, 6.2, 0);
     this.body.rotation.z = 1.05;
-    const gnawing = eating ? Math.sin(time * PACE.gnaw) * 0.12 : 0;
-    this.head.position.set(1.8, 12.6 + gnawing, 0);
-    this.head.rotation.set(0, eating ? 0 : -lookAngle(time, SQUIRREL_LOOKS), eating ? -0.3 : 0);
+    this.head.position.set(1.8, 12.6, 0);
+    this.head.rotation.set(0, -lookAngle(time, SQUIRREL_LOOKS), 0);
     for (const { mesh: leg, front, side } of this.legs) {
       leg.position.set(front ? 2.2 : 0.6, front ? 8.6 : 4.2, side * (front ? 1.3 : 2.5));
       leg.rotation.z = front ? 1.9 : 0;
     }
     this.tail[0].position.set(-3.6, 2.4, 0);
+  }
+
+  /** Crouching below the roof of the feeder, the front paws at its mouth. */
+  private eat(time: number): void {
+    this.body.position.set(-0.6, 4.6, 0);
+    this.body.rotation.z = 0.5;
+    this.head.position.set(3.8, 8.4 + Math.sin(time * PACE.gnaw) * 0.12, 0);
+    this.head.rotation.set(0, 0, -0.3);
+    for (const { mesh: leg, front, side } of this.legs) {
+      leg.position.set(front ? 3.4 : -1.4, front ? 5.6 : 4.2, side * (front ? 1.3 : 2.5));
+      leg.rotation.z = front ? 1.9 : 0;
+    }
+    this.tail[0].position.set(-4.4, 4.4, 0);
   }
 
   /** Nose to the ground, scratching with both front paws in turn. */

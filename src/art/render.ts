@@ -414,7 +414,7 @@ const SHADOWS: Partial<Record<TileType, Footprint>> = {
   house: { kind: 'rect', x: 3, y: 6, w: 18, h: 17, height: 7 },
   water: { kind: 'ellipse', x: 12, y: 12, w: 7, h: 7, height: 1.5 },
   food: { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 1.5 },
-  birdfeeder: { kind: 'rect', x: 2, y: 3, w: 20, h: 17, height: 6 },
+  birdfeeder: { kind: 'rect', x: 1, y: 7, w: 22, h: 14, height: 7 },
   ratpoison: { kind: 'rect', x: 3, y: 4, w: 18, h: 16, height: 2.5 },
   wall: { kind: 'rect', x: 0, y: 0, w: 24, h: 24, height: 6 },
 };
@@ -890,9 +890,9 @@ const GUEST_LOOKS: Record<GuestKind, GuestLook> = {
   squirrel: { paint: drawSquirrel, size: 0.9, shadow: [13, 4], restShadow: [8, 5], lift: 9, grow: 0.15, hop: 0.1 },
   sparrow: {
     paint: birdPainter('sparrow'),
-    size: 0.68,
-    shadow: [9, 4],
-    restShadow: [9, 4],
+    size: 0.74,
+    shadow: [7, 4.4],
+    restShadow: [7, 4.4],
     lift: 32,
     grow: 0.3,
     hop: 0.1,

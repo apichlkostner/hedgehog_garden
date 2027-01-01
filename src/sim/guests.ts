@@ -19,7 +19,7 @@ import {
   makeGuest,
   timeOfDay,
 } from './guest';
-import { FACING_BOARD, feedersIn, freeSeat, isSeatLost, seatSpot } from './guest-feeding';
+import { facingAtFeeder, feedersIn, freeSeat, isSeatLost, seatSpot } from './guest-feeding';
 import { flockOf, isLeftBehind, placesInFlock } from './guest-flock';
 import {
   type Gate,
@@ -342,7 +342,7 @@ function rest(guest: Guest, around: Surroundings, dt: number): void {
 function feed(guest: Guest, around: Surroundings, dt: number): void {
   guest.timer -= dt;
   if (guest.timer <= 0 || isSeatLost(around.garden, guest, around.guests)) moveOn(guest, around);
-  else turn(guest, FACING_BOARD, TURN_WALKING, dt);
+  else turn(guest, facingAtFeeder(guest.kind), TURN_WALKING, dt);
 }
 
 function startMeal(guest: Guest): void {
