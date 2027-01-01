@@ -1,5 +1,7 @@
 // Persistent hedgehog records (what survives between nights).
-import { between } from './numbers';
+import { drawQuirk, drawTraits } from './character';
+import { everyone } from './kinship';
+import { between, pick } from './numbers';
 import type { GameState, HedgehogRecord } from './types';
 
 // Names for new hedgehogs. The UI sets them from the current language (tr().hogNames);
@@ -118,17 +120,23 @@ export const foodElsewhere = (hedgehog: HedgehogRecord): number =>
   nightlyLoss(FOOD_FOR * USUAL_WEIGHT, REFERENCE_TEMPERATURE) * foraging(hedgehog);
 
 function pickName(game: GameState): string {
-  const used = new Set(game.hedgehogs.map(({ name }) => name));
-  const free = namePool.filter((name) => !used.has(name));
-  if (free.length) return free[Math.floor(Math.random() * free.length)];
+  const unusedBy = (hedgehogs: HedgehogRecord[]): string[] => {
+    const used = new Set(hedgehogs.map(({ name }) => name));
+    return namePool.filter((name) => !used.has(name));
+  };
+  const neverUsed = unusedBy(everyone(game));
+  if (neverUsed.length) return pick(neverUsed);
+  const freeAgain = unusedBy(game.hedgehogs);
+  if (freeAgain.length) return pick(freeAgain);
   if (!namePool.length) return `#${game.nextId}`;
-  return `${namePool[Math.floor(Math.random() * namePool.length)]} ${game.nextId}`;
+  return `${pick(namePool)} ${game.nextId}`;
 }
 
 /** A build at random: average ones are the most common. */
 const randomFrame = (): number => 1 + FRAME_SPREAD * (Math.random() + Math.random() - 1);
-/** Half from the mother, half from a father nobody knows. */
-export const inheritedFrame = (mother: HedgehogRecord): number => (mother.frame + randomFrame()) / 2;
+/** Half from the parents, half by chance, so that siblings differ. */
+export const inheritedFrame = (mother: HedgehogRecord, father: HedgehogRecord): number =>
+  ((mother.frame + father.frame) / 2 + randomFrame()) / 2;
 
 /** Of those that have survived a winter, this share survives the next one too. Few hedgehogs get old. */
 const GETS_OLDER = 0.5;
@@ -157,31 +165,41 @@ const NEWCOMER_GERMS = 0.15;
 export function newHedgehog(
   game: GameState,
   given: Partial<
-    Pick<HedgehogRecord, 'weight' | 'nest' | 'hoglet' | 'winters' | 'frame' | 'mother' | 'worms' | 'germs'>
+    Pick<
+      HedgehogRecord,
+      'weight' | 'nest' | 'hoglet' | 'winters' | 'frame' | 'mother' | 'father' | 'traits' | 'worms' | 'germs'
+    >
   > = {},
 ): HedgehogRecord {
-  const { hoglet = false, nest = null, mother = null } = given;
-  const winters = given.winters ?? (hoglet ? 0 : randomWinters());
+  const winters = given.winters ?? (given.hoglet ? 0 : randomWinters());
   const frame = given.frame ?? randomFrame();
   return {
     id: game.nextId++,
     name: pickName(game),
     sex: Math.random() < 0.5 ? 'f' : 'm',
-    weight: given.weight ?? newcomerWeight(winters, frame),
+    weight: newcomerWeight(winters, frame),
     visits: 0,
-    nest,
-    hoglet,
+    nest: null,
+    hoglet: false,
     winters,
     frame,
-    mother,
+    mother: null,
+    father: null,
     hadLitter: false,
+    mate: null,
     awayNights: 0,
-    worms: given.worms ?? Math.random() * NEWCOMER_WORMS,
-    germs: given.germs ?? Math.random() * NEWCOMER_GERMS,
+    worms: Math.random() * NEWCOMER_WORMS,
+    germs: Math.random() * NEWCOMER_GERMS,
     poison: 0,
     thirst: 0,
     firstSeen: game.night,
+    firstYear: game.year,
+    weights: [],
+    seed: Math.random(),
+    traits: drawTraits(),
+    quirk: drawQuirk(),
     last: null,
+    ...given,
   };
 }
 

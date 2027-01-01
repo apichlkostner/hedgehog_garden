@@ -18,6 +18,7 @@ import {
   waterSpots,
 } from '../model/garden';
 import { NIGHT_LENGTH } from './calendar';
+import { Courtship, canBegin, chooseFemale, isCourtingSeason, isSuitor } from './courtship';
 import { WORMY_PREY } from './illness';
 import { health, illnessOf } from '../model/health';
 import { HUNGRY, PARCHED, THIRSTY, VERY_HUNGRY } from '../model/hedgehog';
@@ -113,6 +114,7 @@ const AVOID_DISTANCE = [3, 6]; // tiles, at least and at most
 /** How strongly they shun spots near each other when they wander, per tile that a spot is closer than SHUN_REACH. */
 const SHUN = 1;
 const SHUN_REACH = 5;
+const BESIDE_HER = 1; // tiles at which a male waits until she has time for him
 const OWN_PREY = 1.5; // tiles around a hedgehog in which others leave the insects to it
 /** Chance that one who comes to a feeder where another is eating starts a quarrel, from a study of garden videos. */
 const QUARREL_CHANCE = 0.55;
@@ -137,7 +139,7 @@ const SHUN_FEEDER = 30; // seconds for which the loser keeps away from that feed
 const USUAL_ACTIVITY: PreyActivity = { worm: 1, beetle: 1, caterpillar: 1, slug: 1, woodlouse: 1, earwig: 1 };
 
 /** How far it is curled up, see Actor.curl. 0 in all other states. */
-const CURLED: Partial<Record<ActorState, number>> = { quarrel: 1, rolledUp: 2, curledUp: 2 };
+const CURLED: Partial<Record<ActorState, number>> = { quarrel: 1, rolledUp: 2, curledUp: 2, courted: 0.5 };
 
 /** What a hedgehog does while it waits for the drone. */
 const ACCIDENT_STATE: Record<DangerType, ActorState> = {
@@ -165,6 +167,12 @@ export class Night {
   quarrels = 0;
   /** Those going on, also elsewhere. */
   private fights = new Set<Quarrel>();
+
+  /** The pairs that mated tonight. */
+  readonly matings: { mother: HedgehogRecord; father: HedgehogRecord }[] = [];
+  private courtships = new Set<Courtship>();
+  /** Pairs in which she has turned him down tonight, by their ids. */
+  private rejected = new Set<string>();
 
   /** Keys of the free nests to which visitors are on their way. */
   private claimedNests = new Set<string>();
@@ -231,6 +239,7 @@ export class Night {
     this.prey.spawn(dt);
     for (const hedgehog of this.actors) this.updateActor(hedgehog, dt);
     for (const quarrel of this.fights) this.updateQuarrel(quarrel, dt);
+    this.updateCourtships(dt);
     for (const hedgehog of this.actors) this.updateCurl(hedgehog, dt);
     this.keepDistance();
     for (const hedgehog of this.actors) makeRoom(this.g, hedgehog, dt);
@@ -442,7 +451,11 @@ export class Night {
       return;
     }
     const isUnderWay =
-      this.catchUp(hedgehog) || this.seekWater(hedgehog) || this.seekFood(hedgehog) || this.wander(hedgehog);
+      this.catchUp(hedgehog) ||
+      this.seekWater(hedgehog) ||
+      this.seekMate(hedgehog) ||
+      this.seekFood(hedgehog) ||
+      this.wander(hedgehog);
     if (!isUnderWay) this.pause(hedgehog);
   }
 
@@ -471,6 +484,63 @@ export class Night {
     if (hedgehog.thirst < PARCHED || isSpared(hedgehog)) return false;
     this.leaveThirsty(hedgehog);
     return true;
+  }
+
+  /** A male follows the scent of a female until he is close to her. updateCourtships() sees to the rest. */
+  private seekMate(hedgehog: Actor): boolean {
+    if (!isCourtingSeason(this.game) || !isSuitor(hedgehog)) return false;
+    const female = chooseFemale(hedgehog, this.actors, (one) => this.isTaken(hedgehog, one));
+    if (!female) return false;
+    const isThere = Math.hypot(hedgehog.x - female.x, hedgehog.y - female.y) < BESIDE_HER;
+    if (isThere || !this.goTo(hedgehog, Math.floor(female.x), Math.floor(female.y))) return false;
+    hedgehog.state = 'toMate';
+    hedgehog.courts = female;
+    return true;
+  }
+
+  /** Whether this female is out of the question for him tonight: another one was faster, or she doesn't want him. */
+  private isTaken(male: Actor, female: Actor): boolean {
+    const hasMated = this.matings.some(({ mother }) => mother === female.rec);
+    const isCourted = this.actors.some((other) => other !== male && other.courts === female);
+    return hasMated || isCourted || female.state === 'courted' || this.rejected.has(pairKey(male, female));
+  }
+
+  private updateCourtships(dt: number): void {
+    for (const male of this.actors) {
+      const { courts: female } = male;
+      if (male.state !== 'toMate' || !female || !canBegin(male, female) || !this.isOpen(male, female)) continue;
+      this.release(male);
+      this.release(female);
+      this.courtships.add(new Courtship(male, female));
+      this.onEvent(msg('courting', { male: male.rec.name, female: female.rec.name }));
+    }
+    for (const courtship of this.courtships) this.updateCourtship(courtship, dt);
+  }
+
+  private updateCourtship(courtship: Courtship, dt: number): void {
+    const { male, female } = courtship;
+    const wasDecided = courtship.success !== null;
+    if (courtship.alive) courtship.update(dt, (x, y) => walkable(this.g, Math.floor(x), Math.floor(y)));
+    if (!wasDecided && courtship.success) {
+      this.matings.push({ mother: female.rec, father: male.rec });
+      this.onEvent(msg('mated', { male: male.rec.name, female: female.rec.name }));
+    }
+    if (courtship.alive && !courtship.done) return;
+    this.courtships.delete(courtship);
+    this.partAfterCourtship(courtship);
+  }
+
+  /** They go their own ways. If one of them is in another state, a mower or the dawn has interrupted it. */
+  private partAfterCourtship({ male, female, success }: Courtship): void {
+    this.noticed.add(pairKey(male, female)); // they don't start a quarrel at once
+    for (const hedgehog of [male, female]) {
+      if (!['courting', 'courted', 'paired'].includes(hedgehog.state)) continue;
+      hedgehog.state = 'idle';
+      hedgehog.timer = 0;
+    }
+    if (success !== false) return;
+    this.rejected.add(pairKey(male, female));
+    if (female.state === 'idle') this.turnAway(female, male);
   }
 
   /** Insects first. A feeder is only for one that is very hungry and smells none. */
@@ -561,6 +631,7 @@ export class Night {
     const apart = distance(a, b);
     if (apart > NOTICE_AGAIN) this.noticed.delete(pair);
     if (apart > NOTICE || this.noticed.has(pair)) return false;
+    if (a.courts === b || b.courts === a) return false;
     if (!canGiveWay(a) && !canGiveWay(b)) return false;
     this.noticed.add(pair);
     return true;
@@ -1054,7 +1125,7 @@ export class Night {
   private rethink(hedgehog: Actor): void {
     if (this.keepUp(hedgehog)) return;
     const insectIsGone = hedgehog.state === 'toInsect' && (!hedgehog.insect || hedgehog.insect.dead);
-    if (insectIsGone) this.stop(hedgehog);
+    if (insectIsGone || hedgehog.state === 'toMate') this.stop(hedgehog); // he looks where she is now
     else if (hedgehog.state === 'wander' && hedgehog.hunger > HUNGRY) this.huntInsect(hedgehog);
   }
 
@@ -1104,10 +1175,11 @@ export class Night {
     return true;
   }
 
-  /** Leave the insect it was after to others. */
+  /** Leave the insect or the female it was after to others. */
   private release(hedgehog: Actor): void {
     if (hedgehog.insect?.claimed === hedgehog) hedgehog.insect.claimed = null;
     hedgehog.insect = null;
+    hedgehog.courts = null;
   }
 
   /** Before a visitor came and after anyone left for elsewhere. Those that left thirsty found little, and hoglets need their mother. */

@@ -35,13 +35,15 @@ describe('a whole season', () => {
     for (const { game, season } of results) {
       const stayed = [...season.ready, ...season.wintering].map((h) => h.name);
       expect(game.hedgehogs.map((h) => h.name).sort()).toEqual(stayed.sort());
-      const ids = new Set(game.hedgehogs.map((h) => h.id));
+      const ids = new Set([...game.hedgehogs, ...game.former].map((h) => h.id));
+      expect(game.former.map((h) => h.name).sort()).toEqual(season.leaving.map((h) => h.name).sort());
       for (const h of game.hedgehogs) {
         expect(h.weight).toBeGreaterThanOrEqual(375); // 500 g less a quarter
         expect(h.weight).toBeLessThanOrEqual(1500);
         expect(h.hoglet).toBe(false);
         expect(h.awayNights).toBe(0);
         if (h.mother !== null) expect(ids.has(h.mother)).toBe(true);
+        expect(h.father === null).toBe(h.mother === null); // no father is unknown if the mother isn't
         if (h.nest) expect(def(tileAt(game.garden, ...parseKey(h.nest))!.type).nest).toBeTruthy();
       }
       // Only plain data in GameState: no actors or insects with circular references.

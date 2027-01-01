@@ -120,6 +120,24 @@ describe('reading a saved game', () => {
     expect(tileAt(reload(game)!.garden, 5, 5)!.fixed).toBe(false);
   });
 
+  it('makes up a life story for a save from before the album, and always the same', () => {
+    const game = { ...newGame(), night: 8, year: 3, nextId: 7 };
+    const { father: _a, mate: _b, firstYear: _c, weights: _d, seed: _e, traits: _f, quirk: _g, ...old } = hog();
+    game.hedgehogs = [
+      { ...old, id: 4, mother: 1, winters: 2, weight: 640 },
+      { ...old, id: 5, firstSeen: 6, visits: 2 },
+      { ...old, id: 6, firstSeen: 20 },
+    ] as HedgehogRecord[];
+    const { former: _h, ...oldGame } = game;
+    const loaded = reload(oldGame as GameState)!;
+    expect(loaded.former).toEqual([]);
+    expect(loaded.hedgehogs.map(({ firstYear }) => firstYear)).toEqual([1, 3, 2]);
+    expect(loaded.hedgehogs[0]).toMatchObject({ father: null, mate: null, weights: [640] });
+    expect(loaded.hedgehogs[0].seed).not.toBe(loaded.hedgehogs[1].seed);
+    expect(reload(oldGame as GameState)).toEqual(loaded);
+    expect(parseImport(exportText(loaded))).not.toBeNull();
+  });
+
   it('refuses another version and broken text', () => {
     expect(parseGame(JSON.stringify({ ...newGame(), version: 2 }))).toBeNull();
     expect(parseGame('{not json')).toBeNull();
@@ -372,6 +390,54 @@ describe('importing a file', () => {
       'an age that is no number',
       (g) => {
         g.hedgehogs[0].winters = 'old';
+      },
+    ],
+    [
+      'former hedgehogs that are no list',
+      (g) => {
+        g.former = {};
+      },
+    ],
+    [
+      'a former hedgehog with an id of one still here',
+      (g) => {
+        g.former = [{ ...g.hedgehogs[0], nest: null, leftYear: 1 }];
+      },
+    ],
+    [
+      'a father that is no id',
+      (g) => {
+        g.hedgehogs[0].father = 'Tom';
+      },
+    ],
+    [
+      'a mate without a night',
+      (g) => {
+        g.hedgehogs[0].mate = { id: 1 };
+      },
+    ],
+    [
+      'an impossible weight in its past',
+      (g) => {
+        g.hedgehogs[0].weights = [500, 1e300];
+      },
+    ],
+    [
+      'an unknown trait',
+      (g) => {
+        g.hedgehogs[0].traits = ['shy', 'constructor'];
+      },
+    ],
+    [
+      'an unknown quirk',
+      (g) => {
+        g.hedgehogs[0].quirk = 'toString';
+      },
+    ],
+    [
+      'looks outside 0 to 1',
+      (g) => {
+        g.hedgehogs[0].seed = -1;
       },
     ],
     [

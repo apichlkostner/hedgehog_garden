@@ -112,7 +112,10 @@ const log: LogTexts = {
     `${p.count} quarrels at the feeding stations. Hedgehogs like to eat alone. To help them meet less often, place several feeding stations far apart and, above all, offer plenty of natural food: insects live in log piles, leaves, compost, wildflowers and under shrubs.`,
   movedIn: (p) => `${p.name} moved into your ${lower(p.item)}!`,
   grownUp: (p) => `${p.name} is all grown up (${p.weight} g) and has left the nest.`,
-  litter: (p) => `${p.mother} had ${p.names.length} hoglets: ${list(p.names)}!`,
+  courting: (p) => `${p.male} is circling ${p.female}, and she huffs at him: a hedgehog carousel!`,
+  mated: (p) => `${p.male} has won ${p.female} over. They mate, and then each goes its own way.`,
+  litter: (p) =>
+    `${p.mother} had ${p.names.length} hoglets: ${list(p.names)}!${p.father ? ` Their father is ${p.father}.` : ''}`,
   fellIn: (p) =>
     `${p.name} fell into ${FELL_INTO[p.danger ?? 'pond']} and can't get out. The rescue drone is on its way!`,
   mowerHurt: (p) => `The robotic mower has hurt ${p.name}. The rescue drone is on its way!`,
@@ -213,6 +216,10 @@ export const en = {
     quarrel: 'quarrelling',
     rolledUp: 'rolled up into a ball',
     follow: 'following its mother',
+    toMate: 'following the scent of a female',
+    courting: 'courting',
+    courted: 'being courted, and huffing',
+    paired: 'mating',
     toNest: 'going to bed',
     toHole: 'leaving',
     sleeping: 'asleep',

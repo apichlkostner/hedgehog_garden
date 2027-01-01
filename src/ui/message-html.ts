@@ -12,6 +12,8 @@ const LOG_ICONS: Record<Exclude<MsgKey, 'forecast'>, IconName | null> = {
   grownUp: 'hedgehog',
   hogletOut: 'hoglet',
   familyOut: 'hoglet',
+  courting: 'heart',
+  mated: 'heart',
   litter: 'hoglet',
   foundYoung: 'hoglet',
   dusk: 'moon',

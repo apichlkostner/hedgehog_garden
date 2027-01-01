@@ -71,6 +71,8 @@ export const STATE_SIGN: Partial<Record<Walker['state'], Sign>> = {
   atBait: 'warning',
   toNest: 'house',
   quarrel: 'exclamation',
+  courting: 'heartSmall',
+  paired: 'heart',
   scared: 'exclamation',
   inPond: 'warning',
   trapped: 'warning',

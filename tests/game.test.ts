@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { endNight } from '../src/sim/game';
 import { insectCapacity, placeItem, tileAt } from '../src/model/garden';
 import { nightlyLoss } from '../src/model/hedgehog';
+import { SEASON_NIGHTS } from '../src/sim/calendar';
 import type { GameState, HedgehogRecord } from '../src/model/types';
 import { fakeNight, fixRandom, hog, plainGame } from './helpers';
 
@@ -407,29 +408,31 @@ describe('endNight: rescue by drone', () => {
 
 describe('endNight: litters', () => {
   /** A game in August (night 12) with a well-fed mother in a hedgehog house at 8,14. */
-  function august(over: Parameters<typeof hog>[0] = {}): { game: GameState; mum: ReturnType<typeof hog> } {
+  function august(over: Parameters<typeof hog>[0] = {}): Record<'mum' | 'dad', HedgehogRecord> & { game: GameState } {
     const game = plainGame();
     game.night = 12;
     game.temperature = 10;
     placeItem(game.garden, 8, 14, 'house');
-    const mum = hog({ sex: 'f', weight: 1000, nest: '8,14', ...over });
+    const dad = hog({ name: 'Dad', traits: ['brave', 'clever'] });
+    const mum = hog({ sex: 'f', weight: 1000, nest: '8,14', mate: { id: dad.id, night: 0 }, ...over });
     game.hedgehogs.push(mum);
-    return { game, mum };
+    game.former.push({ ...dad, leftYear: 1 }); // out of the way, but still the father
+    return { game, mum, dad };
   }
 
   it('gives a well-fed mother in a house a litter in August', () => {
     fixRandom(0); // litter check passes; 2 hoglets of 120 g
-    const { game, mum } = august();
+    const { game, mum, dad } = august();
     const report = endNight(game, fakeNight([[mum, { ate: 4 }]])); // 100 g eaten, 90 g burned
     expect(mum).toMatchObject({ hadLitter: true, weight: 1000 + 10 - 120 });
     const hoglets = game.hedgehogs.filter((h) => h.mother === mum.id);
     expect(hoglets).toHaveLength(2);
     for (const h of hoglets) {
-      expect(h).toMatchObject({ hoglet: true, winters: 0, nest: '8,14', weight: 120 });
+      expect(h).toMatchObject({ hoglet: true, winters: 0, nest: '8,14', weight: 120, father: dad.id, weights: [120] });
     }
     expect(report.lines).toContainEqual({
       key: 'litter',
-      params: { mother: mum.name, names: hoglets.map((h) => h.name) },
+      params: { mother: mum.name, father: 'Dad', names: hoglets.map((h) => h.name) },
     });
   });
 
@@ -466,6 +469,8 @@ describe('endNight: litters', () => {
     ['to a female far below her winter goal', () => august({ weight: 700 })],
     ['to a female born this year', () => august({ winters: 0 })],
     ['for a second time', () => august({ hadLitter: true })],
+    ['to a female that has not mated', () => august({ mate: null })],
+    ['to a female that mated less than a month ago', () => august({ mate: { id: 1, night: 10 } })],
     ['for a hoglet', () => august({ hoglet: true })],
     ['without a nest', () => august({ nest: null })],
     [
@@ -481,6 +486,33 @@ describe('endNight: litters', () => {
     const { game } = setup();
     endNight(game, fakeNight([]));
     expect(game.hedgehogs).toHaveLength(1);
+  });
+});
+
+describe('endNight: the story of a life', () => {
+  it('keeps every weight, and with whom a female mated', () => {
+    const game = plainGame();
+    game.night = 6;
+    const [male, female] = [hog({ weights: [480] }), hog({ sex: 'f' })];
+    game.hedgehogs.push(male, female);
+    const night = fakeNight([]);
+    night.matings.push({ mother: female, father: male });
+    endNight(game, night);
+    expect(male.weights).toEqual([480, male.weight]);
+    expect(female.mate).toEqual({ id: male.id, night: 6 });
+  });
+
+  it('remembers those that leave in November, and who their children are', () => {
+    const game = plainGame();
+    game.night = SEASON_NIGHTS - 1;
+    const mother = hog({ sex: 'f', weight: 400, nest: '8,14', mate: { id: 1, night: 9 } });
+    const child = hog({ weight: 900, mother: mother.id });
+    game.hedgehogs.push(mother, child);
+    endNight(game, fakeNight([]));
+    expect(game.hedgehogs).toEqual([child]);
+    expect(child.mother).toBe(mother.id);
+    expect(game.former).toMatchObject([{ id: mother.id, leftYear: 1, nest: null }]);
+    expect(game.former[0].weights).toHaveLength(1);
   });
 });
 
@@ -560,7 +592,8 @@ describe('endNight: end of season', () => {
     });
     expect(game.hedgehogs).toEqual([ready, child]);
     expect(ready.hadLitter).toBe(false);
-    expect(child.mother).toBeNull(); // the mother did not stay
+    expect(game.former).toHaveLength(1); // the mother did not stay, but is not forgotten
+    expect(child.mother).toBe(game.former[0].id);
     expect(game).toMatchObject({ night: 0, year: 2, coins: 60 + 20 });
   });
 

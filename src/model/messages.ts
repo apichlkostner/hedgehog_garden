@@ -24,7 +24,11 @@ export interface LogMessages {
   quarrels: { count: number };
   movedIn: { name: string; item: TileType };
   grownUp: { name: string; weight: number };
-  litter: { mother: string; names: string[] };
+  /** He is circling her. */
+  courting: { male: string; female: string };
+  mated: { male: string; female: string };
+  /** Without `father` in logs from before hedgehogs mated. */
+  litter: { mother: string; father?: string; names: string[] };
   /** Without `danger` in logs from when there was only the pond. */
   fellIn: { name: string; danger?: Exclude<FixableType, 'mower'> };
   mowerHurt: { name: string };

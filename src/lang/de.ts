@@ -133,7 +133,10 @@ const log: LogTexts = {
     `${p.count} Streitereien an den Futterstellen. Igel fressen lieber allein. Damit sie sich seltener treffen, helfen mehrere Futterstellen mit viel Abstand und vor allem viel natürliche Nahrung: Insekten leben in Totholz, Laub, Kompost, Wildblumen und unter Sträuchern.`,
   movedIn: (p) => `${p.name} ist in ${yourAcc(p.item)} eingezogen!`,
   grownUp: (p) => `${p.name} ist erwachsen (${p.weight} g) und hat das Nest verlassen.`,
-  litter: (p) => `${p.mother} hat ${p.names.length} Igelbabys bekommen: ${list(p.names)}!`,
+  courting: (p) => `${p.male} umkreist ${p.female}, und sie faucht ihn an: ein Igelkarussell!`,
+  mated: (p) => `${p.male} hat ${p.female} für sich gewonnen. Sie paaren sich, dann geht jeder wieder seiner Wege.`,
+  litter: (p) =>
+    `${p.mother} hat ${p.names.length} Igelbabys bekommen: ${list(p.names)}!${p.father ? ` Der Vater ist ${p.father}.` : ''}`,
   fellIn: (p) =>
     `${p.name} ist ${FELL_INTO[p.danger ?? 'pond']} gefallen und kommt nicht heraus. Die Rettungsdrohne ist unterwegs!`,
   mowerHurt: (p) => `Der Mähroboter hat ${p.name} verletzt. Die Rettungsdrohne ist unterwegs!`,
@@ -233,6 +236,10 @@ export const de: Messages = {
     quarrel: 'streitet sich',
     rolledUp: 'hat sich eingerollt',
     follow: 'folgt der Mutter',
+    toMate: 'folgt dem Duft eines Weibchens',
+    courting: 'wirbt um ein Weibchen',
+    courted: 'wird umworben und faucht',
+    paired: 'paart sich',
     toNest: 'geht schlafen',
     toHole: 'macht sich auf den Weg',
     sleeping: 'schläft',

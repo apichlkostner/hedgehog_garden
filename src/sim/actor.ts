@@ -31,6 +31,10 @@ export type ActorState =
   | 'avoid'
   | 'quarrel'
   | 'rolledUp'
+  | 'toMate'
+  | 'courting'
+  | 'courted'
+  | 'paired'
   | 'follow'
   | 'toNest'
   | 'toHole'
@@ -92,6 +96,8 @@ export interface Actor {
   mealLeft: number;
   /** The feeder that the loser of a quarrel avoids until a certain time. */
   shunned: { feeder: TileRef; until: number } | null;
+  /** The female whose scent he follows. Null once he circles her. */
+  courts: Actor | null;
   claimNest: string | null;
   newResident: boolean;
   /** The danger that got it tonight, 'sick' if it was lying ill in the garden, or 'nest' if it was fetched because of its mother. */

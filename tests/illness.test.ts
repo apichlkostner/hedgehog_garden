@@ -366,6 +366,9 @@ describe('hoglets', () => {
     const game = gameWith(mother);
     placeItem(game.garden, 8, 14, 'house');
     game.night = 12; // August
+    const father = hog();
+    game.hedgehogs.push(father);
+    mother.mate = { id: father.id, night: 0 };
     endNight(game, fakeNight([[mother, { ate: 4 }]]));
     const young = game.hedgehogs.filter((h) => h.hoglet);
     expect(young.length).toBeGreaterThan(0);

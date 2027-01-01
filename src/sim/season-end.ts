@@ -62,6 +62,7 @@ export function endSeason(game: GameState): SeasonSummary {
   hibernating.forEach(hibernate);
   caredFor.forEach(winterAtCentre);
   game.hedgehogs = game.hedgehogs.filter((hedgehog) => !leaving.includes(hedgehog));
+  game.former.push(...leaving.map((hedgehog) => ({ ...hedgehog, nest: null, leftYear: game.year })));
   startNewYear(game);
   return summary;
 }
@@ -78,15 +79,14 @@ function winterAtCentre(hedgehog: HedgehogRecord): void {
 }
 
 function startNewYear(game: GameState): void {
-  const ids = new Set(game.hedgehogs.map((hedgehog) => hedgehog.id));
   for (const hedgehog of game.hedgehogs) {
     hedgehog.hadLitter = false;
+    hedgehog.mate = null;
     if (hedgehog.hoglet) hedgehog.nest = null; // grown up by spring, and the nest is its mother's
     hedgehog.hoglet = false;
     hedgehog.winters++; // only now: the winter goal depends on it
     hedgehog.thirst = 0;
     hedgehog.awayNights = 0;
-    if (hedgehog.mother !== null && !ids.has(hedgehog.mother)) hedgehog.mother = null;
   }
   refillInsects(game.garden);
   for (const tile of game.garden.tiles) delete tile.dirt; // washed away by spring
