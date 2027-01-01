@@ -26,7 +26,7 @@ take over two minutes. For many seeds, write a script that plays only the garden
 | Siblings in the stocked garden | Together about 98 % of the time, overlapping at most about 3 % |
 
 `tests/season.test.ts` guards the first two. If a change shifts the numbers on purpose, update the expected values there and the
-figures in `docs/` that depend on them (*Compared with nature* in `design-decisions.md`).
+figures in `docs/` that depend on them (above all `compared-with-nature.md`).
 
 ## Experiments
 

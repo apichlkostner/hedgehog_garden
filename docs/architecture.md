@@ -1,12 +1,6 @@
 # Architecture
 
-Hedgehog Garden is a single-page browser game written in TypeScript and built with Vite.
-It has no asset files: graphics and sounds are computed in code, and the garden is drawn on one `<canvas>`.
-
-This document explains how the code is split into modules, how data flows through a day
-and a night, and which rules keep the parts independent. The *why* behind several of these
-rules is in [design-decisions.md](design-decisions.md); the algorithms inside the modules
-are in [algorithms.md](algorithms.md).
+How the code is split into modules, and how data flows through a day and a night.
 
 ## Layers
 
@@ -25,196 +19,38 @@ Because the two lower layers never touch the browser, the whole season can run i
 which uses `localStorage` inside `try` blocks.
 
 `npm run typecheck` guards this: it checks `model/` and `sim/` (without `saves.ts`) a second time with
-`tsconfig.simulation.json`, which leaves out the browser's types. If the simulation uses `document` or imports a drawing, that is
-an error. The error may be reported in the imported file, such as `draw.ts`.
+`tsconfig.simulation.json`, which leaves out the browser's types.
 
 `npm run lint` checks the direction of the imports, with the rules in `.oxlintrc.json`: the model imports from no other folder and the simulation
 only from the model, and neither uses a package. Only `main.ts` uses `dev/`, and only `ViewSwitch` loads `art3d/`. A new folder in `src/` needs its own entry there.
 
 ## Modules
 
-```mermaid
-flowchart TD
-    ui["<b>UI</b><br/>main.ts, art/, sound/, ui/, lang/"] --> sim["<b>Simulation and rules</b><br/>sim/"]
-    ui --> model["<b>Model</b><br/>model/"]
-    sim --> model
-```
+What a file does is said in the comment at its top.
 
-Files import each other directly. There are no `index.ts` files that re-export a folder, because they hide where something
-comes from and easily lead to circular imports.
-
-### `src/`
-
-| Module | Responsibility |
+| Folder | What is in it |
 | --- | --- |
-| `main.ts` | Puts the page together: makes the parts in `ui/` and connects them, and holds the change between day, night and winter, the buttons, the language, the demo and the debug keys |
+| `src/main.ts` | Puts the page together, and holds the change between day, night and winter |
+| `src/model/` | The data types, the garden with the `ITEMS` table, hedgehog records, pathfinding, language-free messages |
+| `src/sim/` | `night.ts` simulates a night, with parts of it in files of their own. `game.ts` applies its results in the morning. Also calendar, illness, passing animals, winter, and saves |
+| `src/art/` | The flat view (`render.ts`) and all drawings, icons included. `view.ts` says what the page needs from a view, `looks.ts` what both views agree on |
+| `src/art3d/` | The view in three dimensions: `view3d.ts` is the stage, `garden3d.ts` what stands still, `life3d.ts` what moves |
+| `src/sound/` | `synth.ts` computes the sounds, `sound.ts` decides what is heard and plays it |
+| `src/ui/` | The parts of the page: main loop, input, side panel, windows. Most get the `Session`: the garden being played and what goes on in it now |
+| `src/lang/` | One dictionary per language |
+| `src/dev/` | Demo mode and debug view |
+| `scripts/` | Seeded seasons in Node: balance report, CSV files, and a comparison of two versions of the code |
 
-### `src/model/`
+There are no `index.ts` files that re-export a folder, because they hide where something comes from and easily lead to circular imports.
 
-| Module | Responsibility |
-| --- | --- |
-| `types.ts` | Shared data types: `Tile`, `Garden`, `TileDef`, `HedgehogRecord`, `LogEntry`, `GameState` |
-| `garden.ts` | The 32 × 20 grid, the `ITEMS` table (cost, insects, cover, nest, water, food, walk cost), placing and removing items, the dangers and their fixes, and spatial queries (`findTiles`, `nearestOf`, `waterSpots`, `isSafe`, `pitEdges`, `baitEdges`, `poisonedTiles`, `nestSites`, `attractiveness`, `insectCapacity`) |
-| `pathfinding.ts` | `findPath()`: A* on the tile grid; `turnToward()` |
-| `hedgehog.ts` | Creating new `HedgehogRecord`s, the name pool, weight limits and goals, what a night costs, the order and the families of the list (`hogGroups()`) |
-| `health.ts` | How ill a hedgehog is (`health()`, `illnessOf()`) and which feeders are dirty, read from the saved loads |
-| `numbers.ts` | `clamp()`, `between()` and `shuffle()` |
-| `messages.ts` | `Msg`: a language-free message (a key plus parameters), and the `LogMessages` table of keys |
+## Items are data
 
-### `src/sim/`
+What an item does is defined only by its properties in `ITEMS` (`garden.ts`), such as `insects`, `cover`, `nest` or `walkCost`. The AI, the insects
+and the attractiveness read these properties instead of asking for a certain type, so adding or rebalancing an item is an edit of the table plus a
+drawing for each view. The few exceptions are named in the code, such as litters, which need a hedgehog house.
 
-| Module | Responsibility |
-| --- | --- |
-| `night.ts` | The `Night` class: simulates one night of insects and hedgehogs, then stops |
-| `actor.ts` | `Actor`: a hedgehog tonight, `Insect`, and small questions about them, such as `isOut()` |
-| `family.ts` | How far hoglets stray from their mother (`leash()`), when she waits for them, and how they make room for each other |
-| `night-setup.ts` | `setupActors()`: who comes tonight, when, and which hoglets follow their mother |
-| `night-insects.ts` | `NightInsects`: the insects of a night, which surface from their habitat and get eaten or leave |
-| `search-drone.ts` | `SearchDrone`: how the drone looks for the hoglets of a rescued mother, and how fast it flies |
-| `illness.ts` | How worms and germs spread, what they cost, rat poison, dirty feeders, the sick hedgehogs that lie in the garden by day (`sickByDay()`), and the rescue centre |
-| `mower.ts` | `Mower`: how a robotic mower drives over the lawn. At night, `Night` decides what happens when it meets a hedgehog. `DayMowers`: all mowers by day, run by `MainLoop` as a mere sight |
-| `quarrel.ts` | `Quarrel`: how two hedgehogs shove each other around, and who wins. `Night` decides what follows |
-| `guest.ts` | `Guest`: an animal that passes through, and what is typical of its kind (`GUESTS`) |
-| `guest-places.ts` | Where guests come in, rest, sing and leave again |
-| `guests.ts` | `Guests`: animals that come over the fence or fly in, look around and leave. Not saved, no effect on hedgehogs, food or insects |
-| `winter.ts` | `Winter`: the minute between two seasons, only to watch. Not saved, no effect on the game |
-| `game.ts` | `newGame()`, and `endNight()`, which applies a night's results to the records. By day `rewardSafeHouse()` and `evictResidents()` |
-| `calendar.ts` | The season calendar: months, temperature, weather, and how active the prey is (`preyActivity()`) |
-| `insect-population.ts` | How the garden's insects grow back after a night, and over the winter |
-| `season-end.ts` | `endSeason()`: who is fit for the winter, and the start of a new year |
-| `old-saves.ts` | `parseGame()`: reads a save and brings an old one up to date |
-| `saves.ts` | The list of gardens and each garden in `localStorage`; `exportText()` and `parseImport()` for files |
-
-### `src/art/`
-
-| Module | Responsibility |
-| --- | --- |
-| `view.ts` | `Moment`: what one frame shows. `GardenView`: what the page needs from a view of the garden. `fitScale()`: how large the garden is on the page |
-| `render.ts` | `Renderer`, the flat `GardenView`: draws the garden (lawn, ground, shadows, objects), food, insects, hedgehogs, the night overlay and decorative fireflies and butterflies |
-| `looks.ts` | What both views agree on: the looks of months, winter and weather (`lookOf()`, `rainOf()`), what is left in the feeders, in which nests someone sleeps, sizes and signs of the hedgehogs, places of fireflies and butterflies. Draws nothing |
-| `lawn-art.ts` | `lawnTexture()`: the lawn under the whole garden, for both views |
-| `draw.ts` | Helpers for the art files: seeded random numbers, colours, ellipses, hairs |
-| `season-art.ts` | How the garden looks in each month and in winter: colours, amounts, frost and snow |
-| `items-art.ts` | `drawGround()`, `drawObject()`, `drawPonds()`, `drawPellets()`: how each tile looks |
-| `flowers-art.ts` | `drawFlowers()`: a bed of wildflowers from above, with a drawing for each plant. `drawMeadow()` and `drawUndergrowth()`: what grows between the tiles |
-| `joins.ts` | `joins()`: where plants grow across the borders of their tiles. `signature()`: what the picture of a tile depends on |
-| `house-art.ts` | The house wall, light well and cellar stairs with their fixes, slug pellets |
-| `bait-art.ts` | The snap trap and the bait box for rats |
-| `hedgehog-art.ts` | `hedgehogSprite()`: the hedgehog, drawn in code once per walking pose and step of rolling up, and kept in offscreen canvases |
-| `insects-art.ts` | `drawInsect()`, `paintButterfly()` |
-| `signs-art.ts` | `drawSign()`: the signs above the hedgehogs, readable on grass and snow by their dark edge. Beetle, drop and house are the drawings of the icons, and the bowl of the feeder is seen from the side. `drawMark()`: the triangle and the exclamation mark, which the page uses too |
-| `cat-art.ts`, `blackbird-art.ts` | `drawCat()`, `drawBlackbird()`: pictures per coat and pose. The head of an animal at rest is a separate picture, so that it can turn |
-| `guest-art.ts` | What they share: `stamp()` keeps the pictures and a darker one for the night, `lookAngle()` lets a resting animal look around |
-| `mower-art.ts` | The mower, its lamp and its station |
-| `drone-art.ts` | The rescue drone with its sling (`drawDrone()`) or basket (`drawBasketDrone()`), and its light |
-| `fireworks-art.ts` | The rockets of New Year's Eve |
-| `safe-art.ts` | The ring and sparks when a danger is dealt with |
-| `icons.ts` | `installIcons()` paints the icons of the page once, `icon()` returns one as HTML |
-| `icons-art.ts` | The icons that have no counterpart in the garden: coin, sun, moon, weather and so on. Also the bowl above the hedgehogs |
-| `tool-icons.ts` | `toolIcon()`: the pictures on the tool buttons. Items use the drawings of `items-art.ts` |
-| `tools-art.ts` | The magnifying glass, the trowel and the hammer for the other buttons |
-
-### `src/art3d/`
-
-The garden in three dimensions. `View3d` and `Renderer` are both a `GardenView`; `ViewSwitch` in `ui/` loads this folder, and Three.js with it, when the
-player first changes to it, so it is a file of its own in the build. On the dev server, `?3d` opens it. It takes colours, signs and the lawn from `art/`. One tile is one unit; the garden's `y` is the depth `z`.
-
-| Module | Responsibility |
-| --- | --- |
-| `view3d.ts` | `View3d`: the stage, the mouse for the camera, and the frame rate in the corner while the debug view is on |
-| `life3d.ts` | `Life`: decides in each frame what moves where, from the state of the simulation. It uses the modules of the second table |
-| `camera.ts` | `GardenCamera`: tilt, turn and zoom, the hedgehog that it follows, and the place under the mouse. Tested in Node |
-| `garden3d.ts` | `GardenModel`: everything that stands still. It is put together anew when the garden or the month changes; `TileModels` keeps the tiles that are still the same |
-| `ground3d.ts` | The lawn with openings for the pits, the ponds without their water, and `pitDepth()`: how deep a hedgehog falls |
-| `plants3d.ts`, `house3d.ts`, `bait3d.ts` | A `Builder` for each type of tile: what grows, what people have built, and what they put out against rats |
-| `village3d.ts` | `buildVillage()`: the neighbours' gardens, the street and the village around ours, made anew only when the look changes, with month, weather or stage of the winter. Beside the garden and in front of it everything stays low, since the view turns |
-| `shapes.ts` | The shapes that the models consist of, with their materials: matt, shining, or a surface with relief such as `WOOD_BOX`. `snowy()`: materials on which snow can lie and which get wet in the rain (`soak()`), and `shade()`: the dark patch where something touches the ground |
-| `relief.ts` | `SURFACES`: how wood, bark, plaster, roofs, gravel, the lawn and so on look close up. `reliefPicture()` computes the slopes as a picture that repeats without a seam, and `addRelief()` lays it on a shape in the shader, by the real size and with the grain along the longest side. `prepareRelief()` computes the pictures one by one while the view loads. Tested in Node |
-| `batch.ts` | `Batch`: draws many copies of a shape at once, at the simple quality those of `Shape.simple` |
-| `textures.ts` | Small pictures painted in code |
-| `light3d.ts` | `lightOf()`: sun, moon, sky and haze by the month, the time of the night, the winter and the weather; the shadows; the fireflies |
-| `clouds3d.ts` | `driftClouds()`: where the clouds are and how dark. `addClouds()` lets their shadows fall on a material, in its shader |
-| `wind3d.ts` | `blow()`: the time and how strong the wind is. `addWind()` lets shrubs, hedges and trees lean in gusts, in the shader of their materials |
-| `lamps3d.ts` | `litLamps()`: which lamps and windows are lit when. `Lamps`: the lamp at our house, a real light, and the glow of those in the park |
-| `sky3d.ts` | `SkyDome`: the sky, which only shows in what mirrors it: water, glass, steel, ice and wet stones |
-| `water3d.ts` | `Water`: the water of ponds and dishes with waves, drops and glitter. For the mirror image in the ponds, the garden is drawn a second time from below the water |
-| `picture3d.ts` | `Picture`: the way of a frame onto the canvas, with light that spreads around lamps. `Pace` notices when a device is too slow for it |
-| `weather3d.ts`, `rockets3d.ts` | Rain and falling snow; the rockets of New Year's Eve, which light up the snow |
-| `heights.ts` | `topOf()` and `floorAt()`: how high things are, and the ground under those who climb over them. `hoisted()`: how a drone lifts a hedgehog |
-
-There are two qualities. The high one has surfaces with relief and shine, fine soft shadows, the garden mirrored in the ponds, and light that spreads (bloom). If the frames come
-too slowly for a while, `View3d.simplify()` goes over to the low one until the page is loaded again; nothing is saved. All models are then made anew from matt shapes, and those
-that differ only in their surface are drawn together again. Things in the layer
-`NO_MIRROR_LAYER` are left out of the mirror image: the village, signs and names.
-
-What moves:
-
-| Module | Responsibility |
-| --- | --- |
-| `sculpt.ts` | `Sculpt`: melts simple parts into one coloured shape. `Swarm`: many copies of a shape, placed anew in every frame |
-| `hedgehog3d.ts` | `HedgehogModel`: the hedgehog, posed anew in every frame. Its spines are one shape per step of rolling up, shared by all |
-| `figures3d.ts` | `Figures`: the hedgehogs in the garden, with sign, ring and name |
-| `insects3d.ts`, `guests3d.ts` | Insects and butterflies; cat and blackbird |
-| `machines3d.ts` | The robotic mower, and `Drones` with their light and load |
-| `effects3d.ts` | `Effects`: small signs in the air, such as notes, Zzz and clouds, and rings on the ground |
-
-### `src/sound/`
-
-| Module | Responsibility |
-| --- | --- |
-| `sound.ts` | `soundScene()`: what is heard now, as a pure function. `Sound`: plays it with Web Audio and keeps the setting |
-| `synth.ts` | `crickets()`, `rain()`, `firework()`, `blackbirdPhrase()`: each computes a finished sound as an array of samples. Runs without a browser |
-| `sounds-page.ts` | The test page `sounds.html` for the sounds, dev server only |
-
-### `src/ui/`
-
-| Module | Responsibility |
-| --- | --- |
-| `session.ts` | `Session`: the garden being played and what goes on in it now: night or winter, guests, mowers, marked hedgehogs, speed. Most other parts of the page get it |
-| `main-loop.ts` | `MainLoop`: runs the night, the winter or the animals by day, then draws and plays the sound |
-| `garden-input.ts` | `GardenInput`: mouse, pen and finger on the garden |
-| `pointing.ts` | `Pointing`: what the pointer points at, with the marked tile and the tooltip |
-| `gardening.ts` | `Gardening`: what a click by day changes: the tools, help for the sick, cleaning a feeder, and the plaque |
-| `toolbox.ts` | `Toolbox`: the buttons of the tools, the chosen one and the costs |
-| `side-panel.ts` | `SidePanel`: the header and the panel beside the garden, except the tools |
-| `report-window.ts` | `ReportWindow`: the morning report, the spring after the winter, and the plaque in large |
-| `game-log.ts` | `GameLog`: the log below the garden |
-| `autosave.ts` | `Autosave`: saves the garden being played, and warns if that is not possible |
-| `dom.ts` | `$()` finds an element, `windowOpen()` says whether a window pauses the game |
-| `hog-list.ts` | `HogList`: the hedgehogs in the side panel, whose buttons mark them in the garden |
-| `gardens-window.ts` | The window that lists the gardens. It knows the running game only through `GardensHost` |
-| `about-window.ts` | The window *Contact & privacy*. Its text is `about` in the dictionaries; like the gardens' window, it pauses a running night |
-| `view-switch.ts` | `ViewSwitch`: the flat view and the one in three dimensions, and the change between them |
-| `tooltips.ts` | `describeTile()` and the others: the text of the tooltip in the garden, for both views |
-| `message-html.ts` | `messageHtml()`: a message of the log or the report with its icon |
-| `contact.ts` | Name and email of the person responsible, and the link to GitHub's privacy statement |
-| `pace.ts` | `frameDue()`: how often the game is drawn |
-
-### `src/lang/`
-
-| Module | Responsibility |
-| --- | --- |
-| `i18n.ts` | Current language, `tr()`, `formatMsg()`, the language switch |
-| `en.ts`, `de.ts` | One dictionary per language with every player-facing text |
-
-### `src/dev/`
-
-| Module | Responsibility |
-| --- | --- |
-| `demo.ts` | Demo mode: reads `?demo` and its options and builds the stocked garden with seeded randomness. Never touches the browser, so the season simulation and the tests share it |
-| `debug.ts` | Debug view, dev server only: a table with the inner values of all hedgehogs, and at night goals, states and leashes. `main.ts` hands it to the renderer |
-| `family.ts` | `measureFamily()`: the distances within a family, read by `debug.ts` and `npm run sim` |
-
-### `scripts/` and `tests/`
-
-| Module | Responsibility |
-| --- | --- |
-| `scripts/season.ts` | `runSeason()`: plays a seeded season in Node, for the tests, the balance report and the CSV files; `compare.ts` uses its players. By day a player cleans the feeders and helps the sick (`tend()`), or never looks (`neglect()`) |
-| `scripts/sim.ts`, `scripts/export.ts` | The balance report (`npm run sim`) and the CSV files (`npm run sim:csv`) |
-| `scripts/compare.ts` | Hashes of everything that happens in seeded years (`npm run compare`). Files from the old and the new version are equal if a change leaves the game as it was |
-| `scripts/family.ts` | Averages the figures of `family.ts` over a season |
-| `scripts/crowd.ts` | How many hedgehogs are out at once, and how often they meet |
-| `tests/helpers.ts` | Builders for hedgehogs and finished nights, and fixed or seeded randomness |
+What makes a danger safe, such as a pond's ramp, is not an item but the flag `Tile.fixed`: a tile has one type, and a ramp needs the pond under it.
+So its price (`FIX`) and the rule where it may be placed are not in `ITEMS` either.
 
 ## State: records and actors
 
@@ -361,8 +197,11 @@ while (timeToPlay >= STEP && steps < MOST_STEPS) {
 }
 ```
 
-The panels (hedgehog list, selected hedgehog, night progress bar) refresh only every
-0.25 s.
+A higher speed means more steps per frame, not larger ones. So a night plays by the same rules at every speed and frame rate, and a plain loop in
+Node can run it too. The price is that *Skip to dawn* keeps the processor busy for a moment.
+
+Randomness comes from `Math.random()` without a seed, so a night in the game can't be replayed. Tests and scripts replace `Math.random` to get
+repeatable runs, so that no random generator has to be passed through the simulation.
 
 **Pace.** Drawing costs far more than the simulation, so `MainLoop` skips calls of the browser (`frameDue()` in `pace.ts`): it draws
 about 30 frames per second, and about 15 while the player uses another window. A skipped frame
@@ -386,113 +225,44 @@ dawn* or a new game ends the freeze.
 
 ## Rendering
 
-`Renderer` keeps an offscreen canvas (`layer`) with the whole garden already drawn. Each frame
-it copies a finished picture to the screen and draws the changing parts on top: driving mowers, insects, hedgehogs,
-fireflies or butterflies, the hover highlight.
+This is about the flat view, `Renderer`. It keeps two finished pictures and draws only what moves on top of them in every frame:
 
-That picture is a second canvas, `still`: the layer with the food pellets, the parked mowers and the night overlay.
-`drawStill()` redraws it only when one of these changes, since filling the whole garden with the night is the most expensive
-part. In the twilight the colour changes in small steps (`TWILIGHT_STEPS`). What is drawn later lies above the night, so
-anything new that should be darkened belongs into `still`, or must be coloured on its own like a driving mower
-(`drawMowerInTheDark()`).
+- **`layer`**: the whole garden. Drawn anew only when `renderer.dirty` is set: after a change of the garden or the month, and after a resize.
+- **`still`**: the layer with the food pellets, the parked mowers and the night over it. Drawn anew when one of these changes. Without a graphics
+  card, drawing the night for every frame halved the frame rate.
 
-The layer is built in passes, so that shadows fall on the ground but never on another object,
-and lower objects overlap higher ones:
+What is drawn later lies above the night. So anything new that should be dark at night belongs into `still`, or must be coloured on its own like
+a driving mower.
 
-1. **Lawn.** One texture for the whole garden from layered value noise (`lawnTexture()`), so
-   light patches and darker clumps run across tile borders. Built once per month.
-   On it lies the pale ground around slug pellets (`drawPoisonedGround()`).
-2. **Ground** (`drawGround()`): grass blades, fence and holes, pond rims.
-   Then the undergrowth (`drawUndergrowth()`): leaves and flowers in the gaps between plants, and between plants and logs, leaves, compost
-   or houses. It lies below these items, so they stay easy to see.
-   Then all ponds together (`drawPonds()`): water, stones, plants, ramps. Each pass covers every
-   pond tile, so stones and lilies can cross tile borders. Light well, stairs (`drawPits()`) and the mower's station
-   follow. They look different once they are safe, so no picture of them is kept.
-3. **Shadows** (`shadowLayer()`): every object's footprint from the `SHADOWS` table, shifted
-   away from the light (top left) by its height, drawn opaque into one half-resolution layer
-   and then laid over the ground with one alpha. Overlapping shadows don't get darker, and the
-   upscaling softens the edges.
-4. **Objects** (`drawObject()`): flowers, shrubs, logs, leaves, compost, house, dish, feeder, row by
-   row from the top. Some are bigger than their tile (a shrub, the house roof), so lower ones
-   cover the ones above. Last the covers of safe light wells (`drawCovers()`), which
-   go up the wall over the cellar window, and the plaque of a hedgehog-friendly garden.
+The layer is built in passes, so that shadows fall on the ground but never on another object, and lower objects overlap higher ones:
 
-**Tile pictures.** Fences, holes, undergrowth and all objects consist of many small strokes.
-`Renderer.stamp()` paints each of them once into a canvas of its own and copies it when the
-layer is redrawn. A picture is painted again when the type or `seed` of its tile or of one it can join changes
-(`signature()`), and all of them after a resize. A drawing may reach at most `TILE_MARGIN` pixels beyond its tile and must
-depend only on the tile itself and those to its left, above it and in the corner between them. Ponds depend on all neighbours, so they are not kept.
+1. **Lawn:** one texture for the whole garden.
+2. **Ground:** grass, fence, the undergrowth between plants, then all ponds together, since they cross tile borders, and the pits.
+3. **Shadows:** all in one layer with one alpha, so that overlapping ones don't get darker.
+4. **Objects:** row by row from the top, since some are bigger than their tile.
 
-**Joins.** Plants grow across tile borders. `joins()` gives the sides and corners where a tile meets those drawn before it, so
-each is painted once, by the later tile, and a change concerns four tiles at most. Shrubs join to a hedge
-(`drawHedge()`, with its shadow in `shadowLayer()`), flower beds to a meadow (`drawMeadow()`), and the undergrowth fills the rest, except between shrubs, where the hedge would hide it. The
-joins have random numbers of their own, so a plant looks the same with and without neighbours.
+**Tile pictures.** Each tile's picture is painted once and then copied. So a drawing may reach at most `TILE_MARGIN` pixels beyond its tile, and must
+depend only on the tile itself and those to its left, above it and in the corner between them: where plants grow together, the later tile
+paints the join. Ponds depend on all neighbours and pits change once they are safe, so these are not kept.
 
-**Seasons.** `season-art.ts` says how the garden looks in each month: a `SeasonLook` with colours, the plants in the flower beds, fallen
-leaves, butterflies and fireflies, frost and ice. When the month changes, `Renderer.setLook()` drops all tile pictures and the
-layer is drawn anew. `drawWhite()` puts hoarfrost (November) or snow on a tile's finished picture, only where something is
-painted, so items need no winter drawing of their own; only fence holes, flowers and the undergrowth draw their snow themselves. The table `BED` gives
-each place in a flower bed its plants from March to November, so that they fade where they flowered. The stages of the winter have looks
-of their own (`WINTER_LOOKS` in `looks.ts`), and `draw()` fades from one to the next.
+**Seeds.** Each tile has a random `seed`, saved with the garden, so that its plants look the same in every frame and after reloading. Ground,
+object and joins use separate sequences from it, so a change to the grass doesn't change how a shrub looks.
 
-**Weather.** `GameState.weather` is the coming night's, so its look is there on the day before. In a dry spell `lookOf()` takes the
-month from `DRY_LOOKS`, with a lawn like straw. Rain is drawn by `drawRain()` as a function of time: at night below the insects and
-hedgehogs, by day only as a drizzle. Fireflies and butterflies stay away then.
+**Seasons and weather.** `season-art.ts` and `looks.ts` say how each month, dry spells and the winter look. Frost and snow are laid on a tile's finished
+picture, so items need no winter drawing of their own. `GameState.weather` is the coming night's, so its look is there on the day before.
 
-**Winter.** After a season's last night `main.ts` starts a `Winter` (`winter.ts`) behind the report; it runs once the report is
-closed. `endSeason()` has already set the game to April, and it is saved, so the winter only reads the garden and the sleepers in
-`SeasonSummary.asleep`. `MainLoop` updates it in steps of `STEP`, `Renderer.drawWinter()` draws it, and at its end, or when it is
-skipped, `finishWinter()` drops it and opens the window of the spring.
+**Winter.** After a season's last night a `Winter` runs as soon as the report is closed. `endSeason()` has already set the game to April, and it is saved, so the
+winter only reads the garden and the sleepers in `SeasonSummary.asleep`.
 
-**Ambient life.** Fireflies (at night, near shrubs, flowers, ponds, leaves and logs) and
-butterflies (by day, near flower beds) are decoration only: the simulation doesn't know about
-them and nothing is saved. Their home tiles are picked when the layer is redrawn
-(`fliersNear()`); each frame their position and glow or wing beat are computed from the time.
-A bare lawn has none, so the view itself shows that habitat brings life.
+**Ambient life.** Fireflies and butterflies are decoration without a state: their places are a function of the time. Animals that should matter to
+hedgehogs belong in the simulation.
 
-**Guests.** `Guests` in `guests.ts` lives as long as the open garden, not only for a night. `MainLoop` updates it
-in real time by day and together with `night.update()` at night, so a cat can stay from day into night, while blackbirds
-fly off when it gets dark. The `GUESTS` table says how each kind behaves; each has its own clock, and `most` limits
-how many are there by day, in the twilight and at night. Blackbirds are busiest in the twilight (`timeOfDay()`: the first 16 %
-and the last 20 % of the night): then up to three come, one soon after the other. Each step gets the current garden, since the player may build in an animal's way: it then looks for
-another way or landing place, and a cat that finds none walks straight out. At night
-`MainLoop` also passes how far the night is and the hedgehogs that are out (`NightView`). A shy cat (`Guest.shy`, drawn for each visit) stops when one comes near,
-watches it and takes the way that keeps furthest from them all; a bold one doesn't care. `Guest.up` is its height, over the fence or in
-flight; `drawGuest()` moves the shadow away accordingly. Guests are drawn below the hedgehogs. At night a darker picture
-is laid over the normal one, as strongly as the night overlay covers the garden. Looking around, pecking, the tail and
-the wing beat follow from the time and are known only to the drawing code.
+**Guests.** `Guests` lives as long as the open garden, not only for a night, and runs by day and at night. Each step gets the current garden, since the
+player may build in an animal's way. At night it also gets the hedgehogs that are out: a shy cat keeps away from them, a bold one doesn't care. The singing
+of the blackbird is a part of its state (`Guest.phrase`), so that sound and notes fit together.
 
-**The singing blackbird.** In the twilight of the months in `GUESTS.blackbird.singsIn` (April to July) the next blackbird
-to come is a male singer, unless one is there. It flies to a house or the fence and sings in phrases with pauses
-(`Guest.phrase`), until its time is up, the twilight ends or a cat comes close. The notes above it and the sound both
-follow `Guest.phrase`, so they fit together, and the notes also show with the sound off.
-
-**The mower** is part of `still` while it is parked. Where it drives (`night.mowers`, by day `DayMowers`) it is drawn every
-frame, at night in the colour of the night overlay. Only its lamp shines brightly.
-
-**The rescue drone.** After an accident, the simulation only knows how long the flight takes. `drawRescue()` works out
-where the drone is from the hedgehog's state and timer, and draws it after all other hedgehogs, so
-that it flies above them: searchlight, ripples, hedgehog, drone with sling. The drone that searches
-for hoglets has a route, so it is part of the simulation (`night.drones`); `drawSearch()` draws it
-where it is, with the hoglets in a basket.
-
-**Hedgehog sprites.** A hedgehog has over a hundred spines, too many to draw every frame.
-`hedgehogSprite()` in `hedgehog-art.ts` paints each picture (adult or hoglet, five leg poses) the
-first time it is needed and keeps it; `drawHedgehog()` picks the pose, then moves, rotates and
-scales the picture by position, direction and weight. The pictures are painted for the current
-screen scale, so a resize clears them.
-
-The night overlay blends from golden dusk light into night blue and warms up again at dawn
-(`DUSK_TINT`, `NIGHT_TINT`, `DAWN_TINT`).
-
-The layer is redrawn only when `renderer.dirty` is `true`: after the garden changes, when the month
-changes and after a resize. Food pellets are in `still` rather than in the layer, because their number goes down
-during the night.
-
-Each tile has a random `seed`, set once when the garden is created and saved with it. The
-renderer feeds it to a small seeded random generator, so a shrub or a pile of leaves looks
-the same in every frame and after reloading. Ground and object get separate sequences from
-the same seed, so a change to the grass doesn't change how a shrub looks.
+**The rescue drone.** After an accident, the simulation only knows how long the flight takes, and each view works out where the drone is. The
+drone that searches for hoglets has a route, so it is part of the simulation (`night.drones`).
 
 ## Sound
 
@@ -502,6 +272,7 @@ the same seed, so a change to the grass doesn't change how a shrub looks.
   the blackbird's phrase and the bangs of New Year's Eve, both with their position from left to right. It keeps nothing.
 - `Sound` turns that into audio: it moves the volume there gently, and plays a phrase when the blackbird begins one. It fades the
   phrase out when the bird leaves or the game stops, and joins in the middle when the game goes on. Crickets and rain are loops that keep running, at volume 0 if they aren't wanted. The rain is only computed when it first rains.
+  Its loop plays left and right, half a loop apart.
 
 The day is silent. Crickets need a night of at least 10 °C and get louder up to 17 °C. On rainy nights soft rain plays instead. A hidden tab
 pauses the audio. Browsers allow sound only after a click or a key, so after a reload it starts with the first one.
@@ -514,6 +285,11 @@ The setting is stored under `hedgehog-garden-sound` in `localStorage`, only whil
 a canvas can't change from 2D to WebGL. Once made, both stay: only the visible one is drawn, but `dirty` goes to both, so that the hidden one knows of every
 change of the garden. The choice is stored under `hedgehog-garden-view` in `localStorage`, only while the garden is shown in 3D. If the view can't be
 loaded or there is no WebGL, `change()` returns false and the flat view stays.
+
+Three.js is loaded together with `art3d/` when the player first changes to it, so both are a file of their own in the build.
+
+The 3D view has two qualities. If the frames come too slowly for a while, it goes over to the simple one until the page is loaded again; nothing is saved.
+What lies in the layer `NO_MIRROR_LAYER` is left out of the mirror image in the ponds: the village, signs and names.
 
 ## Icons
 
@@ -564,22 +340,13 @@ The simulation and the game logic never produce text. They produce:
   `msg('movedIn', { name: 'Bramble', item: 'leaves' })`. Parameters are ids and numbers,
   never translated words.
 
-The UI turns these into text with the dictionary of the current language:
-
-```mermaid
-flowchart LR
-    sim[night.ts / game.ts] -- "msg('movedIn', {name, item: 'leaves'})" --> log[game.log<br/>saved as Msg]
-    log --> fmt["formatMsg(m)<br/>= tr().log.movedIn(params)"]
-    fmt --> en["en: 'Bramble moved into your leaf pile!'"]
-    fmt --> de["de: 'Bramble ist in deinen Laubhaufen eingezogen!'"]
-```
-
-Because the log stores `Msg` objects rather than strings, switching the language also
+The UI turns these into text with the dictionary of the current language (`formatMsg()`). Because the log stores `Msg` objects rather than strings, switching the language also
 translates the existing log.
 
 `lang/en.ts` is the reference dictionary and defines the `Messages` type. Every other
 language is typed as `Messages`, so a missing text is a compile error. German uses
-functions for texts that depend on grammatical gender or case. Hedgehog names come from the
+functions for texts that depend on grammatical gender or case ("im Laubhaufen", "in der Wasserschale"), which fixed strings with
+placeholders can't express. Hedgehog names come from the
 dictionary via `setNamePool()`; once given, a name is kept even if the language changes.
 
 The chosen language is stored under its own `localStorage` key (`hedgehog-garden-lang`),
@@ -603,12 +370,14 @@ played and saves it:
 
 Nothing is saved during the night. Reloading mid-night returns to the evening before it.
 `parseGame()` accepts only `version: 1`; a change to the shape of `GameState`, `Tile` or
-`HedgehogRecord` must either be handled there or bump the version. For example, saves from
-before insect populations have no `Tile.insects`; `parseGame()` fills such habitat to capacity.
+`HedgehogRecord` must either be handled there or bump the version.
 
 If a save fails (storage full or disabled, or the garden was deleted in another tab), `saveGarden()` returns
 false. `Autosave` then shows a warning and keeps `latest`, a copy of the garden from the last `persist()`.
 The window offers to save it again or export it, and asks before leaving it.
+
+Two gaps are known: two tabs with the same garden open overwrite each other's changes, and `parseGame()` doesn't check the shape of a save
+from `localStorage`. Only imported files are checked completely.
 
 **Files.** `exportText()` returns `{ app, name, game }` as text, made from the save and not from the live
 game, which a running night changes. `parseImport()` treats a file as untrusted: names and log texts reach

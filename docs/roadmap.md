@@ -1,9 +1,5 @@
 # Roadmap
 
-What we are working on, what comes next, and ideas worth remembering. Keep it short: the
-detailed design of a feature goes into [concept.md](concept.md) or
-[algorithms.md](algorithms.md) once it is built.
-
 ## Ideas
 
 Undecided. No order, no promise.
