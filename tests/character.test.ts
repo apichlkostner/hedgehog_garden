@@ -11,7 +11,7 @@ afterEach(() => {
 describe('traits', () => {
   it('never contradict each other, drawn or made up for an old save', () => {
     seedRandom(1);
-    const drawn = Array.from({ length: 500 }, () => drawTraits(['shy', 'brave', 'tidy', 'messy']));
+    const drawn = Array.from({ length: 500 }, () => drawTraits(['shy', 'brave', 'sleepy', 'lively']));
     const madeUp = Array.from({ length: 200 }, (_, id) => characterOfId(id).traits);
     for (const [one, other] of [...drawn, ...madeUp]) expect(goTogether(one, other)).toBe(true);
     expect(new Set(drawn.flat()).size).toBe(TRAITS.length);

@@ -1,9 +1,23 @@
 // Reads a saved game, and brings one from an older version of the game up to date.
 import { canFix, findTiles, insectCapacity } from '../model/garden';
-import { characterOfId } from '../model/character';
+import { type Quirk, type Trait, characterOfId } from '../model/character';
 import { scatter } from '../model/numbers';
 import type { GameState, Garden, HedgehogRecord, Tile } from '../model/types';
 import { averageTemperature, newcomersAreYoung } from './calendar';
+
+/** Characters that hedgehogs had for a short time, and what took their place. */
+const RENAMED_TRAITS = new Map<string, Trait>([
+  ['tidy', 'cautious'],
+  ['messy', 'noisy'],
+  ['playful', 'rowdy'],
+  ['dreamy', 'leisurely'],
+]);
+const RENAMED_QUIRKS = new Map<string, Quirk>([
+  ['moon', 'sniffsTheWind'],
+  ['stars', 'rustles'],
+  ['fireflies', 'hearsBeetles'],
+  ['counts', 'secretPaths'],
+]);
 
 const OLD_SAVE_WORMS = 0.2;
 /** The age of a grown hedgehog in a save from before ages: the one with the lower goal, so that the update costs nobody a hedgehog. */
@@ -17,6 +31,7 @@ export function parseGame(text: string): GameState | null {
     updateOldGarden(game.garden);
     for (const hedgehog of game.hedgehogs) updateOldHedgehog(hedgehog, game);
     game.former ??= []; // saves from before the album
+    for (const hedgehog of [...game.hedgehogs, ...game.former]) renameCharacter(hedgehog);
     game.temperature ??= averageTemperature(game); // saves from before temperatures
     game.weather ??= 'mild'; // saves from before the weather
     game.dryNights ??= 0;
@@ -68,6 +83,12 @@ function addLifeStory(hedgehog: HedgehogRecord, { night, year }: GameState): voi
   hedgehog.seed ??= scatter(hedgehog.id);
   hedgehog.traits ??= traits;
   hedgehog.quirk ??= quirk;
+}
+
+function renameCharacter(hedgehog: HedgehogRecord): void {
+  const [first, second] = hedgehog.traits;
+  hedgehog.traits = [RENAMED_TRAITS.get(first) ?? first, RENAMED_TRAITS.get(second) ?? second];
+  hedgehog.quirk = RENAMED_QUIRKS.get(hedgehog.quirk) ?? hedgehog.quirk;
 }
 
 function guessFirstYear(hedgehog: HedgehogRecord, night: number, year: number): number {
