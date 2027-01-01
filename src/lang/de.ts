@@ -106,23 +106,27 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 /** An amount with the drawn coin: only for texts that are shown as HTML. */
 const coins = (n: number): string => `${icon('coin', 'Münzen')}\u00a0${n}`;
 
+/** Each completes the sentence “Bramble is …”. */
 const TRAITS: Record<Trait, string> = {
+  bolts: 'schnell auf der Flucht',
+  standsFirm: 'nicht leicht zu erschrecken',
+  huffs: 'schnell am Fauchen',
+  calm: 'die Ruhe selbst',
+  staysCurled: 'beim Einigeln besonders gründlich',
+  uncurlsSoon: 'nie lange eingerollt',
+  climber: 'beim Klettern wie ein Bergsteiger',
+  grounded: 'bodenständig',
+  shoves: 'beim Wegschieben nicht zimperlich',
+  careful: 'behutsam',
   curious: 'neugierig',
-  shy: 'scheu',
-  brave: 'mutig',
   gourmet: 'wählerisch beim Fressen',
   greedy: 'verfressen',
   sleepy: 'verschlafen',
   lively: 'lebhaft',
-  cautious: 'vorsichtig',
+  leisurely: 'gemächlich',
   noisy: 'laut',
   stubborn: 'stur',
-  gentle: 'sanft',
-  grumpy: 'mürrisch',
-  rowdy: 'rauflustig',
-  leisurely: 'gemächlich',
   clumsy: 'tollpatschig',
-  clever: 'schlau',
 };
 
 /** What is special about it, as a sentence. */

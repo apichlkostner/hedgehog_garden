@@ -11,7 +11,7 @@ afterEach(() => {
 describe('traits', () => {
   it('never contradict each other, drawn or made up for an old save', () => {
     seedRandom(1);
-    const drawn = Array.from({ length: 500 }, () => drawTraits(['shy', 'brave', 'sleepy', 'lively']));
+    const drawn = Array.from({ length: 500 }, () => drawTraits(['bolts', 'standsFirm', 'sleepy', 'lively']));
     const madeUp = Array.from({ length: 200 }, (_, id) => characterOfId(id).traits);
     for (const [one, other] of [...drawn, ...madeUp]) expect(goTogether(one, other)).toBe(true);
     expect(new Set(drawn.flat()).size).toBe(TRAITS.length);
@@ -19,7 +19,7 @@ describe('traits', () => {
 
   it('often come from the parents', () => {
     seedRandom(1);
-    const parents = ['clever', 'grumpy'] as const;
+    const parents = ['stubborn', 'noisy'] as const;
     const share = (ofParents: readonly (typeof TRAITS)[number][]): number => {
       const drawn = Array.from({ length: 1000 }, () => drawTraits(ofParents)).flat();
       return drawn.filter((trait) => parents.some((one) => one === trait)).length / drawn.length;

@@ -84,23 +84,27 @@ const list = (names: string[]): string =>
 /** An amount with the drawn coin: only for texts that are shown as HTML. */
 const coins = (n: number): string => `${icon('coin', 'coins')}\u00a0${n}`;
 
+/** Each completes the sentence “Bramble is …”. */
 const TRAITS: Record<Trait, string> = {
+  bolts: 'quick to run away',
+  standsFirm: 'not easily scared',
+  huffs: 'quick to huff',
+  calm: 'perfectly calm',
+  staysCurled: 'very thorough at rolling up',
+  uncurlsSoon: 'never rolled up for long',
+  climber: 'a real mountaineer',
+  grounded: 'happiest on the ground',
+  shoves: 'quick to shove things aside',
+  careful: 'careful',
   curious: 'curious',
-  shy: 'shy',
-  brave: 'brave',
   gourmet: 'choosy about food',
   greedy: 'greedy',
   sleepy: 'sleepy',
   lively: 'lively',
-  cautious: 'cautious',
+  leisurely: 'leisurely',
   noisy: 'noisy',
   stubborn: 'stubborn',
-  gentle: 'gentle',
-  grumpy: 'grumpy',
-  rowdy: 'rowdy',
-  leisurely: 'leisurely',
   clumsy: 'clumsy',
-  clever: 'clever',
 };
 
 /** What is special about it, as a sentence. */

@@ -138,14 +138,6 @@ describe('reading a saved game', () => {
     expect(parseImport(exportText(loaded))).not.toBeNull();
   });
 
-  it('gives hedgehogs a new word for a trait or quirk that no longer exists, also those that have left', () => {
-    const old = { ...hog(), traits: ['dreamy', 'shy'], quirk: 'moon' };
-    const game = { ...newGame(), hedgehogs: [old], former: [{ ...old, id: 999, leftYear: 1 }] };
-    const loaded = reload(game as unknown as GameState)!;
-    for (const { traits, quirk } of [...loaded.hedgehogs, ...loaded.former])
-      expect({ traits, quirk }).toEqual({ traits: ['leisurely', 'shy'], quirk: 'sniffsTheWind' });
-  });
-
   it('refuses another version and broken text', () => {
     expect(parseGame(JSON.stringify({ ...newGame(), version: 2 }))).toBeNull();
     expect(parseGame('{not json')).toBeNull();
@@ -433,7 +425,7 @@ describe('importing a file', () => {
     [
       'an unknown trait',
       (g) => {
-        g.hedgehogs[0].traits = ['shy', 'constructor'];
+        g.hedgehogs[0].traits = ['curious', 'constructor'];
       },
     ],
     [

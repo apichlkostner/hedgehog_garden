@@ -413,7 +413,7 @@ describe('endNight: litters', () => {
     game.night = 12;
     game.temperature = 10;
     placeItem(game.garden, 8, 14, 'house');
-    const dad = hog({ name: 'Dad', traits: ['brave', 'clever'] });
+    const dad = hog({ name: 'Dad', traits: ['standsFirm', 'stubborn'] });
     const mum = hog({ sex: 'f', weight: 1000, nest: '8,14', mate: { id: dad.id, night: 0 }, ...over });
     game.hedgehogs.push(mum);
     game.former.push({ ...dad, leftYear: 1 }); // out of the way, but still the father

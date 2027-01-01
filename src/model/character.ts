@@ -3,22 +3,25 @@
 import { pick } from './numbers';
 
 export const TRAITS = [
+  'bolts',
+  'standsFirm',
+  'huffs',
+  'calm',
+  'staysCurled',
+  'uncurlsSoon',
+  'climber',
+  'grounded',
+  'shoves',
+  'careful',
   'curious',
-  'shy',
-  'brave',
   'gourmet',
   'greedy',
   'sleepy',
   'lively',
-  'cautious',
+  'leisurely',
   'noisy',
   'stubborn',
-  'gentle',
-  'grumpy',
-  'rowdy',
-  'leisurely',
   'clumsy',
-  'clever',
 ] as const;
 export type Trait = (typeof TRAITS)[number];
 
@@ -48,14 +51,23 @@ export type Quirk = (typeof QUIRKS)[number];
 
 /** Traits that nobody has together. */
 const OPPOSITES: readonly (readonly [Trait, Trait])[] = [
-  ['shy', 'brave'],
+  ['bolts', 'standsFirm'],
+  ['bolts', 'calm'],
+  ['bolts', 'leisurely'],
+  ['huffs', 'calm'],
+  ['staysCurled', 'uncurlsSoon'],
+  ['staysCurled', 'curious'],
+  ['staysCurled', 'standsFirm'],
+  ['climber', 'grounded'],
+  ['climber', 'clumsy'],
+  ['shoves', 'careful'],
+  ['shoves', 'calm'],
+  ['careful', 'clumsy'],
   ['gourmet', 'greedy'],
   ['sleepy', 'lively'],
-  ['cautious', 'brave'],
-  ['gentle', 'grumpy'],
   ['leisurely', 'lively'],
-  ['rowdy', 'gentle'],
-  ['rowdy', 'shy'],
+  ['calm', 'lively'],
+  ['calm', 'noisy'],
 ];
 
 /** Whether one hedgehog can have both: they differ and don't contradict each other. */

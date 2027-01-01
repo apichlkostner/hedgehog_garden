@@ -71,9 +71,9 @@ describe.each([
   it('has words of its own for every trait and quirk, with the name', () => {
     const sentences = [
       ...TRAITS.map((trait) => album.character({ name: 'Pip', traits: [trait], quirk: 'rain' })),
-      ...QUIRKS.map((quirk) => album.character({ name: 'Pip', traits: ['shy'], quirk })),
+      ...QUIRKS.map((quirk) => album.character({ name: 'Pip', traits: ['curious'], quirk })),
     ];
-    expect(new Set(sentences).size).toBe(TRAITS.length + QUIRKS.length - 1); // shy and rain come in both lists
+    expect(new Set(sentences).size).toBe(TRAITS.length + QUIRKS.length - 1); // curious and rain come in both lists
     for (const sentence of sentences) expect(sentence.match(/Pip/g)).toHaveLength(2);
   });
 });

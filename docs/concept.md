@@ -106,7 +106,7 @@ a *hungry* one hunts insects, a *very hungry* one also goes to a feeding station
 **Weight.** A hedgehog gains what it eats and loses what the night costs: more if it is heavy, and more
 if the night is cold. So its weight levels off by itself, higher the better the garden feeds it.
 
-**Character.** Each hedgehog has two traits, such as *curious* and *grumpy*, and a quirk. Hoglets often take after their parents. This is only to read, and changes nothing
+**Character.** Each hedgehog has two traits, such as *curious* and *stubborn*, and a quirk. Hoglets often take after their parents. This is only to read, and changes nothing
 about what it does.
 
 **Courtship.** From May to August the males look for females. He circles her, changing direction, while she keeps turning her nose to him and huffs: the hedgehog

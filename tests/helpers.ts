@@ -34,7 +34,7 @@ export function hog(over: Partial<HedgehogRecord> = {}): HedgehogRecord {
     firstYear: 1,
     weights: [],
     seed: 0.5,
-    traits: ['curious', 'gentle'],
+    traits: ['curious', 'stubborn'],
     quirk: 'rain',
     last: null,
     ...over,
