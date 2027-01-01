@@ -119,6 +119,9 @@ hole and is gone for the night. A resident does so too, and keeps its nest. Unti
 - a visitor that may move into a nest, as long as there are free ones for all who wait for one (`settling`),
 - everyone, if there is no way to a hole.
 
+**Males come when a female is there.** From May to August, `leadToFemales()` lets a suitable male come while a female that lives here is out. It only moves his
+time, so the number of visitors stays the same. Without it most would miss each other, since few are out at once.
+
 ## Hedgehog AI
 
 Each actor runs a small state machine. Two needs drive it, **hunger** and **thirst**, both
@@ -155,6 +158,7 @@ depends on the weather (`THIRST_RATE`); eating and drinking lower them. The leve
 | | A hoglet too far from its mother | Walk to her | `follow` |
 | 2 | Thirsty and water exists | Walk to the nearest water spot | `toWater` |
 | | Thirst at its limit, no water to go to | Leave the garden, or go home early | `toHole` / `toNest` |
+| | A male from May to August, not too hungry, with a suitable female in reach | Follow her | `toMate` |
 | 3 | Hungry | Hunt the nearest unclaimed insect within `SNIFF` tiles | `toInsect` |
 | 4 | Very hungry | Walk to the nearest feeder with portions left | `toFood` |
 | 5 | Always | Wander to an appealing spot nearby | `wander` |
@@ -225,6 +229,12 @@ stateDiagram-v2
     quarrel --> rolledUp: lost
     rolledUp --> idle: timer
 
+    idle --> toMate: male, smells a female
+    toMate --> courting: reached her, she becomes courted
+    courting --> paired: she lets him
+    courting --> idle: she walks away
+    paired --> idle: timer
+
     idle --> toNest: dawn, has or claims a nest
     idle --> toHole: dawn, visitor, or time to move on
     toNest --> sleeping: arrived
@@ -263,6 +273,19 @@ Grown hedgehogs are solitary. Hoglets neither avoid nor are avoided, and a mothe
 3. With the probability `ROLL_UP_CHANCE` the loser rolls up into a ball (`rolledUp`), and the winner pushes it away shove by shove.
    Otherwise it goes away at once.
 4. The winner returns to the food. If it was eating before, it finishes that meal and takes no new portion. The loser uncurls after `UNCURL_TIME`. It shuns this feeder for `SHUN_FEEDER` seconds, but not others.
+
+### Courtship
+
+From May to August (`isCourtingSeason()`) males look for females (`seekMate()` in `night.ts`, `courtship.ts`).
+
+- **Who suits whom** (`isPossiblePair()`): both grown, past their first winter and well; she has had neither a litter nor a mating this year; they are not
+  parent and child, nor siblings, also with only one parent in common.
+- **Seeking.** He follows the nearest such female within `SCENT`, but those that live here first, because only they can have hoglets here. He courts each only
+  once a night, and only one male courts her at a time.
+- **The carousel** (`Courtship`). He circles her for `CIRCLE_TIME` and changes direction now and then, and wherever something is in his way. She keeps turning her nose to
+  him. The two don't avoid each other or quarrel meanwhile. Dawn or a mower ends it.
+- **The end.** With the probability `SUCCESS` she lets him, and `Night` notes it in `matings`. Otherwise she walks away, and another night brings another chance.
+  Only `endNight()` writes the mating into her record (`mate`).
 
 ### Family walks
 
@@ -408,7 +431,7 @@ it is 0, because there is dew, and a puddle somewhere. It is also 0 for one that
 gave up on the garden finds water late, so only a part of that relief counts (`FOUND_LATE`); a family that went to bed instead gets none. What is above `THIRSTY` counts as `dehydration()`, from 0 to 1. It costs
 weight and weakens the defence against worms and germs. So a dry spell gets harder from night to night in a garden without water.
 
-**Mating.** In June and July (`MATING_MONTHS`) grown males burn `MATING_COST` times as much, because they look for females instead of food.
+**Mating.** In June and July (`MATING_MONTHS`) grown males burn `MATING_COST` times as much, because they look for females instead of food. Courting itself costs them time to eat on top of that.
 
 **Milk.** A hoglet below `WEANED_WEIGHT` gains `MILK_GRAMS` if its mother was there that night. The amount is
 tuned, not measured: a family shares the insects of one small area, so without milk most young stay too
@@ -462,9 +485,13 @@ A hedgehog that visits a good garden gains clearly more, so habitat pays off.
 mother's nest. It is now a visitor and may move into a free nest of its own later.
 
 **Litters.** Each female that has survived a winter, has not had a litter this year, lives in a hedgehog house
-isn't `sick` and weighs at least `MOTHER_SHAPE` of her winter goal has a chance per night of having hoglets. `LITTER_CHANCE` sets it per
-month: small in June and July, high in August and September.
-She loses some weight; the hoglets are new records with a low weight, placed in her nest.
+isn't `sick`, and weighs at least `MOTHER_SHAPE` of her winter goal has a chance per night of having hoglets, if she mated at least
+`PREGNANCY_NIGHTS` ago this year. `LITTER_CHANCE` sets it per month: small in June and July, high in August and September.
+She loses some weight; the hoglets are new records with a low weight, placed in her nest. Their father is the male she mated with, so every
+hoglet born here has two known parents. `expectedFather()` finds him also if he has left.
+
+**Character.** Each of the two traits comes from a parent with the probability `INHERITED`, else by chance, and some never go together (`character.ts`). The quirk is
+always by chance. Nothing in the simulation reads them.
 
 **Insects grow back.** For each habitat item, `regrowInsects()` first takes off what was eaten
 there (never below zero), then lets the rest grow:
@@ -498,16 +525,16 @@ hedgehog against its own `hibernationWeight()`. It is computed from two saved nu
 | 1 | 750 g × `frame` |
 | 2 and more | 950 g × `frame` |
 
-`frame` is 1 for an average hedgehog, and at most `FRAME_SPREAD` more or less. Hoglets get half of it from their mother. The goal is also the measure for the
+`frame` is 1 for an average hedgehog, and at most `FRAME_SPREAD` more or less. Hoglets get half of it from the average of their parents. The goal is also the measure for the
 defence against illness, for litters and for the hunger at dusk. What happens then:
 
 - heavy enough → hibernates and returns next year (a coin bonus each), lighter by `WINTER_LOSS`. One that is
   at the rescue centre is fed there and loses nothing;
 - too light but at the rescue centre already, or `sick` on this last morning, however heavy → is cared for there over the winter and returns with
   at least its `hibernationWeight()`, without a bonus. A hoglet returns as an adult without a nest;
-- otherwise too light → goes to a rescue centre and is removed from the game.
+- otherwise too light → goes to a rescue centre for good: it moves to `former`, for the album and the family tree.
 
-Then everyone is a year older (`winters`), thirst, the litter flags and stays at the rescue centre are reset, mothers that left are unlinked, all
+Then everyone is a year older (`winters`), thirst, the litter flags, matings and stays at the rescue centre are reset, all
 insect populations are refilled (nothing hunts them over the winter), and the next year begins.
 
 ## Illness

@@ -17,7 +17,9 @@ rescue or a vet.
 | Males and females | Hardly differ in weight: on average 877 g and 902 g in 316 weighings in London, which can be chance [61]. The course of the year differs, see below |
 | Weight, first year | Usually 450–700 g at one year old [12] |
 | Weight over the year | Highest before hibernation. Females are lightest just after it, males often in June and July [27]. In spring even older animals can weigh as little as 350 g [12] |
-| Spines | Roughly 5,000–7,000, each 2–3 cm long [4] |
+| Spines | Roughly 5,000–7,000, each 2–3 cm long [4]; creamy white with a dark brown band around the middle [27] |
+| Colour | Varies without clear steps. The fur on the belly is white to dark brown, and a few white spines on a normal animal are not uncommon [27]. No black ones are known, and no difference between males and females is described [27] |
+| Blond ones | White or pale yellow spines, pink skin and black eyes (leucistic). Extremely rare on the mainland, but 17 of 50 on the island of Alderney. Albinos are rarer still [27] |
 | Senses | Smell and hearing lead; eyesight is weak [4]. They hear ultrasound, so cat repellers drive them away [5] |
 | Movement | Good climbers and swimmers, but they may not get out of a pool with steep sides [1] |
 | Defence | Curls up. This works against most animals, but not against cars [18] |
@@ -80,8 +82,10 @@ Other studies of winter survival are more hopeful: 66 % in southern Sweden and 8
 
 ## Having and raising young
 
-1. **Courtship.** The male circles the female for hours, while she fends him off with raised
-   spines: the "hedgehog carousel" [9].
+1. **Courtship.** The male circles the female and changes direction now and then, while she keeps turning her nose to him, huffs, and fends him off
+   with raised spines: the "hedgehog carousel" [9] [74]. In 39 observations in Ireland it took an hour on average and 2 hours and 20 minutes at most [75]; it can go
+   on for a whole night, or again on several days [74]. Often several males court the same female, and she may leave while they fight [74].
+   **Most courtships lead to nothing:** in one study only 7 % ended in mating [74], in the Irish one none was seen to [75]. He goes off to forage, or she walks away.
 2. **No pair bond.** They part after mating [9]. One litter can have more than one father: this was
    found in 2 of 5 litters [11].
 3. **Pregnancy** lasts about 35 days [9].
@@ -387,3 +391,5 @@ study in [44]; the summary page only for [21].
 71. Igelpflege Rotenburg/Wümme: [Gefahren, Teil 2](https://www.xn--igelpflege-rotenburg-wmme-0wc.org/Gefahren/Gefahren-Teil-2/) (read on 31 December 2026)
 72. Hildesheimer Allgemeine, 21 June 2026: [Igel quält sich zwei Tage mit Falle am Kopf](https://www.hildesheimer-allgemeine.de/meldung/igel-quaelt-sich-zwei-tage-mit-falle-am-kopf-hildesheimer-tierschuetzerinnen-warnen-vor-rattenfallen.html) (only the beginning can be read without a subscription; read on 31 December 2026)
 73. Komitee für Igelschutz Hamburg: [Jahreshauptversammlung](https://igelkomitee-hamburg.de/jahreshauptversammlung/), 13 July 2025 (read on 31 December 2026)
+74. Wildlife Online: [Mating and gestation](https://www.wildlifeonline.me.uk/animals/article/european-hedgehog-breeding-biology-mating-gestation) (also quotes Reeve and Morris 1986, for the 7 %, and Herter; read on 1 January 2027)
+75. Haigh et al. 2012, summarised by PTES: [Courtship behaviour in a rural landscape in Ireland](https://ptes.org/hedgehog-papers/haigh-et-al-2012-courtship-behaviour-western-hedgehogs-rural-landscape-ireland/) (read on 1 January 2027; we did not read the study itself)

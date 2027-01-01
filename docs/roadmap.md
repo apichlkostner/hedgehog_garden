@@ -18,8 +18,9 @@ Undecided. No order, no promise.
   hedgehog that wakes up too early, let the light hedgehogs come back from the rescue centre in spring.
 - **Autumn appetite.** Hedgehogs eat much more before winter. In the game residents are heaviest in
   September and lose a little until November.
-- **Courtship.** A male circles a female for a long time, and she huffs. The hedgehogs avoid each other and quarrel at the food
-  already (`keepDistance()` in `night.ts`, `quarrel.ts`). Males could also quarrel more often than females, as in nature.
+- **Rivals.** Often several males court one female, and fight over her (`courtship.ts`, `quarrel.ts`). She may walk away meanwhile. Males could also quarrel
+  more often than females in general, as in nature.
+- **Character that shows.** Traits are only text so far. Some could show without touching the balance: a sleepy one comes out a little later, a curious one sniffs longer.
 - **Cats at the feeder.** Seen in real gardens: hedgehogs aren't afraid of cats, rather the other way round.
   Shy and bold cats exist already (`Guest.shy`). Next: a cat eats portions, a shy one only
   when no hedgehog is near, and a hedgehog may bite a bold one.

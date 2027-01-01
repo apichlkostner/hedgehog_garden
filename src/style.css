@@ -608,7 +608,7 @@ dialog#album {
   position: sticky;
   bottom: 0;
   box-shadow:
-    0 1.3rem 0 var(--panel),
+    0 1.3rem 0 4px var(--panel),
     0 0 12px 6px var(--panel);
 }
 #albumBody h3 {

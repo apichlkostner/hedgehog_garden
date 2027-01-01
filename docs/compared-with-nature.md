@@ -1,13 +1,13 @@
 # Compared with nature
 
-Where the rules of the game follow real hedgehogs and where they leave them, as of December 2026. Numbers in brackets
+Where the rules of the game follow real hedgehogs and where they leave them, as of January 2027. Numbers in brackets
 point to the sources in [hedgehog-facts.md](hedgehog-facts.md#sources), which holds the facts themselves.
 
 | Topic | In the game | In nature |
 | --- | --- | --- |
 | Hibernation weight | 500 g for young born this year; about 640–860 g in the second autumn and 810–1,090 g later, depending on the build | 500–600 g fits the young; healthy adults should weigh well over 1 kg [2]. The average in London in autumn was 952 g [61] |
-| Age and build | Newcomers are 1 to 7 years old, half of them 1. Nobody dies of old age. The build differs by up to 15 % and is half the mother's | Most die young, the oldest reached 16 [6]. Body size differs; how much of it is inherited is an assumption |
-| Males and females | Same weights, but grown males burn 15 % more in June and July | Hardly any difference on average [61]; males are lightest in June and July [27]. The 15 % is tuning |
+| Age and build | Newcomers are 1 to 7 years old, half of them 1. Nobody dies of old age. The build differs by up to 15 %, and half of it comes from the parents | Most die young, the oldest reached 16 [6]. Body size differs; how much of it is inherited is an assumption |
+| Males and females | Same weights, but grown males burn 8 % more in June and July, and lose time to eat while they court | Hardly any difference on average [61]; males are lightest in June and July [27]. The 8 % is tuning |
 | Weight | New hedgehogs about 320–710 g in their second year, older ones up to 1,070 g, at most 1,500 g; most adults 800–1,150 g in November in a stocked garden, young rarely over 650 g | Fits. New ones are like one-year-olds and thin animals in spring; a well-fed adult weighs 900–1,500 g |
 | Weight over the year | Residents are heaviest in September | Heaviest just before hibernation: in autumn they eat much more, which the game leaves out |
 | New hedgehogs in autumn | From September on, all of them were born this year | Fits light ones: late-born young are short of time before winter [2]. In nature adults turn up too |
@@ -23,7 +23,13 @@ point to the sources in [hedgehog-facts.md](hedgehog-facts.md#sources), which ho
 | Mother and young | She nurses them up to 300 g. They forage with her from their first night up to 350 g, which takes about 3 game nights, then alone. A litter appears at 120–160 g; the weeks before are left out. If the mother is rescued, they are all fetched too | She nurses them for about 6 weeks, up to about 300 g, and takes them foraging for the last 10 days or so. After that they manage alone |
 | Living alone | Grown ones avoid each other, and each stays for a part of the night. About 4 are out at once in a stocked garden | They avoid each other too [55]. We found no figures on how many visit a garden, and how long they stay |
 | Quarrels | In 55 % of the meetings at a feeder, and about every second night somewhere else in a stocked garden, whatever the sex. The heavier one wins more often. They pull up their spines and roll up more slowly than in nature, so that one can see it | 55 % fits a study of videos from feeding places [56]. Males are the aggressive ones [57]. That weight helps is an assumption |
-| Father | Not modelled | Right: he takes no part |
+| Courtship | May to August. He circles her for 12 to 18 seconds of a two-minute night and changes direction, and she turns her nose to him | Fits [2] [9] [74]. It takes an hour on average, at most 2 hours and 20 minutes were seen [75] |
+| Success | 75 % of the courtships end in mating | About 7 % in one study [74], none of 39 in another [75]. The game has few nights, and every litter needs a father |
+| How they meet | He smells her across most of the garden, and comes while she is out | We found nothing on how males find females, so this is a rule of the game |
+| Rivals | One male at a time, and nobody interrupts | Often several males court one female, and she may leave while they fight [74] |
+| Father | One per litter, always known, and never a close relative. He takes no part afterwards | He takes no part [9]. A litter can have several fathers [11]. That relatives avoid each other is a rule of the game |
+| Looks | Spines, fur and face differ a little from one to another, and are not inherited. One in 150 is blond | Colour varies without clear steps, and a few white spines are not uncommon [27]. Blond ones are far rarer on the mainland, and common only on Alderney [27]. How faces differ we found nowhere |
+| Character | Two traits, partly inherited, and a quirk, all made up | Observers do report different tempers [57] |
 | Prey | Worms, beetles, caterpillars, slugs, woodlice, earwigs | Mostly fits. Woodlice are rarely eaten; millipedes are common prey and missing. Slugs are eaten by most, amount uncertain |
 | Fence hole | 13 cm | Fits |
 | Pond | Only safe with a ramp. A hedgehog that falls in is always rescued | Only safe with a way out; without one it drowns |

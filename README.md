@@ -50,7 +50,10 @@ npm run compare -- file.txt   # hashes of seeded years, to check that a refactor
   pond they leave early, bring only one coin, and go on losing weight and strength the longer it lasts. On nights that are cold for the month, fewer insects are out.
 - Visitors who know the garden may move into a free **leaf pile** or **hedgehog house**.
   Well-fed mothers (close to their winter goal) in a hedgehog house can have **hoglets** from June to September,
-  mostly in the last two months. Small hoglets follow their mother through the garden at night.
+  mostly in the last two months, once a male has won them over. Small hoglets follow their mother through the garden at night.
+- **Courtship:** from May to August males look for females. He circles her while she huffs at him, the hedgehog carousel. A heart shows that it went well.
+- **Album:** a page for every hedgehog the garden has ever known, also those that have left: portrait, character, birthday, weight over its whole life
+  and family tree. Open it with the button beside the list, or by day with a click on a hedgehog in the list.
 
 On a phone, drag a finger to build and use two fingers to zoom (browsers don't zoom in full screen). With **Look** selected, and at night,
 a finger scrolls the page and a tap shows what is there. The game is best played with the phone held sideways, in full screen (button next to **Gardens**; not on iPhones).
@@ -92,17 +95,19 @@ that is the same on every load. Your saved gardens are not touched.
 | `ill` | Dirty feeders, and a hedgehog lying ill in the garden. With `night=0.42` one coughs and one leaves droppings, with `night=0.08` the drone comes |
 | `guests` | The passing animals, every kind in all its coats, some of them at a bird feeder; at night only those that come then |
 | `family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets. With `night=0.2` the family is out foraging |
+| `courtship` | A male circling a female in June. Choose a speed to see how it ends |
+| `album` | The album of a family of three generations |
 | `3d` | The view in three dimensions, also without `demo` |
 | `quality=high` | In 3D, also in the published game: the high quality also on a slow device, or the simple one with `low`. Otherwise the view goes over to the simple one when frames come too slowly |
 | `winter=0.55` | The winter between two seasons, paused at 55 %: New Year's Eve. `P` plays on. `night` has no effect then |
 
 Some accidents to look at. A change of the balance may shift them:
 
-- `?demo&dangers&seed=2&night=0.1146`: the mower's victim and the drone
-- `?demo&dangers&seed=36&night=0.3343`: a hedgehog in the light well
-- `?demo&dangers&seed=81&night=0.2868`: one caught in the snap trap
-- `?demo&dangers&seed=67&night=0.5167`: a small one at the bait box
-- `?demo&steep&seed=7&night=0.3271`: a rescue at the pond
+- `?demo&dangers&seed=1&night=0.3821`: the mower's victim and the drone
+- `?demo&dangers&seed=1&night=0.2313`: a hedgehog in the light well
+- `?demo&dangers&seed=17&night=0.6758`: one caught in the snap trap
+- `?demo&dangers&seed=5&night=0.6450`: a small one at the bait box
+- `?demo&steep&seed=116&night=0.8183`: a rescue at the pond
 
 ## Debug view
 
