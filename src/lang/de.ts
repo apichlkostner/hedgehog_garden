@@ -57,6 +57,11 @@ const TILES: Record<TileType, { name: string; desc: string; g: Gender }> = {
     desc: 'Wird jeden Abend mit 4 Portionen Igelfutter aufgefüllt. Je mehr Igel hier fressen, desto eher muss sie gereinigt werden.',
   },
   house: { g: 'n', name: 'Igel\u00ADhaus', desc: 'Der beste Nistplatz. Hier ziehen Igelmütter ihre Jungen groß.' },
+  birdfeeder: {
+    g: 'n',
+    name: 'Vogel\u00ADfutter\u00ADhaus',
+    desc: 'Spatzen und Eichhörnchen kommen öfter zu Besuch. Den Igeln ist es egal.',
+  },
   hole: {
     g: 'n',
     name: 'Zaun\u00ADloch',
@@ -282,8 +287,34 @@ export const de: Messages = {
         leave: 'fliegt davon',
       },
     },
+    squirrel: {
+      name: 'Eichhörnchen',
+      states: {
+        arrive: 'kommt über den Zaun',
+        walk: 'huscht durch den Garten',
+        sit: 'hält Ausschau',
+        watch: 'passt auf',
+        ride: 'fährt mit',
+        leave: 'huscht davon',
+      },
+    },
+    sparrow: {
+      name: 'Haussperling',
+      states: {
+        arrive: 'kommt angeflogen',
+        walk: 'hüpft umher',
+        sit: 'sucht Körner',
+        watch: 'passt auf',
+        ride: 'fährt mit',
+        leave: 'fliegt davon',
+      },
+    },
   },
-  singing: 'singt',
+  guestActs: {
+    sing: 'singt',
+    feed: 'frisst am Vogelfutterhaus',
+    bury: 'vergräbt eine Nuss',
+  },
 
   tooltip: {
     homeOf: (p) => `Zuhause von ${p.names}`,

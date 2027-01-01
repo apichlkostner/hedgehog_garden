@@ -4,6 +4,7 @@ import { TILE as T, banks, findTiles, tileAt } from '../model/garden';
 import { drawFlowers, drawMeadow } from './flowers-art';
 import { drawPellets as drawSlugPellets, drawWall } from './house-art';
 import { drawBaitBox, drawSnapTrap } from './bait-art';
+import { drawBirdfeeder } from './birdfeeder-art';
 import { type Range, SNOW_COVER, type SeasonLook, whiten } from './season-art';
 import { joins } from './joins';
 import type { Garden, Tile, TileRef } from '../model/types';
@@ -55,6 +56,8 @@ export function drawObject(ctx: Ctx, g: Garden, x: number, y: number, look: Seas
       return drawBowl(ctx, px, py, r);
     case 'house':
       return drawHouse(ctx, px, py, r);
+    case 'birdfeeder':
+      return drawBirdfeeder(ctx, px, py, r);
     case 'wall':
       return drawWall(ctx, g, x, y, r);
     case 'ratpoison':

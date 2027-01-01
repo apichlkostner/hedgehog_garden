@@ -11,6 +11,7 @@ export type ItemType =
   | 'water'
   | 'food'
   | 'house'
+  | 'birdfeeder'
   | 'hole';
 
 /** Parts of the player's house and garden that are there from the start and can't be bought. */

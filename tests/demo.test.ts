@@ -153,8 +153,12 @@ it('has a passing animal of every kind and coat, resting where it would rest', (
   const all = demoGuests(null);
   for (const [kind, { coats, restsOn }] of Object.entries(GUESTS)) {
     const some = all.filter((a) => a.kind === kind);
-    expect(some.map((a) => a.coat)).toEqual([...Array(coats).keys()]);
-    for (const { x, y } of some) expect(restsOn).toContain(tileAt(garden, Math.floor(x), Math.floor(y))!.type);
+    expect(new Set(some.map((a) => a.coat))).toEqual(new Set(Array(coats).keys()));
+    for (const { x, y, seat, up, state } of some) {
+      if (up > 0 && state !== 'leave' && !seat) continue; // on its way along the fence
+      const places = seat ? ['birdfeeder'] : restsOn;
+      expect(places).toContain(tileAt(garden, Math.floor(x), Math.floor(y))!.type);
+    }
   }
   const birds = (night: number): number => demoGuests(night).filter((a) => a.kind === 'blackbird').length;
   expect([birds(0.1), birds(0.4), birds(0.9)]).toEqual([3, 0, 3]); // in the twilight one of them sings

@@ -14,7 +14,7 @@ import {
 import type { Actor } from '../sim/actor';
 import type { FixableType, GameState, Tile } from '../model/types';
 import type { Winter, WinterHog } from '../sim/winter';
-import type { Guest } from '../sim/guest';
+import type { Guest, GuestAct, GuestState } from '../sim/guest';
 import type { Mower } from '../sim/mower';
 import type { Night } from '../sim/night';
 import type { SickHog } from '../sim/illness';
@@ -25,8 +25,10 @@ import { tr } from '../lang/i18n';
 
 /** The tooltip of a passing animal. */
 export function describeGuest(a: Guest): string {
-  const m = tr().guests[a.kind];
-  return `<b>${m.name}</b><br>${a.state === 'sing' ? tr().singing : m.states[a.state]}`;
+  const { name, states } = tr().guests[a.kind];
+  const { guestActs } = tr();
+  const isAct = (state: GuestState): state is GuestAct => Object.hasOwn(guestActs, state);
+  return `<b>${name}</b><br>${isAct(a.state) ? guestActs[a.state] : states[a.state]}`;
 }
 
 /** The tooltip of a hedgehog at night. `actors`: all of this night. */

@@ -37,8 +37,8 @@ interface LifeMoment extends Omit<Moment, 'hover'> {
   flies: readonly Flier[];
 }
 
-/** How high cat and blackbird are at height 1 of the simulation, in tiles. */
-const UP: Record<Guest['kind'], number> = { cat: 0.95, blackbird: 3 };
+/** How high each kind is at height 1 of the simulation, in tiles. A squirrel runs on top of the fence, a cat leaps over it. */
+export const UP: Record<Guest['kind'], number> = { cat: 0.95, blackbird: 3, squirrel: 0.72, sparrow: 3 };
 /** From where on, on its way into a pit, a hedgehog sinks: until then it is on the lawn. */
 const EDGE = 0.6;
 /** Where hoglets sit in the basket, in tiles from its middle. */

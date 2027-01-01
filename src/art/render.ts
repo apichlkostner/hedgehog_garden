@@ -19,8 +19,9 @@ import { type Guest, type GuestKind, PHRASE_TIME, isResting } from '../sim/guest
 import { MONTH_LOOKS, type SeasonLook, drawWhite } from './season-art';
 import type { Garden, Tile, TileRef, TileType } from '../model/types';
 import type { Winter } from '../sim/winter';
-import { drawBlackbird } from './blackbird-art';
+import { birdPainter } from './bird-art';
 import { drawCat } from './cat-art';
+import { drawSquirrel } from './squirrel-art';
 import { HOG_SPRITE, hedgehogSprite } from './hedgehog-art';
 import { type Ctx, type Rgb, blob, circle, ellipse, mix, rng } from './draw';
 import { BASKET_SEATS, drawBasketDrone, drawBasketInside, drawDrone, drawSearchlight } from './drone-art';
@@ -413,6 +414,7 @@ const SHADOWS: Partial<Record<TileType, Footprint>> = {
   house: { kind: 'rect', x: 3, y: 6, w: 18, h: 17, height: 7 },
   water: { kind: 'ellipse', x: 12, y: 12, w: 7, h: 7, height: 1.5 },
   food: { kind: 'rect', x: 2, y: 2, w: 20, h: 20, height: 1.5 },
+  birdfeeder: { kind: 'rect', x: 2, y: 3, w: 20, h: 17, height: 6 },
   ratpoison: { kind: 'rect', x: 3, y: 4, w: 18, h: 16, height: 2.5 },
   wall: { kind: 'rect', x: 0, y: 0, w: 24, h: 24, height: 6 },
 };
@@ -876,7 +878,25 @@ interface GuestLook {
 const GUEST_LOOKS: Record<GuestKind, GuestLook> = {
   // The body of a cat is about twice as long as a hedgehog, as in nature; a blackbird with its tail is as long as one.
   cat: { paint: drawCat, size: 1.3, shadow: [17, 5.5], restShadow: [12, 8], lift: 9, grow: 0.15, hop: 0 },
-  blackbird: { paint: drawBlackbird, size: 1, shadow: [10, 4], restShadow: [10, 4], lift: 32, grow: 0.3, hop: 0.12 },
+  blackbird: {
+    paint: birdPainter('blackbird'),
+    size: 1,
+    shadow: [10, 4],
+    restShadow: [10, 4],
+    lift: 32,
+    grow: 0.3,
+    hop: 0.12,
+  },
+  squirrel: { paint: drawSquirrel, size: 0.9, shadow: [13, 4], restShadow: [8, 5], lift: 9, grow: 0.15, hop: 0.1 },
+  sparrow: {
+    paint: birdPainter('sparrow'),
+    size: 0.68,
+    shadow: [9, 4],
+    restShadow: [9, 4],
+    lift: 32,
+    grow: 0.3,
+    hop: 0.1,
+  },
 };
 
 /** On a mower it huddles at the back, or it would hide the mower: how much smaller, and how far back in pixels. */
@@ -886,7 +906,7 @@ const RIDER = { size: 0.72, back: 5 };
 function drawGuest(ctx: Ctx, a: Guest, time: number, dark: number, pxScale: number): void {
   const look = GUEST_LOOKS[a.kind];
   const hopping = a.state === 'walk' && a.moving;
-  const up = a.up + (hopping ? look.hop * Math.abs(Math.sin(time * 12)) : 0);
+  const up = a.up + (hopping ? look.hop * Math.abs(Math.sin((time + a.rhythm) * 12)) : 0);
   const resting = isResting(a);
   const [rx, ry] = resting ? look.restShadow : look.shadow;
   ctx.save();

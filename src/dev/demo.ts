@@ -15,10 +15,11 @@ import {
   removeItem,
   tileAt,
 } from '../model/garden';
+import { FACING_BOARD, seatSpot } from '../sim/guest-feeding';
 import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from '../sim/guest';
 import { newHedgehog } from '../model/hedgehog';
 import { Night, STEP } from '../sim/night';
-import type { GameState, ItemType, Weather } from '../model/types';
+import type { GameState, ItemType, TilePos, Weather } from '../model/types';
 import type { Sleeper } from '../sim/winter';
 
 export interface Demo {
@@ -127,6 +128,9 @@ function readNumber(params: URLSearchParams, name: string): number | null {
   return raw.trim() === '' ? NaN : Number(raw);
 }
 
+/** Not in stockGarden(): the scripts that compare the balance don't need it. */
+const FEEDERS: Record<'sparrow' | 'squirrel', TilePos> = { sparrow: { x: 25, y: 3 }, squirrel: { x: 28, y: 15 } };
+
 /** A new game with the stocked garden; the same settings give the same garden. */
 export function demoGame({
   seed,
@@ -142,6 +146,7 @@ export function demoGame({
   return withSeed(seed, () => {
     const game = newGame();
     stockGarden(game, { ramp: !steep && !family, dangers });
+    for (const { x, y } of Object.values(FEEDERS)) placeItem(game.garden, x, y, 'birdfeeder');
     if (full) fillGarden(game);
     if (family) addFamily(game);
     if (ill) addPatients(game);
@@ -187,7 +192,39 @@ export function demoGuests(night: number | null): Guest[] {
       state: 'leave',
       direct: true,
     }),
-  ].filter((a) => GUESTS[a.kind].most[timeOfDay(night)] > 0);
+    ...demoFeederGuests(),
+  ]
+    .filter((a) => GUESTS[a.kind].most[timeOfDay(night)] > 0)
+    .map((a, i) => ({ ...a, rhythm: i * 5.1 }));
+}
+
+/** Squirrels and sparrows, each at a feeder of their own and elsewhere. Far enough from the cats and the mower, or they would flee at once. */
+function demoFeederGuests(): Guest[] {
+  const atFeeder = (kind: 'sparrow' | 'squirrel', coat: number, n: number): Guest => {
+    const seat = { ...FEEDERS[kind], n };
+    const [x, y] = seatSpot(seat);
+    const up = GUESTS[kind].feeds?.up;
+    return makeGuest(kind, { coat, x, y, up, seat, facing: FACING_BOARD, state: 'feed', timer: 5, stay: 30 });
+  };
+  const resting = { timer: 5, stay: 30 } as const;
+  return [
+    atFeeder('sparrow', 0, 0),
+    atFeeder('sparrow', 1, 1),
+    atFeeder('squirrel', 0, 1),
+    makeGuest('sparrow', { coat: 0, x: 26.5, y: 5.5, facing: 2.5, state: 'sit', ...resting }),
+    makeGuest('sparrow', { coat: 1, x: 27.5, y: 4.5, facing: 0.6, state: 'sit', ...resting }),
+    makeGuest('squirrel', { coat: 1, x: 22.5, y: 9.5, facing: 0.4, state: 'bury', ...resting }),
+    makeGuest('squirrel', {
+      coat: 0,
+      x: 7.5,
+      y: 0.5,
+      facing: 0,
+      up: 1,
+      moving: true,
+      path: [[9.5, 0.5]],
+      ...resting,
+    }),
+  ];
 }
 
 /** Mostly shrubs and flowers, with other habitat between them and a clearing in the middle. */
@@ -281,7 +318,7 @@ export function makeSafe({ garden }: GameState): void {
 }
 
 /**
- * A well-stocked garden with every item: habitat, two houses, water, food and a second hole. It is safe,
+ * A well-stocked garden with every item that matters to hedgehogs: habitat, two houses, water, food and a second hole. It is safe,
  * unless the pond should have no ramp, or the dangers of a new garden should stay. `water: false` leaves out pond and dish.
  */
 export function stockGarden(game: GameState, { ramp = true, dangers = false, water = true } = {}): void {

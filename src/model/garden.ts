@@ -31,6 +31,7 @@ export const ITEMS: Record<ItemType, TileDef & { cost: number }> = {
   water: { cost: 3, water: true, walkCost: 1 },
   food: { cost: 7, food: 4, walkCost: 1 },
   house: { cost: 20, nest: 2, cover: 1, walkCost: 1 },
+  birdfeeder: { cost: 6, walkCost: 1 }, // only for passing animals, see guest-feeding.ts
   hole: { cost: 5, walkCost: 1, onFence: true },
 };
 

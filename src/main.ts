@@ -287,12 +287,18 @@ const DEBUG_KEYS: Readonly<Record<string, () => void>> = {
   n() {
     if (session.night) loop.singleStep();
   },
-  /** Calls a cat, or a blackbird. */
+  /** Calls a cat, a blackbird, a squirrel (German: Eichhörnchen), or sparrows. */
   c() {
     if (!session.winter) session.guests.call('cat');
   },
   b() {
     if (!session.winter) session.guests.call('blackbird');
+  },
+  e() {
+    if (!session.winter) session.guests.call('squirrel');
+  },
+  s() {
+    if (!session.winter) session.guests.call('sparrow');
   },
   /** By day, calls a cat that rides on the mower. */
   m() {

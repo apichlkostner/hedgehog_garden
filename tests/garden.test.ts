@@ -132,6 +132,13 @@ describe('insect populations', () => {
 });
 
 describe('attractiveness', () => {
+  it('is the same with a bird feeder, which is only for passing animals', () => {
+    const g = createGarden();
+    const bare = attractiveness(g);
+    placeItem(g, 5, 5, 'birdfeeder');
+    expect(attractiveness(g)).toBe(bare);
+  });
+
   it('rises with habitat', () => {
     const g = createGarden();
     const bare = attractiveness(g);

@@ -17,6 +17,7 @@ const TOPS: Partial<Record<TileType, number>> = {
   flowers: 0.3,
   mower: 0.35,
   ratpoison: 0.3,
+  birdfeeder: 0.95,
 };
 export const topOf = (g: Garden, x: number, y: number): number =>
   TOPS[tileAt(g, Math.floor(x), Math.floor(y))?.type ?? 'grass'] ?? 0;

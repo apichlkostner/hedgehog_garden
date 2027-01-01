@@ -36,6 +36,8 @@ npm run compare -- file.txt   # hashes of seeded years, to check that a refactor
   Many are wary of hedgehogs: they stop, watch and go another way. Hedgehogs don't mind cats.
   **Blackbirds** hop over the lawn by day, and most of all after sunset and before sunrise, until a cat comes too close.
   From April to July a male sings on a house or the fence at that time.
+  **House sparrows** come by day as a small flock, and a **squirrel** runs along the fence and buries nuts. A **bird feeder** brings both more often,
+  and they eat there. It makes no difference to the hedgehogs.
 - **Sound** is off until you press the speaker in the header: crickets on warm nights, soft rain, and the
   blackbird's song, and dull bangs on New Year's Eve. At 4× and faster only the crickets and the rain play.
 - **Season:** April–November, 3 nights per month. By the end of November each hedgehog needs a weight
@@ -97,8 +99,8 @@ that is the same on every load. Your saved gardens are not touched.
 Some accidents to look at. A change of the balance may shift them:
 
 - `?demo&dangers&seed=2&night=0.1146`: the mower's victim and the drone
-- `?demo&dangers&seed=7&night=0.5429`: a hedgehog in the light well
-- `?demo&dangers&seed=23&night=0.3833`: one caught in the snap trap
+- `?demo&dangers&seed=36&night=0.3343`: a hedgehog in the light well
+- `?demo&dangers&seed=81&night=0.2868`: one caught in the snap trap
 - `?demo&dangers&seed=67&night=0.5167`: a small one at the bait box
 - `?demo&steep&seed=7&night=0.3271`: a rescue at the pond
 
@@ -115,6 +117,8 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 | `N` | Pauses, then runs a single step (1/20 s) each time. Hold it for slow motion |
 | `C` | Calls a cat, unless one is there already (also by day) |
 | `B` | Calls a blackbird, unless enough are there already (not in the middle of the night) |
+| `E` | Calls a squirrel, unless one is there already (by day) |
+| `S` | Calls a flock of sparrows, unless one is there already (by day) |
 | `M` | Puts a cat on the mower (by day) |
 
 - **Lines** lead to where a hedgehog is going, with a dot at the goal. Next to it are its name and its state.

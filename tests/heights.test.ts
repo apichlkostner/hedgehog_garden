@@ -1,7 +1,10 @@
 // How high things in the 3D view are.
 import { describe, expect, it } from 'vitest';
 import { GONE, floorAt, hoisted, presence, standingAt, topOf } from '../src/art3d/heights';
+import { FEEDER_BOARD } from '../src/art3d/house3d';
+import { UP } from '../src/art3d/life3d';
 import { demoGame } from '../src/dev/demo';
+import { GUESTS, type GuestKind } from '../src/sim/guest';
 import { findTiles } from '../src/model/garden';
 
 const { garden } = demoGame({ seed: 1, steep: false, dangers: false, family: false });
@@ -26,6 +29,11 @@ describe('the height of the ground', () => {
       last = h;
     }
   });
+});
+
+it.each(['sparrow', 'squirrel'] as GuestKind[])('a %s at the feeder stands on its board', (kind) => {
+  const height = GUESTS[kind].feeds!.up * UP[kind];
+  expect(Math.abs(height - FEEDER_BOARD)).toBeLessThan(0.015);
 });
 
 describe('a hedgehog that is lifted', () => {

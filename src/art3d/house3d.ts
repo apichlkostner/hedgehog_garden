@@ -26,6 +26,7 @@ import {
   type Window,
   shade,
 } from './shapes';
+import { FEEDER_ROOF, FEEDER_WOOD, GRAINS } from '../art/birdfeeder-art';
 import { CONCRETE, PLASTER, PLINTH, ROOF, drawPlaque } from '../art/house-art';
 import { Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { type Rgb, mix } from '../art/draw';
@@ -163,6 +164,32 @@ export const water: Builder = (batch, _g, x, y, _r, look) => {
   if (look.ice)
     batch.add(ICE_DISC, { at: [x + 0.5, DISH_WATER.height, y + 0.5], size: DISH_WATER.radius }, [196, 218, 230]);
   shade(batch, x + 0.5, y + 0.5, 0.95, 0.95);
+};
+
+/** How high the board of a bird feeder is. Its guests stand on it: `feeds.up` in guest.ts says the same in the units of Guest.up. */
+export const FEEDER_BOARD = 0.515;
+
+/** A board with grains on a post. Its roof is at the back, so that the guests at the front edge are seen. */
+export const birdfeeder: Builder = (batch, _g, x, y, r) => {
+  const cx = x + 0.5;
+  const cz = y + 0.55;
+  shade(batch, cx, cz, 0.9, 0.8);
+  batch.add(WOOD_BOX, { at: [cx, FEEDER_BOARD / 2, cz], size: [0.09, FEEDER_BOARD, 0.09] }, FEEDER_WOOD, 0.75);
+  batch.add(WOOD_BOX, { at: [cx, FEEDER_BOARD - 0.02, cz], size: [0.84, 0.04, 0.56] }, FEEDER_WOOD);
+  for (const side of [-1, 1]) {
+    const edge = cx + side * 0.41;
+    batch.add(WOOD_BOX, { at: [edge, FEEDER_BOARD + 0.02, cz], size: [0.03, 0.05, 0.56] }, FEEDER_WOOD, 0.9);
+    batch.add(WOOD_BOX, { at: [edge, FEEDER_BOARD + 0.16, y + 0.34], size: [0.04, 0.32, 0.04] }, FEEDER_WOOD, 0.85);
+  }
+  for (let i = 0; i < 45; i++) {
+    const at: Point = [cx + (r() - 0.5) * 0.72, FEEDER_BOARD + 0.006, y + 0.34 + r() * 0.44];
+    const grain = GRAINS[Math.floor(r() * GRAINS.length)];
+    batch.add(BALL, { at, size: [0.018, 0.012, 0.013], turn: [0, r() * 3, 0] }, grain);
+  }
+  for (const side of [-1, 1]) {
+    const at: Point = [cx, FEEDER_BOARD + 0.37, y + 0.34 + side * 0.12];
+    batch.add(SHINGLE_BOX, { at, size: [0.96, 0.03, 0.3], turn: [side * 0.55, 0, 0] }, FEEDER_ROOF);
+  }
 };
 
 /** A bowl on a stone slab. The food in it changes at night: see updateFood() in life3d.ts. */

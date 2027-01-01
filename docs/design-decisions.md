@@ -158,7 +158,7 @@ nothing. Milk is what nature does.
 ## Passing animals only pass
 
 **Decision.** Animals such as the cat and the blackbird are not part of the simulation. They notice hedgehogs and can
-react to them, but never the other way round.
+react to them, but never the other way round. The bird feeder is for them only: it changes nothing for the hedgehogs.
 
 **Why.** They also come by day, while the player builds, and the simulation of a night relies on a garden that doesn't change. Kept apart, they
 can't shift the balance or break old saves.

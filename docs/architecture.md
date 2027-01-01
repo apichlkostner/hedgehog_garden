@@ -259,7 +259,9 @@ hedgehogs belong in the simulation.
 
 **Guests.** `Guests` lives as long as the open garden, not only for a night, and runs by day and at night. Each step gets the current garden, since the
 player may build in an animal's way. At night it also gets the hedgehogs that are out: a shy cat keeps away from them, a bold one doesn't care. The singing
-of the blackbird is a part of its state (`Guest.phrase`), so that sound and notes fit together.
+of the blackbird is a part of its state (`Guest.phrase`), so that sound and notes fit together. Sparrows come as a flock: each follower knows its
+leader (`Guest.leader`), looks for places near it, and leaves with it (`guest-flock.ts`). At a bird feeder each guest has a seat of its own, and the
+sparrows make room for a squirrel (`guest-feeding.ts`).
 
 **The rescue drone.** After an accident, the simulation only knows how long the flight takes, and each view works out where the drone is. The
 drone that searches for hoglets has a route, so it is part of the simulation (`night.drones`).
