@@ -85,6 +85,7 @@ function paintPortrait(ctx: Ctx, sitter: Sitter): void {
   paintFoot(ctx, body.x - body.long * 0.36, body.face * 1.1, look);
   paintFace(ctx, random, body, look);
   paintMane(ctx, random, body, look);
+  paintNearEar(ctx, random, body, look);
   paintGrassInFront(ctx, random);
 }
 
@@ -274,7 +275,7 @@ function paintFace(ctx: Ctx, random: () => number, { face, faceX, faceY }: Body,
   ctx.save();
   ctx.translate(faceX, faceY);
   ctx.scale(face, face);
-  paintEar(ctx, 19, -18, look, 0.9);
+  paintEar(ctx, -5, -24, look, 0.85); // the far one, half behind the forehead
   const head = new Path2D(
     'M26-20 C14-29-6-26-13-14 C-18-6-27 2-34 5 C-38 7-37 13-32 14 C-20 19-6 23 8 21 C24 19 33 4 26-20Z',
   );
@@ -294,7 +295,6 @@ function paintFace(ctx: Ctx, random: () => number, { face, faceX, faceY }: Body,
   ctx.fillRect(-42, -30, 80, 60);
   ctx.restore();
   paintFaceFur(ctx, random, look);
-  paintEar(ctx, 6, -23, look, 1);
   paintEye(ctx, 1, -4, 4.3);
   paintEye(ctx, -14.5, -6.5, 3.3);
   paintSnout(ctx, look);
@@ -317,6 +317,20 @@ function paintMane(ctx: Ctx, random: () => number, { face, faceX, faceY, spine }
     const y = faceY + face * (-27 + 48 * down);
     hair(ctx, x, y, -0.9 + down * 1.5 + (random() - 0.5) * 0.4, 6 * face, 0.6, shade(look.face, 0.8 + random() * 0.35));
   }
+}
+
+/** At the side of the head, behind the eye and in front of the spines. Fur grows over its lower edge. */
+function paintNearEar(ctx: Ctx, random: () => number, { face, faceX, faceY }: Body, look: Look): void {
+  ctx.save();
+  ctx.translate(faceX, faceY);
+  ctx.scale(face, face);
+  paintEar(ctx, 18, -14, look, 1);
+  for (let i = 0; i < 45; i++) {
+    const x = 10 + random() * 13;
+    const y = -9 + random() * 5;
+    hair(ctx, x, y, -0.9 + random() * 0.8, 5, 0.6, shade(look.face, 0.8 + random() * 0.35));
+  }
+  ctx.restore();
 }
 
 function paintFaceFur(ctx: Ctx, random: () => number, look: Look): void {
