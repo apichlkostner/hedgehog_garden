@@ -30,8 +30,7 @@ Rules for keeping the layers apart:
   extra visitor), but never hide a rule of the model. A later cozy mode for children and a
   simulation mode for adults can differ mainly in the director and in a gentler set of
   parameters, not in a second simulation.
-- **Tuning values stay in one place** (see [algorithms.md](algorithms.md)), and harsh outcomes
-  are separate, named rules, so a mode can soften them.
+- **Harsh outcomes are separate, named rules**, so a mode can soften them.
 - **Detail is optional in the UI.** Exact numbers live in the inspect panel and the
   morning report, so a simpler mode can show less.
 
@@ -53,9 +52,6 @@ flowchart LR
 - **Morning.** A report shows who came, what they ate, how their weight changed, how many
   coins the night earned, and any news (a hedgehog moved in, hoglets were born, a hoglet
   grew up, the drone had to come).
-
-The garden cannot be changed during the night. Every decision is made by day; the night
-shows its consequences.
 
 ## The season
 
@@ -165,16 +161,10 @@ them, by looking around or by a first accident, which costs no coins, and makes 
 | Bait box with rat poison | Hedgehogs under 600 g fit in and may eat from it. By day they lie poisoned in the garden, see [Illness](#illness) | The same |
 
 - **Once the house is safe**, the player gets some coins, a little more than all its fixes cost, and a plaque hangs on the house as
-  long as no pond is without a ramp. A window shows it in large together with the
-  coins; if a pond had no ramp then, only the log mentions it when it goes up later.
+  long as no pond is without a ramp.
 - **No hedgehog dies.** The rescue drone takes it to the rescue centre for a month.
 - **Small hoglets are spared** while they follow their mother. In nature they are the most at risk.
-- **Nothing makes a trap or a bait box safe** in the game: on the ground, no snap trap is safe for hedgehogs, and small ones get into the boxes.
-- **By day every mower runs**, where it harms nobody and only scares the birds. With a timer it stops at dusk.
 - **The mower stays on the lawn**, so wild corners also protect from it.
-- **Slug pellets don't poison hedgehogs** in the game, because the evidence for that is weak (see
-  [hedgehog-facts.md](hedgehog-facts.md)). What is clear is the lost prey.
-- A garden saved before there were these dangers stays as it is. In one from before the trap and the bait box, these count as dealt with.
 
 ## Illness
 
@@ -190,13 +180,10 @@ There are two causes that build up, and the signs tell which one it is:
 
 - **First nothing, then signs, then help.** With signs a hedgehog is slower and gets thinner, but may still recover by itself. If it doesn't, it lies in the
   garden in broad daylight.
-- **Rat poison** is the third cause, and works differently: nothing shows in the night, and the next day the hedgehog lies ill in the garden. A night
-  of the game stands for about ten days, and the bleeding begins within a week. It never gets well by itself.
-- **The player calls the rescue centre** with a click on it. That is free, and the hedgehog is back after a month, well and well fed. If nobody calls, the
-  drone fetches it the next night. That costs coins and takes two months. All of them come back, also the
-  poisoned ones. In nature that is often not so, and the log says it.
-- **No habitat makes ill.** More of it always helps. Only feeding stations need care: cleaning is free, one click, about every second night
-  where many hedgehogs eat.
+- **Rat poison** is the third cause: nothing shows in the night, and the next day the hedgehog lies ill in the garden. It never gets well by itself.
+- **The player calls the rescue centre** with a click on it. That is free, and the hedgehog comes back well. If nobody calls, the drone fetches it the
+  next night, which costs coins and takes longer. In nature help often comes too late, and the log says so.
+- **No habitat makes ill.** Only feeding stations need care: cleaning is free and takes one click.
 
 ## Economy
 
@@ -229,10 +216,4 @@ nests, plus a capped amount for water and food) decides how many visitors come e
   making. The player can't intervene, only prepare.
 - **Looking pays off.** Who notices a sick hedgehog in time helps it for free.
 - **Gentle stakes.** A hedgehog that is too light is not killed but taken to a rescue
-  centre, and a resident whose nest is removed simply becomes a visitor again. One that had
-  an accident spends a month at the rescue centre, or the winter if that comes first, and returns to its
-  nest. Hoglets go with their mother and come back with
-  her, also one that was there already after an accident of its own.
-
-The game is playable in English and German; more languages can be added (see
-[architecture.md](architecture.md#texts-and-languages)).
+  centre, and a resident whose nest is removed simply becomes a visitor again.

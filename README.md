@@ -67,8 +67,8 @@ The game is available in English and German
 
 ## Documentation
 
-Concept, architecture, algorithms and design decisions are in [`docs/`](docs/README.md). What each source file does is listed under
-[Modules](docs/architecture.md#modules).
+Concept, architecture, algorithms and design decisions are in [`docs/`](docs/README.md). What each source file does is
+said in the comment at its top.
 
 ## Demo mode
 

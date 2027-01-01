@@ -1,3 +1,4 @@
+// The data types that the whole game shares. GameState is what is saved.
 import type { Msg } from './messages';
 
 export type ItemType =

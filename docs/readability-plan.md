@@ -1,7 +1,7 @@
 # Plan: readable code
 
 The code was written too densely and is hard to understand. This is the plan for changing that, one step at a time. The rules for the
-result are in [CLAUDE.md](../CLAUDE.md), the tools in [design decision 26](design-decisions.md#26-static-analysis-with-oxlint-formatting-with-oxfmt).
+result are in [CLAUDE.md](../CLAUDE.md), the lint rules in [.oxlintrc.json](../.oxlintrc.json).
 
 Each step stands on its own: do one, check it, commit it, tick it off here. Stopping after any of them leaves the game in order.
 Delete this file when everything is done.

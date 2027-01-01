@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  // Only rules that find mistakes or a broken structure, none about style except one-var, which the formatter can't do. The reasons are in docs/design-decisions.md, 26.
+  // Only rules that find mistakes or a broken structure, none about style except one-var, which the formatter can't do.
+  // Not ESLint, because typescript-eslint doesn't support TypeScript 7 yet.
   "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
   "plugins": ["typescript", "unicorn", "oxc", "import"],
   "env": { "builtin": true, "browser": true },
