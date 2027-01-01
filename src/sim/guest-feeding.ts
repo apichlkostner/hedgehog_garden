@@ -1,7 +1,7 @@
 // Passing animals at a bird feeder: where they sit, and who makes room for whom. The feeder is for them only: hedgehogs walk under it.
 import { findTiles, tileAt } from '../model/garden';
 import type { Garden, TilePos } from '../model/types';
-import { GUESTS, type Guest, type GuestKind, type Seat, type Spot } from './guest';
+import { GUESTS, type Guest, type GuestKind, type Seat, type Spot, distance } from './guest';
 
 /** Where they sit on the board, in tiles from the corner of the feeder's tile: side by side at its front edge, where the roof doesn't hide them. */
 export const FEEDER_SEATS: readonly Spot[] = [
@@ -51,5 +51,5 @@ export function isSeatLost(garden: Garden, guest: Guest, guests: readonly Guest[
   const owner = ownerOf(seat, guest, guests);
   if (!owner) return false;
   const [x, y] = seatSpot(seat);
-  return Math.hypot(owner.x - x, owner.y - y) < MAKE_ROOM;
+  return distance(owner, { x, y }) < MAKE_ROOM;
 }

@@ -518,6 +518,27 @@ describe('sparrows', () => {
     expect(leader.path[0][0]).toBeGreaterThan(g.w);
   });
 
+  it('leave in the evening as one animal does, not sooner because they are many', () => {
+    const g = garden();
+    const flocks = 200;
+    let seconds = 0;
+    for (let i = 0; i < flocks; i++) {
+      const guests = new Guests([]);
+      const resting = { y: 10.5, state: 'sit', timer: 100, stay: 100 } as const;
+      const leader = makeGuest('sparrow', { x: 15.5, ...resting });
+      const others = [14.5, 16.5, 17.5, 13.5].map((x) => makeGuest('sparrow', { x, ...resting, leader }));
+      guests.list.push(leader, ...others);
+      while (leader.state !== 'leave') {
+        guests.update(g, DT, midnight());
+        seconds += DT;
+      }
+      guests.update(g, DT, midnight());
+      for (const bird of others) expect(bird.state).toBe('leave');
+    }
+    expect(seconds / flocks).toBeGreaterThan(1.5);
+    expect(seconds / flocks).toBeLessThan(2.5);
+  });
+
   it('fly over a mower without turning back', () => {
     const guests = new Guests([]);
     const over = { x: 10.5, y: 10.5, up: 1, direct: true, path: [[20.5, 10.5]] as [number, number][] };
@@ -594,6 +615,22 @@ describe('sparrows', () => {
     expect(bird.seat).toBeNull();
     expect(bird.state).not.toBe('leave');
     expect(typeUnder(g, squirrel)).toBe('birdfeeder');
+  });
+
+  it('land close by when a squirrel takes the feeder during the flight', () => {
+    const g = withFeeder();
+    const seat = { x: 15, y: 10, n: 1 };
+    const goal = seatSpot(seat);
+    for (let flight = 0; flight < 30; flight++) {
+      const guests = new Guests([]);
+      const bird = makeGuest('sparrow', { x: 5.5, y: 10.5, up: 1, direct: true, seat, path: [goal] });
+      const squirrel = makeGuest('squirrel', { x: 14.5, y: 11.5, state: 'walk', seat, path: [goal], stay: 100 });
+      guests.list.push(bird, squirrel);
+      guests.update(g, DT, null);
+      expect(bird.seat).toBeNull();
+      const [x, y] = bird.path[0];
+      expect(Math.hypot(x - goal[0], y - goal[1])).toBeLessThan(5);
+    }
   });
 
   it('go elsewhere when the feeder is taken away', () => {
@@ -695,4 +732,12 @@ it('is found by pointing at it', () => {
   const { guests, cat } = withCat(10, 10);
   expect(guests.at(10.9, 10.2)).toBe(cat);
   expect(guests.at(12, 10.5)).toBeNull();
+});
+
+it('of two close together, the nearer one is found', () => {
+  const { guests, cat } = withCat(10, 10);
+  const bird = makeGuest('sparrow', { x: 11.2, y: 10.5, state: 'sit' });
+  guests.list.push(bird);
+  expect(guests.at(bird.x, bird.y)).toBe(bird);
+  expect(guests.at(cat.x, cat.y)).toBe(cat);
 });

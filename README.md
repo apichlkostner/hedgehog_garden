@@ -90,7 +90,7 @@ that is the same on every load. Your saved gardens are not touched.
 | `dangers` | The dangers of a new garden, none of them fixed |
 | `full` | Plants on nearly every tile, to see how they grow together |
 | `ill` | Dirty feeders, and a hedgehog lying ill in the garden. With `night=0.42` one coughs and one leaves droppings, with `night=0.08` the drone comes |
-| `guests` | The passing animals, one of each kind and coat; at night only those that come then |
+| `guests` | The passing animals, every kind in all its coats, some of them at a bird feeder; at night only those that come then |
 | `family` | A mother has just fallen into the pond. Choose a speed to see the drone search for her hoglets. With `night=0.2` the family is out foraging |
 | `3d` | The view in three dimensions, also without `demo` |
 | `quality=high` | In 3D, also in the published game: the high quality also on a slow device, or the simple one with `low`. Otherwise the view goes over to the simple one when frames come too slowly |

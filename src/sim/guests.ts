@@ -16,6 +16,7 @@ import {
   type Spot,
   type TimeOfDay,
   type Vehicle,
+  distance,
   makeGuest,
   timeOfDay,
 } from './guest';
@@ -40,7 +41,7 @@ const KINDS = Object.keys(GUESTS) as GuestKind[];
 const TRIES = 6; // resting places it looks at before it stays where it is
 const RETRY = 10; // seconds until the next attempt if there is no way in
 const REACH = 1.1; // how close to its centre one has to point, in tiles
-const BEDTIME = 2; // seconds, on average, until an animal leaves that stays away at night: not all at once
+const BEDTIME = 2; // seconds, on average, until an animal or a flock leaves that stays away at night: not all at once
 
 const WATCH: Range = [1.5, 3]; // seconds a shy animal watches a hedgehog before it goes elsewhere
 const HURRY = 3; // seconds it then keeps going
@@ -51,6 +52,7 @@ const HIGH_UP = 0.6; // as Guest.up: a bird above it cares for nothing on the gr
 const MEAL: Range = [3, 8]; // seconds at a bird feeder
 const APPETITE = 0.5; // how often one that eats there goes to a feeder next, if it has a free seat
 const NEAR_FEEDER = 4; // tiles from a feeder within which birds that eat there come down
+const DETOUR = 4; // tiles from its landing place within which a bird looks for another one first
 const LEAP_UP = 0.7; // tiles before its seat at which a climber leaps onto the board
 const DIGGING: Range = [3, 5]; // seconds to bury a nut
 
@@ -160,7 +162,8 @@ export class Guests {
     const enemy = isAbove ? undefined : enemies.find((other) => distance(other, guest) < fearsFrom);
     if (enemy) return directionTo(enemy, guest);
     const mayStay = most[time] > 0 && (!guest.sings || time === 'twilight');
-    return !mayStay && Math.random() < dt / BEDTIME ? anyDirection() : null;
+    if (mayStay || guest.leader) return null; // a flock leaves with its leader
+    return Math.random() < dt / BEDTIME ? anyDirection() : null;
   }
 
   /** Lets the next one of this kind come when its time has come and there is room. */
@@ -180,9 +183,17 @@ export class Guests {
     this.wait.set(kind, guest ? between(wait) : RETRY);
   }
 
-  /** The guest at this spot, in tiles. */
+  /** The guest nearest to this spot, in tiles. In a flock several are within reach. */
   at(x: number, y: number): Guest | null {
-    return this.list.find((guest) => distance(guest, { x, y }) < REACH) ?? null;
+    let nearest: Guest | null = null;
+    let least = REACH;
+    for (const guest of this.list) {
+      const away = distance(guest, { x, y });
+      if (away >= least) continue;
+      least = away;
+      nearest = guest;
+    }
+    return nearest;
   }
 }
 
@@ -190,7 +201,6 @@ export class Guests {
 
 const pick = <T>(list: readonly T[]): T | undefined => list[Math.floor(Math.random() * list.length)];
 const anyDirection = (): number => Math.random() * Math.PI * 2;
-const distance = (one: Spot, other: Spot): number => Math.hypot(one.x - other.x, one.y - other.y);
 const directionTo = (from: Spot, to: Spot): number => Math.atan2(to.y - from.y, to.x - from.x);
 
 /** The distance to the nearest hedgehog. Infinity if none is out. */
@@ -579,13 +589,16 @@ function landingHeight({ kind, sings, seat }: Guest): number {
   return sings ? PERCH : 0;
 }
 
-/** Looks for another landing place if something was built on its own. False if there is none. */
+/** Looks for another landing place, close by if it can, if its own was built over or its seat is lost. False if there is none. */
 function hasLandingPlace(guest: Guest, { garden, guests }: Surroundings): boolean {
   const [x, y] = guest.path[0];
+  const goal = { x, y };
   if (guest.seat && !isSeatLost(garden, guest, guests)) return true;
   guest.seat = null;
-  if (canLand(garden, guest, tileOf({ x, y }))) return true;
-  const place = pick(placesInFlock(landingPlaces(garden, guest), guest, guests));
+  if (canLand(garden, guest, tileOf(goal))) return true;
+  const places = placesInFlock(landingPlaces(garden, guest), guest, guests);
+  const near = places.filter((other) => distance(other, goal) < DETOUR);
+  const place = pick(near.length ? near : places);
   if (!place) return false;
   guest.path = [centre(place)];
   return true;

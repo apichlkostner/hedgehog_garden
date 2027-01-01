@@ -162,9 +162,8 @@ export function demoGame({
 }
 
 /**
- * One animal of each kind and coat, moving or resting; at night only those that come at that time, and in the
- * twilight a singing blackbird on a house. The same on
- * every load, and no effect on the night.
+ * Every kind in all its coats, moving, resting or eating; at night only those that come at that time, and in the
+ * twilight a singing blackbird on a house. The same on every load, and no effect on the night.
  */
 export function demoGuests(night: number | null): Guest[] {
   const walking = { state: 'walk', moving: true, stay: 30 } as const;

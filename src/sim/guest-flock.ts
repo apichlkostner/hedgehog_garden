@@ -1,6 +1,6 @@
 // Birds that come and go together: one leads, the others stay near it. The leader doesn't know that it has followers.
 import type { TilePos } from '../model/types';
-import type { Guest, Spot } from './guest';
+import { type Guest, type Spot, distance } from './guest';
 
 /** How far from their leader the others look for a place, in tiles. */
 const FLOCK_REACH = 2.5;
@@ -12,8 +12,6 @@ export function goalOf({ x, y, path }: Guest): Spot {
   const last = path.at(-1);
   return last ? { x: last[0], y: last[1] } : { x, y };
 }
-
-const distance = (one: Spot, other: Spot): number => Math.hypot(one.x - other.x, one.y - other.y);
 
 /** All that belong together with it, itself included. */
 export function flockOf(guest: Guest, guests: readonly Guest[]): Guest[] {

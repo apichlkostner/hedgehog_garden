@@ -15,6 +15,8 @@ export interface Spot {
   y: number;
 }
 
+export const distance = (one: Spot, other: Spot): number => Math.hypot(one.x - other.x, one.y - other.y);
+
 /** What an animal can ride on. */
 export interface Vehicle extends Spot {
   facing: number;
