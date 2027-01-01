@@ -5,6 +5,8 @@ import type { GameState, HedgehogRecord } from '../model/types';
 import { HogList, statusTonight } from './hog-list';
 import type { Session } from './session';
 import type { Toolbox } from './toolbox';
+import { everyone } from '../model/kinship';
+import { openAlbum } from './album-window';
 import { allDangers } from '../model/garden';
 import { gameDate } from '../sim/calendar';
 import { hogGroups } from '../model/hedgehog';
@@ -32,10 +34,13 @@ export class SidePanel {
     private readonly session: Session,
     private readonly toolbox: Toolbox,
   ) {
-    // A click in the list marks these hedgehogs, or none if they are the marked ones already.
+    // At night a click in the list marks these hedgehogs, or none if they are the marked ones already.
     this.hogList = new HogList($('hogList'), (ids) => {
       const { night, selected } = session;
-      if (!night) return;
+      if (!night) {
+        openAlbum(ids[0]);
+        return;
+      }
       const areMarked = ids.length === selected.size && ids.every((id) => selected.has(id));
       this.select(areMarked ? [] : ids);
     });
@@ -85,6 +90,7 @@ export class SidePanel {
   private refreshHogs(): void {
     const { game, night, selected } = this.session;
     this.hogList.refresh(game, night, selected);
+    $('albumBtn').hidden = !everyone(game).length;
   }
 
   /** What the marked hedgehogs do. */

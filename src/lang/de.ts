@@ -1,6 +1,7 @@
 // German texts. Typed as Messages, so every key of en.ts must be here.
 import { CONTACT } from '../ui/contact';
 import { icon } from '../art/icons';
+import type { Quirk, Trait } from '../model/character';
 import type { Illness } from '../model/health';
 import type { GameDate } from '../model/messages';
 import type { DangerType, TileType } from '../model/types';
@@ -105,6 +106,49 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 /** An amount with the drawn coin: only for texts that are shown as HTML. */
 const coins = (n: number): string => `${icon('coin', 'Münzen')}\u00a0${n}`;
 
+const TRAITS: Record<Trait, string> = {
+  curious: 'neugierig',
+  shy: 'scheu',
+  brave: 'mutig',
+  gourmet: 'wählerisch beim Fressen',
+  greedy: 'verfressen',
+  sleepy: 'verschlafen',
+  lively: 'lebhaft',
+  tidy: 'ordentlich',
+  messy: 'schlampig',
+  stubborn: 'stur',
+  gentle: 'sanft',
+  grumpy: 'mürrisch',
+  playful: 'verspielt',
+  dreamy: 'verträumt',
+  clumsy: 'tollpatschig',
+  clever: 'schlau',
+};
+
+/** What is special about it, as a sentence. */
+const QUIRKS: Record<Quirk, (name: string) => string> = {
+  moon: (name) => `${name} bleibt gern stehen und schaut den Mond an.`,
+  rain: (name) => `${name} liebt den Geruch des Gartens nach dem Regen.`,
+  earwigs: (name) => `Für einen Ohrwurm läuft ${name} quer durch den ganzen Garten.`,
+  leafOnSpines: (name) => `${name} hat oft ein Blatt an den Stacheln hängen.`,
+  sneezes: (name) => `${name} muss bei jedem Löwenzahn niesen.`,
+  smacks: (name) => `${name} schmatzt so laut, dass alle wissen, wer da frisst.`,
+  sameWay: (name) => `${name} geht jede Nacht denselben Weg, Schritt für Schritt.`,
+  counts: (name) => `${name} schnuppert an jedem Zaunpfahl, als würde da jemand mitzählen.`,
+  stars: (name) => `${name} mag klare Nächte voller Sterne am liebsten.`,
+  flowers: (name) => `${name} geht um Blumen lieber herum als hindurch.`,
+  snores: (name) => `${name} schnarcht. Man hört es durch das Laub.`,
+  puddles: (name) => `${name} muss in jede Pfütze eine Pfote tauchen.`,
+  compost: (name) => `${name} hält den Komposthaufen für den schönsten Ort der Welt.`,
+  watchesMower: (name) => `${name} beäugt den Mähroboter mit tiefem Misstrauen.`,
+  hides: (name) => `${name} versteckt sich manchmal so gut, dass niemand mehr sucht.`,
+  blackbird: (name) => `${name} hört vor dem Einschlafen der Amsel zu.`,
+  fireflies: (name) => `${name} kann Glühwürmchen lange zusehen.`,
+  sniffsTwice: (name) => `${name} beschnuppert alles zweimal, sicher ist sicher.`,
+  stretches: (name) => `${name} streckt sich erst einmal ausgiebig, bevor es losgeht.`,
+  sticks: (name) => `${name} sammelt Stöckchen, die für das Nest viel zu lang sind.`,
+};
+
 const SIGNS: Record<Illness, (name: string) => string> = {
   worms: (name) =>
     `${name} hustet: zu viele Würmer. Sie kommen mit Schnecken und Regenwürmern, und ein Igel wird davon mit der Zeit dünner. Wo es reichlich Insekten gibt, erholt er sich oft von selbst.`,
@@ -207,6 +251,10 @@ export const de: Messages = {
     winterHeading: 'Winter',
     skipWinter: 'Zum Frühling springen',
     yourHedgehogs: 'Deine Igel',
+    album: 'Album',
+    overview: 'Alle Fotos',
+    previous: 'Zurück',
+    next: 'Weiter',
     goodMorning: 'Guten Morgen!',
     yourGardens: 'Deine Gärten',
     newGarden: 'Neuer Garten',
@@ -448,6 +496,37 @@ export const de: Messages = {
     signs: { worms: 'hustet', germs: 'hat Durchfall', poison: 'vergiftet' },
     lyingIll: 'liegt krank im Garten',
     callCentre: 'Zu krank, um sich zu verstecken. Klicke oder tippe, um die Igelstation zu rufen: Sie kommt kostenlos.',
+  },
+
+  album: {
+    here: 'In deinem Garten',
+    former: 'Ehemalige',
+    day: (d) => `Nacht ${d.night} · ${MONTHS[d.month]} · Jahr ${d.year}`,
+    leftIn: (p) => `bis Jahr ${p.year}`,
+    sex: { f: 'Weibchen', m: 'Männchen' },
+    character: (p) => `${p.name} ist ${list(p.traits.map((trait) => TRAITS[trait]))}. ${QUIRKS[p.quirk](p.name)}`,
+    birthday: 'Geboren',
+    firstSeen: 'Zuerst gesehen',
+    left: 'Ausgezogen',
+    leftFor: (p) => `November im Jahr ${p.year}, lebt jetzt in einer Igelstation`,
+    home: 'Zuhause',
+    visits: 'Besuche',
+    weight: 'Gewicht',
+    grams: (p) => `${p.weight} g`,
+    weightSoFar: 'Gewicht im Lauf des Lebens',
+    notWeighed: 'Noch nicht gewogen.',
+    goal: (p) => `Winterziel, zuletzt ${p.goal} g`,
+    year: (p) => `Jahr ${p.year}`,
+    months: MONTHS,
+    familyTree: 'Stammbaum',
+    unknown: 'unbekannt',
+    cameFromOutside: 'Die Eltern kennt hier niemand.',
+    mother: 'Mutter',
+    father: 'Vater',
+    grandmother: 'Oma',
+    grandfather: 'Opa',
+    siblings: 'Geschwister',
+    children: 'Kinder',
   },
 
   follow: {

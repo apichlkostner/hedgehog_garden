@@ -140,6 +140,15 @@ canvas[hidden] + .meter {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
+#side .heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 1rem 0 0.4rem;
+}
+#side .heading h3 {
+  margin: 0;
+}
 
 #tools {
   display: grid;
@@ -284,7 +293,7 @@ select.ghost option {
   line-height: 1.4;
 }
 
-/* Buttons: at night they mark hedgehogs in the garden, in the colour of the ring there. */
+/* Buttons: at night they mark hedgehogs in the garden, in the colour of the ring there. By day they open the album. */
 .hog,
 .family {
   display: block;
@@ -315,10 +324,6 @@ select.ghost option {
   background: none;
   padding: 0.1rem 0.4rem;
   font-weight: 600;
-}
-.hog:disabled,
-.family:disabled {
-  cursor: default;
 }
 .hog[aria-pressed='true'],
 .family[aria-pressed='true'] {
@@ -584,14 +589,240 @@ dialog .note:empty {
   color: var(--accent);
 }
 
+/* The album. */
+dialog#album {
+  width: min(680px, 94vw);
+}
+#albumTitle {
+  outline: none;
+  overflow-wrap: anywhere;
+}
+#albumPaging {
+  margin: 0 0 0.8rem;
+}
+#albumBody {
+  margin-bottom: 1.2rem;
+}
+/* Always in reach, because the pages are long. The lower shadow covers the window's padding. */
+#albumClose {
+  position: sticky;
+  bottom: 0;
+  box-shadow:
+    0 1.3rem 0 var(--panel),
+    0 0 12px 6px var(--panel);
+}
+#albumBody h3 {
+  font-size: 1rem;
+  margin: 1.2rem 0 0.4rem;
+}
+#albumBody h4 {
+  font-size: 0.85rem;
+  margin: 0.9rem 0 0.3rem;
+  color: var(--muted);
+}
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 0.6rem;
+}
+/* A print with a white border, wider at the bottom, where the name stands. */
+.photo {
+  display: block;
+  width: 100%;
+  max-width: 150px;
+  padding: 5px 5px 6px;
+  border: none;
+  border-radius: 3px;
+  background: #f6f1e2;
+  color: #33301f;
+  font-size: 0.8rem;
+  text-align: center;
+  box-shadow: 0 2px 6px #0007;
+}
+button.photo {
+  cursor: pointer;
+}
+.photo canvas,
+.photo .empty {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 2px;
+  background: #c9c3a8;
+}
+.photo .empty {
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  color: #6f6a52;
+}
+.photo .name {
+  display: block;
+  margin-top: 0.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+dialog .photo .note {
+  display: block;
+  margin: 0;
+  font-size: 0.72rem;
+  color: #605b45;
+}
+.portrait {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 10px 10px 26px;
+  border-radius: 4px;
+  background: #f6f1e2;
+  box-shadow: 0 3px 12px #0008;
+}
+.portrait canvas {
+  display: block;
+  width: 100%;
+  border-radius: 2px;
+  background: #c9c3a8;
+}
+.character {
+  text-align: center;
+  margin: 0.9rem 0;
+  line-height: 1.4;
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+}
+
+/* Follows a finger sideways, while the page still scrolls up and down. */
+.weights {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+.weights:focus:not(:focus-visible) {
+  outline: none;
+}
+.weights text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.weights path.weight {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.weights .grid {
+  stroke: #fff2;
+}
+.weights .goal {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.weights .pointer {
+  stroke: #fff5;
+}
+.weights .dot {
+  fill: var(--accent);
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+.chart .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.chart .key::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+  border-top: 2px solid var(--accent);
+}
+.chart .key.goal::before {
+  border-top: 2px dashed var(--muted);
+}
+.chart .readout {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* Two parents side by side, with a bracket below them that leads down to their child. */
+.couple {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  justify-items: center;
+  width: 100%;
+  padding-bottom: 20px;
+}
+.couple::before,
+.couple::after {
+  content: '';
+  position: absolute;
+  border: 0 solid var(--muted);
+}
+.couple::before {
+  left: 25%;
+  right: 25%;
+  bottom: 10px;
+  height: 8px;
+  border-width: 0 2px 2px;
+}
+.couple::after {
+  left: calc(50% - 1px);
+  bottom: 0;
+  height: 10px;
+  border-left-width: 2px;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.couple > .photo {
+  width: calc(100% - 8px);
+  max-width: 110px;
+}
+.side > .couple .photo {
+  padding: 4px 2px;
+  font-size: 0.7rem;
+}
+.side > .photo,
+.photo.own {
+  max-width: 130px;
+}
+.photo.own {
+  margin: 0 auto;
+  outline: 3px solid var(--accent);
+}
+
 /* Only for a real pointer: on a touch screen, hover colours stick after a tap. */
 @media (hover: hover) {
   .tool:hover {
     background: #3f5540;
   }
-  .hog:enabled:hover,
-  .family:enabled:hover {
+  .hog:hover,
+  .family:hover {
     background: #3f5540;
+  }
+  button.photo:hover {
+    background: #fff;
   }
   .big:hover {
     filter: brightness(1.08);

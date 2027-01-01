@@ -61,7 +61,10 @@
       </div>
 
       <div id="hogPanel">
-        <h3 data-i18n="yourHedgehogs">Your hedgehogs</h3>
+        <div class="heading">
+          <h3 data-i18n="yourHedgehogs">Your hedgehogs</h3>
+          <button id="albumBtn" class="ghost" data-i18n="album">Album</button>
+        </div>
         <div id="hogList"></div>
       </div>
     </aside>
@@ -102,6 +105,17 @@
       <input id="gardenFile" type="file" accept=".json,application/json" hidden />
     </div>
     <button id="gardensClose" class="big" data-i18n="close">Close</button>
+  </dialog>
+
+  <dialog id="album" class="card" aria-labelledby="albumTitle">
+    <h2 id="albumTitle" tabindex="-1" autofocus data-i18n="album">Album</h2>
+    <div id="albumPaging" class="row">
+      <button id="albumBack" class="ghost" data-i18n="previous">Previous</button>
+      <button id="albumAll" class="ghost" data-i18n="overview">All photos</button>
+      <button id="albumNext" class="ghost" data-i18n="next">Next</button>
+    </div>
+    <div id="albumBody"></div>
+    <button id="albumClose" class="big" data-i18n="close">Close</button>
   </dialog>
 
   <dialog id="about" class="card" aria-labelledby="aboutTitle">

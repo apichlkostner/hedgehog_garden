@@ -3,13 +3,14 @@
 // Messages that need grammar (plurals, gender, articles) are functions of their parameters.
 import { CONTACT } from '../ui/contact';
 import { icon } from '../art/icons';
+import type { Quirk, Trait } from '../model/character';
 import type { PlaceReason } from '../model/garden';
 import type { Illness } from '../model/health';
 import type { Build } from '../model/hedgehog';
 import type { GuestAct, GuestKind, GuestState } from '../sim/guest';
 import type { GameDate, LogMessages } from '../model/messages';
 import type { ActorState } from '../sim/actor';
-import type { DangerType, FixableType, TileType, Weather } from '../model/types';
+import type { DangerType, FixableType, HedgehogRecord, TileType, Weather } from '../model/types';
 import type { WinterHog, WinterMonth, WinterNote } from '../sim/winter';
 
 const TILES: Record<TileType, { name: string; desc: string }> = {
@@ -82,6 +83,49 @@ const list = (names: string[]): string =>
 
 /** An amount with the drawn coin: only for texts that are shown as HTML. */
 const coins = (n: number): string => `${icon('coin', 'coins')}\u00a0${n}`;
+
+const TRAITS: Record<Trait, string> = {
+  curious: 'curious',
+  shy: 'shy',
+  brave: 'brave',
+  gourmet: 'choosy about food',
+  greedy: 'greedy',
+  sleepy: 'sleepy',
+  lively: 'lively',
+  tidy: 'tidy',
+  messy: 'messy',
+  stubborn: 'stubborn',
+  gentle: 'gentle',
+  grumpy: 'grumpy',
+  playful: 'playful',
+  dreamy: 'dreamy',
+  clumsy: 'clumsy',
+  clever: 'clever',
+};
+
+/** What is special about it, as a sentence. */
+const QUIRKS: Record<Quirk, (name: string) => string> = {
+  moon: (name) => `${name} likes to stop and look at the moon.`,
+  rain: (name) => `${name} loves the smell of the garden after rain.`,
+  earwigs: (name) => `${name} would walk right across the garden for an earwig.`,
+  leafOnSpines: (name) => `${name} often has a leaf stuck to the spines.`,
+  sneezes: (name) => `${name} sneezes at every dandelion.`,
+  smacks: (name) => `${name} smacks so loudly that everyone knows who is eating.`,
+  sameWay: (name) => `${name} takes the same way every night, step for step.`,
+  counts: (name) => `${name} sniffs at every fence post, as if counting them.`,
+  stars: (name) => `${name} likes clear nights full of stars best.`,
+  flowers: (name) => `${name} goes around flowers rather than through them.`,
+  snores: (name) => `${name} snores. You can hear it through the leaves.`,
+  puddles: (name) => `${name} has to dip a paw into every puddle.`,
+  compost: (name) => `${name} thinks the compost heap is the best place in the world.`,
+  watchesMower: (name) => `${name} eyes the robotic mower with deep suspicion.`,
+  hides: (name) => `${name} sometimes hides so well that nobody is looking any more.`,
+  blackbird: (name) => `${name} listens to the blackbird before falling asleep.`,
+  fireflies: (name) => `${name} can watch glow-worms for a long time.`,
+  sniffsTwice: (name) => `${name} sniffs at everything twice, to be on the safe side.`,
+  stretches: (name) => `${name} has a good long stretch before setting out.`,
+  sticks: (name) => `${name} collects sticks that are far too long for the nest.`,
+};
 
 /** The first signs of an illness, and what helps. */
 const SIGNS: Record<Illness, (name: string) => string> = {
@@ -186,6 +230,10 @@ export const en = {
     winterHeading: 'Winter',
     skipWinter: 'Skip to spring',
     yourHedgehogs: 'Your hedgehogs',
+    album: 'Album',
+    overview: 'All photos',
+    previous: 'Previous',
+    next: 'Next',
     goodMorning: 'Good morning!',
     yourGardens: 'Your gardens',
     newGarden: 'New garden',
@@ -438,6 +486,39 @@ export const en = {
     >,
     lyingIll: 'lying ill in the garden',
     callCentre: 'Too ill to hide. Click or tap to call the rescue centre: it comes for free.',
+  },
+
+  /** The album with everyone the garden has ever known. Plain text: names are in it. */
+  album: {
+    here: 'In your garden',
+    former: 'Former hedgehogs',
+    day: (d: GameDate) => `night ${d.night} · ${MONTHS[d.month]} · year ${d.year}`,
+    leftIn: (p: { year: number }) => `until year ${p.year}`,
+    sex: { f: 'female', m: 'male' } satisfies Record<HedgehogRecord['sex'], string>,
+    character: (p: { name: string; traits: readonly Trait[]; quirk: Quirk }) =>
+      `${p.name} is ${list(p.traits.map((trait) => TRAITS[trait]))}. ${QUIRKS[p.quirk](p.name)}`,
+    birthday: 'Born',
+    firstSeen: 'First seen',
+    left: 'Left',
+    leftFor: (p: { year: number }) => `November of year ${p.year}, to stay at a hedgehog rescue`,
+    home: 'Home',
+    visits: 'Visits',
+    weight: 'Weight',
+    grams: (p: { weight: number }) => `${p.weight} g`,
+    weightSoFar: 'Weight over its life',
+    notWeighed: 'Not weighed yet.',
+    goal: (p: { goal: number }) => `Winter goal, last ${p.goal} g`,
+    year: (p: { year: number }) => `Year ${p.year}`,
+    months: MONTHS,
+    familyTree: 'Family tree',
+    unknown: 'unknown',
+    cameFromOutside: 'Nobody here knows the parents.',
+    mother: 'Mother',
+    father: 'Father',
+    grandmother: 'Grandmother',
+    grandfather: 'Grandfather',
+    siblings: 'Siblings',
+    children: 'Children',
   },
 
   follow: {

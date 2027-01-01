@@ -1,4 +1,4 @@
-// The list of hedgehogs in the side panel. At night a click chooses which of them are marked in the garden.
+// The list of hedgehogs in the side panel. At night a click chooses which of them are marked in the garden, by day it opens the album.
 import { parseKey, tileAt } from '../model/garden';
 import { nightsAtCentre } from '../sim/game';
 import { health, illnessOf } from '../model/health';
@@ -90,8 +90,9 @@ export class HogList {
       if (html !== e.html) e.button.innerHTML = e.html = html;
       const here = !r.awayNights && (!night || (a && (a.appeared || a.rescued === 'sick') && a.state !== 'gone'));
       e.button.classList.toggle('out', !isFamily && !here);
-      e.button.disabled = !night;
-      e.button.setAttribute('aria-pressed', String(e.ids.every((id) => selected.has(id))));
+      // By day it opens the album, and there is nothing to mark.
+      if (night) e.button.setAttribute('aria-pressed', String(e.ids.every((id) => selected.has(id))));
+      else e.button.removeAttribute('aria-pressed');
     }
 
     setText(this.outHeading, tr().hogs.outNow);
@@ -188,6 +189,7 @@ const stopGliding = (el: HTMLElement): void => {
 /** With U+FE0E, which asks for a plain character: some phones would show an emoji. */
 const FEMALE = '♀\uFE0E';
 const MALE = '♂\uFE0E';
+export const sexSign = ({ sex }: HedgehogRecord): string => (sex === 'f' ? FEMALE : MALE);
 
 /** The weight bar ends at this many times the winter goal, so the mark for the goal is in the same place on every card. */
 const BAR_END = 1.4;
@@ -238,7 +240,7 @@ function cardHtml(game: GameState, r: HedgehogRecord, night: Night | null, a: Ac
       : !night && r.last && !r.awayNights && waterNeed(r.thirst)
         ? needsHtml(null, r.thirst)
         : '';
-  return `<span class="top"><span class="name">${r.sex === 'f' ? FEMALE : MALE} ${r.name}</span><span class="grams">${m.weight({ weight: r.weight, goal })}</span></span>
+  return `<span class="top"><span class="name">${sexSign(r)} ${r.name}</span><span class="grams">${m.weight({ weight: r.weight, goal })}</span></span>
     <span class="meta">${about} · ${status}${signs}</span>${needs}
     <span class="bar"><span class="fill${r.weight >= goal ? ' ok' : ''}" style="width:${pct}%"></span><span class="mark" style="left:${100 / BAR_END}%"></span></span>`;
 }

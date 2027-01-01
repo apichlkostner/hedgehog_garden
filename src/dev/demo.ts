@@ -1,7 +1,14 @@
 // Demo mode for graphics checks (?demo, development only), and the seeded randomness and
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
 // These run in Node, so import.meta.env stays in main.ts.
-import { NIGHTS_PER_MONTH, SEASON_NIGHTS, WEATHERS, averageTemperature, preyActivity } from '../sim/calendar';
+import {
+  NIGHTS_PER_MONTH,
+  SEASON_NIGHTS,
+  WEATHERS,
+  averageTemperature,
+  nightsPlayed,
+  preyActivity,
+} from '../sim/calendar';
 import { newGame } from '../sim/game';
 import {
   ITEMS,
@@ -358,7 +365,6 @@ function addLineage(game: GameState): void {
 }
 
 const BORN_IN_AUGUST = 4 * NIGHTS_PER_MONTH;
-const nightsPlayed = ({ year, night }: GameState): number => (year - 1) * SEASON_NIGHTS + night;
 
 /** Up to the night `end`, counted from the garden's first: growing in the first year, and then thin in spring and round in autumn. */
 function madeUpWeights({ firstYear, firstSeen, winters, mother }: HedgehogRecord, end: number): number[] {
