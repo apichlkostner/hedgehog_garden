@@ -175,6 +175,7 @@ export function demoGame({
   Partial<Pick<Demo, 'full' | 'ill' | 'courtship' | 'album' | 'month' | 'weather'>>): GameState {
   return withSeed(seed, () => {
     const game = newGame();
+    game.firstTasksDone = true; // no list beside a garden that has everything
     stockGarden(game, { ramp: !steep && !family, dangers });
     for (const { x, y } of Object.values(FEEDERS)) placeItem(game.garden, x, y, 'birdfeeder');
     if (full) fillGarden(game);

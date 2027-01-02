@@ -82,6 +82,7 @@ export interface LogMessages {
   /** Later, when a pond has cost the plaque, or its ramp has brought it. */
   plaqueGone: Record<string, never>;
   plaqueUp: Record<string, never>;
+  firstTasksDone: Record<string, never>;
   welcome: Record<string, never>;
   tip: Record<string, never>;
 }

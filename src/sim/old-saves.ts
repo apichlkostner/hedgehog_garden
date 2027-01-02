@@ -3,6 +3,7 @@ import { canFix, findTiles, insectCapacity } from '../model/garden';
 import { QUIRKS, TRAITS, drawQuirk, drawTraits } from '../model/character';
 import { scatter } from '../model/numbers';
 import type { GameState, Garden, HedgehogRecord, Tile } from '../model/types';
+import { allTasksDone } from './first-tasks';
 import { averageTemperature, newcomersAreYoung } from './calendar';
 
 const OLD_SAVE_WORMS = 0.2;
@@ -18,14 +19,21 @@ export function parseGame(text: string): GameState | null {
     for (const hedgehog of game.hedgehogs) updateOldHedgehog(hedgehog, game);
     game.former ??= []; // saves from before the album
     for (const hedgehog of [...game.hedgehogs, ...game.former]) replaceUnknownCharacter(hedgehog);
-    game.temperature ??= averageTemperature(game); // saves from before temperatures
-    game.weather ??= 'mild'; // saves from before the weather
-    game.dryNights ??= 0;
-    game.knownAccidents ??= []; // saves from before the free first flight
+    updateOldGame(game);
     return game;
   } catch {
     return null;
   }
+}
+
+/** After the garden and the hedgehogs, which the tasks look at. */
+function updateOldGame(game: GameState): void {
+  game.temperature ??= averageTemperature(game); // saves from before temperatures
+  game.weather ??= 'mild'; // saves from before the weather
+  game.dryNights ??= 0;
+  game.knownAccidents ??= []; // saves from before the free first flight
+  // Saves from before the first tasks: a garden that has it all is not congratulated afterwards.
+  game.firstTasksDone ??= allTasksDone(game);
 }
 
 function updateOldGarden(garden: Garden): void {

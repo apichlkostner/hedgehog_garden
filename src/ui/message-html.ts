@@ -53,6 +53,7 @@ const LOG_ICONS: Record<Exclude<MsgKey, 'forecast'>, IconName | null> = {
   houseSafe: 'plaque',
   plaqueGone: 'plaque',
   plaqueUp: 'plaque',
+  firstTasksDone: 'sprout',
   quiet: null,
 };
 

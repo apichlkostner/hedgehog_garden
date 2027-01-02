@@ -18,7 +18,7 @@ export class Session {
   speed = 1;
   /** Simulation time not yet stepped, in seconds (see MainLoop). */
   timeToPlay = 0;
-  /** No simulation, animations stopped: how the demo opens, or paused with a debug key. Playing on ends it. */
+  /** No simulation, animations stopped: how the demo opens, or paused by the player. Playing on ends it. */
   frozen = false;
 
   constructor(public game: GameState) {}

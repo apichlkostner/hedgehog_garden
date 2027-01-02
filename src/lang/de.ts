@@ -227,6 +227,8 @@ const log: LogTexts = {
     `Geschafft: Rund ums Haus ist jetzt alles sicher für Igel! Dafür bekommst du ${coins(p.coins)}. ${p.plaque ? 'Am Haus hängt nun die Plakette „Igelfreundlicher Garten“.' : 'Sobald auch jeder Teich eine Rampe hat, hängt am Haus die Plakette „Igelfreundlicher Garten“.'}`,
   plaqueGone: () => 'Die Plakette ist abgenommen: Ein Teich hat keine Rampe, und Igel könnten hineinfallen.',
   plaqueUp: () => 'Alles sicher: Am Haus hängt die Plakette „Igelfreundlicher Garten“!',
+  firstTasksDone: () =>
+    'Geschafft: Die ersten Schritte sind getan! Jetzt zählt, dass deine Igel bis zum Winter schwer genug werden.',
   welcome: () => 'Willkommen! Tagsüber gestaltest du deinen Garten, nachts schaust du, wer zu Besuch kommt.',
   tip: () =>
     'Igel brauchen einen Weg hinein (Zaunlöcher), Insekten (Totholz, Kompost, Laub, Blumen), Wasser und einen Platz zum Nisten.',
@@ -246,10 +248,13 @@ export const de: Messages = {
     showFlat: 'Garten flach zeigen',
     no3d: 'Der Garten lässt sich hier nicht in 3D zeigen. Vielleicht fehlt dem Browser WebGL, oder die Verbindung war gestört.',
     dayHeading: 'Tagsüber: Pflege deinen Garten',
+    firstTasks: 'Erste Schritte',
     startNight: 'Nacht beginnen',
     dangerHint:
       'Manches in deinem Garten schadet Igeln. Zeige auf alles, was verdächtig aussieht: Dort steht, was zu tun ist.',
     nightHeading: 'Nacht',
+    pause: 'Pause (P)',
+    playOn: 'Weiterspielen (P)',
     skip: 'Bis zum Morgen vorspulen',
     winterHeading: 'Winter',
     skipWinter: 'Zum Frühling springen',
@@ -267,6 +272,12 @@ export const de: Messages = {
     saveWarning: 'Dein Garten wird nicht gespeichert!',
     saveAgain: 'Noch einmal speichern',
     exportUnsaved: 'Diesen Garten exportieren',
+    help: 'Hilfe',
+    showTour: 'Tour zeigen',
+    tourNext: 'Weiter',
+    tourBack: 'Zurück',
+    tourSkip: 'Überspringen',
+    tourEnd: 'Los geht’s!',
     about: 'Kontakt & Datenschutz',
   },
 
@@ -412,6 +423,14 @@ export const de: Messages = {
       desc: 'Macht eine Gefahr für Igel sicher. Zeige auf etwas, um zu erfahren, ob es gefährlich ist.',
     },
   },
+  tasks: {
+    insects: 'Locke Insekten an: mit Totholz, Laub, Kompost oder Blumen',
+    water: 'Stelle Wasser bereit',
+    nest: 'Schaffe einen Platz zum Nisten: Laubhaufen oder Igelhaus',
+    danger: 'Sieh dich um und beseitige eine Gefahr',
+    night: 'Beginne die erste Nacht und schau, wer kommt',
+    resident: 'Warte, bis ein Igel einzieht',
+  },
   dangerCount: (p) => `Gefahren beseitigt: ${p.done} von ${p.total}`,
   notEnoughCoins: 'Nicht genug Münzen.',
 
@@ -439,6 +458,113 @@ export const de: Messages = {
       'Der Garten, in dem du gerade spielst, konnte nicht gespeichert werden. Trotzdem verlassen und verlieren, was nicht gespeichert ist?',
     badFile: 'Diese Datei ist kein Garten, den das Spiel lesen kann.',
     full: 'Das hat nicht geklappt: Der Browser hat keinen Platz für einen weiteren Garten. Lösche zuerst einen.',
+  },
+
+  tour: {
+    welcome: {
+      heading: 'Willkommen in deinem Igelgarten!',
+      text: 'Tagsüber machst du deinen Garten igelfreundlich, nachts schaust du, wer zu Besuch kommt. Das Ziel: Bis zum Winter soll jeder Igel schwer genug für den Winterschlaf sein.',
+    },
+    garden: {
+      heading: 'Dein Garten',
+      text: 'Durch das Loch im Zaun kommen die Igel herein. Zeige oder tippe auf etwas, um mehr darüber zu erfahren. Sieh dich gut um: Noch ist hier nicht alles sicher für Igel.',
+    },
+    tools: {
+      heading: 'Bauen',
+      text: 'Wähle hier etwas aus und klicke oder tippe dann in den Garten. Durch Ziehen baust du auf mehreren Feldern. Die Zahl ist der Preis in Münzen.',
+    },
+    tasks: {
+      heading: 'Erste Schritte',
+      text: 'Du weißt nicht, womit du anfangen sollst? Die Liste zeigt, was Igel zuerst brauchen. Erledigtes bekommt einen Haken.',
+    },
+    night: {
+      heading: 'Die Nacht',
+      text: 'Wenn du so weit bist, beginne die Nacht. Dann schaust du nur zu und kannst sie anhalten oder beschleunigen. Besuche bringen Münzen für den nächsten Tag.',
+    },
+    help: {
+      heading: 'Noch Fragen?',
+      text: 'Hier findest du die ganze Steuerung, wie das Spiel funktioniert, und auch diese Tour. Viel Spaß!',
+    },
+  },
+
+  help: {
+    controls: [
+      {
+        heading: 'Maus',
+        keys: [
+          ['Zeigen', 'erklärt, was dort ist'],
+          ['Klicken oder ziehen', 'benutzt tagsüber das gewählte Werkzeug'],
+          [
+            'Klick auf einen Igel',
+            'folgt ihm nachts, im Garten oder in der Liste. Tagsüber öffnet die Liste seine Seite im Album',
+          ],
+        ],
+      },
+      {
+        heading: 'Touchscreen',
+        keys: [
+          ['Tippen oder ziehen', 'benutzt tagsüber das gewählte Werkzeug'],
+          ['Tippen mit „Ansehen“', 'erklärt, was dort ist'],
+          ['Auf einen Igel tippen', 'folgt ihm nachts'],
+          ['Ein Finger', 'scrollt die Seite, mit „Ansehen“ und nachts'],
+          ['Zwei Finger', 'zoomen. In 3D drehen und verschieben sie den Garten auch'],
+        ],
+      },
+      {
+        heading: 'Tastatur',
+        keys: [
+          ['P', 'hält die Nacht oder den Winter an und spielt weiter'],
+          ['Esc', 'legt das Werkzeug weg und schließt Fenster'],
+          ['Pfeiltasten', 'drehen und neigen den Garten in 3D'],
+        ],
+      },
+      {
+        heading: '3D-Ansicht mit der Maus',
+        keys: [
+          ['Mausrad', 'zoomt'],
+          ['Rechte Taste + ziehen', 'dreht und neigt den Garten'],
+          [
+            'Mittlere Taste + ziehen oder Strg + rechte Taste + ziehen',
+            'verschiebt den Garten, wenn er herangezoomt ist',
+          ],
+          ['Umschalt + Maus bewegen', 'dreht und neigt ohne Maustaste, praktisch am Touchpad'],
+        ],
+      },
+    ],
+    topics: [
+      {
+        heading: 'Was Igel brauchen',
+        text: 'Einen Weg durch den Zaun, Insekten zum Fressen, Wasser und einen Platz zum Nisten. Insekten leben in Totholz, Laub, Kompost, Blumen und Sträuchern. Neuer Lebensraum braucht ein paar Nächte, bis er sich füllt, und je mehr es davon gibt, desto langsamer ist er leer gefressen. Eine Futterstelle hilft, wird aber schmutzig: Klicke mit „Ansehen“ darauf, um sie zu reinigen.',
+      },
+      {
+        heading: 'Gefahren',
+        text: 'Manches in und um den Garten schadet Igeln. Zeige auf alles, was verdächtig aussieht: Dort steht, ob „Absichern“ oder „Entfernen“ hilft. Nach einem Unfall bringt eine Drohne den Igel in die Igelstation, und er kommt später zurück. Beim ersten Mal an jeder Gefahr ist das kostenlos, danach kostet der Flug Münzen.',
+      },
+      {
+        heading: 'Münzen',
+        text: 'Igel, die zu Besuch kommen, bringen Münzen, und mehr, wenn sie satt gehen und Wasser gefunden haben. Auch wer einzieht und jedes Igelbaby bringt welche.',
+      },
+      {
+        heading: 'Wetter',
+        text: 'Neben dem Datum steht tagsüber, wie die kommende Nacht wird. Kalte Nächte kosten mehr Gewicht. Regen lockt Würmer und Schnecken hervor. Bei Trockenheit ist Wasser am wichtigsten.',
+      },
+      {
+        heading: 'Gewicht und Winter',
+        text: 'Eine Saison dauert von April bis November. Bis dahin braucht jeder Igel ein Gewicht, das zu Alter und Körperbau passt; die Balken in der Liste zeigen, wie weit er ist. Wer zu leicht ist, verbringt den Winter in der Igelstation.',
+      },
+      {
+        heading: 'Bewohner und Nachwuchs',
+        text: 'Igel, die den Garten kennen, ziehen manchmal in einen Laubhaufen oder ein Igelhaus ein. Ein gut genährtes Weibchen in einem Igelhaus kann im Sommer Junge bekommen, wenn ein Männchen es für sich gewonnen hat.',
+      },
+      {
+        heading: 'Krankheit',
+        text: 'Liegt ein Igel tagsüber im Garten, ist er krank. Klicke auf ihn, dann holt ihn die Igelstation kostenlos ab.',
+      },
+      {
+        heading: 'Speichern',
+        text: 'Dein Garten speichert sich in diesem Browser von selbst, tagsüber nach jeder Änderung und nach jeder Nacht. Eine laufende Nacht wird nicht gespeichert. Unter „Gärten“ kannst du weitere Gärten anlegen, kopieren oder in eine Datei exportieren.',
+      },
+    ],
   },
 
   /** Worded without "du" or "Sie", unlike the rest of the game. */

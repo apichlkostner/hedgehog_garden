@@ -1,5 +1,5 @@
 // The header and the panel beside the garden: date and coins, the dangers left, the hedgehogs, and the progress of a night or winter.
-import { $ } from './dom';
+import { $, element, nameButton } from './dom';
 import type { Actor } from '../sim/actor';
 import type { GameState, HedgehogRecord } from '../model/types';
 import { HogList, statusTonight } from './hog-list';
@@ -8,6 +8,7 @@ import type { Toolbox } from './toolbox';
 import { everyone } from '../model/kinship';
 import { openAlbum } from './album-window';
 import { allDangers } from '../model/garden';
+import { firstTasks } from '../sim/first-tasks';
 import { gameDate } from '../sim/calendar';
 import { hogGroups } from '../model/hedgehog';
 import { icon } from '../art/icons';
@@ -50,12 +51,14 @@ export class SidePanel {
     const { session } = this;
     this.refreshHeader();
     this.toolbox.refresh();
+    this.refreshTasks();
     this.refreshDangers();
     this.refreshHogs();
     $('dayPanel').hidden = !session.isDay();
     $('winterPanel').hidden = !session.winter;
     $('hogPanel').hidden = !!session.winter; // their weights are already those of the spring
     $('nightPanel').hidden = !session.night;
+    this.refreshPause();
   }
 
   private refreshHeader(): void {
@@ -63,6 +66,13 @@ export class SidePanel {
     $('date').innerHTML = winter ? `${icon('snowflake')} ${tr().winter.months[winter.month]}` : dateLabel(game);
     $('date').title = winter ? '' : dateHint(game);
     $('coins').innerHTML = `${icon('coin', tr().gardens.coins)} ${game.coins}`;
+  }
+
+  private refreshTasks(): void {
+    const tasks = firstTasks(this.session.game);
+    $('tasks').hidden = !tasks.length;
+    const lines = tasks.map(({ task, done }) => element('li', done ? 'done' : 'open', tr().tasks[task]));
+    $('taskList').replaceChildren(...lines);
   }
 
   /** Says how many dangers there are, but not which: the player is to find them. */
@@ -137,8 +147,29 @@ export class SidePanel {
   /** Choosing a speed also continues a night that the demo paused. */
   setSpeed(speed: number): void {
     this.session.speed = speed;
-    this.session.frozen = false;
+    this.setPaused(false);
     this.buildSpeedButtons();
+  }
+
+  /** Pauses a night or winter, or plays on at the same speed. By day there is nothing to pause. */
+  togglePause(): void {
+    const { session } = this;
+    if (session.isDay()) return;
+    this.setPaused(!session.frozen);
+  }
+
+  setPaused(paused: boolean): void {
+    this.session.frozen = paused;
+    this.refreshPause();
+  }
+
+  private refreshPause(): void {
+    const { frozen } = this.session;
+    const text = tr().page;
+    for (const button of [$('pauseBtn'), $('pauseWinterBtn')]) {
+      button.classList.toggle('sel', frozen);
+      nameButton(button, frozen ? text.playOn : text.pause);
+    }
   }
 
   buildSpeedButtons(): void {

@@ -41,6 +41,7 @@ import {
   drawWeather,
   monthIndex,
 } from './calendar';
+import { finishFirstTasks } from './first-tasks';
 import { regrowInsects } from './insect-population';
 import type { Actor } from './actor';
 import type { Night } from './night';
@@ -149,6 +150,7 @@ export function newGame(): GameState {
     weather: 'mild',
     dryNights: 0,
     knownAccidents: [],
+    firstTasksDone: false,
     hedgehogs: [],
     former: [],
     nextId: 1,
@@ -251,6 +253,8 @@ export function endNight(game: GameState, night: Night): NightReport {
   lines.push(...payRescues(game, rescued).map(rescueMessage));
   for (const hedgehog of game.hedgehogs) hedgehog.weights.push(hedgehog.weight); // before the winter changes them
   game.night++;
+  const tasksDone = finishFirstTasks(game);
+  if (tasksDone) lines.push(tasksDone);
 
   const report: NightReport = {
     night: game.night,

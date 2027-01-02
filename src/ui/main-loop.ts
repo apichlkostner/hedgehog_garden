@@ -21,8 +21,8 @@ export interface LoopHost {
   drawn(): void;
 }
 
-/** Animation time of the demo's still picture, in seconds. */
-const FROZEN_TIME = 10;
+/** Animation time at the start, in seconds, and so of the demo's still picture. */
+const FIRST_TIME = 10;
 /** The most that the game goes on with one frame, in seconds. After a longer pause, as in a hidden tab, the rest is lost. */
 const LONGEST_FRAME = 0.1;
 /** The most steps of a night in one frame, so that skipping one doesn't block the page. */
@@ -32,6 +32,8 @@ const REFRESH_EVERY = 0.25;
 
 export class MainLoop {
   private last = performance.now();
+  /** Animation time in seconds. It stands still while the game is paused, and so does the picture. */
+  private time = FIRST_TIME;
   /** Seconds until the panels are refreshed. */
   private untilRefresh = 0;
 
@@ -51,7 +53,7 @@ export class MainLoop {
 
   /** Pauses, and runs a single step of the night with the next frame. */
   singleStep(): void {
-    this.session.frozen = true;
+    this.panel.setPaused(true);
     this.session.timeToPlay = STEP;
     this.untilRefresh = 0;
   }
@@ -63,9 +65,12 @@ export class MainLoop {
     if (!view.dirty && !frameDue(now - this.last, document.hasFocus())) return;
     const elapsed = Math.min(LONGEST_FRAME, (now - this.last) / 1000);
     this.last = now;
-    this.playOn(session.frozen ? 0 : elapsed);
+    const seconds = session.frozen ? 0 : elapsed;
+    this.time += seconds;
+    this.untilRefresh -= elapsed; // also in a pause: the camera can still move under a mouse that stands still
+    this.playOn(seconds);
     // Behind a window the game stands still, and so does its picture.
-    if (view.dirty || !windowOpen()) this.draw(session.frozen ? FROZEN_TIME : now / 1000);
+    if (view.dirty || !windowOpen()) this.draw();
     this.playSound();
   };
 
@@ -73,7 +78,6 @@ export class MainLoop {
   private playOn(seconds: number): void {
     const { night, winter } = this.session;
     if (windowOpen() && !winter) return; // playWinter() looks for itself
-    this.untilRefresh -= seconds;
     if (winter) this.playWinter(winter, seconds);
     else if (night) this.playNight(night, seconds);
     else this.playDay(seconds);
@@ -132,9 +136,8 @@ export class MainLoop {
     return true;
   }
 
-  /** `time`: for what is animated, in seconds. */
-  private draw(time: number): void {
-    const { session, pointing } = this;
+  private draw(): void {
+    const { session, pointing, time } = this;
     const { game, night, winter, guests, selected } = session;
     this.view.draw({
       game,

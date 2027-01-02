@@ -1,7 +1,9 @@
 // Puts the page together: the parts in ui/, the change between day, night and winter, the buttons, the language and the debug keys.
 import './style.css';
-import { $, windowOpen } from './ui/dom';
+import { $, nameButton, windowOpen } from './ui/dom';
 import { setupAbout } from './ui/about-window';
+import { setupHelp } from './ui/help-window';
+import { setupTour, startTour } from './ui/tour';
 import { drawDebug, toggleDebugTable, updateDebugTable } from './dev/debug';
 import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './dev/demo';
 import { gameDate, preyActivity } from './sim/calendar';
@@ -26,7 +28,7 @@ import { msg } from './model/messages';
 import { DayMowers } from './sim/mower';
 import { Night, STEP } from './sim/night';
 import { ViewSwitch } from './ui/view-switch';
-import { type OpenGarden, openCurrent } from './sim/saves';
+import { type OpenGarden, openCurrent, readList } from './sim/saves';
 import { Sound } from './sound/sound';
 import { type Sleeper, WINTER_LENGTH, Winter } from './sim/winter';
 
@@ -35,6 +37,8 @@ const demo = import.meta.env.DEV ? openDemo(location.search) : null;
 /** `?3d` opens the view in three dimensions, whatever the player has chosen. Only on the dev server. */
 const open3d = import.meta.env.DEV && new URLSearchParams(location.search).has('3d');
 
+/** Nobody has played in this browser yet. Read before openCurrent(), which adds the first garden. */
+const isFirstVisit = !demo && !readList().gardens.length;
 /** The garden being played, and its id in the list of saved ones. The demo has none. */
 const opened: OpenGarden = demo ? { id: null, game: demoGame(demo) } : openCurrent();
 const session = new Session(opened.game);
@@ -159,7 +163,7 @@ function showDemoNight(seed: number, until: number): void {
     const steps = Math.floor((until * session.night!.duration) / STEP);
     for (let i = 0; i < steps; i++) session.night!.update(STEP);
   });
-  session.frozen = true;
+  panel.setPaused(true);
 }
 
 // ---------------------------------------------------------------- buttons
@@ -168,6 +172,7 @@ function showDemoNight(seed: number, until: number): void {
 const SKIP_SPEED = 200;
 
 $('startNightBtn').addEventListener('click', startNight);
+for (const id of ['pauseBtn', 'pauseWinterBtn']) $(id).addEventListener('click', () => panel.togglePause());
 $('skipBtn').addEventListener('click', () => panel.setSpeed(SKIP_SPEED));
 $('skipWinterBtn').addEventListener('click', finishWinter);
 // Hides the browser's own bars. iPhones can't do this for a page.
@@ -196,8 +201,7 @@ function refreshViewButton(): void {
   const button = $('viewBtn');
   const text = tr().page;
   button.textContent = renderer.is3d ? '2D' : '3D';
-  button.title = renderer.is3d ? text.showFlat : text.show3d;
-  button.setAttribute('aria-label', button.title);
+  nameButton(button, renderer.is3d ? text.showFlat : text.show3d);
 }
 
 /** Works at any time, also during a night: the views only look at the game. */
@@ -226,6 +230,8 @@ setupGardens({
 });
 setupAlbum(() => session.game);
 setupAbout();
+setupHelp(() => session.isDay());
+setupTour();
 $('gardensBtn').addEventListener('click', () => {
   $('saveWarning').hidden = true;
 });
@@ -236,8 +242,19 @@ window.addEventListener('beforeunload', (e) => {
 });
 $('gardensBtn').hidden = demo !== null; // the demo never touches the player's saves
 
+/** Whether a key is meant for the game, and not for a shortcut of the browser, a text field or a window over the game. */
+function isForGame(e: KeyboardEvent): boolean {
+  const isShortcut = e.ctrlKey || e.metaKey || e.altKey;
+  const isTyping = e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement;
+  return !isShortcut && !isTyping && !windowOpen() && !report.isOpen;
+}
+
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !windowOpen()) toolbox.choose('inspect');
+  if (e.key === 'Escape' && !windowOpen()) {
+    if (report.isOpen) report.close();
+    else toolbox.choose('inspect');
+  }
+  if (e.key.toLowerCase() === 'p' && !e.repeat && isForGame(e)) panel.togglePause();
 });
 
 // ---------------------------------------------------------------- language
@@ -246,6 +263,7 @@ window.addEventListener('keydown', (e) => {
 function applyLanguage(): void {
   translatePage();
   $('fullBtn').title = tr().page.fullscreen;
+  nameButton($('helpBtn'), tr().page.help);
   refreshSoundButton();
   refreshViewButton();
   autosave.describeSaved();
@@ -281,9 +299,9 @@ const DEBUG_KEYS: Readonly<Record<string, () => void>> = {
   d: toggleDebug,
   /** Opens or closes a window with a table. */
   t: toggleDebugTable,
-  /** Pauses and plays on. */
+  /** By day, stops and starts the animals: the demo opens with a still picture. At night P pauses for every player. */
   p() {
-    session.frozen = !session.frozen;
+    if (session.isDay()) session.frozen = !session.frozen;
   },
   /** Pauses, and runs a single step of the simulation. */
   n() {
@@ -314,9 +332,7 @@ function toggleDebug(): void {
 }
 
 function pressDebugKey(e: KeyboardEvent): void {
-  const isShortcut = e.ctrlKey || e.metaKey || e.altKey;
-  const isTyping = e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement;
-  if (!isShortcut && !isTyping && !windowOpen()) DEBUG_KEYS[e.key.toLowerCase()]?.();
+  if (isForGame(e)) DEBUG_KEYS[e.key.toLowerCase()]?.();
 }
 
 // Only on the dev server; the production build drops it. `?debug` starts with the debug view.
@@ -339,3 +355,5 @@ else if (demo && demo.night !== null) showDemoNight(demo.seed, demo.night);
 if (demo?.album) openAlbum();
 loop.start();
 if (open3d || renderer.wants3d()) void changeView();
+// Where nothing can be saved, every visit looks like the first one. The help still leads to the tour.
+if (isFirstVisit && opened.id !== null) startTour();

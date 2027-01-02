@@ -235,6 +235,7 @@ function isSound(game: GameState): boolean {
     game.night < SEASON_NIGHTS &&
     isSoundWeather(game) &&
     isSoundAccidents(game.knownAccidents) &&
+    isFlag(game.firstTasksDone) &&
     Array.isArray(former) &&
     allDiffer([...hedgehogs, ...former].map(({ id }) => id)) &&
     hedgehogs.every((hedgehog) => isSoundHedgehog(hedgehog, game)) &&
