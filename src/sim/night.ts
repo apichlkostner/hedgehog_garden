@@ -490,7 +490,7 @@ export class Night {
   private seekMate(hedgehog: Actor): boolean {
     if (!isCourtingSeason(this.game) || !isSuitor(hedgehog)) return false;
     for (const female of femalesFor(hedgehog, this.actors, (one) => this.isTaken(hedgehog, one))) {
-      const isThere = Math.hypot(hedgehog.x - female.x, hedgehog.y - female.y) < BESIDE_HER;
+      const isThere = distance(hedgehog, female) < BESIDE_HER;
       if (isThere) return false; // he waits for her rather than going to another one
       if (!this.goTo(hedgehog, Math.floor(female.x), Math.floor(female.y))) continue;
       hedgehog.state = 'toMate';

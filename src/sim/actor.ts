@@ -156,4 +156,7 @@ export const pairKey = (a: Actor, b: Actor): string => [a.rec.id, b.rec.id].sort
 /** Whether they share a nest. Not if the player removed it: then they come and go one by one. */
 export const sameNest = (a: Actor, b: Actor): boolean => a.rec.nest !== null && a.rec.nest === b.rec.nest;
 
+/** Tells whether a hedgehog can be at a point. */
+export type IsFree = (x: number, y: number) => boolean;
+
 export const distance = (a: Actor, b: Actor): number => Math.hypot(a.x - b.x, a.y - b.y);

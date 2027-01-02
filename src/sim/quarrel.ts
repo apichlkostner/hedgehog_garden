@@ -3,7 +3,7 @@
 import { between, clamp } from '../model/numbers';
 import { turnToward } from '../model/pathfinding';
 import type { TileRef } from '../model/types';
-import type { Actor } from './actor';
+import type { Actor, IsFree } from './actor';
 
 /** Distance between the two, in tiles: nose to nose, and nose to ball. */
 const GAP = 0.8;
@@ -23,9 +23,6 @@ const BALL_SPIN = 2; // radians the ball turns per tile
 
 /** How fast they turn to each other, as the share of the way per second. */
 const FACE_SPEED = 10;
-
-/** Tells whether a hedgehog can be at a point. */
-type IsFree = (x: number, y: number) => boolean;
 
 export class Quarrel {
   winner: Actor | null = null;

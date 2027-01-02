@@ -60,6 +60,21 @@ describe('courtship', () => {
     expect(sides.size).toBe(4); // he was on every side of her
   });
 
+  it('ends with him standing still beside her, not walking on the spot', () => {
+    const { night, male } = pair();
+    playUntil(night, () => male.state === 'courting');
+    vi.spyOn(Math, 'random').mockReturnValue(0); // she lets him
+    playUntil(night, () => male.state === 'paired');
+    let stepsOnTheSpot = 0;
+    while (male.state === 'paired') {
+      const { x, y } = male;
+      night.update(STEP);
+      if (male.moving && Math.hypot(male.x - x, male.y - y) < 1e-6) stepsOnTheSpot++;
+    }
+    expect(stepsOnTheSpot).toBeLessThan(2);
+    expect(male.moving).toBe(false);
+  });
+
   it('ends with a mating, or she walks away and he leaves her alone tonight', () => {
     for (const [roll, success] of [
       [0, true],

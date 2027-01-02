@@ -6,7 +6,7 @@ import { areRelated } from '../model/kinship';
 import { between, clamp } from '../model/numbers';
 import { turnToward } from '../model/pathfinding';
 import type { GameState, HedgehogRecord } from '../model/types';
-import { type Actor, distance, isGrownOut, mayQuarrel } from './actor';
+import { type Actor, type IsFree, distance, isGrownOut, mayQuarrel } from './actor';
 import { monthIndex } from './calendar';
 
 /** May to August, as in nature. */
@@ -29,9 +29,6 @@ const FACE_SPEED = 10; // how fast he looks where he goes, as the share of the w
 const PIVOT_SPEED = 3; // the same for her, who turns after him a little too late
 /** How far he turns his head to her while he circles, in radians. */
 const GLANCE = 0.5;
-
-/** Tells whether a hedgehog can be at a point. */
-type IsFree = (x: number, y: number) => boolean;
 
 export const isCourtingSeason = (game: GameState): boolean => COURTING_MONTHS.includes(monthIndex(game));
 
@@ -138,7 +135,8 @@ export class Courtship {
     if (!isFree(x, y)) return false;
     this.angle = angle;
     this.radius = next;
-    Object.assign(male, { x, y, moving: true });
+    const moving = x !== male.x || y !== male.y; // while they mate he soon stands still
+    Object.assign(male, { x, y, moving });
     return true;
   }
 
