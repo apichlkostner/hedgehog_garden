@@ -113,7 +113,7 @@ about what it does.
 carousel. Mostly she lets him in the end, and a heart shows it. Then each goes its own way.
 
 **The album** has a page for every hedgehog the garden has ever known: a portrait in which no two look the same, its character, its birthday, its weight over its whole
-life with the goal of each winter, and its family tree, where a click leads on to the relatives. Very few hedgehogs are blond.
+life with the goal of each winter, and its family tree, where a click leads on to the relatives, and *Back* to the page before. Very few hedgehogs are blond.
 
 **Hoglets.** From June to September, a well-fed female living in a hedgehog house may have a
 litter, if she has mated at least a month before. Most come in August and September, as in nature. Early hoglets have months to grow, late ones

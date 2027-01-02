@@ -597,8 +597,30 @@ dialog#album {
   outline: none;
   overflow-wrap: anywhere;
 }
+/* Always in reach, like the button to close. The upper shadow covers the window's padding. */
 #albumPaging {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   margin: 0 0 0.8rem;
+  background: var(--panel);
+  box-shadow:
+    0 -1.3rem 0 4px var(--panel),
+    0 0 12px 6px var(--panel);
+}
+/* Apart from the way back: these two go through the list, whatever page was open before. */
+#albumPrevious {
+  margin-left: auto;
+}
+/* On a phone the four don't fit side by side: each pair gets a line. */
+@media (max-width: 559px) {
+  #albumPaging {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #albumPrevious {
+    margin-left: 0;
+  }
 }
 #albumBody {
   margin-bottom: 1.2rem;

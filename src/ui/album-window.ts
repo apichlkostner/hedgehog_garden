@@ -1,5 +1,6 @@
 // The photo album: everyone the garden has ever known, and a page for each with its life so far.
 import { $, element } from './dom';
+import { addToHistory, followHistory, leaveHistory } from './album-history';
 import { type OpenPage, familyTree, photoCard } from './family-tree';
 import { buildOf, hibernationWeight, hogGroups } from '../model/hedgehog';
 import { gameDate, nightsPlayed, SEASON_NIGHTS } from '../sim/calendar';
@@ -24,8 +25,11 @@ export function setupAlbum(game: () => GameState): void {
   $('albumBtn').addEventListener('click', () => openAlbum());
   $('albumClose').addEventListener('click', () => dialog.close());
   $('albumAll').addEventListener('click', () => turnTo(null));
-  $('albumBack').addEventListener('click', () => turnBy(-1));
+  $('albumBack').addEventListener('click', () => history.back());
+  $('albumPrevious').addEventListener('click', () => turnBy(-1));
   $('albumNext').addEventListener('click', () => turnBy(1));
+  dialog.addEventListener('close', leaveHistory); // also after the Escape key
+  followHistory(showAgain, () => dialog.close());
 }
 
 /** Opens the page of a hedgehog, or the overview. */
@@ -48,8 +52,20 @@ function turnBy(pages: number): void {
 
 const openPage: OpenPage = (id) => turnTo(id);
 
-/** The names are typed into files that can be imported, so they are only ever set as textContent. */
 function turnTo(id: number | null): void {
+  addToHistory(id, dialog.scrollTop);
+  show(id);
+}
+
+/** A page from the history, scrolled as it was. Going forward can lead into the closed album. */
+function showAgain(id: number | null, scrollTop: number): void {
+  if (!dialog.open) dialog.showModal();
+  show(id);
+  dialog.scrollTop = scrollTop;
+}
+
+/** The names are typed into files that can be imported, so they are only ever set as textContent. */
+function show(id: number | null): void {
   const game = currentGame();
   const hedgehog = findHedgehog(game, id);
   shown = hedgehog?.id ?? null;
