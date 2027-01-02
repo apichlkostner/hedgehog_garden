@@ -1,3 +1,18 @@
+/* Served with the game, never from a font service, which would see the players' IP addresses. Only the Latin letters that
+   German and English need: other letters, as in a hedgehog's name, come from the system's font. */
+@font-face {
+  font-family: 'Nunito';
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fredoka';
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2');
+}
+
 /* --reserved: the height that the garden leaves free on the screen, read by fitScale() in art/view.ts. */
 :root {
   --reserved: 214px;
@@ -9,7 +24,8 @@
   --accent: #e8b04a;
   --good: #8fd06a;
   --bad: #e7786a;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.2; /* Nunito's own is so large that the log and the panel would show fewer lines */
   color: var(--text);
   background: var(--bg);
 }
@@ -44,6 +60,13 @@ body {
 #startNightBtn .icon {
   filter: brightness(0.2);
 } /* a pale moon would be lost on the bright button */
+h1,
+h2,
+h3,
+.big {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+}
 h1 .icon {
   width: 1.5em;
   height: 1.5em;
@@ -188,7 +211,7 @@ canvas[hidden] + .meter {
 .tool .cost {
   margin-left: auto;
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 700;
 }
 .tool.sel {
   border-color: var(--accent);
@@ -266,7 +289,6 @@ button {
   cursor: pointer;
   background: var(--accent);
   color: #2a1d05;
-  font-weight: 700;
   font-size: 0.95rem;
 }
 .ghost {
@@ -336,7 +358,7 @@ select.ghost option {
 }
 #hogList h4 {
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   margin: 0.5rem 0 0.3rem;
   color: var(--muted);
 }
@@ -351,7 +373,7 @@ select.ghost option {
 .family {
   background: none;
   padding: 0.1rem 0.4rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 .hog[aria-pressed='true'],
 .family[aria-pressed='true'] {
@@ -371,7 +393,7 @@ select.ghost option {
   gap: 0.5rem;
 }
 .hog .name {
-  font-weight: 600;
+  font-weight: 700;
 }
 .hog .meta {
   display: block;
@@ -566,7 +588,7 @@ dialog h2 {
   border-color: var(--accent);
 }
 .garden .name {
-  font-weight: 600;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 .garden .meta {
@@ -785,7 +807,7 @@ button.photo {
 .photo .name {
   display: block;
   margin-top: 0.25rem;
-  font-weight: 600;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 dialog .photo .note {

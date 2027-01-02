@@ -18,16 +18,19 @@ export function setupAbout(): void {
 function fill(): void {
   const m = tr().about;
   const github = link(GITHUB_PRIVACY_URL, m.githubPrivacy);
-  const licence = link('three-licence.txt', m.licence); // in public/
+  // The files are in public/.
+  const three = link('three-licence.txt', m.licences.three);
+  const nunito = link('nunito-licence.txt', m.licences.nunito);
+  const fredoka = link('fredoka-licence.txt', m.licences.fredoka);
   // In a new tab, so that a running night is not lost.
-  for (const a of [github, licence]) {
+  for (const a of [github, three, nunito, fredoka]) {
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
   }
   $('aboutBody').replaceChildren(
     ...section(m.maker, `${m.contact} `, link(`mailto:${CONTACT.email}`, CONTACT.email)),
     ...section(m.ai),
-    ...section(m.software, licence),
+    ...section(m.software, three, ', ', nunito, ', ', fredoka),
     ...section(m.storage),
     ...section(m.hosting, github),
     ...section(m.mail),
