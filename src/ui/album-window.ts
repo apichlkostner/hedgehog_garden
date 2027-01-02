@@ -110,7 +110,7 @@ function pageOf(game: GameState, hedgehog: HedgehogRecord): HTMLElement[] {
   const text = tr().album;
   const yearLeft = yearItLeft(game, hedgehog);
   const portrait = element('div', 'portrait');
-  portrait.append(photoOf(hedgehog, LARGE_PHOTO));
+  portrait.append(photoOf(hedgehog, LARGE_PHOTO), element('div', 'name', hedgehog.name));
   const nightsOver = yearLeft === null ? nightsPlayed(game) : yearLeft * SEASON_NIGHTS;
   const { clientWidth } = $('albumBody');
   return [

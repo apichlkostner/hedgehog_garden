@@ -13,6 +13,13 @@
   src: url('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2');
 }
 
+@font-face {
+  font-family: 'Caveat';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2') format('woff2');
+}
+
 /* --reserved: the height that the garden leaves free on the screen, read by fitScale() in art/view.ts. */
 :root {
   --reserved: 214px;
@@ -804,22 +811,31 @@ button.photo {
   font-size: 1.6rem;
   color: #6f6a52;
 }
+/* What the player has written on the prints and beside them. */
+.photo,
+.portrait,
+.character {
+  font-family: 'Caveat', cursive;
+}
 .photo .name {
   display: block;
   margin-top: 0.25rem;
+  font-size: 1.3rem;
   font-weight: 700;
+  line-height: 1;
   overflow-wrap: anywhere;
 }
 dialog .photo .note {
   display: block;
   margin: 0;
-  font-size: 0.72rem;
+  font-size: 1rem;
+  line-height: 1;
   color: #605b45;
 }
 .portrait {
   max-width: 420px;
   margin: 0 auto;
-  padding: 10px 10px 26px;
+  padding: 10px 10px 8px;
   border-radius: 4px;
   background: #f6f1e2;
   box-shadow: 0 3px 12px #0008;
@@ -830,10 +846,20 @@ dialog .photo .note {
   border-radius: 2px;
   background: #c9c3a8;
 }
+.portrait .name {
+  margin-top: 0.5rem;
+  color: #33301f;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .character {
   text-align: center;
   margin: 0.9rem 0;
-  line-height: 1.4;
+  font-size: 1.35rem;
+  line-height: 1.2;
 }
 .facts {
   display: grid;

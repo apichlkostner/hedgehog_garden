@@ -580,12 +580,13 @@ export const de: Messages = {
     },
     software: {
       heading: 'Software von anderen',
-      text: 'Die 3D-Ansicht zeichnet Three.js, das unter der MIT-Lizenz frei verfügbar ist. Die Schriften Nunito und Fredoka sind unter der SIL Open Font License frei verfügbar.',
+      text: 'Die 3D-Ansicht zeichnet Three.js, das unter der MIT-Lizenz frei verfügbar ist. Die Schriften Nunito, Fredoka und Caveat sind unter der SIL Open Font License frei verfügbar.',
     },
     licences: {
       three: 'Lizenz von Three.js (englisch)',
       nunito: 'Lizenz von Nunito (englisch)',
       fredoka: 'Lizenz von Fredoka (englisch)',
+      caveat: 'Lizenz von Caveat (englisch)',
     },
     storage: {
       heading: 'Die Gärten bleiben im Browser',

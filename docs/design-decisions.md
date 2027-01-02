@@ -6,7 +6,7 @@ If a decision changes, rewrite its section so that it says what holds now, witho
 ## No asset files
 
 **Decision.** Everything on screen is drawn in code, and every sound is computed as an array of samples. There are no pictures, no
-recordings and no sound library. The one exception are the two fonts, Nunito and Fredoka: a font can't sensibly be drawn in code.
+recordings and no sound library. The one exception are the fonts Nunito, Fredoka and Caveat (the handwriting in the album): a font can't sensibly be drawn in code.
 
 **Why.** The project stays small, with no asset pipeline and hardly any licences to track, and any graphic can be changed by editing a few lines.
 Sounds could also come from the browser's own oscillators and filters running live. That needs less memory, but finished samples can be
