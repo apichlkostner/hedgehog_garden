@@ -600,7 +600,7 @@ export const en = {
         'You also have the right to access, correction, deletion and restriction, and to complain to a data protection authority. The legal basis is the legitimate interest in providing the page securely and answering emails (Art. 6 (1) (f) GDPR).',
     },
     /** When the text last changed. */
-    asOf: 'As of December 2026',
+    asOf: 'As of January 2027',
   },
 
   hogs: {

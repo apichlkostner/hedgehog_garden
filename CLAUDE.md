@@ -1,6 +1,6 @@
 # Hedgehog Garden
 
-A cozy browser game in TypeScript and Vite: build a garden by day, watch simulated hedgehogs by night. No asset files: graphics and sounds are computed in code. The modules and the data flow are in [docs/architecture.md](docs/architecture.md), the simulation in [docs/algorithms.md](docs/algorithms.md).
+A cozy browser game in TypeScript and Vite: build a garden by day, watch simulated hedgehogs by night. No asset files except two fonts: graphics and sounds are computed in code. The modules and the data flow are in [docs/architecture.md](docs/architecture.md), the simulation in [docs/algorithms.md](docs/algorithms.md).
 
 After a change, run `npm run typecheck`, `npm run lint` and `npm test`. After a change to the simulation, also `npm run sim`.
 

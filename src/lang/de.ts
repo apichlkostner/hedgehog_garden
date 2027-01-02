@@ -606,7 +606,7 @@ export const de: Messages = {
       others:
         'Außerdem gibt es ein Recht auf Auskunft, Berichtigung, Löschung und Einschränkung sowie auf Beschwerde bei einer Datenschutzbehörde. Rechtsgrundlage ist das berechtigte Interesse, die Seite sicher bereitzustellen und Mails zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).',
     },
-    asOf: 'Stand: Dezember 2026',
+    asOf: 'Stand: Januar 2027',
   },
 
   hogs: {
