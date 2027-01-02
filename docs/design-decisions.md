@@ -70,6 +70,16 @@ for the player, and the night itself explains them, without staging anything.
 **Cost.** The count shows what is dealt with, not what was found. Players who don't look around will have a hedgehog away for a month that a
 warning would have spared. The pond is free the first time too, though its tooltip warns: one rule for all is easier to understand.
 
+## First steps are read from the garden
+
+**Decision.** The list of first steps brings no coins, and what is done is worked out from the garden, not saved. It names no danger, and neither do
+the tour and the help.
+
+**Why.** A reward would need a field in the save, so that nobody collects it twice, and would shift the balance of the start. The list is there to
+give a direction, not to be worked off for coins.
+
+**Cost.** Whoever removes the only water in the first year sees that step open again.
+
 ## Illness with a tipping point
 
 **Decision.** Each hedgehog carries two loads, worms and germs. The defence is weakest at high loads, so a load either settles unnoticed or runs

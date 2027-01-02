@@ -198,7 +198,7 @@ There are two causes that build up, and the signs tell which one it is:
 ## Economy
 
 - The game starts with a small amount of coins and a mostly bare garden: lawn, a few
-  shrubs in the corners and one fence hole.
+  shrubs in the corners and one fence hole. In the first year a list of first steps shows what to begin with; it brings no coins.
 - Coins are earned at night: for every visit, for a hedgehog that went home well fed, for
   one that drank, for a hedgehog that moved in, and for every hoglet born. At the end of
   the season every hedgehog ready to hibernate earns a bonus.

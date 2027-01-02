@@ -20,6 +20,8 @@ npm run compare -- file.txt   # hashes of seeded years, to check that a refactor
 
 ## How to play
 
+- **Start:** a short tour shows a new player around, and a list of **first steps** gets a tick for what is done. The **?** in the header
+  explains the controls and the game, and shows the tour again.
 - **Day:** pick a tool and click (or drag) on the garden. Fence holes go on the fence.
 - **Night:** hedgehogs arrive through fence holes, follow the smell of insects,
   drink, use feeders and move on or go home. Click a hedgehog, in the garden or in the list, to follow it,

@@ -2,6 +2,8 @@
 import './style.css';
 import { $, windowOpen } from './ui/dom';
 import { setupAbout } from './ui/about-window';
+import { setupHelp } from './ui/help-window';
+import { setupTour, startTour } from './ui/tour';
 import { drawDebug, toggleDebugTable, updateDebugTable } from './dev/debug';
 import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './dev/demo';
 import { gameDate, preyActivity } from './sim/calendar';
@@ -26,7 +28,7 @@ import { msg } from './model/messages';
 import { DayMowers } from './sim/mower';
 import { Night, STEP } from './sim/night';
 import { ViewSwitch } from './ui/view-switch';
-import { type OpenGarden, openCurrent } from './sim/saves';
+import { type OpenGarden, openCurrent, readList } from './sim/saves';
 import { Sound } from './sound/sound';
 import { type Sleeper, WINTER_LENGTH, Winter } from './sim/winter';
 
@@ -35,6 +37,8 @@ const demo = import.meta.env.DEV ? openDemo(location.search) : null;
 /** `?3d` opens the view in three dimensions, whatever the player has chosen. Only on the dev server. */
 const open3d = import.meta.env.DEV && new URLSearchParams(location.search).has('3d');
 
+/** Nobody has played in this browser yet. Read before openCurrent(), which adds the first garden. */
+const isFirstVisit = !demo && !readList().gardens.length;
 /** The garden being played, and its id in the list of saved ones. The demo has none. */
 const opened: OpenGarden = demo ? { id: null, game: demoGame(demo) } : openCurrent();
 const session = new Session(opened.game);
@@ -228,6 +232,8 @@ setupGardens({
 });
 setupAlbum(() => session.game);
 setupAbout();
+setupHelp({ isDay: () => session.isDay(), startTour });
+setupTour();
 $('gardensBtn').addEventListener('click', () => {
   $('saveWarning').hidden = true;
 });
@@ -256,6 +262,8 @@ window.addEventListener('keydown', (e) => {
 function applyLanguage(): void {
   translatePage();
   $('fullBtn').title = tr().page.fullscreen;
+  $('helpBtn').title = tr().page.help;
+  $('helpBtn').setAttribute('aria-label', tr().page.help);
   refreshSoundButton();
   refreshViewButton();
   autosave.describeSaved();
@@ -349,3 +357,4 @@ else if (demo && demo.night !== null) showDemoNight(demo.seed, demo.night);
 if (demo?.album) openAlbum();
 loop.start();
 if (open3d || renderer.wants3d()) void changeView();
+if (isFirstVisit) startTour();

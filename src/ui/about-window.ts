@@ -1,5 +1,5 @@
 // The window that says who made the game, that AI helped, and which data is processed.
-import { $ } from './dom';
+import { $, paragraph, section } from './dom';
 import { CONTACT, GITHUB_PRIVACY_URL } from './contact';
 import { tr } from '../lang/i18n';
 
@@ -34,19 +34,6 @@ function fill(): void {
     ...section(m.rights, m.rights.others),
     paragraph(m.asOf),
   );
-}
-
-/** A heading and its text, and a last line if there is one. */
-function section(s: { heading: string; text: string }, ...lastLine: (string | Node)[]): HTMLElement[] {
-  const heading = document.createElement('h3');
-  heading.textContent = s.heading;
-  return [heading, paragraph(s.text), ...(lastLine.length ? [paragraph(...lastLine)] : [])];
-}
-
-function paragraph(...content: (string | Node)[]): HTMLElement {
-  const p = document.createElement('p');
-  p.append(...content);
-  return p;
 }
 
 function link(href: string, text: string): HTMLAnchorElement {

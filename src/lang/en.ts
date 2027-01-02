@@ -14,6 +14,15 @@ import type { FirstTask } from '../sim/first-tasks';
 import type { DangerType, FixableType, HedgehogRecord, TileType, Weather } from '../model/types';
 import type { WinterHog, WinterMonth, WinterNote } from '../sim/winter';
 
+/** A control and what it does. */
+type Control = readonly [string, string];
+
+/** Lists, so that a language can add a topic or leave one out. */
+interface HelpTexts {
+  controls: { heading: string; keys: Control[] }[];
+  topics: { heading: string; text: string }[];
+}
+
 const TILES: Record<TileType, { name: string; desc: string }> = {
   grass: { name: 'Lawn', desc: 'Short grass with a few worms.' },
   fence: { name: 'Fence', desc: 'Solid fence. Hedgehogs can only get through holes.' },
@@ -250,6 +259,12 @@ export const en = {
     saveWarning: 'Your garden is not being saved!',
     saveAgain: 'Save again',
     exportUnsaved: 'Export this garden',
+    help: 'Help',
+    showTour: 'Show the tour',
+    tourNext: 'Next',
+    tourBack: 'Back',
+    tourSkip: 'Skip',
+    tourEnd: "Let's go!",
     about: 'Contact & privacy',
   },
 
@@ -435,6 +450,112 @@ export const en = {
     badFile: 'This file is not a garden that the game can read.',
     full: "That didn't work: the browser has no room for another garden. Delete one first.",
   },
+
+  /** The cards of the tour for new players, see tour.ts. Like the help, it doesn't say which dangers there are. */
+  tour: {
+    welcome: {
+      heading: 'Welcome to your hedgehog garden!',
+      text: 'By day you make your garden a good place for hedgehogs, and by night you watch who visits. The goal: by winter, every hedgehog should be heavy enough to hibernate.',
+    },
+    garden: {
+      heading: 'Your garden',
+      text: 'Hedgehogs come in through the hole in the fence. Point at anything, or tap it, to learn about it. Do look around: not everything here is safe for hedgehogs yet.',
+    },
+    tools: {
+      heading: 'Build',
+      text: 'Choose something here, then click or tap in the garden. Drag to build on several tiles. The number is the price in coins.',
+    },
+    tasks: {
+      heading: 'First steps',
+      text: 'Not sure how to begin? This list shows what hedgehogs need first. What is done gets a tick.',
+    },
+    night: {
+      heading: 'The night',
+      text: 'When you are ready, start the night. Then you only watch, and can pause or speed it up. Visits bring coins for the next day.',
+    },
+    help: {
+      heading: 'Any questions?',
+      text: 'Here you find all the controls, how the game works, and this tour again. Have fun!',
+    },
+  },
+
+  /** The window with the help. Without numbers from the balance, which may change. */
+  help: {
+    controls: [
+      {
+        heading: 'Mouse',
+        keys: [
+          ['Point', 'shows what is there'],
+          ['Click or drag', 'uses the chosen tool, by day'],
+          [
+            'Click a hedgehog',
+            'follows it at night, in the garden or in the list. By day, the list opens its page in the album',
+          ],
+        ],
+      },
+      {
+        heading: 'Touchscreen',
+        keys: [
+          ['Tap or drag', 'uses the chosen tool, by day'],
+          ['Tap with “Look”', 'shows what is there'],
+          ['Tap a hedgehog', 'follows it at night'],
+          ['One finger', 'scrolls the page with “Look” and at night'],
+          ['Two fingers', 'zoom. In 3D they also turn and move the garden'],
+        ],
+      },
+      {
+        heading: 'Keyboard',
+        keys: [
+          ['P', 'pauses the night or the winter, and plays on'],
+          ['Esc', 'puts the tool away and closes windows'],
+          ['Arrow keys', 'turn and tilt the garden in 3D'],
+        ],
+      },
+      {
+        heading: '3D view with the mouse',
+        keys: [
+          ['Wheel', 'zooms'],
+          ['Right button', 'turns and tilts'],
+          ['Middle button', 'moves the garden once zoomed in, as does the right one with Ctrl'],
+          ['Shift and move', 'turns and tilts, for touchpads'],
+        ],
+      },
+    ],
+    topics: [
+      {
+        heading: 'What hedgehogs need',
+        text: 'A way in through the fence, insects to eat, water, and a place to nest. Insects live in log piles, leaves, compost, flowers and shrubs. New habitat needs some nights to fill up, and the more there is, the less quickly it is eaten empty. A feeding station helps, but gets dirty: click on it with “Look” to clean it.',
+      },
+      {
+        heading: 'Dangers',
+        text: 'Some things in and around the garden harm hedgehogs. Point at whatever looks suspicious to read what to do: “Make safe” or “Remove”. After an accident a drone takes the hedgehog to the rescue centre, and it comes back later. The first time at each danger is free, after that the flight costs coins.',
+      },
+      {
+        heading: 'Coins',
+        text: 'Hedgehogs that visit bring coins, and more if they leave well fed and have found water. Those that move in and hoglets bring some too.',
+      },
+      {
+        heading: 'Weather',
+        text: 'Next to the date you see by day what the coming night will be like. Cold nights cost more weight. Rain brings out worms and slugs. In a dry spell, water matters most.',
+      },
+      {
+        heading: 'Weight and winter',
+        text: 'A season lasts from April to November. By then each hedgehog needs a weight that suits its age and build; the bars in the list show how far it is. Those that are too light spend the winter at the rescue centre.',
+      },
+      {
+        heading: 'Residents and hoglets',
+        text: 'Hedgehogs that know the garden may move into a leaf pile or a hedgehog house. A well-fed female in a hedgehog house can have hoglets in summer, once a male has won her over.',
+      },
+      {
+        heading: 'Illness',
+        text: 'If a hedgehog lies in the garden by day, it is ill. Click on it, and the rescue centre fetches it for free.',
+      },
+      {
+        heading: 'Saving',
+        text: 'Your garden saves itself in this browser, by day after every change and after every night. A night that is still running is not saved. Under “Gardens” you can start more gardens, copy them, or export them to a file.',
+      },
+    ],
+  } as HelpTexts,
 
   /** The window about the game and its privacy. Keep it true: it must name every kind of data that is processed. */
   about: {
