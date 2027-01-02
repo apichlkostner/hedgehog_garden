@@ -519,7 +519,7 @@ export const en = {
           ['Wheel', 'zooms'],
           ['Right button + drag', 'turns and tilts the garden'],
           ['Middle button + drag', 'moves the garden once you have zoomed in'],
-          ['Ctrl + right button + drag', 'moves it too, if you have no middle button'],
+          ['Ctrl + right button + drag', 'moves it too'],
           ['Shift + move the mouse', 'turns and tilts without a button, handy on a touchpad'],
         ],
       },

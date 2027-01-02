@@ -524,7 +524,7 @@ export const de: Messages = {
           ['Mausrad', 'zoomt'],
           ['Rechte Taste + ziehen', 'dreht und neigt den Garten'],
           ['Mittlere Taste + ziehen', 'verschiebt den Garten, wenn er herangezoomt ist'],
-          ['Strg + rechte Taste + ziehen', 'verschiebt ihn ebenso, falls die mittlere Taste fehlt'],
+          ['Strg + rechte Taste + ziehen', 'verschiebt ihn ebenso'],
           ['Umschalt + Maus bewegen', 'dreht und neigt ohne Maustaste, praktisch am Touchpad'],
         ],
       },
