@@ -233,8 +233,8 @@ nothing moves.
 
 **The album** (`album-window.ts`) builds a page when it is opened and never refreshes it, since the game stands still meanwhile. Painting a portrait takes up to
 a tenth of a second, so `photos.ts` fills the photos one after the other. Names come from files too, so they are only set as `textContent`.
-Every page that is opened becomes an entry in the browser's history (`album-history.ts`), so the back button of a mouse or phone works too. Closing the album
-goes back past all of them.
+Every page that is opened becomes an entry in the browser's history (`album-history.ts`), so the back button of a mouse or phone works too. Going to
+the next or previous hedgehog only replaces the entry. Closing the album goes back past all of them, which is why there are at most `MOST_PAGES`.
 
 In demo mode (`?demo`, development only) the loop starts `frozen`: no simulation steps and a
 constant animation time, so the picture stands still while hover and resizing still work.

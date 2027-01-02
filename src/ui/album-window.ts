@@ -1,6 +1,6 @@
 // The photo album: everyone the garden has ever known, and a page for each with its life so far.
 import { $, element } from './dom';
-import { addToHistory, followHistory, leaveHistory } from './album-history';
+import { addToHistory, followHistory, leaveHistory, replaceInHistory } from './album-history';
 import { type OpenPage, familyTree, photoCard } from './family-tree';
 import { buildOf, hibernationWeight, hogGroups } from '../model/hedgehog';
 import { gameDate, nightsPlayed, SEASON_NIGHTS } from '../sim/calendar';
@@ -44,10 +44,13 @@ const inOrder = ({ hedgehogs, former }: GameState): HedgehogRecord[] => [
   ...[...former].reverse(),
 ];
 
+/** To a neighbour in the list. The way back leads to where the player came from, not through all those looked at on the way. */
 function turnBy(pages: number): void {
   const all = inOrder(currentGame());
   const next = all.findIndex(({ id }) => id === shown) + pages;
-  turnTo(all[(next + all.length) % all.length].id);
+  const { id } = all[(next + all.length) % all.length];
+  replaceInHistory(id);
+  show(id);
 }
 
 const openPage: OpenPage = (id) => turnTo(id);
@@ -71,6 +74,7 @@ function show(id: number | null): void {
   shown = hedgehog?.id ?? null;
   $('albumTitle').textContent = hedgehog ? `${sexSign(hedgehog)} ${hedgehog.name}` : tr().page.album;
   $('albumPaging').hidden = !hedgehog;
+  $('albumPrevious').hidden = $('albumNext').hidden = inOrder(game).length < 2;
   $('albumBody').replaceChildren(...(hedgehog ? pageOf(game, hedgehog) : overview(game)));
   dialog.scrollTop = 0;
   $('albumTitle').focus(); // the button that was clicked may be gone
