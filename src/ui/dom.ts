@@ -13,6 +13,12 @@ export function element(tag: string, className: string, text = ''): HTMLElement 
   return el;
 }
 
+/** Says what a button without words does: in its tooltip, and to screen readers. */
+export function nameButton(button: HTMLElement, text: string): void {
+  button.title = text;
+  button.setAttribute('aria-label', text);
+}
+
 /** A heading and its text, and a last line if there is one. */
 export function section(s: { heading: string; text: string }, ...lastLine: (string | Node)[]): HTMLElement[] {
   return [element('h3', '', s.heading), paragraph(s.text), ...(lastLine.length ? [paragraph(...lastLine)] : [])];

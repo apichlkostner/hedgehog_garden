@@ -1,6 +1,6 @@
 // Puts the page together: the parts in ui/, the change between day, night and winter, the buttons, the language and the debug keys.
 import './style.css';
-import { $, windowOpen } from './ui/dom';
+import { $, nameButton, windowOpen } from './ui/dom';
 import { setupAbout } from './ui/about-window';
 import { setupHelp } from './ui/help-window';
 import { setupTour, startTour } from './ui/tour';
@@ -163,8 +163,7 @@ function showDemoNight(seed: number, until: number): void {
     const steps = Math.floor((until * session.night!.duration) / STEP);
     for (let i = 0; i < steps; i++) session.night!.update(STEP);
   });
-  session.frozen = true;
-  panel.refreshPause();
+  panel.setPaused(true);
 }
 
 // ---------------------------------------------------------------- buttons
@@ -202,8 +201,7 @@ function refreshViewButton(): void {
   const button = $('viewBtn');
   const text = tr().page;
   button.textContent = renderer.is3d ? '2D' : '3D';
-  button.title = renderer.is3d ? text.showFlat : text.show3d;
-  button.setAttribute('aria-label', button.title);
+  nameButton(button, renderer.is3d ? text.showFlat : text.show3d);
 }
 
 /** Works at any time, also during a night: the views only look at the game. */
@@ -232,7 +230,7 @@ setupGardens({
 });
 setupAlbum(() => session.game);
 setupAbout();
-setupHelp({ isDay: () => session.isDay(), startTour });
+setupHelp(() => session.isDay());
 setupTour();
 $('gardensBtn').addEventListener('click', () => {
   $('saveWarning').hidden = true;
@@ -265,8 +263,7 @@ window.addEventListener('keydown', (e) => {
 function applyLanguage(): void {
   translatePage();
   $('fullBtn').title = tr().page.fullscreen;
-  $('helpBtn').title = tr().page.help;
-  $('helpBtn').setAttribute('aria-label', tr().page.help);
+  nameButton($('helpBtn'), tr().page.help);
   refreshSoundButton();
   refreshViewButton();
   autosave.describeSaved();
@@ -308,9 +305,7 @@ const DEBUG_KEYS: Readonly<Record<string, () => void>> = {
   },
   /** Pauses, and runs a single step of the simulation. */
   n() {
-    if (!session.night) return;
-    loop.singleStep();
-    panel.refreshPause();
+    if (session.night) loop.singleStep();
   },
   /** Calls a cat, a blackbird, a squirrel (German: Eichhörnchen), or sparrows. */
   c() {

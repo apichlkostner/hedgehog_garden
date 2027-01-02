@@ -291,7 +291,7 @@ select.ghost option {
   gap: 0.3rem;
   margin: 0.5rem 0;
 }
-.row .ghost.sel {
+.ghost.sel {
   background: var(--accent);
   color: #2a1d05;
   border-color: var(--accent);
@@ -593,7 +593,7 @@ dialog .note.error {
 dialog .note:empty {
   display: none;
 }
-dialog .title {
+dialog h2[autofocus] {
   outline: none;
 } /* it takes the focus when it opens, instead of its first link */
 dialog .text {
@@ -695,7 +695,6 @@ dialog#album[open] {
   flex-direction: column;
 }
 #albumTitle {
-  outline: none;
   overflow-wrap: anywhere;
 }
 /* Always in reach, like the button to close. The upper shadow covers the window's padding. */
@@ -979,10 +978,6 @@ dialog .photo .note {
 .pausing.sel + #speedBtns .sel {
   background: transparent;
   color: var(--text);
-}
-#pauseWinterBtn.sel {
-  background: var(--accent);
-  color: #2a1d05;
 }
 .pausing svg {
   vertical-align: -0.1em;

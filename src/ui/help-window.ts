@@ -1,26 +1,23 @@
 // The window with the help: the controls, and how the game works. It also leads to the tour.
 import { $, element, section } from './dom';
+import type { Control } from '../lang/en';
+import { startTour } from './tour';
 import { tr } from '../lang/i18n';
 
 const dialog = $<HTMLDialogElement>('help');
 
-export interface HelpHost {
-  /** The tour shows the tools, which are only there by day. */
-  isDay(): boolean;
-  startTour(): void;
-}
-
-export function setupHelp(host: HelpHost): void {
+/** `isDay`: the tour shows the tools, which are only there by day. */
+export function setupHelp(isDay: () => boolean): void {
   $('helpBtn').addEventListener('click', () => {
     fill();
-    $('tourBtn').hidden = !host.isDay();
+    $('tourBtn').hidden = !isDay();
     dialog.showModal();
     dialog.scrollTop = 0;
   });
   $('helpClose').addEventListener('click', () => dialog.close());
   $('tourBtn').addEventListener('click', () => {
     dialog.close();
-    host.startTour();
+    startTour();
   });
 }
 
@@ -34,7 +31,7 @@ function fill(): void {
 }
 
 /** What to do, and what it is good for. */
-function controlList(keys: readonly (readonly [string, string])[]): HTMLElement {
+function controlList(keys: readonly Control[]): HTMLElement {
   const list = element('dl', '');
   list.append(...keys.flatMap(([key, effect]) => [element('dt', '', key), element('dd', '', effect)]));
   return list;

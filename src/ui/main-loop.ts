@@ -53,7 +53,7 @@ export class MainLoop {
 
   /** Pauses, and runs a single step of the night with the next frame. */
   singleStep(): void {
-    this.session.frozen = true;
+    this.panel.setPaused(true);
     this.session.timeToPlay = STEP;
     this.untilRefresh = 0;
   }
@@ -67,8 +67,8 @@ export class MainLoop {
     this.last = now;
     const seconds = session.frozen ? 0 : elapsed;
     this.time += seconds;
+    this.untilRefresh -= elapsed; // also in a pause: the camera can still move under a mouse that stands still
     this.playOn(seconds);
-    if (session.frozen) this.refreshPointing(elapsed);
     // Behind a window the game stands still, and so does its picture.
     if (view.dirty || !windowOpen()) this.draw();
     this.playSound();
@@ -78,7 +78,6 @@ export class MainLoop {
   private playOn(seconds: number): void {
     const { night, winter } = this.session;
     if (windowOpen() && !winter) return; // playWinter() looks for itself
-    this.untilRefresh -= seconds;
     if (winter) this.playWinter(winter, seconds);
     else if (night) this.playNight(night, seconds);
     else this.playDay(seconds);
@@ -128,13 +127,6 @@ export class MainLoop {
     guests.update(game.garden, seconds, null, dayMowers.list);
     if (!this.refreshDue()) return;
     if (this.pointing.pointer) this.pointing.update(); // one of them may move under a mouse that stands still
-  }
-
-  /** While the game is paused, the camera can still move under a mouse that stands still. */
-  private refreshPointing(seconds: number): void {
-    if (windowOpen()) return;
-    this.untilRefresh -= seconds;
-    if (this.pointing.pointer && this.refreshDue()) this.pointing.update();
   }
 
   /** Whether the panels and the tooltip are to be brought up to date: a few times per second is enough. */

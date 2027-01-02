@@ -1,15 +1,15 @@
 // The tasks for the first days in a garden. The garden itself shows which are done; only that all of them were is saved.
-import { def, findTiles, hasDealtWithDanger, nestSites } from '../model/garden';
+import { def, hasDealtWithDanger, insectCapacity, nestSites } from '../model/garden';
 import { type Msg, msg } from '../model/messages';
-import type { GameState, ItemType, TileType } from '../model/types';
+import type { GameState, TileType } from '../model/types';
 
 /** Habitat that the player builds for the insects. Without the shrubs, since a new garden has some already. */
-const INSECT_HABITAT: readonly TileType[] = ['logs', 'leaves', 'compost', 'flowers'] satisfies ItemType[];
+const isNewHabitat = (type: TileType): boolean => type !== 'shrub' && insectCapacity(type) > 0;
 
 /** In the order of the list. */
 const TASKS = {
-  insects: ({ garden }) => findTiles(garden, ({ type }) => INSECT_HABITAT.includes(type)).length > 0,
-  water: ({ garden }) => findTiles(garden, ({ type }) => !!def(type).water).length > 0,
+  insects: ({ garden }) => garden.tiles.some(({ type }) => isNewHabitat(type)),
+  water: ({ garden }) => garden.tiles.some(({ type }) => def(type).water),
   nest: ({ garden }) => nestSites(garden).length > 0,
   danger: ({ garden }) => hasDealtWithDanger(garden),
   night: ({ night }) => night > 0,

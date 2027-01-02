@@ -1,5 +1,5 @@
 // The header and the panel beside the garden: date and coins, the dangers left, the hedgehogs, and the progress of a night or winter.
-import { $, element } from './dom';
+import { $, element, nameButton } from './dom';
 import type { Actor } from '../sim/actor';
 import type { GameState, HedgehogRecord } from '../model/types';
 import { HogList, statusTonight } from './hog-list';
@@ -147,8 +147,7 @@ export class SidePanel {
   /** Choosing a speed also continues a night that the demo paused. */
   setSpeed(speed: number): void {
     this.session.speed = speed;
-    this.session.frozen = false;
-    this.refreshPause();
+    this.setPaused(false);
     this.buildSpeedButtons();
   }
 
@@ -156,17 +155,20 @@ export class SidePanel {
   togglePause(): void {
     const { session } = this;
     if (session.isDay()) return;
-    session.frozen = !session.frozen;
+    this.setPaused(!session.frozen);
+  }
+
+  setPaused(paused: boolean): void {
+    this.session.frozen = paused;
     this.refreshPause();
   }
 
-  refreshPause(): void {
+  private refreshPause(): void {
     const { frozen } = this.session;
     const text = tr().page;
     for (const button of [$('pauseBtn'), $('pauseWinterBtn')]) {
       button.classList.toggle('sel', frozen);
-      button.title = frozen ? text.playOn : text.pause;
-      button.setAttribute('aria-label', button.title);
+      nameButton(button, frozen ? text.playOn : text.pause);
     }
   }
 

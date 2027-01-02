@@ -1,6 +1,6 @@
 // The tour for new players: one card after the other, each beside the part of the page it is about.
 import { $ } from './dom';
-import { type Box, type Size, cardPlace } from './card-place';
+import { type Box, type Size, cardPlace, centredOn } from './card-place';
 import { tr } from '../lang/i18n';
 
 /** Pixels of light around what the card is about. */
@@ -74,15 +74,14 @@ function place(): void {
   const card = $('tourCard');
   const screen = { width: innerWidth, height: innerHeight };
   const lit = target ? $(target).getBoundingClientRect() : middleOf(screen);
-  const glow = target ? GLOW : 0;
   setBox($('tourLight'), {
-    left: lit.left - glow,
-    top: lit.top - glow,
-    width: lit.width + 2 * glow,
-    height: lit.height + 2 * glow,
+    left: lit.left - GLOW,
+    top: lit.top - GLOW,
+    width: lit.width + 2 * GLOW,
+    height: lit.height + 2 * GLOW,
   });
   const size = { width: card.offsetWidth, height: card.offsetHeight };
-  const { left, top } = target ? cardPlace(lit, size, screen) : centred(size, screen);
+  const { left, top } = target ? cardPlace(lit, size, screen) : centredOn(lit, size);
   card.style.left = `${left}px`;
   card.style.top = `${top}px`;
 }
@@ -96,8 +95,3 @@ function setBox({ style }: HTMLElement, { left, top, width, height }: Box): void
 
 /** Nothing is lit: a point that the card covers. */
 const middleOf = ({ width, height }: Size): Box => ({ left: width / 2, top: height / 2, width: 0, height: 0 });
-
-const centred = (card: Size, screen: Size): { left: number; top: number } => ({
-  left: (screen.width - card.width) / 2,
-  top: (screen.height - card.height) / 2,
-});

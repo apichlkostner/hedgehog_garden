@@ -1,4 +1,5 @@
 // Where a card of the tour goes on the screen. Knows no DOM, so it also runs in Node.
+import { clamp } from '../model/numbers';
 
 /** A place on the screen, in pixels. */
 export interface Box {
@@ -18,10 +19,7 @@ const GAP = 12;
 export function cardPlace(target: Box, card: Size, screen: Size): { left: number; top: number } {
   const right = target.left + target.width;
   const bottom = target.top + target.height;
-  const inLine = {
-    left: target.left + (target.width - card.width) / 2,
-    top: target.top + (target.height - card.height) / 2,
-  };
+  const inLine = centredOn(target, card);
   const sides = [
     { room: screen.height - bottom - card.height, left: inLine.left, top: bottom + GAP },
     { room: target.top - card.height, left: inLine.left, top: target.top - GAP - card.height },
@@ -35,5 +33,11 @@ export function cardPlace(target: Box, card: Size, screen: Size): { left: number
   };
 }
 
+/** Where the card goes so that both have the same middle. */
+export const centredOn = (target: Box, card: Size): { left: number; top: number } => ({
+  left: target.left + (target.width - card.width) / 2,
+  top: target.top + (target.height - card.height) / 2,
+});
+
 /** Keeps the gap to both edges of the screen, `most` being the last place where the card still fits. */
-const within = (place: number, most: number): number => Math.max(GAP, Math.min(most - GAP, place));
+const within = (place: number, most: number): number => clamp(place, GAP, most - GAP);

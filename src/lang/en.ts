@@ -15,7 +15,7 @@ import type { DangerType, FixableType, HedgehogRecord, TileType, Weather } from 
 import type { WinterHog, WinterMonth, WinterNote } from '../sim/winter';
 
 /** A control and what it does. */
-type Control = readonly [string, string];
+export type Control = readonly [string, string];
 
 /** Lists, so that a language can add a topic or leave one out. */
 interface HelpTexts {
