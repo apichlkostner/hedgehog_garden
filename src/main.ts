@@ -160,6 +160,7 @@ function showDemoNight(seed: number, until: number): void {
     for (let i = 0; i < steps; i++) session.night!.update(STEP);
   });
   session.frozen = true;
+  panel.refreshPause();
 }
 
 // ---------------------------------------------------------------- buttons
@@ -168,6 +169,7 @@ function showDemoNight(seed: number, until: number): void {
 const SKIP_SPEED = 200;
 
 $('startNightBtn').addEventListener('click', startNight);
+for (const id of ['pauseBtn', 'pauseWinterBtn']) $(id).addEventListener('click', () => panel.togglePause());
 $('skipBtn').addEventListener('click', () => panel.setSpeed(SKIP_SPEED));
 $('skipWinterBtn').addEventListener('click', finishWinter);
 // Hides the browser's own bars. iPhones can't do this for a page.
@@ -236,8 +238,16 @@ window.addEventListener('beforeunload', (e) => {
 });
 $('gardensBtn').hidden = demo !== null; // the demo never touches the player's saves
 
+/** Whether a key is meant for the game, and not for a shortcut of the browser, a text field or a window over the game. */
+function isForGame(e: KeyboardEvent): boolean {
+  const isShortcut = e.ctrlKey || e.metaKey || e.altKey;
+  const isTyping = e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement;
+  return !isShortcut && !isTyping && !windowOpen() && !report.isOpen;
+}
+
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !windowOpen()) toolbox.choose('inspect');
+  if (e.key.toLowerCase() === 'p' && !e.repeat && isForGame(e)) panel.togglePause();
 });
 
 // ---------------------------------------------------------------- language
@@ -281,13 +291,15 @@ const DEBUG_KEYS: Readonly<Record<string, () => void>> = {
   d: toggleDebug,
   /** Opens or closes a window with a table. */
   t: toggleDebugTable,
-  /** Pauses and plays on. */
+  /** By day, stops and starts the animals: the demo opens with a still picture. At night P pauses for every player. */
   p() {
-    session.frozen = !session.frozen;
+    if (session.isDay()) session.frozen = !session.frozen;
   },
   /** Pauses, and runs a single step of the simulation. */
   n() {
-    if (session.night) loop.singleStep();
+    if (!session.night) return;
+    loop.singleStep();
+    panel.refreshPause();
   },
   /** Calls a cat, a blackbird, a squirrel (German: Eichhörnchen), or sparrows. */
   c() {
@@ -314,9 +326,7 @@ function toggleDebug(): void {
 }
 
 function pressDebugKey(e: KeyboardEvent): void {
-  const isShortcut = e.ctrlKey || e.metaKey || e.altKey;
-  const isTyping = e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement;
-  if (!isShortcut && !isTyping && !windowOpen()) DEBUG_KEYS[e.key.toLowerCase()]?.();
+  if (isForGame(e)) DEBUG_KEYS[e.key.toLowerCase()]?.();
 }
 
 // Only on the dev server; the production build drops it. `?debug` starts with the debug view.

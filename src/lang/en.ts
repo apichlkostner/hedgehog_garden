@@ -231,6 +231,8 @@ export const en = {
     dangerHint:
       'Some things in your garden harm hedgehogs. Point at anything that looks suspicious to read what can be done.',
     nightHeading: 'Night',
+    pause: 'Pause (P)',
+    playOn: 'Play on (P)',
     skip: 'Skip to dawn',
     winterHeading: 'Winter',
     skipWinter: 'Skip to spring',

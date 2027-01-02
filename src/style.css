@@ -899,6 +899,27 @@ dialog .photo .note {
   }
 }
 
+/* The speeds stand in one row with the pause button. */
+#speedBtns {
+  display: contents;
+}
+/* While the game is paused, only a border shows the speed at which it will go on. */
+.pausing.sel + #speedBtns .sel {
+  background: transparent;
+  color: var(--text);
+}
+#pauseWinterBtn.sel {
+  background: var(--accent);
+  color: #2a1d05;
+}
+.pausing svg {
+  vertical-align: -0.1em;
+}
+.pausing:not(.sel) .play,
+.pausing.sel .pause {
+  display: none;
+}
+
 /* The speaker shows waves while the sound is on, and a cross while it is off. */
 #soundBtn {
   line-height: 0;

@@ -58,6 +58,7 @@ export class SidePanel {
     $('winterPanel').hidden = !session.winter;
     $('hogPanel').hidden = !!session.winter; // their weights are already those of the spring
     $('nightPanel').hidden = !session.night;
+    this.refreshPause();
   }
 
   private refreshHeader(): void {
@@ -147,7 +148,26 @@ export class SidePanel {
   setSpeed(speed: number): void {
     this.session.speed = speed;
     this.session.frozen = false;
+    this.refreshPause();
     this.buildSpeedButtons();
+  }
+
+  /** Pauses a night or winter, or plays on at the same speed. By day there is nothing to pause. */
+  togglePause(): void {
+    const { session } = this;
+    if (session.isDay()) return;
+    session.frozen = !session.frozen;
+    this.refreshPause();
+  }
+
+  refreshPause(): void {
+    const { frozen } = this.session;
+    const text = tr().page;
+    for (const button of [$('pauseBtn'), $('pauseWinterBtn')]) {
+      button.classList.toggle('sel', frozen);
+      button.title = frozen ? text.playOn : text.pause;
+      button.setAttribute('aria-label', button.title);
+    }
   }
 
   buildSpeedButtons(): void {

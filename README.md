@@ -23,7 +23,7 @@ npm run compare -- file.txt   # hashes of seeded years, to check that a refactor
 - **Day:** pick a tool and click (or drag) on the garden. Fence holes go on the fence.
 - **Night:** hedgehogs arrive through fence holes, follow the smell of insects,
   drink, use feeders and move on or go home. Click a hedgehog, in the garden or in the list, to follow it,
-  or the heading of a family to follow them all; speed up with 2×/4×/8×.
+  or the heading of a family to follow them all; speed up with 2×/4×/8×, or pause with the button beside them or `P`.
 - **Coins** come from visits, well-fed and watered hedgehogs, new residents and hoglets.
 - A new garden comes with **dangers**: a light well and cellar stairs that hedgehogs fall into, and a robotic
   mower that runs over the lawn at night. **Make safe** puts a grille on the well, bricks on the steps and a
@@ -118,7 +118,7 @@ address (`http://localhost:5173/?debug` or `?demo&family&night=0.2&debug`), or u
 | --- | --- |
 | `D` | Shows or hides the debug view; in 3D only the frame rate |
 | `T` | Opens or closes a window with a table of all hedgehogs (also by day). The keys work there too. Leave a part of the game visible: browsers stop pages that are covered or in another tab |
-| `P` | Pauses the night and plays on |
+| `P` | Stops and starts the animals by day, also in the demo. At night and in winter it is the pause that every player has |
 | `N` | Pauses, then runs a single step (1/20 s) each time. Hold it for slow motion |
 | `C` | Calls a cat, unless one is there already (also by day) |
 | `B` | Calls a blackbird, unless enough are there already (not in the middle of the night) |

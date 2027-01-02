@@ -251,6 +251,8 @@ export const de: Messages = {
     dangerHint:
       'Manches in deinem Garten schadet Igeln. Zeige auf alles, was verdächtig aussieht: Dort steht, was zu tun ist.',
     nightHeading: 'Nacht',
+    pause: 'Pause (P)',
+    playOn: 'Weiterspielen (P)',
     skip: 'Bis zum Morgen vorspulen',
     winterHeading: 'Winter',
     skipWinter: 'Zum Frühling springen',

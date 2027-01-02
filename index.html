@@ -52,7 +52,10 @@
       <div id="nightPanel" hidden>
         <h2><span class="icon icon-moon"></span> <span data-i18n="nightHeading">Night</span></h2>
         <div class="progress"><div id="nightBar"></div></div>
-        <div id="speedBtns" class="row"></div>
+        <div class="row">
+          <button id="pauseBtn" class="ghost pausing"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path class="pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" /><path class="play" d="M2.5 1v12L13 7z" /></svg></button>
+          <div id="speedBtns"></div>
+        </div>
         <button id="skipBtn" class="ghost"><span class="icon icon-forward"></span> <span data-i18n="skip">Skip to dawn</span></button>
         <div id="selectedInfo" class="help"></div>
       </div>
@@ -61,6 +64,7 @@
         <h2><span class="icon icon-snowflake"></span> <span data-i18n="winterHeading">Winter</span></h2>
         <div class="progress"><div id="winterBar"></div></div>
         <p id="winterNote" aria-live="polite"></p>
+        <button id="pauseWinterBtn" class="ghost pausing"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path class="pause" d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" /><path class="play" d="M2.5 1v12L13 7z" /></svg></button>
         <button id="skipWinterBtn" class="ghost"><span class="icon icon-forward"></span> <span data-i18n="skipWinter">Skip to spring</span></button>
       </div>
 
