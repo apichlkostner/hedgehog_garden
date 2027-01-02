@@ -53,6 +53,10 @@ Undecided. No order, no promise.
 - **More to do at the start.** The player already discovers the dangers. Next: an overgrown or sterile garden to clear, where some of the mess is
   valuable habitat; dangers that arrive during the season, such as a new mower; dangers in different places in each garden;
   a choice of solutions, such as selling the mower and letting the grass grow.
+- **Family tree of the garden.** The album shows only the close relatives of one hedgehog. Next: a tree for each family, with a row for each year of birth
+  and small photos; those without relatives stay in the overview. A click marks the ancestors and descendants, and leads on to the page in the album.
+  It is a net rather than a tree: both sexes have several mates over the years, and half-siblings may mate. Try it with a garden that is
+  several years old, and on a phone. The parents are saved already. Would go well with the genetic inheritance above.
 - **Game director.** Softens runs of bad luck (a milder night, an extra visitor) without
   hiding rules of the model.
 - **Cozy mode.** For children: a gentler parameter set and director, less detail in the
