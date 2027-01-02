@@ -156,6 +156,8 @@ export interface GameState {
   dryNights: number;
   /** The dangers that have had an accident here. The first night with one costs the player nothing. */
   knownAccidents: DangerType[];
+  /** All tasks for the first days were done once. They don't come back, whatever happens to the garden. */
+  firstTasksDone: boolean;
   hedgehogs: HedgehogRecord[];
   /** Those that have left for good. They stay in the album and in the families, and their names are given again only when no other is left. */
   former: FormerHedgehog[];

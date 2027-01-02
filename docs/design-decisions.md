@@ -72,13 +72,13 @@ warning would have spared. The pond is free the first time too, though its toolt
 
 ## First steps are read from the garden
 
-**Decision.** The list of first steps brings no coins, and what is done is worked out from the garden, not saved. It names no danger, and neither do
+**Decision.** The list of first steps brings no coins, and what is done is worked out from the garden. Only that all of them were done is saved: then the list is gone for good, with a line in the log. It names no danger, and neither do
 the tour and the help.
 
-**Why.** A reward would need a field in the save, so that nobody collects it twice, and would shift the balance of the start. The list is there to
+**Why.** A reward would shift the balance of the start. The list is there to
 give a direction, not to be worked off for coins.
 
-**Cost.** Whoever removes the only water in the first year sees that step open again.
+**Cost.** Whoever removes the only water before all steps are done sees that step open again.
 
 ## Illness with a tipping point
 

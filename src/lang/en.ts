@@ -215,6 +215,8 @@ const log: LogTexts = {
     `Well done: everything around the house is safe for hedgehogs now! You get ${coins(p.coins)}. ${p.plaque ? 'The house now wears the plaque “Hedgehog-friendly garden”.' : 'As soon as every pond has a ramp too, the house gets the plaque “Hedgehog-friendly garden”.'}`,
   plaqueGone: () => 'The plaque was taken down: a pond has no ramp, and hedgehogs could fall in.',
   plaqueUp: () => 'Everything is safe: the plaque “Hedgehog-friendly garden” is on the house!',
+  firstTasksDone: () =>
+    'Well done: you have taken all the first steps! Now help your hedgehogs to be heavy enough by winter.',
   welcome: () => 'Welcome! By day, add habitat to your garden. By night, watch who visits.',
   tip: () =>
     'Hedgehogs need a way in (fence holes), insects (logs, compost, leaves, flowers), water and somewhere to nest.',

@@ -1,5 +1,6 @@
-// The tasks for the first days in a garden. Nothing about them is saved: the garden itself shows what is done.
+// The tasks for the first days in a garden. The garden itself shows which are done; only that all of them were is saved.
 import { def, findTiles, houseDangers, nestSites } from '../model/garden';
+import { type Msg, msg } from '../model/messages';
 import type { GameState, ItemType, TileType } from '../model/types';
 
 /** Habitat that the player builds for the insects. Without the shrubs, since a new garden has some already. */
@@ -20,10 +21,20 @@ const TASKS = {
 
 export type FirstTask = keyof typeof TASKS;
 
-/** The tasks and which of them are done. Empty once all are, and after the first year. */
+const TASK_NAMES = Object.keys(TASKS) as FirstTask[]; // the keys of this very object
+
+/** Whether all tasks are done at the moment. */
+export const allTasksDone = (game: GameState): boolean => TASK_NAMES.every((task) => TASKS[task](game));
+
+/** The tasks and which of them are done. Empty once all were done, and after the first year. */
 export function firstTasks(game: GameState): { task: FirstTask; done: boolean }[] {
-  if (game.year > 1) return [];
-  const names = Object.keys(TASKS) as FirstTask[]; // the keys of this very object
-  const tasks = names.map((task) => ({ task, done: TASKS[task](game) }));
-  return tasks.every(({ done }) => done) ? [] : tasks;
+  if (game.firstTasksDone || game.year > 1) return [];
+  return TASK_NAMES.map((task) => ({ task, done: TASKS[task](game) }));
+}
+
+/** After every change by day and after every night: closes the list for good once all is done, and says so that one time. */
+export function finishFirstTasks(game: GameState): Msg | null {
+  if (game.firstTasksDone || game.year > 1 || !allTasksDone(game)) return null;
+  game.firstTasksDone = true;
+  return msg('firstTasksDone', {});
 }

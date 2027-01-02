@@ -14,6 +14,7 @@ import {
   tileAt,
 } from '../model/garden';
 import { RESCUE_NIGHTS, evictResidents, rewardSafeHouse } from '../sim/game';
+import { finishFirstTasks } from '../sim/first-tasks';
 import { type SickHog, callCentre, cleanFeeder } from '../sim/illness';
 import type { ClearableType, TilePos, TileType } from '../model/types';
 import { type Buildable, type Toolbox, costOf } from './toolbox';
@@ -72,6 +73,8 @@ export class Gardening {
     const done = tool === 'remove' ? this.remove(x, y) : this.place(tool, x, y);
     if (!done) return false;
     this.updatePlaque(dangers, hung);
+    const tasksDone = finishFirstTasks(session.game);
+    if (tasksDone) this.log.write(tasksDone);
     view.dirty = true;
     host.changed();
     return true;

@@ -227,6 +227,8 @@ const log: LogTexts = {
     `Geschafft: Rund ums Haus ist jetzt alles sicher für Igel! Dafür bekommst du ${coins(p.coins)}. ${p.plaque ? 'Am Haus hängt nun die Plakette „Igelfreundlicher Garten“.' : 'Sobald auch jeder Teich eine Rampe hat, hängt am Haus die Plakette „Igelfreundlicher Garten“.'}`,
   plaqueGone: () => 'Die Plakette ist abgenommen: Ein Teich hat keine Rampe, und Igel könnten hineinfallen.',
   plaqueUp: () => 'Alles sicher: Am Haus hängt die Plakette „Igelfreundlicher Garten“!',
+  firstTasksDone: () =>
+    'Geschafft: Die ersten Schritte sind getan! Jetzt zählt, dass deine Igel bis zum Winter schwer genug werden.',
   welcome: () => 'Willkommen! Tagsüber gestaltest du deinen Garten, nachts schaust du, wer zu Besuch kommt.',
   tip: () =>
     'Igel brauchen einen Weg hinein (Zaunlöcher), Insekten (Totholz, Kompost, Laub, Blumen), Wasser und einen Platz zum Nisten.',
