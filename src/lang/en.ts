@@ -572,12 +572,11 @@ export const en = {
     },
     software: {
       heading: 'Software by others',
-      text: 'The 3D view is drawn with Three.js, which is free under the MIT licence. The fonts Nunito, Fredoka and Caveat are free under the SIL Open Font License.',
+      text: 'The 3D view is drawn with Three.js, which is free under the MIT licence. The fonts Nunito and Caveat are free under the SIL Open Font License.',
     },
     licences: {
       three: 'Licence of Three.js',
       nunito: 'Licence of Nunito',
-      fredoka: 'Licence of Fredoka',
       caveat: 'Licence of Caveat',
     },
     storage: {

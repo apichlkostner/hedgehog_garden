@@ -1,16 +1,11 @@
-/* Served with the game, never from a font service, which would see the players' IP addresses. Only the Latin letters that
-   German and English need: other letters, as in a hedgehog's name, come from the system's font. */
+/* The system's font differs from device to device, and with it the line breaks, so the game brings its own. They are served with
+   the game, never from a font service, which would see the players' IP addresses. Only the Latin letters that German and English
+   need: other letters, as in a hedgehog's name, come from the system's font. */
 @font-face {
   font-family: 'Nunito';
   font-weight: 200 1000;
   font-display: swap;
   src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Fredoka';
-  font-weight: 300 700;
-  font-display: swap;
-  src: url('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2');
 }
 
 @font-face {
@@ -67,13 +62,6 @@ body {
 #startNightBtn .icon {
   filter: brightness(0.2);
 } /* a pale moon would be lost on the bright button */
-h1,
-h2,
-h3,
-.big {
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-weight: 600;
-}
 h1 .icon {
   width: 1.5em;
   height: 1.5em;
@@ -296,6 +284,7 @@ button {
   cursor: pointer;
   background: var(--accent);
   color: #2a1d05;
+  font-weight: 700;
   font-size: 0.95rem;
 }
 .ghost {

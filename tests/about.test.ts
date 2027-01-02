@@ -11,7 +11,6 @@ it('names an email address (put yours into src/ui/contact.ts)', () => {
 it.each([
   ['three', 'three'],
   ['nunito', '@fontsource-variable/nunito'],
-  ['fredoka', '@fontsource-variable/fredoka'],
   ['caveat', '@fontsource-variable/caveat'],
 ])('comes with the licence of the installed %s (copy it to public/)', (name, packageName) => {
   expect(readFileSync(`public/${name}-licence.txt`, 'utf8')).toBe(

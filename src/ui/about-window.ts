@@ -21,17 +21,16 @@ function fill(): void {
   // The files are in public/.
   const three = link('three-licence.txt', m.licences.three);
   const nunito = link('nunito-licence.txt', m.licences.nunito);
-  const fredoka = link('fredoka-licence.txt', m.licences.fredoka);
   const caveat = link('caveat-licence.txt', m.licences.caveat);
   // In a new tab, so that a running night is not lost.
-  for (const a of [github, three, nunito, fredoka, caveat]) {
+  for (const a of [github, three, nunito, caveat]) {
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
   }
   $('aboutBody').replaceChildren(
     ...section(m.maker, `${m.contact} `, link(`mailto:${CONTACT.email}`, CONTACT.email)),
     ...section(m.ai),
-    ...section(m.software, three, ', ', nunito, ', ', fredoka, ', ', caveat),
+    ...section(m.software, three, ', ', nunito, ', ', caveat),
     ...section(m.storage),
     ...section(m.hosting, github),
     ...section(m.mail),
