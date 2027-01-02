@@ -17,6 +17,8 @@
     "compare": "tsx scripts/compare.ts"
   },
   "devDependencies": {
+    "@fontsource-variable/caveat": "^6.0.3",
+    "@fontsource-variable/nunito": "^6.0.2",
     "@types/three": "^0.188.0",
     "oxfmt": "^0.85.0",
     "oxlint": "^1.100.0",

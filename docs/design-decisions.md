@@ -6,9 +6,10 @@ If a decision changes, rewrite its section so that it says what holds now, witho
 ## No asset files
 
 **Decision.** Everything on screen is drawn in code, and every sound is computed as an array of samples. There are no pictures, no
-recordings and no sound library.
+recordings and no sound library. The one exception is two fonts, because letters can't sensibly be drawn in code: Nunito, so that the
+game looks the same on every device, and Caveat, the handwriting in the album.
 
-**Why.** The project stays small, with no asset pipeline and no licences to track, and any graphic can be changed by editing a few lines.
+**Why.** The project stays small, with no asset pipeline and hardly any licences to track, and any graphic can be changed by editing a few lines.
 Sounds could also come from the browser's own oscillators and filters running live. That needs less memory, but finished samples can be
 tested in Node for loudness, clipping and loop seams.
 

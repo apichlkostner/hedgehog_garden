@@ -580,9 +580,13 @@ export const de: Messages = {
     },
     software: {
       heading: 'Software von anderen',
-      text: 'Die 3D-Ansicht zeichnet Three.js, das unter der MIT-Lizenz frei verfügbar ist.',
+      text: 'Die 3D-Ansicht zeichnet Three.js, das unter der MIT-Lizenz frei verfügbar ist. Die Schriften Nunito und Caveat sind unter der SIL Open Font License frei verfügbar.',
     },
-    licence: 'Lizenz von Three.js (englisch)',
+    licences: {
+      three: 'Lizenz von Three.js (englisch)',
+      nunito: 'Lizenz von Nunito (englisch)',
+      caveat: 'Lizenz von Caveat (englisch)',
+    },
     storage: {
       heading: 'Die Gärten bleiben im Browser',
       text: 'Gärten, gewählte Sprache, ob der Ton an ist und ob der Garten in 3D gezeigt wird, werden nur in diesem Browser gespeichert und nirgendwohin gesendet. Es gibt keine Cookies, keine Werbung und kein Tracking. Löschen geht unter „Gärten“ oder über die Websitedaten im Browser.',
@@ -602,7 +606,7 @@ export const de: Messages = {
       others:
         'Außerdem gibt es ein Recht auf Auskunft, Berichtigung, Löschung und Einschränkung sowie auf Beschwerde bei einer Datenschutzbehörde. Rechtsgrundlage ist das berechtigte Interesse, die Seite sicher bereitzustellen und Mails zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).',
     },
-    asOf: 'Stand: Dezember 2026',
+    asOf: 'Stand: Januar 2027',
   },
 
   hogs: {

@@ -572,9 +572,13 @@ export const en = {
     },
     software: {
       heading: 'Software by others',
-      text: 'The 3D view is drawn with Three.js, which is free under the MIT licence.',
+      text: 'The 3D view is drawn with Three.js, which is free under the MIT licence. The fonts Nunito and Caveat are free under the SIL Open Font License.',
     },
-    licence: 'Licence of Three.js',
+    licences: {
+      three: 'Licence of Three.js',
+      nunito: 'Licence of Nunito',
+      caveat: 'Licence of Caveat',
+    },
     storage: {
       heading: 'Your gardens stay in your browser',
       text: "Your gardens, the language you choose, whether the sound is on and whether you see the garden in 3D are saved only in this browser and sent nowhere. There are no cookies, no ads and no tracking. You can delete them under “Gardens” or by clearing this site's data in your browser.",
@@ -596,7 +600,7 @@ export const en = {
         'You also have the right to access, correction, deletion and restriction, and to complain to a data protection authority. The legal basis is the legitimate interest in providing the page securely and answering emails (Art. 6 (1) (f) GDPR).',
     },
     /** When the text last changed. */
-    asOf: 'As of December 2026',
+    asOf: 'As of January 2027',
   },
 
   hogs: {
