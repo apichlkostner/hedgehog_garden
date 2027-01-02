@@ -102,7 +102,7 @@ it('keeps the end in the save, and looks at the garden in a save from before', (
   expect(load(old).firstTasksDone).toBe(false);
   clearAway(game.garden, 10, 1);
   expect(load(old).firstTasksDone).toBe(true);
-  expect(load({ ...old, garden: newGame().garden, year: 2 }).firstTasksDone).toBe(true);
+  expect(firstTasks(load({ ...old, garden: newGame().garden, year: 2 }))).toEqual([]);
 });
 
 it('refuses a file in which the end is no yes or no', () => {

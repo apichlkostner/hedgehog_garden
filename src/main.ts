@@ -252,7 +252,10 @@ function isForGame(e: KeyboardEvent): boolean {
 }
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !windowOpen()) toolbox.choose('inspect');
+  if (e.key === 'Escape' && !windowOpen()) {
+    if (report.isOpen) report.close();
+    else toolbox.choose('inspect');
+  }
   if (e.key.toLowerCase() === 'p' && !e.repeat && isForGame(e)) panel.togglePause();
 });
 
@@ -357,4 +360,5 @@ else if (demo && demo.night !== null) showDemoNight(demo.seed, demo.night);
 if (demo?.album) openAlbum();
 loop.start();
 if (open3d || renderer.wants3d()) void changeView();
-if (isFirstVisit) startTour();
+// Where nothing can be saved, every visit looks like the first one. The help still leads to the tour.
+if (isFirstVisit && opened.id !== null) startTour();

@@ -666,16 +666,19 @@ dialog .text a {
   line-height: 1.45;
 }
 #tourCard .row {
-  align-items: center;
-  flex-wrap: nowrap;
   margin: 0;
 }
+/* Narrow enough for three in a row on the smallest phones. */
 #tourCard .row .ghost {
   flex: none;
+  padding: 0.3rem 0.5rem;
+}
+#tourSkip {
+  margin-right: auto;
 }
 #tourCount {
-  margin-right: auto;
-  padding-left: 0.3rem;
+  float: right;
+  margin-left: 0.5rem;
   color: var(--muted);
   font-size: 0.8rem;
 }
@@ -1156,8 +1159,8 @@ dialog .photo .note {
     grid-area: 1 / 2;
     flex-wrap: wrap;
     align-content: space-between;
-    gap: 0 4px;
-    padding: 4px 6px;
+    gap: 0 3px;
+    padding: 4px;
     border: none;
     border-radius: 8px;
   }
@@ -1180,10 +1183,10 @@ dialog .photo .note {
     font-size: 0.8rem;
     white-space: nowrap;
   }
-  /* All six controls must fit into one row of 223 px, also in English. */
+  /* All six controls must fit into one row of 227 px, also in English. */
   header select.ghost {
     flex: 1;
-    min-width: 44px;
+    min-width: 40px;
     padding: 0.1rem 0;
   }
   #gardensBtn,
@@ -1192,6 +1195,10 @@ dialog .photo .note {
   #soundBtn,
   #fullBtn {
     padding: 0.1rem 0.2rem;
+  }
+  /* One character is too narrow for a finger. */
+  #helpBtn {
+    min-width: 26px;
   }
   /* On the button's corner, since the row has no room for it. */
   #gardensBtn.unsaved {

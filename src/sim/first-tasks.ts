@@ -23,15 +23,18 @@ const TASK_NAMES = Object.keys(TASKS) as FirstTask[]; // the keys of this very o
 /** Whether all tasks are done at the moment. */
 export const allTasksDone = (game: GameState): boolean => TASK_NAMES.every((task) => TASKS[task](game));
 
-/** The tasks and which of them are done. Empty once all were done, and after the first year. */
+/** Whether the list is gone for good: all tasks were done once, or the first year is over. */
+const areFirstTasksOver = ({ firstTasksDone, year }: GameState): boolean => firstTasksDone || year > 1;
+
+/** The tasks and which of them are done. Empty once they are over. */
 export function firstTasks(game: GameState): { task: FirstTask; done: boolean }[] {
-  if (game.firstTasksDone || game.year > 1) return [];
+  if (areFirstTasksOver(game)) return [];
   return TASK_NAMES.map((task) => ({ task, done: TASKS[task](game) }));
 }
 
 /** After every change by day and after every night: closes the list for good once all is done, and says so that one time. */
 export function finishFirstTasks(game: GameState): Msg | null {
-  if (game.firstTasksDone || game.year > 1 || !allTasksDone(game)) return null;
+  if (areFirstTasksOver(game) || !allTasksDone(game)) return null;
   game.firstTasksDone = true;
   return msg('firstTasksDone', {});
 }

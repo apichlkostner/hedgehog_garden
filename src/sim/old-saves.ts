@@ -33,7 +33,7 @@ function updateOldGame(game: GameState): void {
   game.dryNights ??= 0;
   game.knownAccidents ??= []; // saves from before the free first flight
   // Saves from before the first tasks: a garden that has it all is not congratulated afterwards.
-  game.firstTasksDone ??= game.year > 1 || allTasksDone(game);
+  game.firstTasksDone ??= allTasksDone(game);
 }
 
 function updateOldGarden(garden: Garden): void {
