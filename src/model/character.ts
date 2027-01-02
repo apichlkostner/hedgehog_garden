@@ -2,72 +2,74 @@
 // depends on it. The texts are in the dictionaries (src/lang/).
 import { pick } from './numbers';
 
-export const TRAITS = [
-  'bolts',
-  'standsFirm',
-  'huffs',
-  'calm',
-  'staysCurled',
-  'uncurlsSoon',
-  'climber',
-  'grounded',
-  'shoves',
-  'careful',
-  'curious',
-  'gourmet',
-  'greedy',
-  'sleepy',
-  'lively',
-  'leisurely',
-  'noisy',
-  'stubborn',
-  'clumsy',
-] as const;
-export type Trait = (typeof TRAITS)[number];
+/** Saved games hold these numbers: a new trait or quirk gets a new one, and that of a removed one is not used again. */
+export const TRAIT = {
+  bolts: 0,
+  standsFirm: 1,
+  huffs: 2,
+  calm: 3,
+  staysCurled: 4,
+  uncurlsSoon: 5,
+  climber: 6,
+  grounded: 7,
+  shoves: 8,
+  careful: 9,
+  curious: 10,
+  gourmet: 11,
+  greedy: 12,
+  sleepy: 13,
+  lively: 14,
+  leisurely: 15,
+  noisy: 16,
+  persistent: 17,
+  clumsy: 18,
+} as const;
+export type Trait = (typeof TRAIT)[keyof typeof TRAIT];
+export const TRAITS: readonly Trait[] = Object.values(TRAIT);
 
-export const QUIRKS = [
-  'sniffsTheWind',
-  'rain',
-  'earwigs',
-  'leafOnSpines',
-  'sneezes',
-  'smacks',
-  'sameWay',
-  'secretPaths',
-  'rustles',
-  'flowers',
-  'snores',
-  'puddles',
-  'compost',
-  'watchesMower',
-  'hides',
-  'blackbird',
-  'hearsBeetles',
-  'sniffsTwice',
-  'stretches',
-  'sticks',
-] as const;
-export type Quirk = (typeof QUIRKS)[number];
+export const QUIRK = {
+  sniffsTheWind: 0,
+  rain: 1,
+  earwigs: 2,
+  leafOnSpines: 3,
+  sneezes: 4,
+  smacks: 5,
+  sameWay: 6,
+  secretPaths: 7,
+  rustles: 8,
+  flowers: 9,
+  snores: 10,
+  drinksLong: 11,
+  compost: 12,
+  hides: 13,
+  blackbird: 14,
+  hearsBeetles: 15,
+  sniffsTwice: 16,
+  stretches: 17,
+  nestLeaves: 18,
+} as const;
+export type Quirk = (typeof QUIRK)[keyof typeof QUIRK];
+export const QUIRKS: readonly Quirk[] = Object.values(QUIRK);
 
 /** Traits that nobody has together. */
 const OPPOSITES: readonly (readonly [Trait, Trait])[] = [
-  ['bolts', 'standsFirm'],
-  ['bolts', 'calm'],
-  ['bolts', 'leisurely'],
-  ['huffs', 'calm'],
-  ['staysCurled', 'uncurlsSoon'],
-  ['staysCurled', 'curious'],
-  ['staysCurled', 'standsFirm'],
-  ['climber', 'grounded'],
-  ['climber', 'clumsy'],
-  ['shoves', 'careful'],
-  ['shoves', 'calm'],
-  ['careful', 'clumsy'],
-  ['gourmet', 'greedy'],
-  ['sleepy', 'lively'],
-  ['leisurely', 'lively'],
-  ['calm', 'lively'],
-  ['calm', 'noisy'],
+  [TRAIT.bolts, TRAIT.standsFirm],
+  [TRAIT.bolts, TRAIT.calm],
+  [TRAIT.bolts, TRAIT.leisurely],
+  [TRAIT.huffs, TRAIT.calm],
+  [TRAIT.staysCurled, TRAIT.uncurlsSoon],
+  [TRAIT.staysCurled, TRAIT.curious],
+  [TRAIT.staysCurled, TRAIT.standsFirm],
+  [TRAIT.climber, TRAIT.grounded],
+  [TRAIT.climber, TRAIT.clumsy],
+  [TRAIT.shoves, TRAIT.careful],
+  [TRAIT.shoves, TRAIT.calm],
+  [TRAIT.careful, TRAIT.clumsy],
+  [TRAIT.gourmet, TRAIT.greedy],
+  [TRAIT.sleepy, TRAIT.lively],
+  [TRAIT.leisurely, TRAIT.lively],
+  [TRAIT.calm, TRAIT.lively],
+  [TRAIT.calm, TRAIT.noisy],
 ];
 
 /** Whether one hedgehog can have both: they differ and don't contradict each other. */
@@ -91,10 +93,3 @@ function drawTrait(ofParents: readonly Trait[], possible: readonly Trait[]): Tra
 }
 
 export const drawQuirk = (): Quirk => pick(QUIRKS);
-
-/** For hedgehogs from before there were characters. The same id always gives the same one. */
-export function characterOfId(id: number): { traits: [Trait, Trait]; quirk: Quirk } {
-  const first = TRAITS[(id * 7) % TRAITS.length];
-  const matching = TRAITS.filter((trait) => goTogether(trait, first));
-  return { traits: [first, matching[(id * 5) % matching.length]], quirk: QUIRKS[(id * 3) % QUIRKS.length] };
-}

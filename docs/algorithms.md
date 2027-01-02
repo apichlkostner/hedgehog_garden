@@ -491,7 +491,7 @@ She loses some weight; the hoglets are new records with a low weight, placed in 
 hoglet born here has two known parents. `expectedFather()` finds him also if he has left.
 
 **Character.** Each of the two traits comes from a parent with the probability `INHERITED`, else by chance, and some never go together (`character.ts`). The quirk is
-always by chance. Nothing in the simulation reads them.
+always by chance. Nothing in the simulation reads them. Both are saved as numbers, and `parseGame()` draws new ones for numbers it doesn't know.
 
 **Insects grow back.** For each habitat item, `regrowInsects()` first takes off what was eaten
 there (never below zero), then lets the rest grow:

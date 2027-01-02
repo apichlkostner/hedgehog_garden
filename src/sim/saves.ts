@@ -2,7 +2,6 @@
 // Also turns a garden into the text of a file and back.
 import { DANGERS, H, W, def, insectCapacity, isTileType, parseKey, tileAt } from '../model/garden';
 import { FRAME_SPREAD, MAX_WEIGHT, MIN_WEIGHT } from '../model/hedgehog';
-import { QUIRKS, TRAITS } from '../model/character';
 import type { DangerType, FormerHedgehog, GameState, Garden, HedgehogRecord, Tile } from '../model/types';
 import { MAX_DRY_NIGHTS, SEASON_NIGHTS, WEATHERS } from './calendar';
 import { newGame } from './game';
@@ -284,16 +283,13 @@ function isSoundHedgehog(hedgehog: HedgehogRecord, { nextId, garden }: GameState
 const isSoundFormer = (hedgehog: FormerHedgehog, game: GameState): boolean =>
   isCount(hedgehog.leftYear) && hedgehog.nest === null && isSoundHedgehog(hedgehog, game);
 
-/** What the album tells about it. */
-const isSoundStory = ({ firstYear, weights, seed, traits, quirk }: HedgehogRecord): boolean =>
+/** What the album tells about it. Traits and quirk need no check: parseGame() replaces those it doesn't know. */
+const isSoundStory = ({ firstYear, weights, seed }: HedgehogRecord): boolean =>
   isCount(firstYear) &&
   Array.isArray(weights) &&
   weights.length <= MOST_WEIGHTS &&
   weights.every((weight) => isWithin(weight, MIN_WEIGHT, MAX_WEIGHT)) &&
-  isShare(seed) &&
-  traits.length === 2 &&
-  traits.every((trait) => TRAITS.includes(trait)) &&
-  QUIRKS.includes(quirk);
+  isShare(seed);
 
 const isSoundBody = ({ weight, frame, worms, germs, poison, thirst }: HedgehogRecord): boolean =>
   isWithin(weight, MIN_WEIGHT, MAX_WEIGHT) &&

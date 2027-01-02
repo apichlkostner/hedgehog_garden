@@ -3,7 +3,7 @@
 // Messages that need grammar (plurals, gender, articles) are functions of their parameters.
 import { CONTACT } from '../ui/contact';
 import { icon } from '../art/icons';
-import type { Quirk, Trait } from '../model/character';
+import { QUIRK, type Quirk, TRAIT, type Trait } from '../model/character';
 import type { PlaceReason } from '../model/garden';
 import type { Illness } from '../model/health';
 import type { Build } from '../model/hedgehog';
@@ -86,49 +86,48 @@ const coins = (n: number): string => `${icon('coin', 'coins')}\u00a0${n}`;
 
 /** Each completes the sentence “Bramble is …”. */
 const TRAITS: Record<Trait, string> = {
-  bolts: 'quick to run away',
-  standsFirm: 'not easily scared',
-  huffs: 'quick to huff',
-  calm: 'perfectly calm',
-  staysCurled: 'very thorough at rolling up',
-  uncurlsSoon: 'never rolled up for long',
-  climber: 'a real mountaineer',
-  grounded: 'happiest on the ground',
-  shoves: 'quick to shove things aside',
-  careful: 'careful',
-  curious: 'curious',
-  gourmet: 'choosy about food',
-  greedy: 'greedy',
-  sleepy: 'sleepy',
-  lively: 'lively',
-  leisurely: 'leisurely',
-  noisy: 'noisy',
-  stubborn: 'stubborn',
-  clumsy: 'clumsy',
+  [TRAIT.bolts]: 'quick to run away',
+  [TRAIT.standsFirm]: 'not easily scared',
+  [TRAIT.huffs]: 'quick to huff',
+  [TRAIT.calm]: 'calm',
+  [TRAIT.staysCurled]: 'very thorough at rolling up',
+  [TRAIT.uncurlsSoon]: 'never rolled up for long',
+  [TRAIT.climber]: 'a real mountaineer',
+  [TRAIT.grounded]: 'rarely off the ground',
+  [TRAIT.shoves]: 'quick to shove things aside',
+  [TRAIT.careful]: 'careful',
+  [TRAIT.curious]: 'curious',
+  [TRAIT.gourmet]: 'choosy about food',
+  [TRAIT.greedy]: 'greedy',
+  [TRAIT.sleepy]: 'sleepy',
+  [TRAIT.lively]: 'lively',
+  [TRAIT.leisurely]: 'leisurely',
+  [TRAIT.noisy]: 'noisy',
+  [TRAIT.persistent]: 'persistent',
+  [TRAIT.clumsy]: 'clumsy',
 };
 
 /** What is special about it, as a sentence. */
 const QUIRKS: Record<Quirk, (name: string) => string> = {
-  sniffsTheWind: (name) => `${name} often stops halfway and holds its nose into the wind.`,
-  rain: (name) => `${name} loves the smell of the garden after rain.`,
-  earwigs: (name) => `${name} would walk right across the garden for an earwig.`,
-  leafOnSpines: (name) => `${name} often has a leaf stuck to the spines.`,
-  sneezes: (name) => `${name} sneezes at every dandelion.`,
-  smacks: (name) => `${name} smacks so loudly that everyone knows who is eating.`,
-  sameWay: (name) => `${name} takes the same way every night, step for step.`,
-  secretPaths: (name) => `${name} knows every secret path under the shrubs.`,
-  rustles: (name) => `${name} rustles so loudly in the leaves that one expects a much larger animal.`,
-  flowers: (name) => `${name} goes around flowers rather than through them.`,
-  snores: (name) => `${name} snores. You can hear it through the leaves.`,
-  puddles: (name) => `${name} has to dip a paw into every puddle.`,
-  compost: (name) => `${name} thinks the compost heap is the best place in the world.`,
-  watchesMower: (name) => `${name} eyes the robotic mower with deep suspicion.`,
-  hides: (name) => `${name} sometimes hides so well that nobody is looking any more.`,
-  blackbird: (name) => `${name} listens to the blackbird before falling asleep.`,
-  hearsBeetles: (name) => `${name} hears a beetle long before it can be seen.`,
-  sniffsTwice: (name) => `${name} sniffs at everything twice, to be on the safe side.`,
-  stretches: (name) => `${name} has a good long stretch before setting out.`,
-  sticks: (name) => `${name} collects sticks that are far too long for the nest.`,
+  [QUIRK.sniffsTheWind]: (name) => `${name} often stops halfway and holds its nose into the wind.`,
+  [QUIRK.rain]: (name) => `After rain, ${name} spends a long time looking for earthworms.`,
+  [QUIRK.earwigs]: (name) => `${name} would walk right across the garden for an earwig.`,
+  [QUIRK.leafOnSpines]: (name) => `${name} often has a leaf stuck to the spines.`,
+  [QUIRK.sneezes]: (name) => `${name} often sneezes when soil gets on its nose while digging.`,
+  [QUIRK.smacks]: (name) => `${name} smacks so loudly that everyone knows who is eating.`,
+  [QUIRK.sameWay]: (name) => `${name} takes the same way every night, step for step.`,
+  [QUIRK.secretPaths]: (name) => `${name} knows every secret path under the shrubs.`,
+  [QUIRK.rustles]: (name) => `${name} rustles so loudly in the leaves that one expects a much larger animal.`,
+  [QUIRK.flowers]: (name) => `${name} pushes straight through the flowers instead of going around them.`,
+  [QUIRK.snores]: (name) => `${name} snores. You can hear it through the leaves.`,
+  [QUIRK.drinksLong]: (name) => `${name} often takes a long drink before moving on.`,
+  [QUIRK.compost]: (name) => `${name} spends a long time poking about in the compost heap.`,
+  [QUIRK.hides]: (name) => `${name} sometimes hides so well that nobody is looking any more.`,
+  [QUIRK.blackbird]: (name) => `${name} is sometimes still about when the first blackbird sings.`,
+  [QUIRK.hearsBeetles]: (name) => `${name} hears a beetle long before it can be seen.`,
+  [QUIRK.sniffsTwice]: (name) => `${name} sniffs at everything twice, to be on the safe side.`,
+  [QUIRK.stretches]: (name) => `${name} has a good long stretch before setting out.`,
+  [QUIRK.nestLeaves]: (name) => `${name} always carries a few more leaves into the nest.`,
 };
 
 /** The first signs of an illness, and what helps. */

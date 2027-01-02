@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { endNight } from '../src/sim/game';
 import { insectCapacity, placeItem, tileAt } from '../src/model/garden';
 import { nightlyLoss } from '../src/model/hedgehog';
+import { TRAIT } from '../src/model/character';
 import { SEASON_NIGHTS } from '../src/sim/calendar';
 import type { GameState, HedgehogRecord } from '../src/model/types';
 import { fakeNight, fixRandom, hog, plainGame } from './helpers';
@@ -413,7 +414,7 @@ describe('endNight: litters', () => {
     game.night = 12;
     game.temperature = 10;
     placeItem(game.garden, 8, 14, 'house');
-    const dad = hog({ name: 'Dad', traits: ['standsFirm', 'stubborn'] });
+    const dad = hog({ name: 'Dad', traits: [TRAIT.standsFirm, TRAIT.persistent] });
     const mum = hog({ sex: 'f', weight: 1000, nest: '8,14', mate: { id: dad.id, night: 0 }, ...over });
     game.hedgehogs.push(mum);
     game.former.push({ ...dad, leftYear: 1 }); // out of the way, but still the father

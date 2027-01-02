@@ -1,7 +1,7 @@
 // The album: what the weight chart says about each night, and who stands in the family tree.
 import { describe, expect, it } from 'vitest';
 import { goalIn, weighingsOf } from '../src/ui/weight-chart';
-import { QUIRKS, TRAITS } from '../src/model/character';
+import { QUIRK, QUIRKS, TRAIT, TRAITS } from '../src/model/character';
 import { SEASON_NIGHTS, nightsPlayed } from '../src/sim/calendar';
 import { familyOf } from '../src/model/kinship';
 import { hibernationWeight } from '../src/model/hedgehog';
@@ -70,8 +70,8 @@ describe.each([
 ])('the character in %s', (_, { album }) => {
   it('has words of its own for every trait and quirk, with the name', () => {
     const sentences = [
-      ...TRAITS.map((trait) => album.character({ name: 'Pip', traits: [trait], quirk: 'rain' })),
-      ...QUIRKS.map((quirk) => album.character({ name: 'Pip', traits: ['curious'], quirk })),
+      ...TRAITS.map((trait) => album.character({ name: 'Pip', traits: [trait], quirk: QUIRK.rain })),
+      ...QUIRKS.map((quirk) => album.character({ name: 'Pip', traits: [TRAIT.curious], quirk })),
     ];
     expect(new Set(sentences).size).toBe(TRAITS.length + QUIRKS.length - 1); // curious and rain come in both lists
     for (const sentence of sentences) expect(sentence.match(/Pip/g)).toHaveLength(2);

@@ -1,7 +1,7 @@
 // German texts. Typed as Messages, so every key of en.ts must be here.
 import { CONTACT } from '../ui/contact';
 import { icon } from '../art/icons';
-import type { Quirk, Trait } from '../model/character';
+import { QUIRK, type Quirk, TRAIT, type Trait } from '../model/character';
 import type { Illness } from '../model/health';
 import type { GameDate } from '../model/messages';
 import type { DangerType, TileType } from '../model/types';
@@ -108,49 +108,48 @@ const coins = (n: number): string => `${icon('coin', 'Münzen')}\u00a0${n}`;
 
 /** Each completes the sentence “Bramble is …”. */
 const TRAITS: Record<Trait, string> = {
-  bolts: 'schnell auf der Flucht',
-  standsFirm: 'nicht leicht zu erschrecken',
-  huffs: 'schnell am Fauchen',
-  calm: 'die Ruhe selbst',
-  staysCurled: 'beim Einigeln besonders gründlich',
-  uncurlsSoon: 'nie lange eingerollt',
-  climber: 'beim Klettern wie ein Bergsteiger',
-  grounded: 'bodenständig',
-  shoves: 'beim Wegschieben nicht zimperlich',
-  careful: 'behutsam',
-  curious: 'neugierig',
-  gourmet: 'wählerisch beim Fressen',
-  greedy: 'verfressen',
-  sleepy: 'verschlafen',
-  lively: 'lebhaft',
-  leisurely: 'gemächlich',
-  noisy: 'laut',
-  stubborn: 'stur',
-  clumsy: 'tollpatschig',
+  [TRAIT.bolts]: 'schnell auf der Flucht',
+  [TRAIT.standsFirm]: 'nicht leicht zu erschrecken',
+  [TRAIT.huffs]: 'schnell am Fauchen',
+  [TRAIT.calm]: 'ruhig',
+  [TRAIT.staysCurled]: 'beim Einigeln besonders gründlich',
+  [TRAIT.uncurlsSoon]: 'nie lange eingerollt',
+  [TRAIT.climber]: 'beim Klettern wie ein Bergsteiger',
+  [TRAIT.grounded]: 'am liebsten am Boden unterwegs',
+  [TRAIT.shoves]: 'beim Wegschieben nicht zimperlich',
+  [TRAIT.careful]: 'behutsam',
+  [TRAIT.curious]: 'neugierig',
+  [TRAIT.gourmet]: 'wählerisch beim Fressen',
+  [TRAIT.greedy]: 'verfressen',
+  [TRAIT.sleepy]: 'verschlafen',
+  [TRAIT.lively]: 'lebhaft',
+  [TRAIT.leisurely]: 'gemächlich',
+  [TRAIT.noisy]: 'laut',
+  [TRAIT.persistent]: 'hartnäckig',
+  [TRAIT.clumsy]: 'tollpatschig',
 };
 
 /** What is special about it, as a sentence. */
 const QUIRKS: Record<Quirk, (name: string) => string> = {
-  sniffsTheWind: (name) => `${name} bleibt oft mitten im Laufen stehen und hält die Nase in den Wind.`,
-  rain: (name) => `${name} liebt den Geruch des Gartens nach dem Regen.`,
-  earwigs: (name) => `Für einen Ohrwurm läuft ${name} quer durch den ganzen Garten.`,
-  leafOnSpines: (name) => `${name} hat oft ein Blatt an den Stacheln hängen.`,
-  sneezes: (name) => `${name} muss bei jedem Löwenzahn niesen.`,
-  smacks: (name) => `${name} schmatzt so laut, dass alle wissen, wer da frisst.`,
-  sameWay: (name) => `${name} geht jede Nacht denselben Weg, Schritt für Schritt.`,
-  secretPaths: (name) => `${name} kennt jeden Schleichweg unter den Sträuchern.`,
-  rustles: (name) => `${name} raschelt im Laub so laut, dass man ein viel größeres Tier erwartet.`,
-  flowers: (name) => `${name} geht um Blumen lieber herum als hindurch.`,
-  snores: (name) => `${name} schnarcht. Man hört es durch das Laub.`,
-  puddles: (name) => `${name} muss in jede Pfütze eine Pfote tauchen.`,
-  compost: (name) => `${name} hält den Komposthaufen für den schönsten Ort der Welt.`,
-  watchesMower: (name) => `${name} beäugt den Mähroboter mit tiefem Misstrauen.`,
-  hides: (name) => `${name} versteckt sich manchmal so gut, dass niemand mehr sucht.`,
-  blackbird: (name) => `${name} hört vor dem Einschlafen der Amsel zu.`,
-  hearsBeetles: (name) => `${name} hört einen Käfer schon, bevor er zu sehen ist.`,
-  sniffsTwice: (name) => `${name} beschnuppert alles zweimal, sicher ist sicher.`,
-  stretches: (name) => `${name} streckt sich erst einmal ausgiebig, bevor es losgeht.`,
-  sticks: (name) => `${name} sammelt Stöckchen, die für das Nest viel zu lang sind.`,
+  [QUIRK.sniffsTheWind]: (name) => `${name} bleibt oft mitten im Laufen stehen und hält die Nase in den Wind.`,
+  [QUIRK.rain]: (name) => `Nach dem Regen sucht ${name} besonders lange nach Regenwürmern.`,
+  [QUIRK.earwigs]: (name) => `Für einen Ohrwurm läuft ${name} quer durch den ganzen Garten.`,
+  [QUIRK.leafOnSpines]: (name) => `${name} hat oft ein Blatt an den Stacheln hängen.`,
+  [QUIRK.sneezes]: (name) => `${name} niest oft, wenn beim Wühlen Erde an die Nase kommt.`,
+  [QUIRK.smacks]: (name) => `${name} schmatzt so laut, dass alle wissen, wer da frisst.`,
+  [QUIRK.sameWay]: (name) => `${name} geht jede Nacht denselben Weg, Schritt für Schritt.`,
+  [QUIRK.secretPaths]: (name) => `${name} kennt jeden Schleichweg unter den Sträuchern.`,
+  [QUIRK.rustles]: (name) => `${name} raschelt im Laub so laut, dass man ein viel größeres Tier erwartet.`,
+  [QUIRK.flowers]: (name) => `${name} schiebt sich mitten durch die Blumen, statt außen herum zu gehen.`,
+  [QUIRK.snores]: (name) => `${name} schnarcht. Man hört es durch das Laub.`,
+  [QUIRK.drinksLong]: (name) => `${name} trinkt oft lange, bevor es weitergeht.`,
+  [QUIRK.compost]: (name) => `${name} stochert ausgiebig am Komposthaufen herum.`,
+  [QUIRK.hides]: (name) => `${name} versteckt sich manchmal so gut, dass niemand mehr sucht.`,
+  [QUIRK.blackbird]: (name) => `${name} ist manchmal noch unterwegs, wenn die erste Amsel singt.`,
+  [QUIRK.hearsBeetles]: (name) => `${name} hört einen Käfer schon, bevor er zu sehen ist.`,
+  [QUIRK.sniffsTwice]: (name) => `${name} beschnuppert alles zweimal, sicher ist sicher.`,
+  [QUIRK.stretches]: (name) => `${name} streckt sich erst einmal ausgiebig, bevor es losgeht.`,
+  [QUIRK.nestLeaves]: (name) => `${name} trägt immer noch ein paar Blätter mehr ins Nest.`,
 };
 
 const SIGNS: Record<Illness, (name: string) => string> = {

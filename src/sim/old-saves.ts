@@ -1,6 +1,6 @@
 // Reads a saved game, and brings one from an older version of the game up to date.
 import { canFix, findTiles, insectCapacity } from '../model/garden';
-import { characterOfId } from '../model/character';
+import { QUIRKS, TRAITS, drawQuirk, drawTraits } from '../model/character';
 import { scatter } from '../model/numbers';
 import type { GameState, Garden, HedgehogRecord, Tile } from '../model/types';
 import { averageTemperature, newcomersAreYoung } from './calendar';
@@ -17,6 +17,7 @@ export function parseGame(text: string): GameState | null {
     updateOldGarden(game.garden);
     for (const hedgehog of game.hedgehogs) updateOldHedgehog(hedgehog, game);
     game.former ??= []; // saves from before the album
+    for (const hedgehog of [...game.hedgehogs, ...game.former]) replaceUnknownCharacter(hedgehog);
     game.temperature ??= averageTemperature(game); // saves from before temperatures
     game.weather ??= 'mild'; // saves from before the weather
     game.dryNights ??= 0;
@@ -58,16 +59,21 @@ function updateOldHedgehog(hedgehog: HedgehogRecord & { bornThisYear?: boolean }
   addLifeStory(hedgehog, game);
 }
 
-/** For saves from before the album. What nobody knows any more is made up from the id, so that it stays the same. */
+/** For saves from before the album. What nobody knows any more is guessed, the looks from the id. */
 function addLifeStory(hedgehog: HedgehogRecord, { night, year }: GameState): void {
-  const { traits, quirk } = characterOfId(hedgehog.id);
   hedgehog.father ??= null;
   hedgehog.mate ??= null;
   hedgehog.firstYear ??= guessFirstYear(hedgehog, night, year);
   hedgehog.weights ??= night ? [hedgehog.weight] : []; // in April it is no longer the weight after the last night
   hedgehog.seed ??= scatter(hedgehog.id);
-  hedgehog.traits ??= traits;
-  hedgehog.quirk ??= quirk;
+}
+
+/** Draws a new trait or quirk where the save has none, or one that this version of the game doesn't know. */
+function replaceUnknownCharacter(hedgehog: HedgehogRecord): void {
+  const { traits, quirk } = hedgehog;
+  const areKnown = Array.isArray(traits) && traits.length === 2 && traits.every((trait) => TRAITS.includes(trait));
+  if (!areKnown) hedgehog.traits = drawTraits();
+  if (!QUIRKS.includes(quirk)) hedgehog.quirk = drawQuirk();
 }
 
 function guessFirstYear(hedgehog: HedgehogRecord, night: number, year: number): number {

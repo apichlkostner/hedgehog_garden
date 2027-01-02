@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import { mulberry32 } from '../src/dev/demo';
 import { newGame } from '../src/sim/game';
 import { createGarden } from '../src/model/garden';
+import { QUIRK, TRAIT } from '../src/model/character';
 import type { Actor } from '../src/sim/actor';
 import type { Night } from '../src/sim/night';
 import type { GameState, HedgehogRecord } from '../src/model/types';
@@ -34,8 +35,8 @@ export function hog(over: Partial<HedgehogRecord> = {}): HedgehogRecord {
     firstYear: 1,
     weights: [],
     seed: 0.5,
-    traits: ['curious', 'stubborn'],
-    quirk: 'rain',
+    traits: [TRAIT.curious, TRAIT.persistent],
+    quirk: QUIRK.rain,
     last: null,
     ...over,
   };

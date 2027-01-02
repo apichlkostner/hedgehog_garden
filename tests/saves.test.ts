@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoGame } from '../src/dev/demo';
 import { newGame } from '../src/sim/game';
 import { parseGame } from '../src/sim/old-saves';
+import { QUIRK, QUIRKS, TRAIT, TRAITS } from '../src/model/character';
 import { insectCapacity, placeItem, tileAt } from '../src/model/garden';
 import {
   addGarden,
@@ -120,7 +121,7 @@ describe('reading a saved game', () => {
     expect(tileAt(reload(game)!.garden, 5, 5)!.fixed).toBe(false);
   });
 
-  it('makes up a life story for a save from before the album, and always the same', () => {
+  it('makes up a life story for a save from before the album', () => {
     const game = { ...newGame(), night: 8, year: 3, nextId: 7 };
     const { father: _a, mate: _b, firstYear: _c, weights: _d, seed: _e, traits: _f, quirk: _g, ...old } = hog();
     game.hedgehogs = [
@@ -134,8 +135,25 @@ describe('reading a saved game', () => {
     expect(loaded.hedgehogs.map(({ firstYear }) => firstYear)).toEqual([1, 3, 2]);
     expect(loaded.hedgehogs[0]).toMatchObject({ father: null, mate: null, weights: [640] });
     expect(loaded.hedgehogs[0].seed).not.toBe(loaded.hedgehogs[1].seed);
-    expect(reload(oldGame as GameState)).toEqual(loaded);
     expect(parseImport(exportText(loaded))).not.toBeNull();
+  });
+
+  it.each([
+    ['numbers', [TRAIT.curious, 999], 999],
+    ['words, as saved before the numbers', ['bolts', 'curious'], 'rain'],
+    ['something else', 'constructor', null],
+  ])('replaces a character it does not know: %s', (_, traits, quirk) => {
+    const game = { ...newGame(), nextId: 1000 };
+    const unknown = { traits, quirk } as unknown as HedgehogRecord;
+    game.hedgehogs = [{ ...hog({ id: 1 }), ...unknown }, hog({ id: 2 })];
+    game.former = [{ ...hog({ id: 3 }), ...unknown, leftYear: 1 }];
+    const { hedgehogs, former } = parseImport(exportText(game))!.game;
+    for (const hedgehog of [hedgehogs[0], former[0]]) {
+      expect(hedgehog.traits).toHaveLength(2);
+      for (const trait of hedgehog.traits) expect(TRAITS).toContain(trait);
+      expect(QUIRKS).toContain(hedgehog.quirk);
+    }
+    expect(hedgehogs[1]).toMatchObject({ traits: [TRAIT.curious, TRAIT.persistent], quirk: QUIRK.rain });
   });
 
   it('refuses another version and broken text', () => {
@@ -420,18 +438,6 @@ describe('importing a file', () => {
       'an impossible weight in its past',
       (g) => {
         g.hedgehogs[0].weights = [500, 1e300];
-      },
-    ],
-    [
-      'an unknown trait',
-      (g) => {
-        g.hedgehogs[0].traits = ['curious', 'constructor'];
-      },
-    ],
-    [
-      'an unknown quirk',
-      (g) => {
-        g.hedgehogs[0].quirk = 'toString';
       },
     ],
     [

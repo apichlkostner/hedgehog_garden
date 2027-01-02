@@ -1,6 +1,6 @@
 // What a hedgehog is like, and who is related to whom.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TRAITS, characterOfId, drawTraits, goTogether } from '../src/model/character';
+import { TRAIT, TRAITS, type Trait, drawTraits, goTogether } from '../src/model/character';
 import { areRelated, familyOf } from '../src/model/kinship';
 import { hog, plainGame, seedRandom } from './helpers';
 
@@ -9,18 +9,19 @@ afterEach(() => {
 });
 
 describe('traits', () => {
-  it('never contradict each other, drawn or made up for an old save', () => {
+  it('never contradict each other', () => {
     seedRandom(1);
-    const drawn = Array.from({ length: 500 }, () => drawTraits(['bolts', 'standsFirm', 'sleepy', 'lively']));
-    const madeUp = Array.from({ length: 200 }, (_, id) => characterOfId(id).traits);
-    for (const [one, other] of [...drawn, ...madeUp]) expect(goTogether(one, other)).toBe(true);
+    const drawn = Array.from({ length: 500 }, () =>
+      drawTraits([TRAIT.bolts, TRAIT.standsFirm, TRAIT.sleepy, TRAIT.lively]),
+    );
+    for (const [one, other] of drawn) expect(goTogether(one, other)).toBe(true);
     expect(new Set(drawn.flat()).size).toBe(TRAITS.length);
   });
 
   it('often come from the parents', () => {
     seedRandom(1);
-    const parents = ['stubborn', 'noisy'] as const;
-    const share = (ofParents: readonly (typeof TRAITS)[number][]): number => {
+    const parents = [TRAIT.persistent, TRAIT.noisy];
+    const share = (ofParents: readonly Trait[]): number => {
       const drawn = Array.from({ length: 1000 }, () => drawTraits(ofParents)).flat();
       return drawn.filter((trait) => parents.some((one) => one === trait)).length / drawn.length;
     };
