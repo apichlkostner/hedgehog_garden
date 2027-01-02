@@ -517,9 +517,10 @@ export const en = {
         heading: '3D view with the mouse',
         keys: [
           ['Wheel', 'zooms'],
-          ['Right button', 'turns and tilts'],
-          ['Middle button', 'moves the garden once zoomed in, as does the right one with Ctrl'],
-          ['Shift and move', 'turns and tilts, for touchpads'],
+          ['Right button + drag', 'turns and tilts the garden'],
+          ['Middle button + drag', 'moves the garden once you have zoomed in'],
+          ['Ctrl + right button + drag', 'moves it too, if you have no middle button'],
+          ['Shift + move the mouse', 'turns and tilts without a button, handy on a touchpad'],
         ],
       },
     ],

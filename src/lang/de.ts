@@ -522,9 +522,10 @@ export const de: Messages = {
         heading: '3D-Ansicht mit der Maus',
         keys: [
           ['Mausrad', 'zoomt'],
-          ['Rechte Taste', 'dreht und neigt'],
-          ['Mittlere Taste', 'verschiebt den herangezoomten Garten, ebenso die rechte mit Strg'],
-          ['Umschalt und bewegen', 'dreht und neigt, für Touchpads'],
+          ['Rechte Taste + ziehen', 'dreht und neigt den Garten'],
+          ['Mittlere Taste + ziehen', 'verschiebt den Garten, wenn er herangezoomt ist'],
+          ['Strg + rechte Taste + ziehen', 'verschiebt ihn ebenso, falls die mittlere Taste fehlt'],
+          ['Umschalt + Maus bewegen', 'dreht und neigt ohne Maustaste, praktisch am Touchpad'],
         ],
       },
     ],
