@@ -1,6 +1,6 @@
 // The list of tasks at the start of a garden.
 import { expect, it } from 'vitest';
-import { clearAway, placeItem, removeItem } from '../src/model/garden';
+import { clearAway, fix, placeItem, removeItem } from '../src/model/garden';
 import type { GameState, ItemType } from '../src/model/types';
 import { type FirstTask, finishFirstTasks, firstTasks } from '../src/sim/first-tasks';
 import { endNight, newGame } from '../src/sim/game';
@@ -35,10 +35,23 @@ it.each<[ItemType, FirstTask[]]>([
   expect(doneIn(gameWith(item))).toEqual(tasks);
 });
 
-it('counts a danger that was cleared away', () => {
+it.each([
+  ['one of the two heaps of pellets', 9, 6],
+  ['the snap trap', 10, 1],
+  ['the rat poison', 1, 14],
+])('counts a danger that was cleared away: %s', (_what, x, y) => {
   const game = newGame();
-  clearAway(game.garden, 10, 1); // the snap trap
+  clearAway(game.garden, x, y);
   expect(doneIn(game)).toEqual(['danger']);
+});
+
+it('counts a danger that was made safe, also the ramp of a pond', () => {
+  const game = newGame();
+  fix(game.garden, 13, 1); // the light well
+  expect(doneIn(game)).toEqual(['danger']);
+  const withPond = gameWith('pond');
+  fix(withPond.garden, 5, 10);
+  expect(doneIn(withPond)).toEqual(['water', 'danger']);
 });
 
 it('asks for no danger in an old garden without a house', () => {

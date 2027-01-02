@@ -123,6 +123,14 @@ export function createGarden(): Garden {
   return garden;
 }
 
+/** The dangers of a new garden that can only be cleared away, and where they lie. */
+const FIRST_CLEARABLES: readonly (TilePos & { type: ClearableType })[] = [
+  { x: 9, y: 6, type: 'pellets' },
+  { x: 28, y: 17, type: 'pellets' }, // next to the shrubs in the corner
+  { x: 10, y: 1, type: 'snaptrap' }, // rats run along walls
+  { x: 1, y: 14, type: 'ratpoison' }, // young hedgehogs walk along the fence
+];
+
 /** What an ordinary garden comes with: a house wall in place of some fence, and the dangers around it. */
 export function addDangers(garden: Garden): void {
   const put = (x: number, y: number, type: TileType): void => {
@@ -135,11 +143,16 @@ export function addDangers(garden: Garden): void {
   put(17, 1, 'stairs');
   put(18, 1, 'stairs');
   put(20, 1, 'mower');
-  put(9, 6, 'pellets');
-  put(28, 17, 'pellets'); // next to the shrubs in the corner
-  put(10, 1, 'snaptrap'); // rats run along walls
-  put(1, 14, 'ratpoison'); // young hedgehogs walk along the fence
+  for (const { x, y, type } of FIRST_CLEARABLES) put(x, y, type);
 }
+
+/**
+ * Whether the player has dealt with any danger, be it one of several heaps of pellets or a pond. True in an old garden that never had those
+ * of a new one.
+ */
+export const hasDealtWithDanger = (garden: Garden): boolean =>
+  garden.tiles.some(({ fixed }) => fixed) ||
+  FIRST_CLEARABLES.some(({ x, y, type }) => tileAt(garden, x, y)?.type !== type);
 
 export function tileAt(garden: Garden, x: number, y: number): Tile | null {
   if (x < 0 || y < 0 || x >= garden.w || y >= garden.h) return null;

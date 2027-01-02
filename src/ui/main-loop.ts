@@ -68,6 +68,7 @@ export class MainLoop {
     const seconds = session.frozen ? 0 : elapsed;
     this.time += seconds;
     this.playOn(seconds);
+    if (session.frozen) this.refreshPointing(elapsed);
     // Behind a window the game stands still, and so does its picture.
     if (view.dirty || !windowOpen()) this.draw();
     this.playSound();
@@ -127,6 +128,13 @@ export class MainLoop {
     guests.update(game.garden, seconds, null, dayMowers.list);
     if (!this.refreshDue()) return;
     if (this.pointing.pointer) this.pointing.update(); // one of them may move under a mouse that stands still
+  }
+
+  /** While the game is paused, the camera can still move under a mouse that stands still. */
+  private refreshPointing(seconds: number): void {
+    if (windowOpen()) return;
+    this.untilRefresh -= seconds;
+    if (this.pointing.pointer && this.refreshDue()) this.pointing.update();
   }
 
   /** Whether the panels and the tooltip are to be brought up to date: a few times per second is enough. */

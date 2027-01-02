@@ -1,5 +1,5 @@
 // The tasks for the first days in a garden. The garden itself shows which are done; only that all of them were is saved.
-import { def, findTiles, houseDangers, nestSites } from '../model/garden';
+import { def, findTiles, hasDealtWithDanger, nestSites } from '../model/garden';
 import { type Msg, msg } from '../model/messages';
 import type { GameState, ItemType, TileType } from '../model/types';
 
@@ -11,10 +11,7 @@ const TASKS = {
   insects: ({ garden }) => findTiles(garden, ({ type }) => INSECT_HABITAT.includes(type)).length > 0,
   water: ({ garden }) => findTiles(garden, ({ type }) => !!def(type).water).length > 0,
   nest: ({ garden }) => nestSites(garden).length > 0,
-  danger({ garden }) {
-    const dangers = houseDangers(garden);
-    return dangers === null || dangers.done > 0; // old gardens have no house, and nothing to deal with
-  },
+  danger: ({ garden }) => hasDealtWithDanger(garden),
   night: ({ night }) => night > 0,
   resident: ({ hedgehogs }) => hedgehogs.some(({ nest }) => nest !== null),
 } satisfies Record<string, (game: GameState) => boolean>;
