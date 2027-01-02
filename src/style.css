@@ -590,8 +590,15 @@ dialog .note:empty {
 }
 
 /* The album. */
+/* The same size for every page, with or without a scrollbar, so that the buttons stay under the mouse. */
 dialog#album {
   width: min(680px, 94vw);
+  height: 85vh;
+  scrollbar-gutter: stable;
+}
+dialog#album[open] {
+  display: flex;
+  flex-direction: column;
 }
 #albumTitle {
   outline: none;
@@ -629,6 +636,7 @@ dialog#album {
 #albumClose {
   position: sticky;
   bottom: 0;
+  margin-top: auto; /* at the bottom also below a short page */
   box-shadow:
     0 1.3rem 0 4px var(--panel),
     0 0 12px 6px var(--panel);
@@ -636,6 +644,9 @@ dialog#album {
 #albumBody h3 {
   font-size: 1rem;
   margin: 1.2rem 0 0.4rem;
+}
+#albumBody > h3:first-child {
+  margin-top: 0;
 }
 #albumBody h4 {
   font-size: 0.85rem;
