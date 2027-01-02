@@ -1,5 +1,5 @@
 // The window with the player's gardens: open, start, rename, copy, export, import and delete them.
-import { $ } from './dom';
+import { $, element } from './dom';
 import { gameDate } from '../sim/calendar';
 import { tr } from '../lang/i18n';
 import { icon } from '../art/icons';
@@ -108,13 +108,6 @@ function gardenCard(g: GardenEntry): HTMLElement {
   button(m.remove, () => remove(g));
   card.append(row);
   return card;
-}
-
-function element(tag: string, className: string, text = ''): HTMLElement {
-  const el = document.createElement(tag);
-  el.className = className;
-  el.textContent = text;
-  return el;
 }
 
 /** Asks before leaving a garden that could not be saved. */

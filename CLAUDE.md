@@ -29,6 +29,10 @@ After a change, run `npm run typecheck`, `npm run lint` and `npm test`. After a 
 - `!` and `as` only where the reason is visible close by. A lint rule is switched off for one line only, with the reason.
 - A fixed bug or a new rule of the game gets a test that fails without the change.
 
+## Git
+
+When you start working on a new feature, create a feature branch based on main and commit each step of the plan. Push and PR only when requested.
+
 ## This file
 
 - Keep this file short. A rule belongs here only if breaking it would go unnoticed; a rule about one place in the code is a comment there.

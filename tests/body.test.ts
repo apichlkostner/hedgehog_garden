@@ -61,9 +61,9 @@ describe('the build', () => {
     expect([0.9, 1, 1.1].map((frame) => buildOf(hog({ frame })))).toEqual(['small', 'medium', 'large']);
   });
 
-  it('comes half from the mother', () => {
-    fixRandom(0.5); // an average father
-    expect(inheritedFrame(hog({ frame: 1.1 }))).toBeCloseTo(1.05);
+  it('comes half from the parents, in equal shares', () => {
+    fixRandom(0.5); // the other half is average
+    expect(inheritedFrame(hog({ frame: 1.1 }), hog({ frame: 1 }))).toBeCloseTo(1.025);
   });
 });
 

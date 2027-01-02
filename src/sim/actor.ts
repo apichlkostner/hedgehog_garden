@@ -31,6 +31,10 @@ export type ActorState =
   | 'avoid'
   | 'quarrel'
   | 'rolledUp'
+  | 'toMate'
+  | 'courting'
+  | 'courted'
+  | 'paired'
   | 'follow'
   | 'toNest'
   | 'toHole'
@@ -92,6 +96,8 @@ export interface Actor {
   mealLeft: number;
   /** The feeder that the loser of a quarrel avoids until a certain time. */
   shunned: { feeder: TileRef; until: number } | null;
+  /** The female whose scent he follows. Null once he circles her. */
+  courts: Actor | null;
   claimNest: string | null;
   newResident: boolean;
   /** The danger that got it tonight, 'sick' if it was lying ill in the garden, or 'nest' if it was fetched because of its mother. */
@@ -149,5 +155,8 @@ export const pairKey = (a: Actor, b: Actor): string => [a.rec.id, b.rec.id].sort
 
 /** Whether they share a nest. Not if the player removed it: then they come and go one by one. */
 export const sameNest = (a: Actor, b: Actor): boolean => a.rec.nest !== null && a.rec.nest === b.rec.nest;
+
+/** Tells whether a hedgehog can be at a point. */
+export type IsFree = (x: number, y: number) => boolean;
 
 export const distance = (a: Actor, b: Actor): number => Math.hypot(a.x - b.x, a.y - b.y);

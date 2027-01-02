@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import { mulberry32 } from '../src/dev/demo';
 import { newGame } from '../src/sim/game';
 import { createGarden } from '../src/model/garden';
+import { QUIRK, TRAIT } from '../src/model/character';
 import type { Actor } from '../src/sim/actor';
 import type { Night } from '../src/sim/night';
 import type { GameState, HedgehogRecord } from '../src/model/types';
@@ -23,12 +24,19 @@ export function hog(over: Partial<HedgehogRecord> = {}): HedgehogRecord {
     frame: 1,
     thirst: 0,
     mother: null,
+    father: null,
     hadLitter: false,
+    mate: null,
     awayNights: 0,
     worms: 0,
     germs: 0,
     poison: 0,
     firstSeen: 0,
+    firstYear: 1,
+    weights: [],
+    seed: 0.5,
+    traits: [TRAIT.curious, TRAIT.persistent],
+    quirk: QUIRK.rain,
     last: null,
     ...over,
   };
@@ -77,7 +85,7 @@ export function fakeNight(visits: [HedgehogRecord, Partial<ActorResult>][], eate
     elsewhere: 0,
     ...r,
   }));
-  return { actors, quarrels: 0, meals: [], eaten: new Map(Object.entries(eaten)) } as unknown as Night;
+  return { actors, quarrels: 0, meals: [], matings: [], eaten: new Map(Object.entries(eaten)) } as unknown as Night;
 }
 
 /** Replaces Math.random with a seeded generator until vi.restoreAllMocks(). */

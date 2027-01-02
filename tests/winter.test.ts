@@ -109,7 +109,7 @@ describe('gardens with little in them', () => {
       [5, 6],
     ])
       tileAt(g, x, y)!.type = 'pond';
-    expect(play(g, [{ name: 'Moss', nest: '5,5' }]).winter.hogs).toEqual([]);
+    expect(play(g, [{ name: 'Moss', nest: '5,5', seed: 0.5 }]).winter.hogs).toEqual([]);
   });
 });
 

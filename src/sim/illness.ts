@@ -4,7 +4,7 @@ import { DIRTY, type Illness, health, illnessOf, isDirty } from '../model/health
 import { WEANED_WEIGHT, dehydration, hibernationWeight } from '../model/hedgehog';
 import { findTiles, key, nearestOf, parseKey, tileAt } from '../model/garden';
 import { type Msg, msg } from '../model/messages';
-import { clamp } from '../model/numbers';
+import { clamp, scatter } from '../model/numbers';
 import type { GameState, Garden, HedgehogRecord, PreyKind, TilePos } from '../model/types';
 import type { Actor } from './actor';
 import type { Night } from './night';
@@ -52,7 +52,7 @@ const FROM_MOTHER = 0.5;
 const AFTER_WINTER = 0.5;
 
 /** Between 1 - CONSTITUTION and 1 + CONSTITUTION, and the same for all its life: it follows from the id. */
-const constitution = ({ id }: HedgehogRecord): number => 1 + CONSTITUTION * (((id * 0.618034) % 1) * 2 - 1);
+const constitution = ({ id }: HedgehogRecord): number => 1 + CONSTITUTION * (scatter(id) * 2 - 1);
 
 /** How well it fights off worms and germs. A thin or thirsty one does badly, which makes it thinner still. Milk protects hoglets. */
 export function fitness(hedgehog: HedgehogRecord): number {

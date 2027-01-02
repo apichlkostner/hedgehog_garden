@@ -165,3 +165,15 @@ can't shift the balance or break old saves.
 
 **Cost.** Bold cats and hedgehogs may walk through each other. In nature a cat would also empty the feeding places; that would have to become part
 of the night.
+
+## Individuals that are not forgotten
+
+**Decision.** Each hedgehog has looks, parents and a character, and a page in an album. Those that leave stay there for good. The character is only text. Hoglets are
+born only after a mating that took place in the garden, so there are no unknown fathers.
+
+**Why.** The player should care about *Bramble*, not about a bar with a name. A family tree with gaps wherever someone left would be worthless after a few years.
+Traits that change what a hedgehog does would have to be balanced one by one, and bad ones would be unfair to those born with them; as text they can be
+funny instead. That a litter needs a courtship makes the carousel matter, and worth watching.
+
+**Cost.** Saves grow slowly with every hedgehog and every night. The carousel has to succeed far more often than in nature, and males are led to the females. A female whom
+nobody courts until August has no litter that year. Whoever expects a shy hedgehog to hide will look for it in vain.

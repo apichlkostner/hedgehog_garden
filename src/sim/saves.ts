@@ -2,7 +2,7 @@
 // Also turns a garden into the text of a file and back.
 import { DANGERS, H, W, def, insectCapacity, isTileType, parseKey, tileAt } from '../model/garden';
 import { FRAME_SPREAD, MAX_WEIGHT, MIN_WEIGHT } from '../model/hedgehog';
-import type { DangerType, GameState, Garden, HedgehogRecord, Tile } from '../model/types';
+import type { DangerType, FormerHedgehog, GameState, Garden, HedgehogRecord, Tile } from '../model/types';
 import { MAX_DRY_NIGHTS, SEASON_NIGHTS, WEATHERS } from './calendar';
 import { newGame } from './game';
 import { parseGame } from './old-saves';
@@ -206,6 +206,8 @@ function limitInsects(garden: Garden): void {
 
 /** No count in a game comes near this, and counting on from here is still exact. */
 const MAX_COUNT = 1e9;
+/** Nights of a hedgehog's life, far more than one lives in the game. */
+const MOST_WEIGHTS = 10_000;
 /** °C, far beyond any night in the game. */
 const COLDEST = -50;
 const WARMEST = 50;
@@ -226,15 +228,17 @@ const allDiffer = (values: unknown[]): boolean => new Set(values).size === value
  * May also throw if the shape is wrong.
  */
 function isSound(game: GameState): boolean {
-  const { garden, hedgehogs, log } = game;
+  const { garden, hedgehogs, former, log } = game;
   return (
     isSoundGarden(garden) &&
     [game.coins, game.night, game.year, game.nextId].every(isCount) &&
     game.night < SEASON_NIGHTS &&
     isSoundWeather(game) &&
     isSoundAccidents(game.knownAccidents) &&
-    allDiffer(hedgehogs.map(({ id }) => id)) &&
+    Array.isArray(former) &&
+    allDiffer([...hedgehogs, ...former].map(({ id }) => id)) &&
     hedgehogs.every((hedgehog) => isSoundHedgehog(hedgehog, game)) &&
+    former.every((hedgehog) => isSoundFormer(hedgehog, game)) &&
     Array.isArray(log) &&
     log.every((entry) => typeof entry === 'object' && entry !== null)
   );
@@ -261,18 +265,31 @@ const isSoundAccidents = (accidents: DangerType[]): boolean =>
   Array.isArray(accidents) && accidents.every((danger) => DANGERS.includes(danger)) && allDiffer(accidents);
 
 function isSoundHedgehog(hedgehog: HedgehogRecord, { nextId, garden }: GameState): boolean {
-  const { id, name, sex, mother, nest } = hedgehog;
+  const { id, name, sex, mother, father, mate, nest } = hedgehog;
   return (
     [id, hedgehog.visits, hedgehog.firstSeen, hedgehog.awayNights, hedgehog.winters].every(isCount) &&
     id < nextId &&
     typeof name === 'string' &&
     ['f', 'm'].includes(sex) &&
     isSoundBody(hedgehog) &&
+    isSoundStory(hedgehog) &&
     [hedgehog.hoglet, hedgehog.hadLitter].every(isFlag) &&
-    (mother === null || isCount(mother)) &&
+    [mother, father].every((parent) => parent === null || isCount(parent)) &&
+    (mate === null || [mate.id, mate.night].every(isCount)) &&
     (nest === null || isNest(garden, nest))
   );
 }
+
+const isSoundFormer = (hedgehog: FormerHedgehog, game: GameState): boolean =>
+  isCount(hedgehog.leftYear) && hedgehog.nest === null && isSoundHedgehog(hedgehog, game);
+
+/** What the album tells about it. Traits and quirk need no check: parseGame() replaces those it doesn't know. */
+const isSoundStory = ({ firstYear, weights, seed }: HedgehogRecord): boolean =>
+  isCount(firstYear) &&
+  Array.isArray(weights) &&
+  weights.length <= MOST_WEIGHTS &&
+  weights.every((weight) => isWithin(weight, MIN_WEIGHT, MAX_WEIGHT)) &&
+  isShare(seed);
 
 const isSoundBody = ({ weight, frame, worms, germs, poison, thirst }: HedgehogRecord): boolean =>
   isWithin(weight, MIN_WEIGHT, MAX_WEIGHT) &&

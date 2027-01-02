@@ -26,7 +26,9 @@ import {
   newHedgehog,
   nightlyLoss,
 } from '../model/hedgehog';
+import { drawTraits } from '../model/character';
 import { type Msg, msg } from '../model/messages';
+import { findHedgehog } from '../model/kinship';
 import { clamp } from '../model/numbers';
 import { type IllnessNews, discharge, illnessLoss, inherited, spreadIllness } from './illness';
 import { health } from '../model/health';
@@ -69,11 +71,13 @@ const LUCK_ELSEWHERE = 10;
 /** The share of her own winter goal that a mother must weigh to have a litter, and what it costs her in grams. */
 const MOTHER_SHAPE = 0.95;
 const LITTER_COST = 120;
+/** From mating to the birth: about 35 days in nature. */
+const PREGNANCY_NIGHTS = NIGHTS_PER_MONTH;
 /** How many hoglets a litter has, at least and at most. */
 const LITTER_SIZE = [2, 4];
-/** June and July: grown males look for females instead of food, and burn this much more. */
+/** June and July: grown males are on their feet for females in other gardens too, and burn this much more. */
 const MATING_MONTHS = [2, 3];
-const MATING_COST = 1.15;
+const MATING_COST = 1.08;
 
 /** The share of its thirst that a dry night in other gardens quenches, and what is left of that for one that only found water after a long search. */
 const WATER_ELSEWHERE = 0.6;
@@ -146,6 +150,7 @@ export function newGame(): GameState {
     dryNights: 0,
     knownAccidents: [],
     hedgehogs: [],
+    former: [],
     nextId: 1,
     log: [],
   };
@@ -228,6 +233,7 @@ export function endNight(game: GameState, night: Night): NightReport {
   // After spreadIllness(): tonight they were still hoglets, which are better protected
   lines.push(...growUp(game).map(({ name, weight }) => msg('grownUp', { name, weight })));
 
+  rememberMates(game, night);
   const litters = bearLitters(game);
   lines.push(...litters.map((litter) => msg('litter', litter)));
 
@@ -243,6 +249,7 @@ export function endNight(game: GameState, night: Night): NightReport {
   game.coins += coins;
   // After tonight's coins, since they may pay for the drone
   lines.push(...payRescues(game, rescued).map(rescueMessage));
+  for (const hedgehog of game.hedgehogs) hedgehog.weights.push(hedgehog.weight); // before the winter changes them
   game.night++;
 
   const report: NightReport = {
@@ -375,7 +382,17 @@ function growUp(game: GameState): HedgehogRecord[] {
   return grown;
 }
 
-/** Whether she is a well-fed mother living in a hedgehog house, without a litter this year. */
+function rememberMates(game: GameState, night: Night): void {
+  for (const { mother, father } of night.matings) mother.mate = { id: father.id, night: game.night };
+}
+
+/** The father of the litter that is due now. Null if she hasn't mated this year, or not long enough ago. */
+function expectedFather(game: GameState, { mate }: HedgehogRecord): HedgehogRecord | null {
+  const isDue = mate !== null && game.night - mate.night >= PREGNANCY_NIGHTS;
+  return isDue ? findHedgehog(game, mate.id) : null;
+}
+
+/** Whether she is well fed and lives in a hedgehog house, without a litter this year. */
 function canHaveLitter(garden: Garden, hedgehog: HedgehogRecord): boolean {
   if (hedgehog.sex !== 'f' || hedgehog.hoglet || isYoung(hedgehog) || hedgehog.hadLitter) return false;
   if (hedgehog.awayNights || health(hedgehog) === 'sick') return false;
@@ -384,30 +401,33 @@ function canHaveLitter(garden: Garden, hedgehog: HedgehogRecord): boolean {
 }
 
 /** Lets mothers have their young, by the chance of the month. Returns the names of each litter. */
-function bearLitters(game: GameState): { mother: string; names: string[] }[] {
+function bearLitters(game: GameState): { mother: string; father: string; names: string[] }[] {
   const chance = LITTER_CHANCE[monthIndex(game)];
   if (!chance) return [];
   const mothers = game.hedgehogs.filter((hedgehog) => canHaveLitter(game.garden, hedgehog));
-  const litters: { mother: string; names: string[] }[] = [];
+  const litters: { mother: string; father: string; names: string[] }[] = [];
   for (const mother of mothers) {
-    if (Math.random() >= chance) continue;
+    const father = expectedFather(game, mother);
+    if (!father || Math.random() >= chance) continue;
     mother.hadLitter = true;
     mother.weight -= LITTER_COST;
     const [least, most] = LITTER_SIZE;
     const size = least + Math.floor(Math.random() * (most - least + 1));
-    const hoglets = Array.from({ length: size }, () => addHoglet(game, mother));
-    litters.push({ mother: mother.name, names: hoglets.map((hoglet) => hoglet.name) });
+    const hoglets = Array.from({ length: size }, () => addHoglet(game, mother, father));
+    litters.push({ mother: mother.name, father: father.name, names: hoglets.map((hoglet) => hoglet.name) });
   }
   return litters;
 }
 
-function addHoglet(game: GameState, mother: HedgehogRecord): HedgehogRecord {
+function addHoglet(game: GameState, mother: HedgehogRecord, father: HedgehogRecord): HedgehogRecord {
   const hoglet = newHedgehog(game, {
     weight: HOGLET_WEIGHT + Math.round(Math.random() * HOGLET_WEIGHT_SPREAD),
     hoglet: true,
     mother: mother.id,
+    father: father.id,
     nest: mother.nest,
-    frame: inheritedFrame(mother),
+    frame: inheritedFrame(mother, father),
+    traits: drawTraits([...mother.traits, ...father.traits]),
     ...inherited(mother),
   });
   game.hedgehogs.push(hoglet);

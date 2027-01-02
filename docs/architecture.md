@@ -67,6 +67,7 @@ classDiagram
         temperature
         weather, dryNights, knownAccidents
         hedgehogs: HedgehogRecord[]
+        former: FormerHedgehog[]
         nextId
         log: LogEntry[]
     }
@@ -75,7 +76,9 @@ classDiagram
         weight, visits
         nest: "x,y" or null
         hoglet, winters, frame
-        mother, hadLitter
+        mother, father, hadLitter, mate
+        firstSeen, firstYear, weights
+        seed, traits, quirk
         awayNights
         worms, germs, poison, thirst
         last: result of last night
@@ -102,6 +105,7 @@ classDiagram
         home: tile
     }
     GameState "1" *-- "*" HedgehogRecord
+    HedgehogRecord <|-- FormerHedgehog : and leftYear
     Night "1" *-- "*" Actor
     Night "1" *-- "*" Insect
     Actor --> HedgehogRecord : wraps
@@ -121,6 +125,9 @@ classDiagram
 Only `GameState` is serialized. Actors and insects must never be put into it: an insect
 points to the actor that claimed it and the actor points back, so `JSON.stringify` would
 fail on the cycle.
+
+**What is saved about a family.** Who leaves in November moves from `hedgehogs` to `former`, so a night and the side panel only deal with those still
+around. Ids are never used twice, so `mother` and `father` stay valid. Everything else is computed: relatives in `kinship.ts`, the looks from the `seed`.
 
 ## A day and a night
 
@@ -205,7 +212,7 @@ repeatable runs, so that no random generator has to be passed through the simula
 
 **Pace.** Drawing costs far more than the simulation, so `MainLoop` skips calls of the browser (`frameDue()` in `pace.ts`): it draws
 about 30 frames per second, and about 15 while the player uses another window. A skipped frame
-loses no time, since the next one simulates it too. While the windows for the gardens or about the game are open, the picture
+loses no time, since the next one simulates it too. While the windows for the gardens, the album or about the game are open, the picture
 stands still like the game. `renderer.dirty` overrides all this.
 
 **Marked hedgehogs.** `selected` in the `Session` is a set of hedgehog ids, valid for one night and not saved. Ids rather than
@@ -217,6 +224,9 @@ their content, so that a refresh never swallows a click or the keyboard focus.
 garden (`isVisible()`) stand in an upper part, in the order they came out (`outInOrder()`). `HogList` moves the buttons, lets them
 glide and gives the focus back. While a mouse is on the list, or a finger or key presses a card,
 nothing moves.
+
+**The album** (`album-window.ts`) puts its pages into the browser's history (`album-history.ts`), so that the back button of a mouse or phone leads
+through them instead of out of the game.
 
 In demo mode (`?demo`, development only) the loop starts `frozen`: no simulation steps and a
 constant animation time, so the picture stands still while hover and resizing still work.

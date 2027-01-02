@@ -25,7 +25,7 @@ export interface SeasonSummary {
   leaving: HogWeight[];
   bonus: number;
   /** Those of `ready` that spend the winter in one of the garden's nests ("x,y" key). */
-  asleep: { name: string; nest: string }[];
+  asleep: { name: string; nest: string; seed: number }[];
 }
 
 /** What becomes of a hedgehog at the end of November: the lists of SeasonSummary. */
@@ -55,13 +55,14 @@ export function endSeason(game: GameState): SeasonSummary {
     wintering: wintering.map(hogWeight),
     leaving: leaving.map(hogWeight),
     bonus: ready.length * READY_COINS,
-    asleep: hibernating.flatMap(({ name, nest }) => (nest ? [{ name, nest }] : [])),
+    asleep: hibernating.flatMap(({ name, nest, seed }) => (nest ? [{ name, nest, seed }] : [])),
   };
   game.coins += summary.bonus;
 
   hibernating.forEach(hibernate);
   caredFor.forEach(winterAtCentre);
   game.hedgehogs = game.hedgehogs.filter((hedgehog) => !leaving.includes(hedgehog));
+  game.former.push(...leaving.map((hedgehog) => ({ ...hedgehog, nest: null, leftYear: game.year })));
   startNewYear(game);
   return summary;
 }
@@ -78,15 +79,14 @@ function winterAtCentre(hedgehog: HedgehogRecord): void {
 }
 
 function startNewYear(game: GameState): void {
-  const ids = new Set(game.hedgehogs.map((hedgehog) => hedgehog.id));
   for (const hedgehog of game.hedgehogs) {
     hedgehog.hadLitter = false;
+    hedgehog.mate = null;
     if (hedgehog.hoglet) hedgehog.nest = null; // grown up by spring, and the nest is its mother's
     hedgehog.hoglet = false;
     hedgehog.winters++; // only now: the winter goal depends on it
     hedgehog.thirst = 0;
     hedgehog.awayNights = 0;
-    if (hedgehog.mother !== null && !ids.has(hedgehog.mother)) hedgehog.mother = null;
   }
   refillInsects(game.garden);
   for (const tile of game.garden.tiles) delete tile.dirt; // washed away by spring

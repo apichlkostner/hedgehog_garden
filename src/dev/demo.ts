@@ -1,7 +1,14 @@
 // Demo mode for graphics checks (?demo, development only), and the seeded randomness and
 // well-stocked garden it shares with the season simulation (scripts/) and the tests.
 // These run in Node, so import.meta.env stays in main.ts.
-import { NIGHTS_PER_MONTH, SEASON_NIGHTS, WEATHERS, averageTemperature, preyActivity } from '../sim/calendar';
+import {
+  NIGHTS_PER_MONTH,
+  SEASON_NIGHTS,
+  WEATHERS,
+  averageTemperature,
+  nightsPlayed,
+  preyActivity,
+} from '../sim/calendar';
 import { newGame } from '../sim/game';
 import {
   ITEMS,
@@ -19,7 +26,7 @@ import { facingAtFeeder, seatSpot } from '../sim/guest-feeding';
 import { GUESTS, type Guest, PERCH, makeGuest, timeOfDay } from '../sim/guest';
 import { newHedgehog } from '../model/hedgehog';
 import { Night, STEP } from '../sim/night';
-import type { GameState, ItemType, TilePos, Weather } from '../model/types';
+import type { FormerHedgehog, GameState, HedgehogRecord, ItemType, TilePos, Weather } from '../model/types';
 import type { Sleeper } from '../sim/winter';
 
 export interface Demo {
@@ -34,6 +41,10 @@ export interface Demo {
   full: boolean;
   /** A mother with hoglets instead of visitors; she falls into the pond. See openDemo(). */
   family: boolean;
+  /** June, and a male has just begun to circle a female. See openDemo(). */
+  courtship: boolean;
+  /** A family of three generations, some of whom have left. See addLineage(). */
+  album: boolean;
   /** Hedgehogs with worms, with germs, and one lying ill in the garden, and dirty feeders. See addPatients(). */
   ill: boolean;
   /** Passing animals of every kind and coat. See demoGuests(). */
@@ -47,12 +58,12 @@ export interface Demo {
 
 /** Who sleeps in the stocked garden during the demo's winter. */
 export const demoSleepers: readonly Sleeper[] = [
-  { name: 'Bramble', nest: '8,14' },
-  { name: 'Hazel', nest: '24,6' },
-  { name: 'Moss', nest: '6,5' },
+  { name: 'Bramble', nest: '8,14', seed: 0.1 },
+  { name: 'Hazel', nest: '24,6', seed: 0.5 },
+  { name: 'Moss', nest: '6,5', seed: 0.9 },
 ];
 
-/** Reads `?demo&night=0.4&seed=7&steep&dangers&full&family&ill&guests&month=10&weather=rain&winter=0.5` from the URL's query; null without `demo`. */
+/** Reads `?demo&night=0.4&seed=7&steep&dangers&full&family&courtship&album&ill&guests&month=10&weather=rain&winter=0.5` from the URL's query; null without `demo`. */
 export function readDemo(search: string): Demo | null {
   const params = new URLSearchParams(search);
   if (!params.has('demo')) return null;
@@ -74,6 +85,8 @@ export function readDemo(search: string): Demo | null {
     dangers: params.has('dangers'),
     full: params.has('full'),
     family: params.has('family'),
+    courtship: params.has('courtship'),
+    album: params.has('album'),
     ill: params.has('ill'),
     guests: params.has('guests'),
     month,
@@ -89,12 +102,24 @@ export function readDemo(search: string): Demo | null {
  */
 export function openDemo(search: string): Demo | null {
   const demo = readDemo(search);
+  if (demo?.courtship) return { ...demo, night: demo.night ?? carouselTime(demo) };
   if (!demo?.family) return demo;
   for (let seed = demo.seed; seed < demo.seed + 1000; seed++) {
     const fall = fallOfMother({ ...demo, seed });
     if (fall !== null) return { ...demo, seed, night: demo.night ?? fall };
   }
   throw new Error('demo: no night found in which the mother falls into the pond');
+}
+
+/** Some seconds after a male has begun to circle a female, as a fraction of the night. */
+function carouselTime(demo: Demo): number {
+  const game = demoGame(demo);
+  return withSeed(demo.seed, () => {
+    const night = new Night(game, () => {}, preyActivity(game));
+    while (!night.done && !night.actors.some(({ state }) => state === 'courting')) night.update(STEP);
+    if (night.done) throw new Error('demo: no courtship in this night');
+    return night.phase + CAROUSEL_SECONDS / night.duration;
+  });
 }
 
 /** When the mother falls in, as a fraction of the night; null unless the drone also finds her young. */
@@ -128,6 +153,9 @@ function readNumber(params: URLSearchParams, name: string): number | null {
   return raw.trim() === '' ? NaN : Number(raw);
 }
 
+/** Seconds into the carousel at which `&courtship` stops: he has reached his circle, and it lasts at least twice as long. */
+const CAROUSEL_SECONDS = 5;
+
 /** Not in stockGarden(): the scripts that compare the balance don't need it. */
 const FEEDERS: Record<'sparrow' | 'squirrel', TilePos> = { sparrow: { x: 25, y: 3 }, squirrel: { x: 28, y: 15 } };
 
@@ -139,10 +167,12 @@ export function demoGame({
   family,
   full = false,
   ill = false,
+  courtship = false,
+  album = false,
   month = null,
   weather = 'mild',
 }: Pick<Demo, 'seed' | 'steep' | 'dangers' | 'family'> &
-  Partial<Pick<Demo, 'full' | 'ill' | 'month' | 'weather'>>): GameState {
+  Partial<Pick<Demo, 'full' | 'ill' | 'courtship' | 'album' | 'month' | 'weather'>>): GameState {
   return withSeed(seed, () => {
     const game = newGame();
     stockGarden(game, { ramp: !steep && !family, dangers });
@@ -150,6 +180,8 @@ export function demoGame({
     if (full) fillGarden(game);
     if (family) addFamily(game);
     if (ill) addPatients(game);
+    if (courtship) addCouple(game);
+    if (album) addLineage(game);
     if (month !== null) {
       // The winter follows the last night, so that playing on leads to the season report and to April.
       game.night = month === 12 ? SEASON_NIGHTS - 1 : (month - 4) * NIGHTS_PER_MONTH;
@@ -283,6 +315,67 @@ function addFamily(game: GameState): void {
     const hoglet = newHedgehog(game, { weight, nest, hoglet: true, mother: mother.id });
     game.hedgehogs.push(Object.assign(hoglet, { name }));
   }
+}
+
+/** June, a male and a female in the two houses, and no way in for anyone else. */
+function addCouple(game: GameState): void {
+  for (const { x, y } of holes(game.garden)) removeItem(game.garden, x, y);
+  game.night = 2 * NIGHTS_PER_MONTH;
+  game.temperature = averageTemperature(game);
+  for (const [name, sex, nest, seed] of [
+    ['Hazel', 'f', '8,14', 0.9],
+    ['Conker', 'm', '24,6', 0.1],
+  ] as const) {
+    const hedgehog = newHedgehog(game, { weight: 950, nest, winters: 2, worms: 0, germs: 0 });
+    game.hedgehogs.push(Object.assign(hedgehog, { name, sex, seed }));
+  }
+}
+
+/** September of the third year: grandparents, parents, and a litter with its aunt. */
+function addLineage(game: GameState): void {
+  game.year = 3;
+  game.night = 5 * NIGHTS_PER_MONTH + 2;
+  game.temperature = averageTemperature(game);
+  const add = (name: string, sex: 'f' | 'm', born: number, over: Partial<FormerHedgehog> = {}): HedgehogRecord => {
+    const hedgehog = newHedgehog(game, { winters: game.year - born, worms: 0.1, germs: 0.1 });
+    const isBornHere = over.mother !== undefined;
+    const firstYear = Math.max(1, born);
+    Object.assign(hedgehog, { name, sex, firstYear, firstSeen: isBornHere ? BORN_IN_AUGUST : 2, visits: 14 }, over);
+    hedgehog.weights = madeUpWeights(hedgehog, over.leftYear ? over.leftYear * SEASON_NIGHTS : nightsPlayed(game));
+    hedgehog.weight = hedgehog.weights[hedgehog.weights.length - 1];
+    return hedgehog;
+  };
+  const grandmother = add('Bramble', 'f', -1, { leftYear: 2 });
+  const grandfather = add('Conker', 'm', 0);
+  const parents = { mother: grandmother.id, father: grandfather.id };
+  const mother = add('Hazel', 'f', 1, { ...parents, nest: '8,14', hadLitter: true });
+  const aunt = add('Moss', 'f', 1, parents);
+  const uncle = add('Spike', 'm', 1, { ...parents, leftYear: 1 });
+  const father = add('Thistle', 'm', 1);
+  game.former.push(grandmother as FormerHedgehog, uncle as FormerHedgehog);
+  game.hedgehogs.push(grandfather, mother, aunt, father);
+  for (const [name, sex] of [
+    ['Pip', 'f'],
+    ['Fern', 'f'],
+    ['Quill', 'm'],
+  ] as const) {
+    const young = { mother: mother.id, father: father.id, nest: '8,14', hoglet: true };
+    game.hedgehogs.push(add(name, sex, game.year, young));
+  }
+}
+
+const BORN_IN_AUGUST = 4 * NIGHTS_PER_MONTH;
+
+/** Up to the night `end`, counted from the garden's first: growing in the first year, and then thin in spring and round in autumn. */
+function madeUpWeights({ firstYear, firstSeen, winters, mother }: HedgehogRecord, end: number): number[] {
+  const start = (firstYear - 1) * SEASON_NIGHTS + firstSeen;
+  const full = winters ? 980 : 620;
+  return Array.from({ length: end - start }, (_, i) => {
+    const isGrowing = mother !== null && start + i < firstYear * SEASON_NIGHTS;
+    const night = (start + i) % SEASON_NIGHTS;
+    const usual = isGrowing ? 140 + i * 42 : full * (0.68 + (0.34 * night) / SEASON_NIGHTS);
+    return Math.round(usual + (Math.random() - 0.5) * 50);
+  });
 }
 
 /** Small seeded generator (mulberry32): the same seed gives the same numbers. */

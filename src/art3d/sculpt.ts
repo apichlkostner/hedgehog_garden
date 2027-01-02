@@ -9,12 +9,14 @@ import {
   Float32BufferAttribute,
   IcosahedronGeometry,
   InstancedMesh,
+  type Material,
   MeshLambertMaterial,
   BoxGeometry,
 } from 'three';
 import { type Place, colour, matrixOf } from './batch';
 import { addClouds } from './clouds3d';
 import type { Rgb } from '../art/draw';
+import type { Tone } from '../art/hedgehog-look';
 
 /** Radius 1, or for the box 1 on each side. Cone and rod stand on the origin and are 1 high. */
 const PARTS = {
@@ -30,8 +32,7 @@ sculpted.onBeforeCompile = addClouds;
 
 /** How much the hedgehogs shine by themselves, so that they are easy to see at night. */
 export const hedgehogGlow = { value: 0 };
-export const hedgehogSkin = sculpted.clone();
-hedgehogSkin.onBeforeCompile = (shader) => {
+const glowing: Material['onBeforeCompile'] = (shader) => {
   addClouds(shader);
   shader.uniforms.hedgehogGlow = hedgehogGlow;
   shader.fragmentShader = shader.fragmentShader
@@ -40,6 +41,20 @@ hedgehogSkin.onBeforeCompile = (shader) => {
       '#include <emissivemap_fragment>',
       '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * hedgehogGlow;',
     );
+};
+
+/** `tint` is multiplied with the colours in the shape: above 1 it makes them lighter, and black eyes stay black. */
+function skin(...tint: Rgb): MeshLambertMaterial {
+  const material = sculpted.clone();
+  material.color.setRGB(...tint);
+  material.onBeforeCompile = glowing;
+  return material;
+}
+export const HEDGEHOG_SKINS: Record<Tone, MeshLambertMaterial> = {
+  dark: skin(0.62, 0.56, 0.52),
+  usual: skin(1, 1, 1),
+  light: skin(1.35, 1.3, 1.2),
+  blond: skin(2.6, 2.7, 2.7),
 };
 
 export class Sculpt {

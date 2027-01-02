@@ -48,6 +48,7 @@ import {
   NOTE_LIFE,
   SHAFT_OFFSET,
   STATE_SIGN,
+  toneOfHog,
   type Walker,
   butterflyAt,
   coughing,
@@ -842,7 +843,7 @@ function drawBody(ctx: Ctx, { rec, state, moving, rescued, curl = 0 }: Walker, t
     ellipse(ctx, 1, 2 - ball * 0.5, 11 - ball * 1.5, 8 + ball * 1.5);
   }
   ctx.imageSmoothingQuality = 'high';
-  const sprite = hedgehogSprite(rec.hoglet, step, curl, pxScale);
+  const sprite = hedgehogSprite(rec.hoglet, step, curl, pxScale, toneOfHog(rec));
   ctx.drawImage(sprite, sniff + jerk - HOG_SPRITE / 2, -HOG_SPRITE / 2, HOG_SPRITE, HOG_SPRITE);
   if (cough !== null) drawCough(ctx, cough);
 }

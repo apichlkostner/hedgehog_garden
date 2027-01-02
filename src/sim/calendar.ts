@@ -33,8 +33,13 @@ export const SEASON_NIGHTS = SEASON_MONTHS * NIGHTS_PER_MONTH;
 const YOUNG_NEWCOMERS_FROM = 5;
 export const newcomersAreYoung = (night: number): boolean => night >= YOUNG_NEWCOMERS_FROM * NIGHTS_PER_MONTH;
 
-export const monthIndex = (game: GameState): number =>
-  Math.min(SEASON_MONTHS - 1, Math.floor(game.night / NIGHTS_PER_MONTH));
+/** A night of the season, counted from 0, in a year, counted from 1. */
+type SeasonNight = Pick<GameState, 'year' | 'night'>;
+
+export const monthIndex = ({ night }: Pick<SeasonNight, 'night'>): number =>
+  Math.min(SEASON_MONTHS - 1, Math.floor(night / NIGHTS_PER_MONTH));
+/** All nights that are over, since the garden's first. */
+export const nightsPlayed = ({ year, night }: SeasonNight): number => (year - 1) * SEASON_NIGHTS + night;
 export const averageTemperature = (game: GameState): number => NIGHT_TEMPERATURE[monthIndex(game)];
 
 /** A random temperature for the coming night, in whole degrees around the month's average. */
@@ -78,9 +83,9 @@ export function preyActivity(game: GameState): PreyActivity {
   };
 }
 
-export const gameDate = (game: GameState): GameDate => ({
-  year: game.year,
-  month: monthIndex(game),
-  night: game.night + 1,
+export const gameDate = ({ year, night }: SeasonNight): GameDate => ({
+  year,
+  month: monthIndex({ night }),
+  night: night + 1,
   nights: SEASON_NIGHTS,
 });

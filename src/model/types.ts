@@ -1,4 +1,5 @@
 // The data types that the whole game shares. GameState is what is saved.
+import type { Quirk, Trait } from './character';
 import type { Msg } from './messages';
 
 export type ItemType =
@@ -87,10 +88,14 @@ export interface HedgehogRecord {
   hoglet: boolean;
   /** Its age: how many winters it has survived. 0 for the young of this year, also those that have left the nest. */
   winters: number;
-  /** Its build, the same for all its life: 1 is average, less is small. Partly inherited from the mother. */
+  /** Its build, the same for all its life: 1 is average, less is small. Partly inherited from its parents. */
   frame: number;
+  /** Ids of its parents, also once they have left. Null if nobody knows them: it was born elsewhere. */
   mother: number | null;
+  father: number | null;
   hadLitter: boolean;
+  /** Females only: with whom she mated this year (id), and in which night. Null again in the next year. */
+  mate: { id: number; night: number } | null;
   /** Nights left at the rescue centre; 0 when it is around. */
   awayNights: number;
   /** What it carries, 0 to 1 each. Everyone has some; see health.ts for what that means. */
@@ -100,8 +105,23 @@ export interface HedgehogRecord {
   poison: number;
   /** How thirsty it went to bed, 0 to 1. Only dry nights leave a thirst; hunger shows in the weight instead. */
   thirst: number;
+  /** The night in which it was born here or came for the first time, counted from 0, and the year of that. */
   firstSeen: number;
+  firstYear: number;
+  /** Grams after each night since then; the last one belongs to the last night. Only the newest in gardens from before this field. */
+  weights: number[];
+  /** What is special about its looks, 0 to 1. See hedgehogLook() in hedgehog-look.ts. */
+  seed: number;
+  /** What it is like. Only for the player to read. */
+  traits: [Trait, Trait];
+  quirk: Quirk;
   last: { ate: number; bowls: number; drank: boolean; delta: number } | null;
+}
+
+/** One that went to the rescue centre for good. It stays in the album and in the family tree. */
+export interface FormerHedgehog extends HedgehogRecord {
+  /** It left at the end of this year's season. */
+  leftYear: number;
 }
 
 /** What the coming night is like. `mild` is neither wet nor dry. */
@@ -137,6 +157,8 @@ export interface GameState {
   /** The dangers that have had an accident here. The first night with one costs the player nothing. */
   knownAccidents: DangerType[];
   hedgehogs: HedgehogRecord[];
+  /** Those that have left for good. They stay in the album and in the families, and their names are given again only when no other is left. */
+  former: FormerHedgehog[];
   nextId: number;
   log: LogEntry[];
 }

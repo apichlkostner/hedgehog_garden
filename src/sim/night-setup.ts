@@ -4,6 +4,7 @@ import { hungerFromWeight, newHedgehog } from '../model/hedgehog';
 import { between, shuffle } from '../model/numbers';
 import type { GameState, HedgehogRecord } from '../model/types';
 import { type Actor, needsMother, sameNest } from './actor';
+import { isCourtingSeason, isPossiblePair } from './courtship';
 import { NIGHT_LENGTH, newcomersAreYoung } from './calendar';
 import { type SickHog, sickByDay } from './illness';
 import { flightTime } from './search-drone';
@@ -27,6 +28,9 @@ const MOTHER_WAKES = [0, 0.12]; // her hoglets need the time
 /** How long they stay before they move on to other gardens. */
 const VISITOR_STAY = [0.18, 0.3];
 const RESIDENT_STAY = [0.2, 0.35];
+
+/** When a male comes that has smelled a female, as shares of the time she is out. */
+const FOLLOWS_HER = [0.05, 0.3];
 
 const FAMILY_DELAY = 3; // seconds until the last hoglet has followed her out of the nest
 const SICK_WAITS = 5; // seconds after dusk before the drone comes for one that was overlooked by day
@@ -59,6 +63,7 @@ export function setupActors(game: GameState): Actor[] {
     VISITOR_ARRIVES,
   );
   takeTurns(alone.filter(isResident), RESIDENT_WAKES);
+  if (isCourtingSeason(game)) leadToFemales(alone);
   linkFamilies(actors);
   return actors;
 }
@@ -102,10 +107,26 @@ function hasFamily(game: GameState, rec: HedgehogRecord): boolean {
 /** Spread them evenly over their part of the night, in random order, so that few are out at once. Not for families, which keep their time. */
 function takeTurns(group: Actor[], [from, to]: number[]): void {
   shuffle(group).forEach((hedgehog, i) => {
-    const spawnAt = (from + ((i + Math.random()) / group.length) * (to - from)) * NIGHT_LENGTH;
-    hedgehog.leaveAt += spawnAt - hedgehog.spawnAt;
-    hedgehog.spawnAt = spawnAt;
+    setOutAt(hedgehog, (from + ((i + Math.random()) / group.length) * (to - from)) * NIGHT_LENGTH);
   });
+}
+
+/** Males come when a female that lives here is out: her scent leads them. Otherwise most would miss each other. */
+function leadToFemales(hedgehogs: Actor[]): void {
+  const led = new Set<Actor>();
+  for (const female of shuffle(hedgehogs.filter(({ rec }) => rec.nest))) {
+    const male = shuffle(hedgehogs).find((one) => !led.has(one) && isPossiblePair(one.rec, female.rec));
+    if (!male) continue;
+    led.add(male);
+    const stay = female.leaveAt - female.spawnAt;
+    setOutAt(male, female.spawnAt + between(FOLLOWS_HER) * stay);
+  }
+}
+
+/** It comes out at this time, in seconds, and stays as long as it would have. */
+function setOutAt(hedgehog: Actor, spawnAt: number): void {
+  hedgehog.leaveAt += spawnAt - hedgehog.spawnAt;
+  hedgehog.spawnAt = spawnAt;
 }
 
 /** Small hoglets follow their mother, and leave the nest right after her. If she lies ill outside, they wait for the drone there. */
@@ -182,6 +203,7 @@ function newActor(rec: HedgehogRecord, kind: Actor['kind'], x: number, y: number
     gut: 0,
     mealLeft: 0,
     shunned: null,
+    courts: null,
     claimNest: null,
     newResident: false,
     rescued: null,

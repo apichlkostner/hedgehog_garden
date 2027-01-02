@@ -1,6 +1,7 @@
 // German texts. Typed as Messages, so every key of en.ts must be here.
 import { CONTACT } from '../ui/contact';
 import { icon } from '../art/icons';
+import { QUIRK, type Quirk, TRAIT, type Trait } from '../model/character';
 import type { Illness } from '../model/health';
 import type { GameDate } from '../model/messages';
 import type { DangerType, TileType } from '../model/types';
@@ -105,6 +106,52 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 /** An amount with the drawn coin: only for texts that are shown as HTML. */
 const coins = (n: number): string => `${icon('coin', 'Münzen')}\u00a0${n}`;
 
+/** Each completes the sentence “Bramble is …”. */
+const TRAITS: Record<Trait, string> = {
+  [TRAIT.bolts]: 'schnell auf der Flucht',
+  [TRAIT.standsFirm]: 'nicht leicht zu erschrecken',
+  [TRAIT.huffs]: 'schnell am Fauchen',
+  [TRAIT.calm]: 'ruhig',
+  [TRAIT.staysCurled]: 'beim Einigeln besonders gründlich',
+  [TRAIT.uncurlsSoon]: 'nie lange eingerollt',
+  [TRAIT.climber]: 'beim Klettern wie ein Bergsteiger',
+  [TRAIT.grounded]: 'am liebsten am Boden unterwegs',
+  [TRAIT.shoves]: 'beim Wegschieben nicht zimperlich',
+  [TRAIT.careful]: 'behutsam',
+  [TRAIT.curious]: 'neugierig',
+  [TRAIT.gourmet]: 'wählerisch beim Fressen',
+  [TRAIT.greedy]: 'verfressen',
+  [TRAIT.sleepy]: 'verschlafen',
+  [TRAIT.lively]: 'lebhaft',
+  [TRAIT.leisurely]: 'gemächlich',
+  [TRAIT.noisy]: 'laut',
+  [TRAIT.persistent]: 'hartnäckig',
+  [TRAIT.clumsy]: 'tollpatschig',
+};
+
+/** What is special about it, as a sentence. */
+const QUIRKS: Record<Quirk, (name: string) => string> = {
+  [QUIRK.sniffsTheWind]: (name) => `${name} bleibt oft mitten im Laufen stehen und hält die Nase in den Wind.`,
+  [QUIRK.rain]: (name) => `Nach dem Regen sucht ${name} besonders lange nach Regenwürmern.`,
+  [QUIRK.earwigs]: (name) => `Für einen Ohrwurm läuft ${name} quer durch den ganzen Garten.`,
+  [QUIRK.leafOnSpines]: (name) => `${name} hat oft ein Blatt an den Stacheln hängen.`,
+  [QUIRK.sneezes]: (name) => `${name} niest oft, wenn beim Wühlen Erde an die Nase kommt.`,
+  [QUIRK.smacks]: (name) => `${name} schmatzt so laut, dass alle wissen, wer da frisst.`,
+  [QUIRK.sameWay]: (name) => `${name} geht jede Nacht denselben Weg, Schritt für Schritt.`,
+  [QUIRK.secretPaths]: (name) => `${name} kennt jeden Schleichweg unter den Sträuchern.`,
+  [QUIRK.rustles]: (name) => `${name} raschelt im Laub so laut, dass man ein viel größeres Tier erwartet.`,
+  [QUIRK.flowers]: (name) => `${name} schiebt sich mitten durch die Blumen, statt außen herum zu gehen.`,
+  [QUIRK.snores]: (name) => `${name} schnarcht. Man hört es durch das Laub.`,
+  [QUIRK.drinksLong]: (name) => `${name} trinkt oft lange, bevor es weitergeht.`,
+  [QUIRK.compost]: (name) => `${name} stochert ausgiebig am Komposthaufen herum.`,
+  [QUIRK.hides]: (name) => `${name} versteckt sich manchmal so gut, dass niemand mehr sucht.`,
+  [QUIRK.blackbird]: (name) => `${name} ist manchmal noch unterwegs, wenn die erste Amsel singt.`,
+  [QUIRK.hearsBeetles]: (name) => `${name} hört einen Käfer schon, bevor er zu sehen ist.`,
+  [QUIRK.sniffsTwice]: (name) => `${name} beschnuppert alles zweimal, sicher ist sicher.`,
+  [QUIRK.stretches]: (name) => `${name} streckt sich erst einmal ausgiebig, bevor es losgeht.`,
+  [QUIRK.nestLeaves]: (name) => `${name} trägt immer noch ein paar Blätter mehr ins Nest.`,
+};
+
 const SIGNS: Record<Illness, (name: string) => string> = {
   worms: (name) =>
     `${name} hustet: zu viele Würmer. Sie kommen mit Schnecken und Regenwürmern, und ein Igel wird davon mit der Zeit dünner. Wo es reichlich Insekten gibt, erholt er sich oft von selbst.`,
@@ -133,7 +180,10 @@ const log: LogTexts = {
     `${p.count} Streitereien an den Futterstellen. Igel fressen lieber allein. Damit sie sich seltener treffen, helfen mehrere Futterstellen mit viel Abstand und vor allem viel natürliche Nahrung: Insekten leben in Totholz, Laub, Kompost, Wildblumen und unter Sträuchern.`,
   movedIn: (p) => `${p.name} ist in ${yourAcc(p.item)} eingezogen!`,
   grownUp: (p) => `${p.name} ist erwachsen (${p.weight} g) und hat das Nest verlassen.`,
-  litter: (p) => `${p.mother} hat ${p.names.length} Igelbabys bekommen: ${list(p.names)}!`,
+  courting: (p) => `${p.male} umkreist ${p.female}, und sie faucht ihn an: ein Igelkarussell!`,
+  mated: (p) => `${p.male} hat ${p.female} für sich gewonnen. Sie paaren sich, dann geht jeder wieder seiner Wege.`,
+  litter: (p) =>
+    `${p.mother} hat ${p.names.length} Igelbabys bekommen: ${list(p.names)}!${p.father ? ` Der Vater ist ${p.father}.` : ''}`,
   fellIn: (p) =>
     `${p.name} ist ${FELL_INTO[p.danger ?? 'pond']} gefallen und kommt nicht heraus. Die Rettungsdrohne ist unterwegs!`,
   mowerHurt: (p) => `Der Mähroboter hat ${p.name} verletzt. Die Rettungsdrohne ist unterwegs!`,
@@ -204,6 +254,11 @@ export const de: Messages = {
     winterHeading: 'Winter',
     skipWinter: 'Zum Frühling springen',
     yourHedgehogs: 'Deine Igel',
+    album: 'Album',
+    overview: 'Alle Fotos',
+    back: '← Zurück',
+    previous: '‹ Voriger Igel',
+    next: 'Nächster Igel ›',
     goodMorning: 'Guten Morgen!',
     yourGardens: 'Deine Gärten',
     newGarden: 'Neuer Garten',
@@ -233,6 +288,10 @@ export const de: Messages = {
     quarrel: 'streitet sich',
     rolledUp: 'hat sich eingerollt',
     follow: 'folgt der Mutter',
+    toMate: 'folgt dem Duft eines Weibchens',
+    courting: 'wirbt um ein Weibchen',
+    courted: 'wird umworben und faucht',
+    paired: 'paart sich',
     toNest: 'geht schlafen',
     toHole: 'macht sich auf den Weg',
     sleeping: 'schläft',
@@ -441,6 +500,37 @@ export const de: Messages = {
     signs: { worms: 'hustet', germs: 'hat Durchfall', poison: 'vergiftet' },
     lyingIll: 'liegt krank im Garten',
     callCentre: 'Zu krank, um sich zu verstecken. Klicke oder tippe, um die Igelstation zu rufen: Sie kommt kostenlos.',
+  },
+
+  album: {
+    here: 'In deinem Garten',
+    former: 'Ehemalige',
+    day: (d) => `Nacht ${d.night} · ${MONTHS[d.month]} · Jahr ${d.year}`,
+    leftIn: (p) => `bis Jahr ${p.year}`,
+    sex: { f: 'Weibchen', m: 'Männchen' },
+    character: (p) => `${p.name} ist ${list(p.traits.map((trait) => TRAITS[trait]))}. ${QUIRKS[p.quirk](p.name)}`,
+    birthday: 'Geboren',
+    firstSeen: 'Zuerst gesehen',
+    left: 'Ausgezogen',
+    leftFor: (p) => `November im Jahr ${p.year}, lebt jetzt in einer Igelstation`,
+    home: 'Zuhause',
+    visits: 'Besuche',
+    weight: 'Gewicht',
+    grams: (p) => `${p.weight} g`,
+    weightSoFar: 'Gewicht im Lauf des Lebens',
+    notWeighed: 'Noch nicht gewogen.',
+    goal: (p) => `Winterziel, zuletzt ${p.goal} g`,
+    year: (p) => `Jahr ${p.year}`,
+    months: MONTHS,
+    familyTree: 'Stammbaum',
+    unknown: 'unbekannt',
+    cameFromOutside: 'Die Eltern kennt hier niemand.',
+    mother: 'Mutter',
+    father: 'Vater',
+    grandmother: 'Oma',
+    grandfather: 'Opa',
+    siblings: 'Geschwister',
+    children: 'Kinder',
   },
 
   follow: {

@@ -6,7 +6,7 @@ import { drawBeetleUp } from './insects-art';
 import { drawItem } from './tool-icons';
 
 type Thing = 'beetle' | 'bowl' | 'drop' | 'house';
-export type Mark = 'warning' | 'exclamation';
+export type Mark = 'warning' | 'exclamation' | 'heart' | 'heartSmall';
 export type Sign = Thing | Mark;
 
 const RIM = '#1c2118';
@@ -29,7 +29,29 @@ function rimmed(ctx: Ctx, fill: string, path: () => void): void {
   ctx.fill();
 }
 
+/** About 9 pixels high at size 1. */
+function paintHeart(ctx: Ctx, size: number): void {
+  ctx.save();
+  ctx.scale(size, size);
+  rimmed(ctx, '#f0567a', () => {
+    ctx.moveTo(0, 4.4);
+    ctx.bezierCurveTo(-6.6, -0.2, -5.2, -4.8, -2.6, -4.6);
+    ctx.bezierCurveTo(-1.1, -4.5, -0.3, -3.5, 0, -2.6);
+    ctx.bezierCurveTo(0.3, -3.5, 1.1, -4.5, 2.6, -4.6);
+    ctx.bezierCurveTo(5.2, -4.8, 6.6, -0.2, 0, 4.4);
+    ctx.closePath();
+  });
+  blob(ctx, -2.5, -2.4, 1, 0.75, 'rgba(255,255,255,0.7)', -0.5);
+  ctx.restore();
+}
+
+/** How large the hearts are: while he courts her, and when she lets him. */
+const SMALL_HEART = 0.6;
+const LARGE_HEART = 1.25;
+
 const MARKS: Record<Mark, (ctx: Ctx) => void> = {
+  heart: (ctx) => paintHeart(ctx, LARGE_HEART),
+  heartSmall: (ctx) => paintHeart(ctx, SMALL_HEART),
   warning(ctx) {
     rimmed(ctx, '#e8473a', () => {
       ctx.moveTo(0, -4.4);
@@ -57,6 +79,8 @@ const MARKS: Record<Mark, (ctx: Ctx) => void> = {
     rimmed(ctx, '#ffd23e', () => ctx.arc(0, 3.4, 1.15, 0, Math.PI * 2));
   },
 };
+
+const isMark = (sign: Sign): sign is Mark => sign in MARKS;
 
 /** Paints a mark with its middle at (x, y), about 9 pixels high. */
 export function drawMark(ctx: Ctx, mark: Mark, x: number, y: number): void {
@@ -127,7 +151,7 @@ function thingPicture(thing: Thing, pxScale: number): HTMLCanvasElement {
 
 /** Paints a sign that stands on (x, y). `pxScale` is the number of screen pixels per garden pixel. */
 export function drawSign(ctx: Ctx, sign: Sign, x: number, y: number, pxScale: number): void {
-  if (sign === 'warning' || sign === 'exclamation') {
+  if (isMark(sign)) {
     drawMark(ctx, sign, x, y - 4.5);
     return;
   }

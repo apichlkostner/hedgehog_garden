@@ -18,8 +18,9 @@ Undecided. No order, no promise.
   hedgehog that wakes up too early, let the light hedgehogs come back from the rescue centre in spring.
 - **Autumn appetite.** Hedgehogs eat much more before winter. In the game residents are heaviest in
   September and lose a little until November.
-- **Courtship.** A male circles a female for a long time, and she huffs. The hedgehogs avoid each other and quarrel at the food
-  already (`keepDistance()` in `night.ts`, `quarrel.ts`). Males could also quarrel more often than females, as in nature.
+- **Rivals.** Often several males court one female, and fight over her (`courtship.ts`, `quarrel.ts`). She may walk away meanwhile. Males could also quarrel
+  more often than females in general, as in nature.
+- **Character that shows.** Traits are only text so far. Some could show without touching the balance: a sleepy one comes out a little later, a curious one sniffs longer.
 - **Cats at the feeder.** Seen in real gardens: hedgehogs aren't afraid of cats, rather the other way round.
   Shy and bold cats exist already (`Guest.shy`). Next: a cat eats portions, a shy one only
   when no hedgehog is near, and a hedgehog may bite a bold one.
@@ -44,17 +45,24 @@ Undecided. No order, no promise.
      a free tile beside it, where the hedgehogs look for them. If it has no free tile around it, it gives no insects, and the tooltip says why. It
      must not block a fence hole, also not in old saves. Then check the balance with `npm run sim`.
    - Leaf piles stay as they are: hedgehogs nest in them.
+- **Bird bath** Birds could take a bath and drink
+- **Genetic inheritance** with genotype and corresponding phaenotype.
 
 ### Modes and fun
 
 - **More to do at the start.** The player already discovers the dangers. Next: an overgrown or sterile garden to clear, where some of the mess is
   valuable habitat; dangers that arrive during the season, such as a new mower; dangers in different places in each garden;
   a choice of solutions, such as selling the mower and letting the grass grow.
+- **Family tree of the garden.** The album shows only the close relatives of one hedgehog. Next: a tree for each family, with a row for each year of birth
+  and small photos; those without relatives stay in the overview. A click marks the ancestors and descendants, and leads on to the page in the album.
+  It is a net rather than a tree: both sexes have several mates over the years, and half-siblings may mate. Try it with a garden that is
+  several years old, and on a phone. The parents are saved already. Would go well with the genetic inheritance above.
 - **Game director.** Softens runs of bad luck (a milder night, an extra visitor) without
   hiding rules of the model.
 - **Cozy mode.** For children: a gentler parameter set and director, less detail in the
   UI. Later, gather the tuning values into one `Rules` object, store the mode in
   `GameState` (old saves load as simulation mode) and pass it to `Night` and `endNight()`.
+- **Hedgehog nursing** Hedgehog in need of help, when first treatment was done by hedgehog station, could be nursed at home in a subwindow and set free in the garden later whey they are fully recovered.
 
 ### Phones and tablets
 
@@ -93,9 +101,4 @@ Undecided. No order, no promise.
   with a slow wave every 16 to 28 s, but still not good enough. Try a recording, or birds in the distance instead.
 
 ### Game and project
-
-- **Starter shrubs refund coins.** Removing the 9 shrubs that `createGarden()` places pays
-  half their price (36 coins in total). Decide whether that is fine or whether starter
-  items should refund nothing (code review, finding 1).
-- **Licence.** None yet, so all rights are reserved. Decide before accepting the first
-  outside contribution (MIT is the simple open choice).
+- **Full item refund** Mayb full coin refund when items are removed is better to allow experiments.

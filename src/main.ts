@@ -6,6 +6,7 @@ import { drawDebug, toggleDebugTable, updateDebugTable } from './dev/debug';
 import { demoGame, demoGuests, demoSleepers, openDemo, withSeed } from './dev/demo';
 import { gameDate, preyActivity } from './sim/calendar';
 import { endNight } from './sim/game';
+import { openAlbum, setupAlbum } from './ui/album-window';
 import { setupGardens } from './ui/gardens-window';
 import { Autosave } from './ui/autosave';
 import { GameLog } from './ui/game-log';
@@ -223,6 +224,7 @@ setupGardens({
   saveAgain: () => autosave.saveAgain(),
   play: playGarden,
 });
+setupAlbum(() => session.game);
 setupAbout();
 $('gardensBtn').addEventListener('click', () => {
   $('saveWarning').hidden = true;
@@ -334,5 +336,6 @@ autosave.persist(); // shows at once if nothing can be saved
 panel.refreshAll();
 if (demo && demo.winter !== null) showDemoWinter(demo.seed, demo.winter);
 else if (demo && demo.night !== null) showDemoNight(demo.seed, demo.night);
+if (demo?.album) openAlbum();
 loop.start();
 if (open3d || renderer.wants3d()) void changeView();

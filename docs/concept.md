@@ -80,9 +80,9 @@ the same garden and these hedgehogs.
 
 ## Hedgehogs
 
-Each hedgehog is an individual with a name, sex, age, build, weight and history. The build is for life, and hoglets
-get it partly from their mother: large hedgehogs need more food and a higher weight, small ones less. The garden remembers
-every hedgehog it has met, up to a limit.
+Each hedgehog is an individual with a name, sex, age, build, weight, looks, character and history. The build is for life, and hoglets
+get it partly from their parents: large hedgehogs need more food and a higher weight, small ones less. The garden remembers
+every hedgehog it has met, up to a limit, and those that have left stay in the album.
 
 | Role | How it gets there | At night |
 | --- | --- | --- |
@@ -106,8 +106,17 @@ a *hungry* one hunts insects, a *very hungry* one also goes to a feeding station
 **Weight.** A hedgehog gains what it eats and loses what the night costs: more if it is heavy, and more
 if the night is cold. So its weight levels off by itself, higher the better the garden feeds it.
 
+**Character.** Each hedgehog has two traits, such as *curious* and *persistent*, and a quirk. Hoglets often take after their parents. This is only to read, and changes nothing
+about what it does.
+
+**Courtship.** From May to August the males look for females. He circles her, changing direction, while she keeps turning her nose to him and huffs: the hedgehog
+carousel. Mostly she lets him in the end, and a heart shows it. Then each goes its own way.
+
+**The album** has a page for every hedgehog the garden has ever known: a portrait in which no two look the same, its character, its birthday, its weight over its whole
+life with the goal of each winter, and its family tree, where a click leads on to the relatives, and *Back* to the page before. Very few hedgehogs are blond.
+
 **Hoglets.** From June to September, a well-fed female living in a hedgehog house may have a
-litter. Most come in August and September, as in nature. Early hoglets have months to grow, late ones
+litter, if she has mated at least a month before. Most come in August and September, as in nature. Early hoglets have months to grow, late ones
 must hurry: of those born in September only about half reach 500 g before winter.
 
 **Family walks.** The young move like a small swarm, with their mother as the leader. A litter appears at
@@ -211,7 +220,7 @@ nests, plus a capped amount for water and food) decides how many visitors come e
 - **Habitat matters more than handouts.** A garden of compost, logs and leaves should
   feed hedgehogs better than a lawn full of feeding stations. Water and food help, but
   their effect on attractiveness is capped.
-- **Individuals matter.** Hedgehogs have names and come back; the player follows their
+- **Individuals matter.** Hedgehogs have names, parents and a character, and come back; the player follows their
   weight over the season and cares whether *Bramble* is heavy enough for the winter.
 - **Watching is the reward.** The night is a small nature documentary of the player's own
   making. The player can't intervene, only prepare.
