@@ -518,8 +518,7 @@ export const en = {
         keys: [
           ['Wheel', 'zooms'],
           ['Right button + drag', 'turns and tilts the garden'],
-          ['Middle button + drag', 'moves the garden once you have zoomed in'],
-          ['Ctrl + right button + drag', 'moves it too'],
+          ['Middle button + drag or Ctrl + right button + drag', 'moves the garden once you have zoomed in'],
           ['Shift + move the mouse', 'turns and tilts without a button, handy on a touchpad'],
         ],
       },
