@@ -1,4 +1,5 @@
-// The photo album: everyone the garden has ever known, and a page for each with its life so far.
+// The photo album: everyone the garden has ever known, and a page for each with its life so far. A page is never refreshed, since the
+// game stands still while the album is open.
 import { $, element } from './dom';
 import { addToHistory, followHistory, leaveHistory, replaceInHistory } from './album-history';
 import { type OpenPage, familyTree, photoCard } from './family-tree';

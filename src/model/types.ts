@@ -157,7 +157,7 @@ export interface GameState {
   /** The dangers that have had an accident here. The first night with one costs the player nothing. */
   knownAccidents: DangerType[];
   hedgehogs: HedgehogRecord[];
-  /** Those that have left for good. Only the album reads them. */
+  /** Those that have left for good. They stay in the album and in the families, and their names are given again only when no other is left. */
   former: FormerHedgehog[];
   nextId: number;
   log: LogEntry[];

@@ -126,14 +126,8 @@ Only `GameState` is serialized. Actors and insects must never be put into it: an
 points to the actor that claimed it and the actor points back, so `JSON.stringify` would
 fail on the cycle.
 
-**Former hedgehogs.** Who leaves in November moves from `hedgehogs` to `former`, a list of its own. So the simulation, the side panel and the limit
-`MAX_KNOWN` don't have to know about them; only the album, the family tree and the choice of new names look there. Ids are never used twice, so
-`mother` and `father` stay valid. Everything else about a family is computed (`kinship.ts`).
-
-**What a hedgehog looks like** follows from its `seed` (`hedgehogLook()`), and is not saved either. The large portrait shows all of it, the garden only one of
-four tones, because there the finished pictures are kept for each tone and not for each hedgehog.
-
-**Weights.** `weights` has one number per night and no dates: the last one belongs to the last night, and the others are counted back from it.
+**What is saved about a family.** Who leaves in November moves from `hedgehogs` to `former`, so a night and the side panel only deal with those still
+around. Ids are never used twice, so `mother` and `father` stay valid. Everything else is computed: relatives in `kinship.ts`, the looks from the `seed`.
 
 ## A day and a night
 
@@ -231,10 +225,8 @@ garden (`isVisible()`) stand in an upper part, in the order they came out (`outI
 glide and gives the focus back. While a mouse is on the list, or a finger or key presses a card,
 nothing moves.
 
-**The album** (`album-window.ts`) builds a page when it is opened and never refreshes it, since the game stands still meanwhile. Painting a portrait takes up to
-a tenth of a second, so `photos.ts` fills the photos one after the other. Names come from files too, so they are only set as `textContent`.
-Every page that is opened becomes an entry in the browser's history (`album-history.ts`), so the back button of a mouse or phone works too. Going to
-the next or previous hedgehog only replaces the entry. Closing the album goes back past all of them, which is why there are at most `MOST_PAGES`.
+**The album** (`album-window.ts`) puts its pages into the browser's history (`album-history.ts`), so that the back button of a mouse or phone leads
+through them instead of out of the game.
 
 In demo mode (`?demo`, development only) the loop starts `frozen`: no simulation steps and a
 constant animation time, so the picture stands still while hover and resizing still work.

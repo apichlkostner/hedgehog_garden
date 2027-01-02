@@ -1,5 +1,5 @@
 // What makes each hedgehog look different: the features that vary among European hedgehogs, drawn from its seed. In the album all of
-// them show, in the garden only the tone.
+// them show, in the garden only the tone: there the finished pictures are kept for each tone, not for each hedgehog.
 import { type Rgb, mix, rng } from './draw';
 
 /** How light a hedgehog is in the garden, where finer differences would get lost. */
