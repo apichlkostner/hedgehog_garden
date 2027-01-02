@@ -1,5 +1,5 @@
 // The header and the panel beside the garden: date and coins, the dangers left, the hedgehogs, and the progress of a night or winter.
-import { $ } from './dom';
+import { $, element } from './dom';
 import type { Actor } from '../sim/actor';
 import type { GameState, HedgehogRecord } from '../model/types';
 import { HogList, statusTonight } from './hog-list';
@@ -8,6 +8,7 @@ import type { Toolbox } from './toolbox';
 import { everyone } from '../model/kinship';
 import { openAlbum } from './album-window';
 import { allDangers } from '../model/garden';
+import { firstTasks } from '../sim/first-tasks';
 import { gameDate } from '../sim/calendar';
 import { hogGroups } from '../model/hedgehog';
 import { icon } from '../art/icons';
@@ -50,6 +51,7 @@ export class SidePanel {
     const { session } = this;
     this.refreshHeader();
     this.toolbox.refresh();
+    this.refreshTasks();
     this.refreshDangers();
     this.refreshHogs();
     $('dayPanel').hidden = !session.isDay();
@@ -63,6 +65,13 @@ export class SidePanel {
     $('date').innerHTML = winter ? `${icon('snowflake')} ${tr().winter.months[winter.month]}` : dateLabel(game);
     $('date').title = winter ? '' : dateHint(game);
     $('coins').innerHTML = `${icon('coin', tr().gardens.coins)} ${game.coins}`;
+  }
+
+  private refreshTasks(): void {
+    const tasks = firstTasks(this.session.game);
+    $('tasks').hidden = !tasks.length;
+    const lines = tasks.map(({ task, done }) => element('li', done ? 'done' : 'open', tr().tasks[task]));
+    $('taskList').replaceChildren(...lines);
   }
 
   /** Says how many dangers there are, but not which: the player is to find them. */

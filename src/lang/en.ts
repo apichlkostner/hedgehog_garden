@@ -10,6 +10,7 @@ import type { Build } from '../model/hedgehog';
 import type { GuestAct, GuestKind, GuestState } from '../sim/guest';
 import type { GameDate, LogMessages } from '../model/messages';
 import type { ActorState } from '../sim/actor';
+import type { FirstTask } from '../sim/first-tasks';
 import type { DangerType, FixableType, HedgehogRecord, TileType, Weather } from '../model/types';
 import type { WinterHog, WinterMonth, WinterNote } from '../sim/winter';
 
@@ -225,6 +226,7 @@ export const en = {
     showFlat: 'Show the garden flat',
     no3d: "The garden can't be shown in 3D here. The browser may lack WebGL, or the connection failed.",
     dayHeading: 'Daytime: tend your garden',
+    firstTasks: 'First steps',
     startNight: 'Start the night',
     dangerHint:
       'Some things in your garden harm hedgehogs. Point at anything that looks suspicious to read what can be done.',
@@ -394,6 +396,15 @@ export const en = {
       desc: 'Makes a danger to hedgehogs safe. Point at something to find out whether it is dangerous.',
     },
   },
+  /** What to do in the first days. Which dangers there are is for the player to find out. */
+  tasks: {
+    insects: 'Attract insects: with a log pile, leaves, compost or flowers',
+    water: 'Offer water',
+    nest: 'Build a place to nest: a leaf pile or a hedgehog house',
+    danger: 'Look around and deal with a danger',
+    night: 'Start the first night and watch who comes',
+    resident: 'Wait for a hedgehog to move in',
+  } satisfies Record<FirstTask, string>,
   dangerCount: (p: { done: number; total: number }) => `Dangers dealt with: ${p.done} of ${p.total}`,
   notEnoughCoins: 'Not enough coins.',
 

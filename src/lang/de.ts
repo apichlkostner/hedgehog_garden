@@ -246,6 +246,7 @@ export const de: Messages = {
     showFlat: 'Garten flach zeigen',
     no3d: 'Der Garten lässt sich hier nicht in 3D zeigen. Vielleicht fehlt dem Browser WebGL, oder die Verbindung war gestört.',
     dayHeading: 'Tagsüber: Pflege deinen Garten',
+    firstTasks: 'Erste Schritte',
     startNight: 'Nacht beginnen',
     dangerHint:
       'Manches in deinem Garten schadet Igeln. Zeige auf alles, was verdächtig aussieht: Dort steht, was zu tun ist.',
@@ -411,6 +412,14 @@ export const de: Messages = {
       name: 'Absichern',
       desc: 'Macht eine Gefahr für Igel sicher. Zeige auf etwas, um zu erfahren, ob es gefährlich ist.',
     },
+  },
+  tasks: {
+    insects: 'Locke Insekten an: mit Totholz, Laub, Kompost oder Blumen',
+    water: 'Stelle Wasser bereit',
+    nest: 'Schaffe einen Platz zum Nisten: Laubhaufen oder Igelhaus',
+    danger: 'Sieh dich um und beseitige eine Gefahr',
+    night: 'Beginne die erste Nacht und schau, wer kommt',
+    resident: 'Warte, bis ein Igel einzieht',
   },
   dangerCount: (p) => `Gefahren beseitigt: ${p.done} von ${p.total}`,
   notEnoughCoins: 'Nicht genug Münzen.',

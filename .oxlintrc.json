@@ -60,6 +60,7 @@
         "src/sim/actor.ts",
         "src/sim/calendar.ts",
         "src/sim/family.ts",
+        "src/sim/first-tasks.ts",
         "src/sim/game.ts",
         "src/sim/guest-feeding.ts",
         "src/sim/guest-flock.ts",

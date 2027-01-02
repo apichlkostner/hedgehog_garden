@@ -199,7 +199,8 @@ canvas[hidden] + .meter {
   margin: 0.5rem 0;
 }
 
-/* A task for the first days. It goes away once it is done. */
+/* Tasks for the first days. They go away once they are done. */
+#tasks,
 #dangers {
   background: var(--panel2);
   border-left: 3px solid var(--accent);
@@ -207,6 +208,27 @@ canvas[hidden] + .meter {
   padding: 0.5rem 0.6rem;
   margin: 0.6rem 0;
   font-size: 0.8rem;
+}
+#taskList {
+  list-style: none;
+  margin: 0.3rem 0 0;
+  padding: 0;
+}
+#taskList li {
+  padding-left: 1.3em;
+  margin: 0.15rem 0;
+}
+#taskList li::before {
+  content: '○';
+  float: left;
+  margin-left: -1.3em;
+}
+#taskList .done {
+  color: var(--muted);
+}
+#taskList .done::before {
+  content: '✓';
+  color: var(--good);
 }
 #dangers p {
   margin: 0;
@@ -998,6 +1020,9 @@ dialog .photo .note {
   #toolHelp b {
     display: inline;
   }
+  #taskList .done {
+    display: none;
+  }
 }
 
 /* Upright: one row to swipe. The width cuts a tile in half at the edge, which shows that there are more. */
@@ -1119,13 +1144,16 @@ dialog .photo .note {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  /* Below the tools it would be out of sight, and above them there is only room for the count. */
+  /* Below the tools they would be out of sight, and above them there is only room for the next task and the count. */
+  #tasks,
   #dangers {
     order: -1;
     margin: 0 0 4px;
     padding: 3px 6px;
     font-size: 0.7rem;
   }
+  #tasks b,
+  #taskList .open ~ .open,
   #dangers p,
   #dangers .icon {
     display: none;
